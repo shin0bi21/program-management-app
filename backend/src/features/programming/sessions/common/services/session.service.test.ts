@@ -212,11 +212,12 @@ describe('setSession', () => {
     ]);
   });
 
-  it('requires an existing record for a save or move with a session ID', async () => {
+  it('requires an existing record for a save, move, or delete with a session ID', async () => {
     await expect(setSession({
       sessionType: 'Regular', title: 'Missing', date: dates.edit, startTime: '17:30', endTime: '19:30',
     }, user, crypto.randomUUID())).rejects.toBeInstanceOf(NotFoundError);
     await expect(setSession({ date: dates.edit }, user, crypto.randomUUID())).rejects.toBeInstanceOf(NotFoundError);
+    await expect(deleteSession(crypto.randomUUID(), user)).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it('enforces whole-minute ordering at the database boundary', async () => {

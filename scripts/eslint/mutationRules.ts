@@ -3,6 +3,8 @@ import type { Rule } from 'eslint';
 
 const LOCK_BEFORE_WRITE_MESSAGE =
   'Lock this target row with lockRow() or a lock<Domain>() helper before calling setRow(..., id) or deleteRow() inside transaction().';
+const DELETE_NO_CONTENT_MESSAGE =
+  'DELETE routes must respond with return reply.code(204).send() and no body.';
 
 const LOCK_HELPER_NAME = /^(?:lockRow|lock[A-Z]\w*)$/;
 
@@ -236,6 +238,61 @@ export const lockBeforeWrite: Rule.RuleModule = {
     return {
       ArrowFunctionExpression: checkCallback,
       FunctionExpression: checkCallback,
+    };
+  },
+};
+
+/** Returns true when `expr` is `reply.code(204).send()` with no payload arguments. @example isNoContentSend(expr) */
+function isNoContentSend(expr: AstNode | null | undefined): boolean {
+  if (expr?.type !== 'CallExpression' || (expr.arguments?.length ?? 0) !== 0) return false;
+  const sendCallee = expr.callee;
+  if (sendCallee?.type !== 'MemberExpression' || sendCallee.property?.name !== 'send') return false;
+  const codeCall = sendCallee.object;
+  if (codeCall?.type !== 'CallExpression' || codeCall.arguments?.length !== 1) return false;
+  const [statusArg] = codeCall.arguments;
+  if (statusArg?.type !== 'Literal' || statusArg.value !== 204) return false;
+  const codeCallee = codeCall.callee;
+  return codeCallee?.type === 'MemberExpression'
+    && codeCallee.object?.type === 'Identifier'
+    && codeCallee.object.name === 'reply'
+    && codeCallee.property?.name === 'code';
+}
+
+/**
+ * Enforces that every `app.delete()` route handler returns `reply.code(204).send()` with no body.
+ */
+export const deleteReturnsNoContent: Rule.RuleModule = {
+  meta: {
+    type: 'problem',
+    docs: { description: 'Require DELETE route handlers to return reply.code(204).send() with no body.' },
+    schema: [],
+  },
+  create(context) {
+    return {
+      CallExpression(node) {
+        const ast = node as unknown as AstNode;
+        const isDeleteRoute = ast.callee?.type === 'MemberExpression'
+          && ast.callee.object?.type === 'Identifier'
+          && ast.callee.object.name === 'app'
+          && ast.callee.property?.name === 'delete';
+        if (!isDeleteRoute) return;
+
+        const handler = ast.arguments?.at(-1);
+        if (
+          !handler
+          || (handler.type !== 'ArrowFunctionExpression' && handler.type !== 'FunctionExpression')
+        ) {
+          context.report({ node, message: DELETE_NO_CONTENT_MESSAGE });
+          return;
+        }
+
+        if (handler.body && !Array.isArray(handler.body) && handler.body.type === 'BlockStatement' && Array.isArray(handler.body.body)) {
+          const last = handler.body.body.at(-1);
+          if (last?.type === 'ReturnStatement' && isNoContentSend(last.argument)) return;
+        }
+
+        context.report({ node: handler as unknown as Rule.Node, message: DELETE_NO_CONTENT_MESSAGE });
+      },
     };
   },
 };

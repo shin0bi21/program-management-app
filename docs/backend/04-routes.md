@@ -90,9 +90,6 @@ const taskRoutes: FastifyPluginAsyncZod = async app => {
 };
 ```
 
-A delete returns a body only when the frontend reads one, such as the program
-cycles a session delete changes.
-
 A read route may reuse another feature's query service when both share the same
 grouped read owner: `GET /programs/:programId/cycles/:cycleId/attendance` calls
 `getAttendance` from

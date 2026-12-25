@@ -7,8 +7,7 @@ import { transaction, setRow, deleteRow, validateRow } from '../../../../../comm
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
-import type { ProgramCycleKey } from '../../../programs/common/contracts/programCycle.schemas.ts';
-import { getProgramCycleRowsByKeys, lockAssignmentProgram } from '../../../programs/common/services/programCycles.service.ts';
+import { lockAssignmentProgram } from '../../../programs/common/services/programCycles.service.ts';
 import { getPrograms } from '../../../programs/common/services/program.service.ts';
 import {
   SESSION_STATUS_OPTIONS,
@@ -321,23 +320,15 @@ export function setSession(
 /**
  * Deletes an accessible session when it has no attendance, notes, or attachments; dependencies are 409.
  * @param id - Required session to delete.
- * @param user - User whose session access and response scope are enforced.
- * @example await deleteSession(sessionId, user) // removes an unrecorded session and returns { id: sessionId, updatedProgramCycles }
+ * @param user - User whose session access is enforced.
+ * @example await deleteSession(sessionId, user) // removes an unrecorded session
  */
-export async function deleteSession(id: string, user: AccessTokenPayload) {
-  // 1. Delete the session. The database rejects this while it has attendance, notes, or attachments.
-  const session = await transaction(user.userId, async trx => {
+export async function deleteSession(id: string, user: AccessTokenPayload): Promise<void> {
+  // The database rejects deletion while the session has attendance, notes, or attachments.
+  await transaction(user.userId, async trx => {
     await lockSession(trx, id, user);
-    const [previous] = await buildSessionFilters(getSessionRows(user, trx), { ids: [id] }, trx);
-    if (!previous) throw new NotFoundError(SESSION_NOT_FOUND);
-
     await deleteRow(trx, SESSION_TABLE, id);
-    return previous;
   }, SESSION_CONSTRAINTS);
-
-  // 2. Return the deleted session's ID with its refreshed cycle row.
-  const keys = session.cycleId ? [{ programId: session.programId, cycleId: session.cycleId }] : [];
-  return { id, updatedProgramCycles: await getUpdatedProgramCycles(user, keys) };
 }
 
 /**
@@ -361,22 +352,8 @@ async function getProgramSchedule(programId: string, query: QuerySql = sql): Pro
 }
 
 /**
- * Returns affected cycle rows when the user can read programs; otherwise returns undefined.
- * @param user - User whose read permission and row scope apply.
- * @param keys - Program-cycle pairs affected by the session operation.
- * @param query - Defaults to the shared client; pass trx to join an existing transaction.
- * @example getUpdatedProgramCycles(sessionOnlyWriter, [{ programId, cycleId }], trx) // undefined without read:programs
- */
-function getUpdatedProgramCycles(user: AccessTokenPayload, keys: ProgramCycleKey[], query: QuerySql = sql) {
-  // 1. Load affected cycle rows only when the user can read programs.
-  return user.permissions.includes('read:programs')
-    ? getProgramCycleRowsByKeys(query, user, keys)
-    : undefined;
-}
-
-/**
  * Locks the session's program, then the session, the same order every session write uses.
- * A missing session locks nothing, so the follow-up read reports it as 404; a program the user cannot access is 404.
+ * A missing session or inaccessible program fails with 404.
  * @example await lockSession(trx, sessionId, user)
  */
 async function lockSession(trx: TransactionSql, id: string, user: AccessTokenPayload): Promise<void> {
@@ -385,8 +362,9 @@ async function lockSession(trx: TransactionSql, id: string, user: AccessTokenPay
     FROM program_sessions
     WHERE id = ${id}
   `;
-  if (!session) return;
+  if (!session) throw new NotFoundError(SESSION_NOT_FOUND);
 
   await lockAssignmentProgram(trx, session.programId, user);
-  await trx`SELECT id FROM program_sessions WHERE id = ${id} FOR UPDATE`;
+  const [locked] = await trx`SELECT id FROM program_sessions WHERE id = ${id} FOR UPDATE`;
+  if (!locked) throw new NotFoundError(SESSION_NOT_FOUND);
 }
