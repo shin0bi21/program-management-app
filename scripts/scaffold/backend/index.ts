@@ -2,7 +2,7 @@
 // Print backend feature paths or a test, mutation, or reference-value outline.
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
-import { renderFeatureLayout } from './layout.ts';
+import { camelCase, renderFeatureStructure } from './structure.ts';
 import { mutationPresets } from './mutation/presets.ts';
 import { renderReference } from './reference/preset.ts';
 import { testPresets } from './test/presets.ts';
@@ -65,14 +65,13 @@ Feature layout and development flow: docs/backend/README.md`;
 /** Returns the selected outline, or undefined for invalid input. @example scaffoldBackend(['test', 'service']) */
 export function scaffoldBackend(args: string[]): string | undefined {
   const [group, preset, table] = args;
-  if (group === 'feature' && args.length >= 2) return renderFeatureLayout(preset, args.slice(2));
+  if (group === 'feature' && args.length >= 2) return renderFeatureStructure(preset, args.slice(2));
   if (group === 'test' && args.length === 2) return testPresets.get(preset);
   if (group === 'mutation' && args.length === 3 && /^[a-z][a-z0-9_]*$/.test(table)) {
     return mutationPresets.get(preset)?.(table);
   }
   if (group === 'reference' && args.length === 3) {
     const [, domain, field] = args;
-    const camelCase = /^[a-z][a-zA-Z0-9]*$/;
     if (camelCase.test(domain) && camelCase.test(field)) return renderReference(domain, field);
   }
   return undefined;

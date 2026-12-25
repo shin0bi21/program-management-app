@@ -83,12 +83,12 @@ const taskRoutes: FastifyPluginAsyncZod = async app => {
   app.put('/:id', { preValidation: write, preHandler: taskAssigneeGuard, schema: { ...taskParamsSchema, ...setTaskSchema } }, request => (
     setTask(request.body, request.user, request.params.id)
   ));
-  app.delete('/:id', { preValidation: write, schema: taskParamsSchema }, async (request, reply) => {
-    await deleteTask(request.params.id, request.user);
-    return reply.code(204).send();
-  });
 };
 ```
+
+For `DELETE /:id` handlers (which always return 204 with no body), use the
+[mutation delete preset](../../scripts/scaffold/backend/mutation/presets.ts)
+(`npm run scaffold:backend -- mutation delete <table>`).
 
 A read route may reuse another feature's query service when both share the same
 grouped read owner: `GET /programs/:programId/cycles/:cycleId/attendance` calls

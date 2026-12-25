@@ -1,6 +1,6 @@
-import ViewFileModal from '../ViewFileModal/ViewFileModal';
-import { getAttendanceReportPdf } from './api/attendance.api';
-import type { AttendanceReport } from '../../../../../backend/src/common/contracts/attendance.schemas';
+import ViewFileModal from '../../ViewFileModal/ViewFileModal';
+import { getAttendanceReportPdf } from '../api/attendance.api';
+import type { AttendanceReport } from '../../../../../../backend/src/common/contracts/attendance.schemas';
 
 /** Supplies the file viewer with the attendance report for one group. */
 export default function ViewAttendanceModal({ attendance }: { attendance: AttendanceReport }) {

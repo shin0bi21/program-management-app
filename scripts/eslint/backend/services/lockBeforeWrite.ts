@@ -1,28 +1,20 @@
 // ESLint rule keeping backend mutation services locked before updates and deletes.
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
-
-const LOCK_DOMAIN_NAME = /^lock[A-Z]\w*$/;
-const LOCK_HELPER_NAME = /^(?:lockRow|lock[A-Z]\w*)$/;
+import { isFunctionNode, type FunctionNode } from '../../helpers.ts';
+import {
+  LOCK_DOMAIN_NAME,
+  LOCK_HELPER_NAME,
+  LOCK_TARGET_ARG,
+  MUTATION_CALLS,
+  MUTATION_SCAFFOLD_COMMAND,
+} from '../../../scaffold/backend/mutation/presets.ts';
 
 type LockMap = Map<string, 'any' | 'setRow'>;
-type FunctionNode =
-  | TSESTree.FunctionDeclaration
-  | TSESTree.FunctionExpression
-  | TSESTree.ArrowFunctionExpression;
 
 interface TxFrame {
   fn: TSESTree.ArrowFunctionExpression | TSESTree.FunctionExpression;
   locked: LockMap;
   branches: LockMap[];
-}
-
-/** Returns true when `node` starts a function scope. @example isFunctionNode(node) */
-function isFunctionNode(node: TSESTree.Node): node is FunctionNode {
-  return (
-    node.type === 'ArrowFunctionExpression'
-    || node.type === 'FunctionExpression'
-    || node.type === 'FunctionDeclaration'
-  );
 }
 
 /** Returns true when `node` introduces an isolated lock-state branch inside a transaction callback. @example isBranch(stmt) */
@@ -37,11 +29,13 @@ function isBranch(node: TSESTree.Statement): boolean {
 
 /** Returns the second parameter's name if `fn` is a `lock<Domain>` helper. @example getLockHelperParam(fn) */
 function getLockHelperParam(fn: FunctionNode): { idParam: string | null } | undefined {
-  const name = fn.type === 'FunctionDeclaration'
-    ? fn.id?.name
-    : fn.parent?.type === 'VariableDeclarator' && fn.parent.id.type === 'Identifier'
-      ? fn.parent.id.name
-      : undefined;
+  let name: string | undefined;
+  if (fn.type === 'FunctionDeclaration') {
+    name = fn.id?.name;
+  } else if (fn.parent?.type === 'VariableDeclarator' && fn.parent.id.type === 'Identifier') {
+    name = fn.parent.id.name;
+  }
+
   if (!name || name === 'lockRow' || !LOCK_DOMAIN_NAME.test(name)) return undefined;
   return { idParam: fn.params[1]?.type === 'Identifier' ? fn.params[1].name : null };
 }
@@ -83,8 +77,8 @@ function getLockTarget(expr: TSESTree.Expression | null | undefined): string | n
   if (!LOCK_HELPER_NAME.test(call.callee.name)) return null;
 
   return call.callee.name === 'lockRow'
-    ? getTargetKey(call.arguments[2])
-    : getTargetKey(call.arguments[1]);
+    ? getTargetKey(call.arguments[LOCK_TARGET_ARG.lockRow])
+    : getTargetKey(call.arguments[LOCK_TARGET_ARG.lockDomain]);
 }
 
 /** Drops a target key (and `<binding>.*` keys derived from a binding name). @example dropTarget('previous', locked) */
@@ -121,9 +115,9 @@ export const lockBeforeWrite: TSESLint.RuleModule<'lockBeforeWrite' | 'lockParam
     schema: [],
     messages: {
       lockBeforeWrite:
-        'Await a lock for this target row with lockRow() or a lock<Domain>() helper before calling setRow(..., id) or deleteRow() inside transaction().',
+        `Await a lock for this target row with lockRow() or a lock<Domain>() helper before calling setRow(..., id) or deleteRow() inside transaction() (${MUTATION_SCAFFOLD_COMMAND}).`,
       lockParamOrder:
-        'Keep the locked row ID as the second parameter of lock<Domain>(trx, id, ...rest) and pass that parameter to lockRow() or the returned lock<Domain>().',
+        `Keep the locked row ID as the second parameter of lock<Domain>(trx, id, ...rest) and pass that parameter to lockRow() or the returned lock<Domain>() (${MUTATION_SCAFFOLD_COMMAND}).`,
     },
   },
   defaultOptions: [],
@@ -143,7 +137,7 @@ export const lockBeforeWrite: TSESLint.RuleModule<'lockBeforeWrite' | 'lockParam
       const fn = context.sourceCode.getAncestors(call).findLast(isFunctionNode);
       const helper = fn ? getLockHelperParam(fn) : undefined;
       if (!helper) return;
-      const arg = call.arguments[call.callee.name === 'lockRow' ? 2 : 1];
+      const arg = call.arguments[call.callee.name === 'lockRow' ? LOCK_TARGET_ARG.lockRow : LOCK_TARGET_ARG.lockDomain];
       if (!helper.idParam || arg?.type !== 'Identifier' || arg.name !== helper.idParam) {
         context.report({ node: call, messageId: 'lockParamOrder' });
       }
@@ -191,9 +185,8 @@ export const lockBeforeWrite: TSESLint.RuleModule<'lockBeforeWrite' | 'lockParam
         if (!frame || node.callee.type !== 'Identifier') return;
 
         const isDelete = node.callee.name === 'deleteRow';
-        const targetArg = isDelete
-          ? (node.arguments.length >= 3 ? node.arguments[2] : undefined)
-          : (node.arguments.length >= 4 ? node.arguments[3] : undefined);
+        const spec = isDelete ? MUTATION_CALLS.deleteRow : MUTATION_CALLS.setRow;
+        const targetArg = node.arguments.length >= spec.minArgs ? node.arguments[spec.targetArg] : undefined;
         if (!targetArg) return;
 
         const targetKey = getTargetKey(targetArg);
@@ -226,6 +219,7 @@ export const lockBeforeWrite: TSESLint.RuleModule<'lockBeforeWrite' | 'lockParam
       'ReturnStatement > CallExpression[callee.name=/^lock[A-Z]\\w*$/]:not([callee.name="lockRow"])': checkHelperIdArg,
       'ReturnStatement > AwaitExpression > CallExpression[callee.name=/^lock[A-Z]\\w*$/]:not([callee.name="lockRow"])': checkHelperIdArg,
       'ArrowFunctionExpression > CallExpression[callee.name=/^lock[A-Z]\\w*$/]:not([callee.name="lockRow"])': checkHelperIdArg,
+      'ArrowFunctionExpression > AwaitExpression > CallExpression[callee.name=/^lock[A-Z]\\w*$/]:not([callee.name="lockRow"])': checkHelperIdArg,
     };
   },
 };

@@ -1,14 +1,7 @@
 // ESLint rule enforcing that DELETE route handlers respond with 204 and no body.
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
-
-/** Returns true when `node` starts a nested function scope. @example isFunctionNode(node) */
-function isFunctionNode(node: TSESTree.Node): boolean {
-  return (
-    node.type === 'ArrowFunctionExpression'
-    || node.type === 'FunctionExpression'
-    || node.type === 'FunctionDeclaration'
-  );
-}
+import { isFunctionNode } from '../../helpers.ts';
+import { DELETE_SCAFFOLD_COMMAND, DELETE_STATUS_CODE } from '../../../scaffold/backend/mutation/presets.ts';
 
 /** Returns true when `expr` is `reply.code(204).send()` with no payload arguments. @example isNoContentSend(expr) */
 function isNoContentSend(expr: TSESTree.Expression | null | undefined): boolean {
@@ -26,7 +19,7 @@ function isNoContentSend(expr: TSESTree.Expression | null | undefined): boolean 
   const codeCall = sendCallee.object;
   if (codeCall.type !== 'CallExpression' || codeCall.arguments.length !== 1) return false;
   const [statusArg] = codeCall.arguments;
-  if (statusArg.type !== 'Literal' || statusArg.value !== 204) return false;
+  if (statusArg.type !== 'Literal' || statusArg.value !== DELETE_STATUS_CODE) return false;
 
   const codeCallee = codeCall.callee;
   return (
@@ -49,7 +42,7 @@ export const deleteReturnsNoContent: TSESLint.RuleModule<'deleteNoContent', []> 
     docs: { description: 'Require DELETE route handlers to return reply.code(204).send() with no body.' },
     schema: [],
     messages: {
-      deleteNoContent: 'DELETE routes must respond with return reply.code(204).send() and no body.',
+      deleteNoContent: `DELETE routes must respond with return reply.code(${DELETE_STATUS_CODE}).send() and no body (${DELETE_SCAFFOLD_COMMAND}).`,
     },
   },
   defaultOptions: [],

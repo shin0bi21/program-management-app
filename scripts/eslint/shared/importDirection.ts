@@ -1,24 +1,15 @@
-// Boundary and layout ESLint rules shared across frontend, backend, and contracts.
+// ESLint rule enforcing frontend and contract ownership import direction.
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
-import { dirname, relative, resolve, sep } from 'node:path';
-import { featureLayoutViolation } from '../scaffold/backend/layout.ts';
+import { dirname, resolve } from 'node:path';
 import {
   FRONTEND_COMPONENTS_ROOT,
   FRONTEND_FEATURES_ROOT,
-  FRONTEND_PAGES_ROOT,
-} from '../scaffold/frontend/layout.ts';
+} from '../../scaffold/frontend/structure.ts';
+import { PAGES, repositoryPath } from '../helpers.ts';
 
-const REPO_ROOT = resolve(import.meta.dirname, '../..');
-
-export const PAGES = `${FRONTEND_PAGES_ROOT}/`;
 const COMMON_FEATURES = `${FRONTEND_FEATURES_ROOT}/`;
 const COMMON_COMPONENTS = `${FRONTEND_COMPONENTS_ROOT}/`;
 const PAGE_FAMILY_COMMON = /^frontend\/src\/pages\/[^/]+\/common(?:\/|$)/;
-export const CONTRACT_FILES = [
-  'backend/src/common/contracts/**/*.ts',
-  'backend/src/common/referenceData/contracts/**/*.ts',
-  'backend/src/features/*/**/contracts/**/*.ts',
-];
 const CONTRACT_PATH = /^backend\/src\/(?:common\/(?:referenceData\/)?contracts\/|features\/(?:[^/]+\/)+contracts\/)/;
 
 type ModuleSourceNode =
@@ -26,14 +17,6 @@ type ModuleSourceNode =
   | TSESTree.ImportExpression
   | TSESTree.ExportAllDeclaration
   | TSESTree.ExportNamedDeclaration;
-
-/**
- * Converts an absolute path to a repository-relative POSIX path.
- * @example repositoryPath(`${REPO_ROOT}/frontend/src/app/App.tsx`) // 'frontend/src/app/App.tsx'
- */
-export function repositoryPath(absolutePath: string): string {
-  return relative(REPO_ROOT, absolutePath).split(sep).join('/');
-}
 
 /**
  * Reports imports that run against pages → common/features → common/components,
@@ -75,23 +58,6 @@ export const importDirection: TSESLint.RuleModule<'invalidDirection', []> = {
       ExportAllDeclaration: check,
       ExportNamedDeclaration: check,
     };
-  },
-};
-
-/** Reports backend feature files that are outside their capability or layer folder. */
-export const backendFeatureLayout: TSESLint.RuleModule<'invalidLayout', []> = {
-  meta: {
-    type: 'problem',
-    docs: { description: 'Keep backend routes, contracts, policies, and services in their capability folders.' },
-    schema: [],
-    messages: {
-      invalidLayout: '{{message}}',
-    },
-  },
-  defaultOptions: [],
-  create(context) {
-    const message = featureLayoutViolation(repositoryPath(context.filename));
-    return message ? { Program: node => context.report({ node, messageId: 'invalidLayout', data: { message } }) } : {};
   },
 };
 
