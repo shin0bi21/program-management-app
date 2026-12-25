@@ -23,6 +23,7 @@ const note: YouthProfileNote = {
   id: 'note-1',
   youthId: 'youth-1',
   category: 'health',
+  categoryLabel: 'Health',
   details: 'Allergy plan',
   createdAt: '2026-08-19T12:00:00.000Z',
   createdBy: 'Admin User',

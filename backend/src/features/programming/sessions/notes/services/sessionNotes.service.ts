@@ -1,11 +1,13 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import { NotFoundError } from '../../../../../common/errors.ts';
 import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import { assertSessionRosterYouth, syncSessionYouthLinks } from '../../common/services/session.service.ts';
-import type { SessionNote, SetSessionNoteInput } from '../contracts/sessionNotes.schemas.ts';
+import { SESSION_NOTE_CATEGORY_OPTIONS, type SessionNote, type SetSessionNoteInput } from '../contracts/sessionNotes.schemas.ts';
 
 const SESSION_NOTE_TABLE = 'session_notes';
 const SESSION_NOTE_NOT_FOUND = 'Session note not found';
+const categoryLabel = referenceLabel(SESSION_NOTE_CATEGORY_OPTIONS, sql`note.category`);
 
 /**
  * Lists notes and linked youth for an accessible session, newest first.
@@ -149,6 +151,7 @@ function getSessionNoteRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) {
       note.id,
       note.session_id,
       note.category,
+      ${categoryLabel} AS category_label,
       note.details,
       note.created_at,
 

@@ -1,9 +1,11 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../common/db/client.ts';
-import type { SetYouthProfileNoteInput, YouthProfileNote } from '../contracts/youthProfileNotes.schemas.ts';
+import { YOUTH_PROFILE_NOTE_CATEGORY_OPTIONS, type SetYouthProfileNoteInput, type YouthProfileNote } from '../contracts/youthProfileNotes.schemas.ts';
 import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
+import { referenceLabel } from '../../../../common/services/referenceOptions.ts';
 
 const PROFILE_NOTE_TABLE = 'youth_profile_notes';
 const PROFILE_NOTE_NOT_FOUND = 'Profile note not found';
+const categoryLabel = referenceLabel(YOUTH_PROFILE_NOTE_CATEGORY_OPTIONS, sql`note.category`);
 
 /**
  * Lists a youth's profile notes, newest first, with each author's name; an unknown youth has none.
@@ -13,7 +15,7 @@ const PROFILE_NOTE_NOT_FOUND = 'Profile note not found';
  */
 export function getYouthProfileNotes(youthId: string, query: QuerySql = sql) {
   return query<YouthProfileNote[]>`
-    SELECT note.id, note.youth_id, note.category, note.details,
+    SELECT note.id, note.youth_id, note.category, ${categoryLabel} AS category_label, note.details,
       note.created_at,
       CONCAT_WS(' ', author.first_name, author.last_name) AS created_by
     FROM youth_profile_notes note

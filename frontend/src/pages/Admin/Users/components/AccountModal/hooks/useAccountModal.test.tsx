@@ -4,7 +4,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { getProgramReferences } from '../../../../../../common/features/referenceData/api/referenceData.api';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import type { Account } from '../../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
+import { getAccountReferenceData } from '../../../api/accounts.api';
 import useAccountModal from './useAccountModal';
+
+vi.mock('../../../api/accounts.api', () => ({
+  getAccountReferenceData: vi.fn(),
+}));
 
 vi.mock('../../../../../../common/features/referenceData/api/referenceData.api', () => ({
   getProgramReferences: vi.fn(),
@@ -20,7 +25,9 @@ const account: Account = {
   lastName: 'Staff',
   email: 'sam@example.com',
   role: 'staff',
+  roleLabel: 'Staff',
   status: 'active',
+  statusLabel: 'Active',
   createdAt: '2026-08-01T00:00:00.000Z',
   programIds: [softSkillsId],
 };
@@ -29,6 +36,19 @@ describe('useAccountModal', () => {
   it('loads assignable programs and saves the chosen role and programs for an edit', async () => {
     const programs = [{ id: softSkillsId, title: 'Soft Skills' }, { id: dropInId, title: 'Drop In' }];
     vi.mocked(getProgramReferences).mockResolvedValue(programs);
+    vi.mocked(getAccountReferenceData).mockResolvedValue({
+      roles: [
+        { id: 'staff', name: 'Staff' },
+        { id: 'project_manager', name: 'Project Manager' },
+        { id: 'admin', name: 'Admin' },
+        { id: 'youth', name: 'Youth' },
+      ],
+      statuses: [
+        { id: 'invited', name: 'Invited' },
+        { id: 'active', name: 'Active' },
+        { id: 'inactive', name: 'Inactive' },
+      ],
+    });
     const onSave = vi.fn<AccountModalOptions['onSave']>().mockResolvedValue(undefined);
     const { result } = renderHook(() => useAccountModal({ account, onSave }), {
       wrapper: createQueryClientWrapper(createTestQueryClient()),

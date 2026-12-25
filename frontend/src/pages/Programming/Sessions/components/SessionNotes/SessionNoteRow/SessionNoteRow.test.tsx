@@ -8,6 +8,7 @@ const note: SessionNote = {
   id: 'note-1',
   sessionId: 'session-1',
   category: 'achievement',
+  categoryLabel: 'Achievement',
   details: 'Led the opening activity.',
   createdAt: '2026-08-19T17:00:00.000Z',
   createdBy: 'Staff User',

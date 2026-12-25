@@ -1,5 +1,5 @@
 import type { CreateSessionInput, Session, SessionFilters, SessionReferenceData, SetSessionInput } from '../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import type { SessionNote, SetSessionNoteInput } from '../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
+import type { SessionNote, SessionNoteReferenceData, SetSessionNoteInput } from '../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
 import type { SessionRosterMember, SetSessionAttendanceInput, SetSessionAttendanceResult } from '../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import type { DateRange } from '../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../http/client';
@@ -62,6 +62,15 @@ export function setSessionAttendance(
   records: SetSessionAttendanceInput['records'],
 ): Promise<SetSessionAttendanceResult> {
   return apiClient.put<SetSessionAttendanceResult>(`/sessions/${sessionId}/attendance`, { records });
+}
+
+/**
+ * Loads session note category options and display labels.
+ * @param opts - Request cancellation options.
+ * @example getSessionNoteReferenceData({ signal })
+ */
+export function getSessionNoteReferenceData(opts?: RequestOptions): Promise<SessionNoteReferenceData> {
+  return apiClient.get<SessionNoteReferenceData>('/sessions/notes/reference-data', opts);
 }
 
 /**

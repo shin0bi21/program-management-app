@@ -1,10 +1,7 @@
-import { youthProfileNoteCategorySchema, type SetYouthProfileNoteInput, type YouthProfileNote } from '../../../../../../backend/src/features/youth/notes/contracts/youthProfileNotes.schemas';
+import type { SetYouthProfileNoteInput, YouthProfileNote } from '../../../../../../backend/src/features/youth/notes/contracts/youthProfileNotes.schemas';
 import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';
 import NoteForm from '../../../../common/features/Notes/NoteForm/NoteForm';
 import useProfileNoteModal from './hooks/useProfileNoteModal';
-import { YOUTH_PROFILE_NOTE_CATEGORY_LABELS } from '../../types';
-
-const categoryOptions = youthProfileNoteCategorySchema.options.map(id => ({ id, name: YOUTH_PROFILE_NOTE_CATEGORY_LABELS[id] }));
 
 export interface ProfileNoteModalProps {
   note?: YouthProfileNote;
@@ -31,7 +28,7 @@ function ProfileNoteForm(props: ModalContentProps<ProfileNoteModalProps, SetYout
     formRef={props.formRef}
     categoryLabel="Category"
     category={form.draft.category ?? ''}
-    categoryOptions={categoryOptions}
+    categoryOptions={form.categoryOptions}
     detailsField={form.register('details')}
     errors={form.errors}
     onCategoryChange={form.selectCategory}

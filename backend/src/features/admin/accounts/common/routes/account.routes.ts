@@ -5,7 +5,16 @@ import { readUpload } from '../../../../../common/http/fileUpload.ts';
 import { revokeAccountInvite, setAccount, setAccountStatus } from '../services/account.service.ts';
 import { deleteUserPhoto, getUserPhoto, setUserPhoto } from '../services/accountPhoto.service.ts';
 import { getAccountTableData } from '../../table/services/accountTable.service.ts';
-import { accountParamsSchema, accountPhotoSchema, accountQuerySchema, setAccountSchema, setAccountStatusSchema } from '../contracts/account.schemas.ts';
+import {
+  ACCOUNT_ROLE_OPTIONS,
+  ACCOUNT_STATUS_OPTIONS,
+  accountParamsSchema,
+  accountPhotoSchema,
+  accountQuerySchema,
+  accountReferenceDataSchema,
+  setAccountSchema,
+  setAccountStatusSchema,
+} from '../contracts/account.schemas.ts';
 
 /**
  * Account listing, creates and full saves, active-status changes, and invitation revocation under `/api/accounts`.
@@ -16,6 +25,10 @@ const accountRoutes: FastifyPluginAsyncZod = async app => {
   const read = [authenticate, requirePermission('read:accounts'), app.limits.general];
   const write = [authenticate, requirePermission('write:accounts'), app.limits.general];
 
+  app.get('/reference-data', { preValidation: self, schema: accountReferenceDataSchema }, () => ({
+    roles: ACCOUNT_ROLE_OPTIONS,
+    statuses: ACCOUNT_STATUS_OPTIONS,
+  }));
   app.get('/me/photo', { preValidation: self, schema: accountPhotoSchema }, request => (
     getUserPhoto(request.user.userId)
   ));
