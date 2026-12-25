@@ -17,8 +17,10 @@ return findings to implementation, then re-review the changed diff.
 2. Verify the concern is restored on its target checkout (not mixed or still
    stashed). Inspect the branch's committed delta plus staged, unstaged, and
    untracked concern changes; exclude unrelated changes.
-3. Reuse fresh exact-diff checks. Run only missing authoritative verification;
-   do not repeat unchanged suites.
+3. Reuse fresh exact-diff checks. Always run lint on the affected features, and
+   run any other missing authoritative verification; do not repeat unchanged
+   suites. Never add ESLint `ignores` or `eslint-disable` suppressions without
+   explicit user permission — report the violation and ask instead.
 
 ## 2. Apply owner guides with evidence
 

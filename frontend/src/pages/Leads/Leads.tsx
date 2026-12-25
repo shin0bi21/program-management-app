@@ -35,14 +35,11 @@ export default function Leads({ origin }: LeadsProps) {
   const preferenceKey = origin === 'external' ? 'outreach-external-leads-filters' : 'outreach-internal-leads-filters';
   const tableQueryKey = useMemo(() => [...LEADS_QUERY_KEY, 'table', origin] as const, [origin]);
   const programData = useProgramReferences();
-  const programError = programData.error ? getErrorMessage(programData.error, 'Could not load programs') : '';
-  const preferences = useLeadPreferences(
+  const preferences = useLeadPreferences({
     origin,
     preferenceKey,
-    programData.data ?? [],
-    programData.isLoading,
-    programError,
-  );
+    programData,
+  });
   const tablePreferences = useTablePreferences({
     key: preferenceKey,
     tableKeys: leadSortKeySchema.options,
@@ -68,7 +65,11 @@ export default function Leads({ origin }: LeadsProps) {
   const viewTitle = origin === 'external' ? 'External Leads' : 'Internal Leads';
 
   // Page messages.
-  const pageMessages = [preferences.error, programError, actions.actionError];
+  const pageMessages = [
+    preferences.error,
+    programData.error ? getErrorMessage(programData.error, 'Could not load programs') : null,
+    actions.actionError,
+  ];
 
   // Dashboard.
   const dashboardContainer = (

@@ -46,10 +46,11 @@ Choose by lifetime and who changes the value. Use [Ownership](01-ownership.md) f
   edits also invalidate assigned program labels and Sessions scheduling references.
 - Keep a failed lookup distinct from a successful empty one, and do not erase saved
   filter IDs because a source failed. Sessions, Tasks, and Hours require cycle
-  bounds before querying their table or calendar; a failed source, even with cached
-  rows, must not trigger an unbounded collection request. An empty cycle selection
-  means all available cycles; a successful empty cycle lookup means no calendar
-  range is available.
+  bounds before querying their calendar; a failed source, even with cached rows,
+  must not trigger an unbounded calendar request. Their cursor-paginated tables
+  remain available without cycle bounds. An empty cycle selection means all
+  available cycles; a successful empty cycle lookup means no calendar range is
+  available.
 
 ## Fetch Remote Data
 

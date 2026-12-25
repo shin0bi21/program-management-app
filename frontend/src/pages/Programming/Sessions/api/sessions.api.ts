@@ -1,5 +1,5 @@
-import type { CreateSessionInput, DeleteSessionResult, Session, SessionFilters, SessionReferenceData, SetSessionInput, SetSessionPlacementInput } from '../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import type { SessionNote, SetSessionNoteInput } from '../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
+import type { CreateSessionInput, Session, SessionFilters, SessionReferenceData, SetSessionInput } from '../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { SessionNote, SessionNoteReferenceData, SetSessionNoteInput } from '../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
 import type { SessionRosterMember, SetSessionAttendanceInput, SetSessionAttendanceResult } from '../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import type { DateRange } from '../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../http/client';
@@ -19,36 +19,26 @@ export function getSessionReferenceData(opts?: RequestOptions): Promise<SessionR
 }
 
 /**
- * Creates a session or replaces an existing session's editable fields.
- * @param data - Creation fields with a program ID, or full editable session fields.
- * @param id - Saved session ID to replace; omit it to create a session.
- * @example await setSession(fields, sessionId) // replaces the session
+ * Creates a session or updates an existing session's provided fields.
+ * @param data - Creation fields with a program ID, or fields to change on edit.
+ * @param id - Saved session ID to update; omit it to create a session.
+ * @example await setSession({ date: '2030-03-10' }, sessionId) // moves only the session date
  */
 export function setSession(data: CreateSessionInput): Promise<Session>;
-export function setSession(data: SetSessionInput, id: Session['id']): Promise<Session>;
-export function setSession(data: CreateSessionInput | SetSessionInput, id?: Session['id']): Promise<Session> {
-  if (id) return apiClient.put<Session>(`/sessions/${id}`, data);
+export function setSession(data: Partial<SetSessionInput>, id: Session['id']): Promise<Session>;
+export function setSession(data: CreateSessionInput | Partial<SetSessionInput>, id?: Session['id']): Promise<Session> {
+  if (id) return apiClient.patch<Session>(`/sessions/${id}`, data);
 
   return apiClient.post<Session>('/sessions', data);
 }
 
 /**
- * Moves a session to a new date and returns its complete saved record.
- * @param id - Saved session ID to move.
- * @param input - Destination business date.
- * @example await setSessionPlacement(sessionId, { date: '2030-03-10' })
- */
-export function setSessionPlacement(id: Session['id'], input: SetSessionPlacementInput): Promise<Session> {
-  return apiClient.patch<Session>(`/sessions/${id}/placement`, input);
-}
-
-/**
- * Deletes a session and returns any updated program cycle assignments.
+ * Deletes a saved session.
  * @param sessionId - Saved session ID to delete.
  * @example deleteSession('session-1')
  */
-export function deleteSession(sessionId: string): Promise<DeleteSessionResult> {
-  return apiClient.delete<DeleteSessionResult>(`/sessions/${sessionId}`);
+export function deleteSession(sessionId: string): Promise<void> {
+  return apiClient.delete<void>(`/sessions/${sessionId}`);
 }
 
 /**
@@ -72,6 +62,15 @@ export function setSessionAttendance(
   records: SetSessionAttendanceInput['records'],
 ): Promise<SetSessionAttendanceResult> {
   return apiClient.put<SetSessionAttendanceResult>(`/sessions/${sessionId}/attendance`, { records });
+}
+
+/**
+ * Loads session note category options and display labels.
+ * @param opts - Request cancellation options.
+ * @example getSessionNoteReferenceData({ signal })
+ */
+export function getSessionNoteReferenceData(opts?: RequestOptions): Promise<SessionNoteReferenceData> {
+  return apiClient.get<SessionNoteReferenceData>('/sessions/notes/reference-data', opts);
 }
 
 /**

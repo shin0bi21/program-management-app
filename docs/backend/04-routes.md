@@ -50,15 +50,19 @@ a record differ only by the ID.
 | Route | Service | Purpose |
 |---|---|---|
 | `POST /` | `set<Domain>(body, user)` | Create a record; responds 201 |
-| `PUT /:id` | `set<Domain>(body, user, id)` | Replace an existing record; unknown IDs are 404 |
+| `PATCH /:id` | `set<Domain>(body, user, id)` | Update only the fields sent (default for single-record saves and calendar drags); unknown IDs are 404 |
+| `PUT /:id` | `set<Domain>(body, user, id)` | Replace an entire record when partial updates are not appropriate; unknown IDs are 404 |
 | `PUT /:id/<part>` | `set<Domain><Part>` | Replace a complete sub-list, such as `PUT /youth/:id/contacts` |
-| `PATCH /:id/<change>` | `set<Domain><Change>` | Set one part of a record, such as `PATCH /:id/status` or a calendar move to `PATCH /:id/placement` |
+| `PATCH /:id/<change>` | `set<Domain><Change>` | Set one part of a record when it needs its own contract, transition guard, or side effects, such as `PATCH /:id/status` |
 | `DELETE /:id` | `delete<Domain>` | Remove a record; responds 204 with no body |
 
-`POST /` and `PUT /:id` share one `set<Domain>Schema` body and one service call;
-`PUT /:id` combines `<domain>ParamsSchema` with it. Nested paths name the parameter
-after the record, such as `/:programId`. The service follows
-[Save a Full Record](03-services.md#save-a-full-record).
+`POST /` and `PATCH /:id` (or `PUT /:id`) share one `set<Domain>Schema` and one
+service call; `PATCH /:id` validates `set<Domain>Schema.patchBody` (derived via
+`<domain>Fields.partial()` before any `.refine()`, since Zod v4 forbids
+`.partial()` on refined object schemas) with at least one key so `POST` still
+requires a full record while partial edits keep omitted fields unchanged. Nested
+paths name the parameter after the record, such as `/:programId`. The service
+follows [Save a Full Record](03-services.md#save-a-full-record).
 
 A `PATCH` combines `<domain>ParamsSchema` with a `set<Domain><Change>Schema` body
 that carries the new value, such as `{ status: 'inactive' }`. Never toggle the
@@ -79,15 +83,18 @@ const taskRoutes: FastifyPluginAsyncZod = async app => {
   app.put('/:id', { preValidation: write, preHandler: taskAssigneeGuard, schema: { ...taskParamsSchema, ...setTaskSchema } }, request => (
     setTask(request.body, request.user, request.params.id)
   ));
-  app.delete('/:id', { preValidation: write, schema: taskParamsSchema }, async (request, reply) => {
-    await deleteTask(request.params.id, request.user);
-    return reply.code(204).send();
-  });
 };
 ```
 
-A delete returns a body only when the frontend reads one, such as the program
-cycles a session delete changes.
+For `DELETE /:id` handlers (which always return 204 with no body), use the
+[mutation delete preset](../../scripts/scaffold/backend/mutation/presets.ts)
+(`npm run scaffold:backend -- mutation delete <table>`).
+
+A read route may reuse another feature's query service when both share the same
+grouped read owner: `GET /programs/:programId/cycles/:cycleId/attendance` calls
+`getAttendance` from
+[youthAttendance.service.ts](../../backend/src/features/youth/attendance/services/youthAttendance.service.ts)
+so grouped attendance queries live in one place.
 
 `request.body`, `request.query`, and `request.params` are typed from the route
 schema, and `request.user` from the auth hooks. Handlers need no casts, wrappers,
@@ -101,6 +108,12 @@ accepts the multipart field `file`, enforces the 15 MB limit, and validates the
 remaining fields with the same field-detail errors as schema validation. The route
 schema still declares the response, such as `schema: { response: setHomepageImageSchema.response }`. Services
 own allowed file types and other domain rules.
+
+Multipart uploads are an exception to the single `set<Domain>` write pattern:
+`createHomepageImage` and `createSessionAttachment` keep separate multipart
+`POST` create handlers alongside JSON metadata `PUT` edits (`setHomepageImage`
+and `setSessionAttachment`) because creating uploads a binary file while editing
+only updates metadata.
 
 ## Add a Route Plugin or Hook
 

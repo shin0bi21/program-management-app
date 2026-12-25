@@ -4,8 +4,7 @@ import { apiUrl } from '../../../http/transport';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import useAccountData from './hooks/data/useAccountData';
 import { deleteAccountPhoto, getAccountPhoto, uploadAccountPhoto } from './api/accountPhoto.api';
-import { accountRoleSchema, type AccountRole } from '../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
-import { USER_ROLE_LABELS } from '../../Admin/Users/types';
+import useAccountReferences from '../../Admin/Users/hooks/data/useAccountReferences';
 import './Account.css';
 
 /**
@@ -15,6 +14,9 @@ import './Account.css';
 export default function Account() {
   // Page data.
   const { name, email, role, programData } = useAccountData();
+  const accountReferences = useAccountReferences();
+  const roleDisplay = accountReferences.data?.roles.find(option => option.id === role)?.name
+    ?? (accountReferences.isLoading ? 'Loading…' : role);
   const programNames = (programData.data ?? []).map(program => program.title).join(', ');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
@@ -129,7 +131,7 @@ export default function Account() {
       </div>
       <div className="account-field">
         <span className="account-label">Role</span>
-        <span className="account-value account-role">{isUserRole(role) ? USER_ROLE_LABELS[role] : role}</span>
+        <span className="account-value account-role">{roleDisplay}</span>
       </div>
       <div className="account-field">
         <span className="account-label">Programs</span>
@@ -139,16 +141,6 @@ export default function Account() {
       </div>
     </div>
   </PageContainer>;
-}
-
-/**
- * Narrows the signed-in role, which authentication supplies as an unvalidated string, to a known user role.
- * @param role - Role identifier from authentication, or `—` when absent.
- * @example isUserRole('project_manager') // true
- * @example isUserRole('—') // false
- */
-function isUserRole(role: string): role is AccountRole {
-  return accountRoleSchema.safeParse(role).success;
 }
 
 /** Returns up to two uppercase initials for a user without a profile photo. */

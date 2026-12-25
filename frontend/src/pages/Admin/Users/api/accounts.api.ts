@@ -1,5 +1,10 @@
-import { apiClient } from '../../../../http/client';
-import type { SetAccountInput, SetAccountStatusInput, Account } from '../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
+import { apiClient, type RequestOptions } from '../../../../http/client';
+import type { Account, AccountReferenceData, SetAccountInput, SetAccountStatusInput } from '../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
+
+/** Loads account role and status labels for selectors, filters, and My Account. @example getAccountReferenceData({ signal }) */
+export function getAccountReferenceData(opts?: RequestOptions): Promise<AccountReferenceData> {
+  return apiClient.get<AccountReferenceData>('/accounts/reference-data', opts);
+}
 
 /** Invites a new staff account, or replaces the saved one when given its ID, and returns the saved record. @example setAccount(data, 'account-1') */
 export function setAccount(data: SetAccountInput, id?: Account['id']): Promise<Account> {

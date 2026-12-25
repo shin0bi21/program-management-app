@@ -64,6 +64,7 @@ export async function seedTestUser(overrides: SeedOverrides = {}): Promise<Seede
     VALUES (${data.firstName}, ${data.lastName}, ${roleRow.id})
     RETURNING id
   `;
+  if (!user) throw new Error(`Failed to seed test user for ${data.email}`);
 
   await sql`
     INSERT INTO user_credentials (user_id, email, password_hash, email_verified, status)
@@ -108,6 +109,7 @@ export async function seedTestProgramCycle(input: {
     )
     RETURNING id
   `;
+  if (!cycle) throw new Error(`Failed to seed test program cycle ${name}`);
   await sql`
     INSERT INTO program_cycle_assignments (program_id, cycle_id)
     VALUES (${input.programId}, ${cycle.id})

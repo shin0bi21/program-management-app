@@ -5,13 +5,13 @@ import sessionAttendanceRoutes from '../../attendance/routes/sessionAttendance.r
 import sessionCalendarRoutes from '../../calendar/routes/sessionCalendar.routes.ts';
 import sessionNotesRoutes from '../../notes/routes/sessionNotes.routes.ts';
 import sessionTableRoutes from '../../table/routes/sessionTable.routes.ts';
-import { createSessionSchema, deleteSessionSchema, sessionReferenceDataSchema, setSessionPlacementSchema, setSessionSchema } from '../contracts/session.schemas.ts';
+import { createSessionSchema, sessionParamsSchema, sessionReferenceDataSchema, setSessionSchema } from '../contracts/session.schemas.ts';
 import { sessionGuard, sessionProgramGuard } from '../policies/session.policies.ts';
-import { deleteSession, getSessionReferenceData, setSession, setSessionPlacement } from '../services/session.service.ts';
+import { deleteSession, getSessionReferenceData, setSession } from '../services/session.service.ts';
 
 /**
  * Registers session and capability routes under `/api/sessions`.
- * PUT replaces an existing session; PATCH `/placement` moves only its date.
+ * PATCH updates only the fields sent; omitted fields keep their saved values.
  * @example await app.register(sessionRoutes, { prefix: '/api/sessions' });
  */
 const sessionRoutes: FastifyPluginAsyncZod = async app => {
@@ -28,15 +28,21 @@ const sessionRoutes: FastifyPluginAsyncZod = async app => {
   app.post('/', { preValidation: write, preHandler: sessionProgramGuard, schema: createSessionSchema }, async (request, reply) => (
     reply.code(201).send(await setSession(request.body, request.user))
   ));
-  app.put('/:sessionId', { preValidation: write, preHandler: sessionGuard, schema: setSessionSchema }, request => (
+  app.patch('/:sessionId', {
+    preValidation: write,
+    preHandler: sessionGuard,
+    schema: {
+      params: setSessionSchema.params,
+      body: setSessionSchema.patchBody,
+      response: setSessionSchema.response,
+    },
+  }, request => (
     setSession(request.body, request.user, request.params.sessionId)
   ));
-  app.patch('/:sessionId/placement', { preValidation: write, preHandler: sessionGuard, schema: setSessionPlacementSchema }, request => (
-    setSessionPlacement(request.params.sessionId, request.body, request.user)
-  ));
-  app.delete('/:sessionId', { preValidation: write, preHandler: sessionGuard, schema: deleteSessionSchema }, request => (
-    deleteSession(request.params.sessionId, request.user)
-  ));
+  app.delete('/:sessionId', { preValidation: write, preHandler: sessionGuard, schema: sessionParamsSchema }, async (request, reply) => {
+    await deleteSession(request.params.sessionId, request.user);
+    return reply.code(204).send();
+  });
 };
 
 export default sessionRoutes;

@@ -2,7 +2,6 @@ import NoteForm from '../../../../../../common/features/Notes/NoteForm/NoteForm'
 import Modal, { type ModalContentProps } from '../../../../../../common/components/Modal/Modal';
 import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import type { SessionNote, SetSessionNoteInput } from '../../../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
-import { sessionNoteCategoryOptions } from '../utils/sessionNoteCategories';
 import useSessionNoteModal from './hooks/useSessionNoteModal';
 import SessionYouthChecklist from './SessionYouthChecklist';
 
@@ -34,7 +33,7 @@ function SessionNoteForm(props: ModalContentProps<SessionNoteModalProps, SetSess
     formRef={props.formRef}
     categoryLabel="Category"
     category={form.draft.category ?? ''}
-    categoryOptions={sessionNoteCategoryOptions}
+    categoryOptions={form.categoryOptions}
     detailsField={form.register('details')}
     errors={form.errors}
     onCategoryChange={form.selectCategory}

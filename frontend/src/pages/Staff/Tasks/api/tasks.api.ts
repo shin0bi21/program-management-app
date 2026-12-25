@@ -1,5 +1,5 @@
 import { apiClient, type RequestOptions } from '../../../../http/client';
-import type { SetTaskInput, SetTaskPlacementInput, Task, TaskFilters, TaskReferenceData } from '../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
+import type { SetTaskInput, Task, TaskFilters, TaskReferenceData } from '../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 /**
  * Loads open tasks assigned to accessible staff.
@@ -22,23 +22,15 @@ export function getTaskReferenceData(opts?: RequestOptions): Promise<TaskReferen
 }
 
 /**
- * Creates or replaces task details and returns the complete saved task.
- * @param input - Task editor fields using YYYY-MM-DD business dates.
+ * Creates a task or updates an existing task's provided fields and returns the complete saved task.
+ * @param input - Full task fields on create, or fields to change on edit.
  * @param id - Existing task ID; omit to create.
- * @example setTask(input, 'task-1') // updates an existing task
+ * @example setTask({ startDate: '2026-08-10', dueDate: '2026-08-12' }, 'task-1') // moves only the task dates
  */
-export function setTask(input: SetTaskInput, id?: Task['id']): Promise<Task> {
-  return id ? apiClient.put<Task>(`/tasks/${id}`, input) : apiClient.post<Task>('/tasks', input);
-}
-
-/**
- * Changes task dates or assignee and returns the complete saved task.
- * @param id - Task to move or resize.
- * @param input - Inclusive YYYY-MM-DD dates and optional replacement staff ID.
- * @example setTaskPlacement('task-1', { startDate: '2026-08-10', dueDate: '2026-08-12' })
- */
-export function setTaskPlacement(id: Task['id'], input: SetTaskPlacementInput): Promise<Task> {
-  return apiClient.patch<Task>(`/tasks/${id}/placement`, input);
+export function setTask(input: SetTaskInput, id?: Task['id']): Promise<Task>;
+export function setTask(input: Partial<SetTaskInput>, id: Task['id']): Promise<Task>;
+export function setTask(input: SetTaskInput | Partial<SetTaskInput>, id?: Task['id']): Promise<Task> {
+  return id ? apiClient.patch<Task>(`/tasks/${id}`, input) : apiClient.post<Task>('/tasks', input);
 }
 
 /**

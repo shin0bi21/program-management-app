@@ -13,8 +13,10 @@ import type { ProgramReferenceQuery, StaffReferenceFeature } from '../../../../.
 export type ReferenceDataQuery<T> = Pick<UseQueryResult<T>, 'data' | 'isLoading' | 'error'>;
 
 export const referenceDataKeys = {
+  accounts: ['reference-data', 'accounts'] as const,
   cycles: ['reference-data', 'cycles'] as const,
   programCategories: (programId?: string) => ['reference-data', 'program-categories', programId] as const,
+  sessionNoteCategories: ['reference-data', 'session-note-categories'] as const,
   sessionScheduling: ['reference-data', 'session-scheduling'] as const,
   programs: (scope?: ProgramScope, includeInternal = false) => [
     'reference-data', 'programs', scope, ...(includeInternal ? [{ includeInternal }] : []),
@@ -22,6 +24,7 @@ export const referenceDataKeys = {
   staff: (feature: StaffReferenceFeature) => ['reference-data', 'staff', feature] as const,
   schools: ['reference-data', 'schools'] as const,
   youth: ['reference-data', 'youth'] as const,
+  youthProfileNoteCategories: ['reference-data', 'youth-profile-note-categories'] as const,
 };
 
 interface YouthReferenceOptions {

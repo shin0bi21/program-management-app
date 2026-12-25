@@ -3,7 +3,7 @@ import { clearTaskRecords, createTaskFixture, deleteTaskFixture, emptyTaskFilter
 import { sql } from '../../../../../common/test/db.ts';
 import { NotFoundError } from '../../../../../common/errors.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import { buildTaskFilters, deleteTask, getTaskRows, setTask, setTaskPlacement, setTaskStatus } from './task.service.ts';
+import { buildTaskFilters, deleteTask, getTaskRows, setTask, setTaskStatus } from './task.service.ts';
 
 describe('Task service', () => {
   let fixture: TaskFixture;
@@ -46,7 +46,7 @@ describe('Task service', () => {
       const { firstStaff, secondStaff, date } = fixture;
       const id = await seedTask(fixture);
 
-      await expect(setTaskPlacement(id, { startDate: date, dueDate: date }, secondStaff.auth))
+      await expect(setTask({ startDate: date, dueDate: date }, secondStaff.auth, id))
         .rejects.toBeInstanceOf(NotFoundError);
       await expect(setTaskStatus(id, 'closed', secondStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
       await expect(deleteTask(id, secondStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
@@ -72,7 +72,7 @@ describe('Task service', () => {
       });
       const updated = await setTask(input, admin.auth, id);
 
-      const moved = await setTaskPlacement(id, { startDate: nextDate, dueDate: nextDate }, admin.auth);
+      const moved = await setTask({ startDate: nextDate, dueDate: nextDate }, admin.auth, id);
 
       expect(moved).toEqual({
         ...updated, startDate: nextDate, dueDate: nextDate, schedule: 'upcoming', scheduleLabel: 'Upcoming', statusLabel: 'Open',
@@ -84,9 +84,9 @@ describe('Task service', () => {
       const { admin, secondStaff, date } = fixture;
       const id = await seedTask(fixture);
 
-      const reassigned = await setTaskPlacement(id, {
+      const reassigned = await setTask({
         startDate: date, dueDate: date, staffId: secondStaff.userId,
-      }, admin.auth);
+      }, admin.auth, id);
 
       expect(reassigned).toMatchObject({ staffId: secondStaff.userId, firstName: 'Alex', lastName: 'Smith' });
       await expect(getTaskRows(secondStaff.auth, sql`task.id = ${id}`)).resolves.toEqual([reassigned]);
@@ -102,11 +102,11 @@ describe('Task service', () => {
       const edited = await setTask(taskInput(fixture, { title: 'Edited closed task' }), admin.auth, id);
       expect(edited).toMatchObject({ title: 'Edited closed task', status: 'closed' });
 
-      const moved = await setTaskPlacement(id, {
+      const moved = await setTask({
         startDate: nextDate,
         dueDate: nextDate,
         staffId: secondStaff.userId,
-      }, admin.auth);
+      }, admin.auth, id);
       expect(moved).toMatchObject({
         title: 'Edited closed task',
         startDate: nextDate,
@@ -188,6 +188,7 @@ describe('Task service', () => {
       const [dates] = await sql<Array<{ yesterday: string; upcomingDueDate: string }>>`
         SELECT ${date}::date - 1 AS yesterday, ${nextDate}::date + 1 AS upcoming_due_date
       `;
+      if (!dates) throw new Error('Expected task schedule dates');
       const cases = [
         { status: 'open', schedule: 'upcoming', scheduleLabel: 'Upcoming', statusLabel: 'Open', startDate: nextDate, dueDate: dates.upcomingDueDate },
         { status: 'open', schedule: 'in_progress', scheduleLabel: 'In Progress', statusLabel: 'Open', startDate: date, dueDate: date },

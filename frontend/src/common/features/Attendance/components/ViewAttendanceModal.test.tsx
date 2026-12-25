@@ -1,10 +1,10 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { renderOpenModal } from '../../../tests/queryClientTestUtils';
+import { renderOpenModal } from '../../../../tests/queryClientTestUtils';
 import ViewAttendanceModal from './ViewAttendanceModal';
 
 const api = vi.hoisted(() => ({ getReportPdf: vi.fn() }));
-vi.mock('./api/attendance.api', () => ({ getAttendanceReportPdf: api.getReportPdf }));
+vi.mock('../api/attendance.api', () => ({ getAttendanceReportPdf: api.getReportPdf }));
 
 const programCycle = { programId: 'program-1', cycleId: 'cycle-1', program: 'Soft Skills', cycle: 'Summer 2026', enrollmentRequired: true };
 

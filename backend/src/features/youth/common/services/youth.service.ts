@@ -292,7 +292,7 @@ type AddressInput = {
  * Omitted addresses are deactivated, changed ones updated, and new ones created and linked.
  * @example await setAddresses(trx, youthId, [{ address: '123 Main St' }])
  */
-export async function setAddresses(trx: TransactionSql, userId: string, addressesData: AddressInput[]): Promise<void> {
+async function setAddresses(trx: TransactionSql, userId: string, addressesData: AddressInput[]): Promise<void> {
   const existingLinks = await trx<{ addressId: string; address: string }[]>`
     SELECT uha.address_id as "addressId", a.address
     FROM user_has_addresses uha
@@ -301,11 +301,9 @@ export async function setAddresses(trx: TransactionSql, userId: string, addresse
   `;
 
   const existingAddressMap = new Map(
-    existingLinks
-      .filter(link => link.addressId)
-      .map(link => [link.addressId, {
-        address: link.address,
-      }]),
+    existingLinks.map(link => [link.addressId, {
+      address: link.address,
+    }]),
   );
 
   const toInsert: AddressInput[] = [];
@@ -354,17 +352,18 @@ export async function setAddresses(trx: TransactionSql, userId: string, addresse
   }
 
   for (const addressData of toInsert) {
-    const newAddresses = await trx<DbRow<Addresses>[]>`
+    const [newAddress] = await trx<DbRow<Addresses>[]>`
       INSERT INTO addresses ${trx({
         address: addressData.address,
       })}
       RETURNING *
     `;
+    if (!newAddress) throw new InternalServerError('Address creation returned no record');
 
     await trx`
       INSERT INTO user_has_addresses ${trx({
         userId,
-        addressId: newAddresses[0].id,
+        addressId: newAddress.id,
         active: true,
       })}
       ON CONFLICT (user_id, address_id) DO UPDATE SET active = true
@@ -392,12 +391,10 @@ export async function setContacts(trx: TransactionSql, userId: string, contactsD
   `;
 
   const existingContactMap = new Map(
-    existingLinks
-      .filter(link => link.contactId)
-      .map(link => [link.contactId, {
-        phoneNumber: link.phoneNumber || '',
-        type: link.type,
-      }]),
+    existingLinks.map(link => [link.contactId, {
+      phoneNumber: link.phoneNumber || '',
+      type: link.type,
+    }]),
   );
 
   const toInsert: ContactInput[] = [];
@@ -451,18 +448,19 @@ export async function setContacts(trx: TransactionSql, userId: string, contactsD
   }
 
   for (const contactData of toInsert) {
-    const newContacts = await trx<DbRow<Contacts>[]>`
+    const [newContact] = await trx<DbRow<Contacts>[]>`
       INSERT INTO contacts ${trx({
         phoneNumber: contactData.phoneNumber,
         type: contactData.type,
       })}
       RETURNING *
     `;
+    if (!newContact) throw new InternalServerError('Contact creation returned no record');
 
     await trx`
       INSERT INTO user_has_contacts ${trx({
         userId,
-        contactId: newContacts[0].id,
+        contactId: newContact.id,
         active: true,
       })}
       ON CONFLICT (user_id, contact_id) DO UPDATE SET active = true

@@ -7,8 +7,7 @@ import { transaction, setRow, deleteRow, validateRow } from '../../../../../comm
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
-import type { ProgramCycleKey } from '../../../programs/common/contracts/programCycle.schemas.ts';
-import { getProgramCycleRowsByKeys, lockAssignmentProgram } from '../../../programs/common/services/programCycles.service.ts';
+import { lockAssignmentProgram } from '../../../programs/common/services/programCycles.service.ts';
 import { getPrograms } from '../../../programs/common/services/program.service.ts';
 import {
   SESSION_STATUS_OPTIONS,
@@ -18,7 +17,6 @@ import {
   type SessionFilters,
   type SessionReferenceData,
   type SetSessionInput,
-  type SetSessionPlacementInput,
 } from '../contracts/session.schemas.ts';
 
 const SESSION_TABLE = 'program_sessions';
@@ -53,7 +51,6 @@ const nextSessionDate = sql`(
 )`;
 
 type ProgramSchedule = Pick<SessionReferenceData['programs'][number], 'defaultStartTime' | 'defaultEndTime' | 'nextSessionDate'>;
-type SessionFields = Pick<Session, 'title' | 'date' | 'startTime' | 'endTime' | 'sessionType' | 'description'>;
 
 interface SessionRowFilters extends Partial<SessionFilters> {
   start?: string;
@@ -257,36 +254,35 @@ export async function getSessionReferenceData(user: AccessTokenPayload) {
 }
 
 /**
- * Creates a session (filling omitted date/times from program defaults) or replaces an existing session's editable fields.
- * @param input - Program ID and creation fields (schedule optional when the program has defaults), or full edit fields.
+ * Creates a session (filling omitted date/times from program defaults) or updates an existing session's provided fields.
+ * @param input - Program ID and creation fields (schedule optional when the program has defaults), or fields to change on edit.
  * @param user - User whose access is checked and whose ID is recorded on the write.
- * @param id - Existing session to replace; omit to create.
+ * @param id - Existing session to update; omit to create.
  * @returns The saved session in the same shape as the session list.
- * @example await setSession(fields, user, sessionId) // replaces an existing session
+ * @example await setSession({ date: '2030-03-10' }, user, sessionId) // moves only the session date
  */
 export function setSession(input: CreateSessionInput, user: AccessTokenPayload): Promise<Session>;
-export function setSession(input: SetSessionInput, user: AccessTokenPayload, id: string): Promise<Session>;
+export function setSession(input: Partial<SetSessionInput>, user: AccessTokenPayload, id: string): Promise<Session>;
 export function setSession(
   ...args:
     | [input: CreateSessionInput, user: AccessTokenPayload]
-    | [input: SetSessionInput, user: AccessTokenPayload, id: string]
+    | [input: Partial<SetSessionInput>, user: AccessTokenPayload, id: string]
 ): Promise<Session> {
   if (args.length === 3) {
     const [input, user, id] = args;
     return transaction(user.userId, async trx => {
+      const readSession = (sessionId: string) => buildSessionFilters(getSessionRows(user, trx), { ids: [sessionId] }, trx);
       await lockSession(trx, id, user);
-      const [previous] = await buildSessionFilters(getSessionRows(user, trx), { ids: [id] }, trx);
-      if (!previous) throw new NotFoundError(SESSION_NOT_FOUND);
+      const [previous] = await readSession(id);
+      if (!previous) throw new InternalServerError('Locked session is unavailable');
 
-      // Save the session. An edit leaves its cancellation as it was.
-      return writeSession(trx, user, {
-        sessionType: input.sessionType,
-        title: input.title,
-        date: input.date,
-        startTime: input.startTime,
-        endTime: input.endTime,
-        description: input.description ?? null,
-      }, id);
+      const startTime = input.startTime ?? previous.startTime;
+      const endTime = input.endTime ?? previous.endTime;
+      if (endTime <= startTime) throw new ConflictError('End time must be after start time');
+
+      // Save only provided fields; omitted fields and cancellation stay as they were.
+      const row = await setRow(trx, SESSION_TABLE, input, id);
+      return validateRow(await readSession(row.id), SESSION_TABLE);
     }, SESSION_CONSTRAINTS);
   }
 
@@ -303,7 +299,9 @@ export function setSession(
     }
 
     // 2. Validate clock order and insert the session.
-    return writeSession(trx, user, {
+    if (endTime <= startTime) throw new ConflictError('End time must be after start time');
+
+    const row = await setRow(trx, SESSION_TABLE, {
       programId: input.programId,
       sessionType: input.sessionType,
       title: input.title,
@@ -312,71 +310,25 @@ export function setSession(
       endTime,
       description: input.description ?? null,
     });
-  }, SESSION_CONSTRAINTS);
-}
-
-/**
- * Validates clock order, writes the session row, and reads back the canonical record.
- * @example return writeSession(trx, user, fields, id)
- */
-async function writeSession(
-  trx: TransactionSql,
-  user: AccessTokenPayload,
-  fields: SessionFields & { programId?: string },
-  id?: string,
-): Promise<Session> {
-  if (fields.endTime <= fields.startTime) throw new ConflictError('End time must be after start time');
-
-  const row = await setRow(trx, SESSION_TABLE, fields, id);
-  return validateRow(
-    await buildSessionFilters(getSessionRows(user, trx), { ids: [row.id] }, trx),
-    SESSION_TABLE,
-  );
-}
-
-/**
- * Moves a session to a new date without overwriting its other fields.
- * @param id - Existing session to move.
- * @param input - Destination business date.
- * @param user - User whose access is checked and whose ID is recorded on the write.
- * @example await setSessionPlacement(sessionId, { date: '2030-03-10' }, user)
- */
-export function setSessionPlacement(
-  id: string,
-  input: SetSessionPlacementInput,
-  user: AccessTokenPayload,
-): Promise<Session> {
-  return transaction(user.userId, async trx => {
-    const readSession = (sessionId: string) => buildSessionFilters(getSessionRows(user, trx), { ids: [sessionId] }, trx);
-    await lockSession(trx, id, user);
-    const [previous] = await readSession(id);
-    if (!previous) throw new NotFoundError(SESSION_NOT_FOUND);
-
-    const row = await setRow(trx, SESSION_TABLE, { date: input.date }, id);
-    return validateRow(await readSession(row.id), SESSION_TABLE);
+    return validateRow(
+      await buildSessionFilters(getSessionRows(user, trx), { ids: [row.id] }, trx),
+      SESSION_TABLE,
+    );
   }, SESSION_CONSTRAINTS);
 }
 
 /**
  * Deletes an accessible session when it has no attendance, notes, or attachments; dependencies are 409.
  * @param id - Required session to delete.
- * @param user - User whose session access and response scope are enforced.
- * @example await deleteSession(sessionId, user) // removes an unrecorded session and returns { id: sessionId, updatedProgramCycles }
+ * @param user - User whose session access is enforced.
+ * @example await deleteSession(sessionId, user) // removes an unrecorded session
  */
-export async function deleteSession(id: string, user: AccessTokenPayload) {
-  // 1. Delete the session. The database rejects this while it has attendance, notes, or attachments.
-  const session = await transaction(user.userId, async trx => {
+export async function deleteSession(id: string, user: AccessTokenPayload): Promise<void> {
+  // The database rejects deletion while the session has attendance, notes, or attachments.
+  await transaction(user.userId, async trx => {
     await lockSession(trx, id, user);
-    const [previous] = await buildSessionFilters(getSessionRows(user, trx), { ids: [id] }, trx);
-    if (!previous) throw new NotFoundError(SESSION_NOT_FOUND);
-
     await deleteRow(trx, SESSION_TABLE, id);
-    return previous;
   }, SESSION_CONSTRAINTS);
-
-  // 2. Return the deleted session's ID with its refreshed cycle row.
-  const keys = session.cycleId ? [{ programId: session.programId, cycleId: session.cycleId }] : [];
-  return { id, updatedProgramCycles: await getUpdatedProgramCycles(user, keys) };
 }
 
 /**
@@ -400,22 +352,8 @@ async function getProgramSchedule(programId: string, query: QuerySql = sql): Pro
 }
 
 /**
- * Returns affected cycle rows when the user can read programs; otherwise returns undefined.
- * @param user - User whose read permission and row scope apply.
- * @param keys - Program-cycle pairs affected by the session operation.
- * @param query - Defaults to the shared client; pass trx to join an existing transaction.
- * @example getUpdatedProgramCycles(sessionOnlyWriter, [{ programId, cycleId }], trx) // undefined without read:programs
- */
-function getUpdatedProgramCycles(user: AccessTokenPayload, keys: ProgramCycleKey[], query: QuerySql = sql) {
-  // 1. Load affected cycle rows only when the user can read programs.
-  return user.permissions.includes('read:programs')
-    ? getProgramCycleRowsByKeys(query, user, keys)
-    : undefined;
-}
-
-/**
  * Locks the session's program, then the session, the same order every session write uses.
- * A missing session locks nothing, so the follow-up read reports it as 404; a program the user cannot access is 404.
+ * A missing session or inaccessible program fails with 404.
  * @example await lockSession(trx, sessionId, user)
  */
 async function lockSession(trx: TransactionSql, id: string, user: AccessTokenPayload): Promise<void> {
@@ -424,8 +362,9 @@ async function lockSession(trx: TransactionSql, id: string, user: AccessTokenPay
     FROM program_sessions
     WHERE id = ${id}
   `;
-  if (!session) return;
+  if (!session) throw new NotFoundError(SESSION_NOT_FOUND);
 
   await lockAssignmentProgram(trx, session.programId, user);
-  await trx`SELECT id FROM program_sessions WHERE id = ${id} FOR UPDATE`;
+  const [locked] = await trx`SELECT id FROM program_sessions WHERE id = ${id} FOR UPDATE`;
+  if (!locked) throw new NotFoundError(SESSION_NOT_FOUND);
 }

@@ -44,6 +44,7 @@ describe('Page-authorized reference data', () => {
     const [other] = await sql<{ id: string }[]>`
       INSERT INTO programs (title) VALUES (${`Other reference ${stamp}`}) RETURNING id
     `;
+    if (!assigned || !other) throw new Error('Failed to seed reference programs');
     assignedProgramId = assigned.id;
     otherProgramId = other.id;
     await sql`
@@ -54,10 +55,12 @@ describe('Page-authorized reference data', () => {
       INSERT INTO program_cycles (title, starts_on, ends_on)
       VALUES (${`Reference cycle ${stamp}`}, CURRENT_DATE - 1, CURRENT_DATE + 7) RETURNING id
     `;
+    if (!cycle) throw new Error('Failed to seed reference cycle');
     cycleId = cycle.id;
     const [school] = await sql<{ id: string }[]>`
       INSERT INTO schools (name) VALUES (${`Reference school ${stamp}`}) RETURNING id
     `;
+    if (!school) throw new Error('Failed to seed reference school');
     schoolId = school.id;
     const youth = await seedTestUser({ role: 'youth', firstName: 'Reference', lastName: 'Youth' });
     youthId = youth.userId;

@@ -14,7 +14,7 @@ import './PageContainer.css';
 export type PageView = 'table' | 'calendar';
 
 interface PagePreferences<Values extends FilterCardValues = FilterCardValues> {
-  /** Whether page preferences have restored. The toolbar inputs and data views mount when ready. */
+  /** Whether saved account preferences and reference lookups have settled. */
   ready: boolean;
   search?: {
     appliedValue: string;
@@ -46,7 +46,6 @@ type PageContainerProps<T, Filters extends FilterCardValues> = PageContent<Filte
   actions?: ReactNode;
   messages?: readonly MessageValue[];
   loadingLabel?: string;
-  loadingSpinner?: boolean;
   dashboardContainer?: ReactNode;
   search?: PageSearch;
   columns?: TableColumnDef<T>[];
@@ -62,9 +61,9 @@ const VIEW_OPTIONS = [
 ];
 
 /**
- * Displays a page with its header, messages, and content or collection views.
- * Actions and messages are available during preference restoration. The toolbar inputs,
- * dashboards, and data views mount when preferences are ready.
+ * Displays a page with its header, messages, dashboards, and content or collection views.
+ * The header, messages, and dashboards mount immediately; search, filter menus, and
+ * collection views wait until preferences are ready.
  * @param props.preferences - Readiness, applied search, filters, column visibility, and the current view. Defaults to ready when omitted.
  * @param props.ariaLabel - Name announced for the page's main content.
  * @param props.fillViewport - Lets the content fill the viewport from tablet widths.
@@ -84,7 +83,6 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
   messages = [],
   preferences,
   loadingLabel = 'Loading page preferences…',
-  loadingSpinner = false,
   dashboardContainer,
   search: searchConfig,
   columns,
@@ -126,24 +124,26 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
       <PageHeader
         title={title}
         actions={actions}
-        search={ready && searchConfig && search ? <SearchInput
+        search={searchConfig && search ? <SearchInput
           label={searchConfig.label}
           placeholder={searchConfig.placeholder}
           appliedValue={search.appliedValue}
+          disabled={!ready}
           onApply={search.apply}
         /> : undefined}
-        filters={ready && filters ? <FilterCard
+        filters={filters ? <FilterCard
           categories={filters.definitions}
           values={filters.values}
+          loading={!ready}
           onApply={applyFilter}
           onClearAll={clearFilters}
         /> : undefined}
-        view={ready && preferences?.view ? <ViewMenu
+        view={preferences?.view ? <ViewMenu
           value={preferences.view}
           onChange={preferences.setView}
           options={VIEW_OPTIONS}
         /> : undefined}
-        columns={ready && activeView === 'table' && columns && tablePreferences
+        columns={activeView === 'table' && columns && tablePreferences
           ? <ColumnVisibilityMenu
             columns={columns}
             columnVisibility={tablePreferences.columnVisibility}
@@ -154,15 +154,13 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
       <div className="page-messages" data-page-messages>
         <MessageOverlay inline dismissLabel="Dismiss page messages" messages={messages} />
       </div>
+      {dashboardContainer != null && <aside className="dashboard-container">{dashboardContainer}</aside>}
       {/* Wait for saved preferences before mounting views that fetch data from those inputs. */}
       {ready ? (
-        <>
-          {dashboardContainer != null && <aside className="dashboard-container">{dashboardContainer}</aside>}
-          {children !== undefined ? children : <div className="page-body">{content}</div>}
-        </>
+        children !== undefined ? children : <div className="page-body">{content}</div>
       ) : (
-        <p role="status" className={loadingSpinner ? 'page-loading-status' : undefined}>
-          {loadingSpinner && <LoadingSpinner />}
+        <p role="status" className="page-loading-status">
+          <LoadingSpinner />
           {loadingLabel}
         </p>
       )}

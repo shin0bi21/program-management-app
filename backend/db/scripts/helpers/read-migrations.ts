@@ -136,8 +136,8 @@ export function migrationFilePath(root: string, version: string): string {
   if (INIT_FILE_PATHS.some(file => file === version)) return path.join(root, version);
 
   // 2. Validate current schema/data paths or a single legacy filename.
-  const current = /^(schema|data)\/migrations\/([^/]+)$/.exec(version);
-  if (current && isValidMigrationFilename(current[2])) return path.join(root, version);
+  const current = /^(schema|data)\/migrations\/([^/]+)$/.exec(version)?.[2];
+  if (current && isValidMigrationFilename(current)) return path.join(root, version);
   if (isValidMigrationFilename(version)) return path.join(root, 'migrations', version);
 
   // 3. Reject all other layouts, including escaping paths.

@@ -11,5 +11,5 @@ export function referenceLabel(options: readonly { id: string; name: string }[],
   const labels = Object.fromEntries(
     options.map(option => [option.id, option.name]),
   );
-  return sql`${sql.json(labels)}::jsonb ->> ${id}`;
+  return sql`${sql.json(labels)}::jsonb ->> (${id})::text`;
 }

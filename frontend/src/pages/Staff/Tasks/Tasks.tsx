@@ -76,26 +76,22 @@ export default function Tasks() {
   );
 
   // Page body.
-  const body = (() => {
-    if (cycleData.error) return { table: null, calendar: null };
+  const table = (
+    <TaskTable
+      queryKey={TASK_TABLE_QUERY_KEY}
+      columns={columns}
+      filters={preferences.appliedFilters}
+      today={today}
+      preferences={tablePreferences}
+      selection={selection}
+    />
+  );
 
-    if (!preferences.dateRange) {
-      const emptyCycleView = <p>No cycles available.</p>;
-      return { table: emptyCycleView, calendar: emptyCycleView };
-    }
+  const calendar = (() => {
+    if (cycleData.error) return null;
+    if (!preferences.dateRange) return <p className="empty-state">No cycles available.</p>;
 
-    const table = (
-      <TaskTable
-        queryKey={TASK_TABLE_QUERY_KEY}
-        columns={columns}
-        filters={preferences.appliedFilters}
-        today={today}
-        preferences={tablePreferences}
-        selection={selection}
-      />
-    );
-
-    const calendar = (
+    return (
       <TaskCalendar
         key={JSON.stringify([preferences.appliedFilters, preferences.dateRange])}
         staff={staffRows}
@@ -107,8 +103,6 @@ export default function Tasks() {
         calendarCacheRef={actions.calendarCacheRef}
       />
     );
-
-    return { table, calendar };
   })();
 
   const addTaskAction = canWrite ? <Button onClick={() => actions.add({})}>+ Add</Button> : undefined;
@@ -123,8 +117,8 @@ export default function Tasks() {
     dashboardContainer={dashboardContainer}
     tablePreferences={tablePreferences}
     columns={columns}
-    table={body.table}
-    calendar={body.calendar}
+    table={table}
+    calendar={calendar}
     actions={addTaskAction}
   />;
 }

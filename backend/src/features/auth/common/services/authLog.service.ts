@@ -107,9 +107,9 @@ function expandIPv6(ip: string): string {
 function hashIpSubnet(ip: string): string {
   let prefix: string;
 
-  const ipv4 = ip.match(/^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}$/);
-  if (ipv4) {
-    prefix = ipv4[1];
+  const ipv4Prefix = ip.match(/^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}$/)?.[1];
+  if (ipv4Prefix) {
+    prefix = ipv4Prefix;
   } else {
     prefix = expandIPv6(ip).split(':').slice(0, 4).join(':');
   }

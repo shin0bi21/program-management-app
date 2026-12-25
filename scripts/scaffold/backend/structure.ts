@@ -8,16 +8,16 @@ const layerSuffixes = {
 } as const;
 
 const productAreas = new Set(['admin', 'outreach', 'programming', 'settings', 'staff']);
-const camelCase = /^[a-z][a-zA-Z0-9]*$/;
+export const camelCase = /^[a-z][a-zA-Z0-9]*$/;
 
 /**
  * Prints paths for shared code and the requested backend capabilities.
  * @param feature - Feature path relative to backend/src/features.
  * @param capabilities - Capability names to plan alongside common.
  * @returns File paths, or undefined when a path or capability name is invalid.
- * @example renderFeatureLayout('staff/schedules', ['calendar'])
+ * @example renderFeatureStructure('staff/schedules', ['calendar'])
  */
-export function renderFeatureLayout(feature: string, capabilities: string[]): string | undefined {
+export function renderFeatureStructure(feature: string, capabilities: string[]): string | undefined {
   if (!isFeaturePath(feature.split('/')) || !capabilities.every(name => camelCase.test(name))) return;
 
   const featureName = feature.split('/').at(-1)!;
@@ -38,9 +38,9 @@ export function renderFeatureLayout(feature: string, capabilities: string[]): st
  * Checks the owner directory and the suffix of a backend module or colocated test.
  * @param path - Path relative to the repository root, under backend/src/features.
  * @returns A diagnostic when the module is outside the feature layout.
- * @example featureLayoutViolation('backend/src/features/staff/hours/calendar/services/hoursCalendar.service.ts') // undefined
+ * @example featureStructureViolation('backend/src/features/staff/hours/calendar/services/hoursCalendar.service.ts') // undefined
  */
-export function featureLayoutViolation(path: string): string | undefined {
+export function featureStructureViolation(path: string): string | undefined {
   const parts = path.slice(BACKEND_FEATURE_ROOT.length + 1).split('/');
   const [capability, folder, filename] = parts.slice(-3);
   if (!isFeaturePath(parts.slice(0, -3)) || !camelCase.test(capability) || !isLayer(folder)) {

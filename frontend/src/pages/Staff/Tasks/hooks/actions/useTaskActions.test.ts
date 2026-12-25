@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { deleteTask, setTask, setTaskPlacement, setTaskStatus } from '../../api/tasks.api';
+import { deleteTask, setTask, setTaskStatus } from '../../api/tasks.api';
 import { makeTask } from '../../../../../tests/factories/task';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
@@ -15,7 +15,7 @@ const openModal = vi.hoisted(() => vi.fn());
 vi.mock('../../../../../common/components/Modal/hooks/useOpenModal', () => ({ default: () => openModal }));
 
 vi.mock('../../api/tasks.api', () => ({
-  deleteTask: vi.fn(), setTask: vi.fn(), setTaskPlacement: vi.fn(), setTaskStatus: vi.fn(),
+  deleteTask: vi.fn(), setTask: vi.fn(), setTaskStatus: vi.fn(),
 }));
 
 const task = makeTask();
@@ -25,7 +25,7 @@ describe('useTaskActions', () => {
 
   it('uses narrow placement and status actions then synchronizes task consumers', async () => {
     const moved = { ...task, startDate: '2026-08-11', dueDate: '2026-08-13' };
-    vi.mocked(setTaskPlacement).mockResolvedValue(moved);
+    vi.mocked(setTask).mockResolvedValue(moved);
     const closed = { ...moved, status: 'closed' as const, schedule: null, scheduleLabel: null, statusLabel: 'Closed' };
     vi.mocked(setTaskStatus).mockResolvedValue(closed);
     const rendered = renderActions();
@@ -39,9 +39,9 @@ describe('useTaskActions', () => {
     });
     await act(async () => rendered.result.current.setStatus(moved, 'closed'));
 
-    expect(setTaskPlacement).toHaveBeenCalledWith('task-1', {
+    expect(setTask).toHaveBeenCalledWith({
       startDate: '2026-08-11', dueDate: '2026-08-13', staffId: 'staff-2',
-    });
+    }, 'task-1');
     expect(setTaskStatus).toHaveBeenCalledWith('task-1', 'closed');
     expect(rendered.onTaskSynced).toHaveBeenLastCalledWith(closed);
     expect(rendered.onTaskSynced).toHaveBeenCalledTimes(2);
@@ -54,7 +54,7 @@ describe('useTaskActions', () => {
   });
 
   it('reports focused action errors without synchronizing stale data', async () => {
-    vi.mocked(setTaskPlacement).mockRejectedValue(new Error('offline'));
+    vi.mocked(setTask).mockRejectedValue(new Error('offline'));
     const rendered = renderActions();
 
     let returnedTask: Task | null | undefined;

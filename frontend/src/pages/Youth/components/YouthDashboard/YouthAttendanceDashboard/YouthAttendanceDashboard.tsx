@@ -3,7 +3,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faPen } from '@fortawesome/free-solid-svg-icons';
 import Button from '../../../../../common/components/Button/Button';
 import { Dashboard } from '../../../../../common/components/Dashboard/Dashboard';
-import ViewAttendanceModal from '../../../../../common/features/Attendance/ViewAttendanceModal';
+import ViewAttendanceModal from '../../../../../common/features/Attendance/components/ViewAttendanceModal';
 import YouthAttendanceModal, { type YouthAttendanceModalProps } from '../../YouthAttendanceModal/YouthAttendanceModal';
 import type { YouthProfile } from '../../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 import useYouthAttendanceData from './hooks/useYouthAttendanceData';

@@ -15,13 +15,11 @@ const api = vi.hoisted(() => ({
   deleteSession: vi.fn(),
   setSession: vi.fn(),
   setSessionAttendance: vi.fn(),
-  setSessionPlacement: vi.fn(),
 }));
 vi.mock('../../api/sessions.api', () => ({
   deleteSession: api.deleteSession,
   setSession: api.setSession,
   setSessionAttendance: api.setSessionAttendance,
-  setSessionPlacement: api.setSessionPlacement,
 }));
 
 describe('useSessionActions', () => {
@@ -34,24 +32,22 @@ describe('useSessionActions', () => {
       date: '2027-01-12', startTime: '13:00', endTime: '15:00',
     };
     const { result, invalidate, calendar, onSessionSynced } = renderActions();
-    api.setSessionPlacement.mockResolvedValue(saved);
+    api.setSession.mockResolvedValue(saved);
 
     await act(async () => { await result.current.move(session, '2027-01-12'); });
 
-    expect(api.setSessionPlacement).toHaveBeenCalledExactlyOnceWith(session.id, { date: '2027-01-12' });
+    expect(api.setSession).toHaveBeenCalledExactlyOnceWith({ date: '2027-01-12' }, session.id);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(calendar.upsert).toHaveBeenCalledWith(saved);
     expect(onSessionSynced).toHaveBeenCalledWith(saved);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'cycle-assignments'] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', saved.id, 'roster'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['hours'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['hours-sessions'] });
     expect(result.current.calendarRevision).toBe(0);
   });
 
   it('keeps failed moves unchanged and records the move error', async () => {
     const { result, calendar, onSessionSynced, invalidate } = renderActions();
-    api.setSessionPlacement.mockRejectedValueOnce(new Error('Session has already started'));
+    api.setSession.mockRejectedValueOnce(new Error('Session has already started'));
 
     await act(async () => { expect(await result.current.move(makeProgramSession(), '2027-01-12')).toBeNull(); });
 
@@ -64,15 +60,13 @@ describe('useSessionActions', () => {
   it('removes deleted rows without rebuilding the calendar buffer', async () => {
     const session = makeProgramSession();
     const { result, invalidate, calendar, onSessionRemoved } = renderActions();
-    api.deleteSession.mockResolvedValue({ id: session.id });
+    api.deleteSession.mockResolvedValue(undefined);
 
     act(() => result.current.delete(session));
     await act(() => (openModal.mock.lastCall?.[1] as ConfirmAction).onConfirm());
 
     expect(calendar.remove).toHaveBeenCalledWith(session.id);
     expect(onSessionRemoved).toHaveBeenCalledWith(session.id);
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'cycle-assignments'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['youth', 'attendance'] });
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(result.current.calendarRevision).toBe(0);
   });

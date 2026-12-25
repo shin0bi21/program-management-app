@@ -121,7 +121,6 @@ export default function Sessions() {
   return <PageContainer
     title="Sessions"
     ariaLabel={preferences.view === 'table' ? 'Programming sessions and overview' : 'Programming calendar and overview'}
-    loadingSpinner
     messages={pageMessages}
     preferences={preferences}
     search={{

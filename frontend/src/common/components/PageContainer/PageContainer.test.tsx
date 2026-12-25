@@ -10,10 +10,15 @@ const columns: TableColumnDef<{ name: string; status: string }>[] = [
 ];
 
 describe('PageContainer', () => {
-  it('keeps actions and messages available while preventing toolbar inputs and content from mounting until ready', () => {
+  it('mounts header controls and dashboards immediately and gates search, filters, and data views on ready', () => {
     const preferences = makePreferences();
     const onAdd = vi.fn<NonNullable<ComponentProps<'button'>['onClick']>>();
+    const dashboardMounted = vi.fn<() => void>();
     const contentMounted = vi.fn<() => void>();
+    function Dashboard() {
+      dashboardMounted();
+      return <p>Summary</p>;
+    }
     function Content() {
       contentMounted();
       return <p>Records</p>;
@@ -27,19 +32,25 @@ describe('PageContainer', () => {
       ariaLabel: 'Record overview',
       actions: <button onClick={onAdd}>Add record</button>,
       messages: ['Reference options unavailable'],
-      dashboardContainer: <Content />,
+      dashboardContainer: <Dashboard />,
       table: <Content />,
       calendar: <Content />,
       loadingLabel: 'Restoring records…',
     };
     const { rerender } = render(<PageContainer {...props} preferences={{ ...preferences, ready: false }} />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Restoring records…');
     expect(screen.getByRole('alert')).toHaveTextContent('Reference options unavailable');
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Filters' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /View:/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Columns' })).not.toBeInTheDocument();
+    expect(screen.getByRole('complementary')).toHaveTextContent('Summary');
+    expect(dashboardMounted).toHaveBeenCalledOnce();
+    expect(screen.getByRole('textbox', { name: 'Search records' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'View: Table' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Columns' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    expect(screen.queryByRole('menuitem', { name: 'Clear all' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('status').map(status => status.textContent)).toEqual(
+      expect.arrayContaining(['Restoring records…', 'Loading…']),
+    );
     expect(contentMounted).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Add record' }));
     expect(onAdd).toHaveBeenCalledOnce();
@@ -47,11 +58,9 @@ describe('PageContainer', () => {
     rerender(<PageContainer {...props} preferences={preferences} />);
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: 'Search records' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Filters' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'View: Table' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Columns' })).toBeInTheDocument();
-    expect(contentMounted).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('textbox', { name: 'Search records' })).toBeEnabled();
+    expect(screen.getByRole('menuitem', { name: 'Clear all' })).toBeEnabled();
+    expect(contentMounted).toHaveBeenCalledOnce();
   });
 
   it('selects the active view and exposes columns only for the table', () => {

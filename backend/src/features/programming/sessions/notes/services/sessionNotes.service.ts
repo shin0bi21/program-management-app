@@ -1,11 +1,13 @@
-import { sql, type QuerySql } from '../../../../../common/db/client.ts';
+import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import { NotFoundError } from '../../../../../common/errors.ts';
 import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import { assertSessionRosterYouth, syncSessionYouthLinks } from '../../common/services/session.service.ts';
-import type { SessionNote, SetSessionNoteInput } from '../contracts/sessionNotes.schemas.ts';
+import { SESSION_NOTE_CATEGORY_OPTIONS, type SessionNote, type SetSessionNoteInput } from '../contracts/sessionNotes.schemas.ts';
 
 const SESSION_NOTE_TABLE = 'session_notes';
 const SESSION_NOTE_NOT_FOUND = 'Session note not found';
+const categoryLabel = referenceLabel(SESSION_NOTE_CATEGORY_OPTIONS, sql`note.category`);
 
 /**
  * Lists notes and linked youth for an accessible session, newest first.
@@ -34,17 +36,8 @@ export async function setSessionNote(
   noteId?: string,
 ) {
   return transaction(userId, async trx => {
-    const readNote = (id: string) => getSessionNoteRows(trx`note.id = ${id} AND note.session_id = ${sessionId}`, trx);
     let previous: SessionNote | undefined;
-    if (noteId) {
-      previous = await lockRow(
-        trx,
-        SESSION_NOTE_TABLE,
-        noteId,
-        () => readNote(noteId),
-        SESSION_NOTE_NOT_FOUND,
-      );
-    }
+    if (noteId) previous = await lockSessionNote(trx, noteId, sessionId);
 
     // 1. Validate newly linked youth against the roster (locking the session when creating).
     if (!previous) {
@@ -81,7 +74,10 @@ export async function setSessionNote(
       `;
     }
 
-    return validateRow(await readNote(row.id), SESSION_NOTE_TABLE);
+    return validateRow(
+      await getSessionNoteRows(trx`note.id = ${row.id} AND note.session_id = ${sessionId}`, trx),
+      SESSION_NOTE_TABLE,
+    );
   });
 }
 
@@ -98,15 +94,23 @@ export async function deleteSessionNote(
   userId: string,
 ) {
   await transaction(userId, async trx => {
-    await lockRow(
-      trx,
-      SESSION_NOTE_TABLE,
-      noteId,
-      () => getSessionNoteRows(trx`note.id = ${noteId} AND note.session_id = ${sessionId}`, trx),
-      SESSION_NOTE_NOT_FOUND,
-    );
+    await lockSessionNote(trx, noteId, sessionId);
     await deleteRow(trx, SESSION_NOTE_TABLE, noteId);
   });
+}
+
+/**
+ * Locks and reads one note belonging to the session; missing or cross-session notes are 404.
+ * @example const note = await lockSessionNote(trx, noteId, sessionId)
+ */
+function lockSessionNote(trx: TransactionSql, noteId: string, sessionId: string) {
+  return lockRow(
+    trx,
+    SESSION_NOTE_TABLE,
+    noteId,
+    () => getSessionNoteRows(trx`note.id = ${noteId} AND note.session_id = ${sessionId}`, trx),
+    SESSION_NOTE_NOT_FOUND,
+  );
 }
 
 /**
@@ -147,6 +151,7 @@ function getSessionNoteRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) {
       note.id,
       note.session_id,
       note.category,
+      ${categoryLabel} AS category_label,
       note.details,
       note.created_at,
 

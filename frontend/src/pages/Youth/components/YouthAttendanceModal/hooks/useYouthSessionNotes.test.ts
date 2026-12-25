@@ -21,6 +21,7 @@ const note: SessionNote = {
   id: 'note-1',
   sessionId: 'session-1',
   category: 'general',
+  categoryLabel: 'General',
   details: 'Follow up',
   createdAt: '2026-08-19T12:00:00.000Z',
   createdBy: 'Admin User',

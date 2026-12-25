@@ -44,6 +44,7 @@ export async function createTaskFixture(): Promise<TaskFixture> {
     VALUES (${`Tasks ${crypto.randomUUID()}`}, FALSE)
     RETURNING id, title
   `;
+  if (!dates || !program) throw new Error('Failed to seed task fixture');
   await sql`
     INSERT INTO program_has_categories (program_id, category_id)
     SELECT ${program.id}, id FROM program_categories
@@ -109,6 +110,7 @@ export async function seedTask(
     RETURNING id
   `;
 
+  if (!task) throw new Error('Failed to seed task');
   return task.id;
 }
 

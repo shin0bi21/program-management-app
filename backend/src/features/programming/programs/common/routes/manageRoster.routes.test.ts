@@ -28,6 +28,7 @@ describe('Manage roster submission', () => {
       VALUES ('Manage roster submission test', TRUE)
       RETURNING id
     `;
+    if (!program) throw new Error('Failed to seed program');
     programId = program.id;
     ({ cycleId } = await seedTestProgramCycle({ programId }));
     await sql`INSERT INTO user_program_assignments (user_id, program_id) VALUES (${staffId}, ${programId})`;
@@ -64,28 +65,34 @@ describe('Manage roster submission', () => {
   const save = (selected: string[], token = adminToken) => app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${cycleId}/roster`, headers: { authorization: `Bearer ${token}` }, payload: { youthIds: selected } });
 
   it('diffs current membership and preserves retained dates', async () => {
-    const [retainedBefore] = await sql`SELECT * FROM program_enrollments WHERE youth_id = ${youthIds[0]}`;
-    const response = await save([youthIds[0], youthIds[2]]);
+    const [first, second, third] = youthIds;
+    if (!first || !second || !third) throw new Error('Expected three seeded youth');
+    const [retainedBefore] = await sql`SELECT * FROM program_enrollments WHERE youth_id = ${first}`;
+    const response = await save([first, third]);
     expect(response.statusCode).toBe(200);
     expect(response.json().programCycle).toMatchObject({ programId, cycleId, enrolledCount: 2 });
-    expect(response.json().updatedYouth.map((profile: { id: string }) => profile.id).sort()).toEqual([youthIds[1], youthIds[2]].sort());
+    expect(response.json().updatedYouth.map((profile: { id: string }) => profile.id).sort()).toEqual([second, third].sort());
 
-    const [retainedAfter] = await sql`SELECT * FROM program_enrollments WHERE youth_id = ${youthIds[0]}`;
+    const [retainedAfter] = await sql`SELECT * FROM program_enrollments WHERE youth_id = ${first}`;
     expect(retainedAfter).toEqual(retainedBefore);
-    const [withdrawn] = await sql`SELECT withdrawn_on = CURRENT_DATE AS withdrawn FROM program_enrollments WHERE youth_id = ${youthIds[1]}`;
-    expect(withdrawn.withdrawn).toBe(true);
+    const [withdrawn] = await sql`SELECT withdrawn_on = CURRENT_DATE AS withdrawn FROM program_enrollments WHERE youth_id = ${second}`;
+    expect(withdrawn?.withdrawn).toBe(true);
   });
 
   it('withdraws an empty selection and can re-enroll a previously withdrawn member', async () => {
+    const [first] = youthIds;
+    if (!first) throw new Error('Expected seeded youth');
     expect((await save([])).statusCode).toBe(200);
     expect(await sql`SELECT id FROM program_enrollments WHERE program_id = ${programId} AND withdrawn_on IS NULL`).toHaveLength(0);
-    expect((await save([youthIds[0]])).statusCode).toBe(200);
+    expect((await save([first])).statusCode).toBe(200);
     expect(await sql`SELECT id FROM program_enrollments WHERE program_id = ${programId} AND withdrawn_on IS NULL`).toHaveLength(1);
   });
 
   it('rejects an ineligible addition and still allows aged-out retained members', async () => {
+    const [first, , third] = youthIds;
+    if (!first || !third) throw new Error('Expected seeded youth');
     await sql`UPDATE programs SET min_age = 12, max_age = 13 WHERE id = ${programId}`;
-    const response = await save([youthIds[0], youthIds[2]]);
+    const response = await save([first, third]);
     expect(response.statusCode).toBe(409);
     // Retained members are allowed even after aging out; saving them does not rewrite their dates.
     expect((await save(youthIds.slice(0, 2))).statusCode).toBe(200);
@@ -107,7 +114,9 @@ describe('Manage roster submission', () => {
   });
 
   it('validates duplicate and malformed IDs and rejects open attendance rosters', async () => {
-    expect((await save([youthIds[0], youthIds[0]])).statusCode).toBe(400);
+    const [first] = youthIds;
+    if (!first) throw new Error('Expected seeded youth');
+    expect((await save([first, first])).statusCode).toBe(400);
     expect((await save(['invalid'])).statusCode).toBe(400);
     await sql`UPDATE programs SET enrollment_required = FALSE WHERE id = ${programId}`;
     expect((await save([])).statusCode).toBe(409);
