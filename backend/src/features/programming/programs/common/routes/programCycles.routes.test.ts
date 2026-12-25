@@ -146,7 +146,7 @@ describe('Program cycle assignments', () => {
         date: '2026-10-01', startTime: '17:00', endTime: '19:30',
       } });
     expect(session.statusCode).toBe(201);
-    expect((await app.inject({ method: 'DELETE', url: `/api/sessions/${session.json().id}`, headers: { authorization: `Bearer ${managerToken}` } })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'DELETE', url: `/api/sessions/${session.json().id}`, headers: { authorization: `Bearer ${managerToken}` } })).statusCode).toBe(204);
 
     expect((await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/roster`, headers: { authorization: `Bearer ${managerToken}` }, payload: { youthIds: [] } })).statusCode).toBe(200);
   });
