@@ -3,7 +3,7 @@
   width: 100%;
   margin-top: var(--footer-wave-height);
   background: var(--color-brand-navy);
-  color: var(--color-dark-text);
+  color: var(--color-white);
   padding-block: 32px;
   padding-inline: var(--home-pad-x, 44px);
 
@@ -100,8 +100,8 @@
   align-items: center;
   justify-content: center;
   color: var(--color-accent);
-  border: 1px solid var(--brand-orange-50);
-  background: var(--brand-orange-10);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 50%, transparent);
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
 
 .footer-section-block h3 {
@@ -111,7 +111,7 @@
 }
 
 .footer-section-block p {
-  color: var(--white-82);
+  color: var(--white-88);
 }
 
 .footer-section-brand p {
@@ -134,7 +134,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--white-72);
+  color: color-mix(in srgb, var(--color-white) 72%, transparent);
   margin-top: 4px;
 }
 
@@ -181,12 +181,12 @@
 
 .footer-section-bottom {
   margin-top: 28px;
-  border-top: 1px solid var(--white-12);
+  border-top: 1px solid color-mix(in srgb, var(--color-white) 12%, transparent);
   padding-top: 18px;
 }
 
 .footer-section-bottom p {
-  color: var(--white-72);
+  color: color-mix(in srgb, var(--color-white) 72%, transparent);
   font-size: var(--text-sm);
   text-align: center;
 }

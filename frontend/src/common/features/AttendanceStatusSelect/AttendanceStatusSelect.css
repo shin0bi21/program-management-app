@@ -11,20 +11,20 @@
 }
 
 .attendance-status.late {
-  --attendance-status-bg: #fef9c3;
-  --attendance-status-border: #fde047;
-  --attendance-status-text: #854d0e;
+  --attendance-status-bg: var(--color-status-warn-bg);
+  --attendance-status-border: var(--color-status-warn-border);
+  --attendance-status-text: var(--color-status-warn);
 }
 
 .attendance-status.absent {
-  --attendance-status-bg: #ffedd5;
-  --attendance-status-border: #fdba74;
-  --attendance-status-text: #9a3412;
+  --attendance-status-bg: var(--color-status-upcoming-bg);
+  --attendance-status-border: color-mix(in srgb, var(--color-status-upcoming) 40%, transparent);
+  --attendance-status-text: var(--color-status-upcoming);
 }
 
 .attendance-status.excused {
   --attendance-status-bg: var(--color-info-bg);
-  --attendance-status-border: #93c5fd;
+  --attendance-status-border: color-mix(in srgb, var(--color-info) 40%, transparent);
   --attendance-status-text: var(--color-info);
 }
 

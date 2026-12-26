@@ -24,7 +24,7 @@
   padding: 0 var(--space-3);
   color: var(--color-body);
   border-bottom: var(--border-line-soft);
-  background: var(--color-surface-warm);
+  background: var(--color-page-surface);
   font-size: 0.8125rem;
   font-weight: 600;
 }
@@ -88,5 +88,5 @@
   margin: 0;
   padding: var(--space-4);
   text-align: center;
-  color: var(--color-muted);
+  color: var(--color-body);
 }

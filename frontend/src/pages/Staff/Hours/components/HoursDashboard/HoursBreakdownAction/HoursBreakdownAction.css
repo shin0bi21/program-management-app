@@ -1,6 +1,6 @@
 .hours-breakdown .subtitle,
 .hours-breakdown .empty {
-  color: var(--color-muted);
+  color: var(--color-body);
 }
 
 .hours-breakdown .subtitle {
@@ -13,7 +13,7 @@
   margin-top: var(--space-5);
   overflow: hidden;
   border-radius: var(--radius-full);
-  background: var(--ink-08);
+  background: var(--ink-10);
 }
 
 .hours-breakdown .segments span {
@@ -66,5 +66,5 @@
 }
 
 .hours-breakdown .total-label {
-  color: var(--color-muted);
+  color: var(--color-body);
 }

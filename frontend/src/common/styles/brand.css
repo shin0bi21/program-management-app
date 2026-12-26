@@ -4,9 +4,6 @@
    ============================================================ */
 
 :root {
-  --dashboard-height: 125px;
-  --dashboard-height-short: 75px;
-
   /* ── Brand palette ──────────────────────────────────────── */
   --color-ink:          #12161f;
   --color-white:         #ffffff;
@@ -16,59 +13,20 @@
   --color-brand-navy:   #1b3a57;
   --color-brand-cream:  #fef1d7;
   --color-brand-blue:   #e8eff6;
-  --color-muted:        #6b7280;
+  --color-body:         #6b7280;
   --color-page-surface: #f6f7f9;
-  --color-card-surface: var(--color-white);
-  --color-surface:      var(--color-page-surface);
-  --color-surface-warm: #f8fafc;
   --color-accent-soft:  #eef2ff;
   --color-accent-selected: #dfe7ff;
-  --color-accent-border: #6f86d9;
-  --color-dark:         #1c1a17;
-  --color-dark-text:    #f0ece4;
-  --color-body:         #5a6272;
 
   /* ── Ink at standard opacities ─────────────────────────── */
-  --ink-05: rgba(18, 22, 31, 0.05);
-  --ink-03: rgba(18, 22, 31, 0.03);
-  --ink-08: rgba(18, 22, 31, 0.08);
-  --ink-10: rgba(18, 22, 31, 0.10);
-  --ink-12: rgba(18, 22, 31, 0.12);
-  --ink-16: rgba(18, 22, 31, 0.16);
-  --ink-06: rgba(18, 22, 31, 0.06);
-  --ink-04: rgba(18, 22, 31, 0.04);
-  --ink-20: rgba(18, 22, 31, 0.20);
-  --ink-35: rgba(18, 22, 31, 0.35);
-  --ink-40: rgba(18, 22, 31, 0.40);
-  --ink-60: rgba(18, 22, 31, 0.60);
-
-  /* ── Accent at standard opacities ──────────────────────── */
-  --accent-50: rgba(59, 92, 204, 0.50);
-  --accent-35: rgba(59, 92, 204, 0.35);
-  --accent-28: rgba(59, 92, 204, 0.28);
-  --accent-20: rgba(59, 92, 204, 0.20);
-  --accent-18: rgba(59, 92, 204, 0.18);
-  --accent-16: rgba(59, 92, 204, 0.16);
-  --accent-12: rgba(59, 92, 204, 0.12);
-  --accent-10: rgba(59, 92, 204, 0.10);
-  --accent-08: rgba(59, 92, 204, 0.08);
-  /* ── Be Original orange at standard opacities ──────────── */
-  --brand-orange-50: rgba(255, 181, 46, 0.50);
-  --brand-orange-35: rgba(255, 181, 46, 0.35);
-  --brand-orange-28: rgba(255, 181, 46, 0.28);
-  --brand-orange-25: rgba(255, 181, 46, 0.25);
-  --brand-orange-20: rgba(255, 181, 46, 0.20);
-  --brand-orange-18: rgba(255, 181, 46, 0.18);
-  --brand-orange-12: rgba(255, 181, 46, 0.12);
-  --brand-orange-10: rgba(255, 181, 46, 0.10);
+  --ink-05: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  --ink-10: color-mix(in srgb, var(--color-ink) 10%, transparent);
+  --ink-20: color-mix(in srgb, var(--color-ink) 20%, transparent);
+  --ink-40: color-mix(in srgb, var(--color-ink) 40%, transparent);
 
   /* ── White at standard opacities (dark sections) ───────── */
-  --white-96: rgba(255, 255, 255, 0.96);
-  --white-88: rgba(255, 255, 255, 0.88);
-  --white-82: rgba(255, 255, 255, 0.82);
-  --white-72: rgba(255, 255, 255, 0.72);
-  --white-50: rgba(255, 255, 255, 0.50);
-  --white-12: rgba(255, 255, 255, 0.12);
+  --white-88: color-mix(in srgb, var(--color-white) 88%, transparent);
+  --white-50: color-mix(in srgb, var(--color-white) 50%, transparent);
 
   /* ── Spacing scale (4px base) ──────────────────────────── */
   --space-1:  4px;
@@ -81,12 +39,11 @@
   /* ── Radius ─────────────────────────────────────────────── */
   --radius-sm:   10px;
   --radius-md:   12px;
-  --radius-lg:   14px;
   --radius-full: 999px;
 
   /* ── Borders ────────────────────────────────────────────── */
-  --border-line:      1px solid var(--ink-12);
-  --border-line-soft: 1px solid var(--ink-06);
+  --border-line:      1px solid var(--ink-10);
+  --border-line-soft: 1px solid var(--ink-05);
 
   /* ── Shadows ────────────────────────────────────────────── */
   --shadow-card:  0 10px 30px var(--ink-05);
@@ -96,21 +53,17 @@
   --color-danger-bg:      #fef2f2;
   --color-danger-border:  #fecaca;
   --color-danger-dark:    #9b2c2c;
-  --color-danger-btn:     #c53030;
   --color-success:        #166534;
   --color-success-bg:     #f0fdf4;
   --color-success-border: #bbf7d0;
   --color-info:           #1565c0;
   --color-info-bg:        #e3f2fd;
-  --color-status-active-bg:  #d1fae5;
-  --color-status-active:     #065f46;
   --color-status-warn-bg:    #fef3c7;
   --color-status-warn:       #92400e;
   --color-status-warn-border: #fcd34d;
   --color-status-upcoming-bg: #ffedd5;
   --color-status-upcoming:    #c2410c;
   --color-border:         #d4d8e0;  /* input/form borders */
-  --color-input-bg:       #f9f9f9;  /* unfocused input background */
 }
 
 .text-info {
@@ -130,5 +83,5 @@
 }
 
 .text-muted {
-  color: var(--color-muted);
+  color: var(--color-body);
 }

@@ -1,9 +1,9 @@
 .note-category {
   background: var(--ink-05);
-  color: var(--color-muted);
+  color: var(--color-body);
 }
 
 .note-category.preference {
-  background: var(--accent-12);
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
   color: var(--color-accent);
 }

@@ -80,10 +80,10 @@
 .cohort-success-card {
   max-width: 32rem;
   padding: 24px;
-  border: 1px solid var(--accent-35);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
   border-radius: var(--home-radius);
   background: var(--color-white);
-  box-shadow: 0 18px 50px var(--ink-12);
+  box-shadow: 0 18px 50px var(--ink-10);
   text-align: center;
 }
 

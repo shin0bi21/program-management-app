@@ -3,10 +3,10 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  background: var(--color-card-surface);
-  border: 1px solid var(--ink-08);
+  background: var(--color-white);
+  border: 1px solid var(--ink-10);
   border-radius: 10px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 6px 20px var(--ink-10);
   padding: 4px;
   min-width: 160px;
   max-height: calc(100vh - 16px);

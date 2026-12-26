@@ -28,6 +28,6 @@
 }
 
 .hours-category.other {
-  --hours-category-color: var(--color-muted);
-  --hours-category-bg: var(--ink-06);
+  --hours-category-color: var(--color-body);
+  --hours-category-bg: var(--ink-05);
 }

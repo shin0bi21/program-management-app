@@ -6,14 +6,6 @@
   --color-accent: var(--color-brand-orange);
   --color-accent-soft: var(--color-brand-cream);
   --color-accent-selected: var(--color-brand-orange-selected);
-  --color-accent-border: var(--color-brand-orange-selected);
-  --accent-50: var(--brand-orange-50);
-  --accent-35: var(--brand-orange-35);
-  --accent-28: var(--brand-orange-28);
-  --accent-20: var(--brand-orange-20);
-  --accent-18: var(--brand-orange-18);
-  --accent-12: var(--brand-orange-12);
-  --accent-10: var(--brand-orange-10);
 
   --home-max: 1360px;
   --home-pad-x: 44px;

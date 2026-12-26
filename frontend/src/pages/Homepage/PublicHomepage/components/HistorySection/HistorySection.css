@@ -13,7 +13,7 @@
   bottom: 18px;
   width: 2px;
   border-radius: var(--radius-full);
-  background: var(--ink-16);
+  background: var(--ink-20);
 }
 
 .timeline-item {

@@ -5,7 +5,7 @@
 
 .session-note-details .youth h3 {
   margin: 0;
-  color: var(--color-muted);
+  color: var(--color-body);
   font-size: 0.8rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;

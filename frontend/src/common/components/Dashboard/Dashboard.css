@@ -1,9 +1,11 @@
 .dashboard {
+  --dashboard-height-short: 75px;
+
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
   min-width: 0;
-  height: var(--dashboard-height);
+  height: 125px;
   overflow: hidden;
   padding: var(--space-4);
   border: var(--border-line-soft);
@@ -46,7 +48,7 @@
 }
 
 .dashboard p.empty {
-  color: var(--color-muted);
+  color: var(--color-body);
 }
 
 .dashboard .loading {

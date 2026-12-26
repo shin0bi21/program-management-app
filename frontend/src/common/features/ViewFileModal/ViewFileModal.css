@@ -29,7 +29,7 @@
 }
 
 .view-file-modal .loading {
-  color: var(--color-muted);
+  color: var(--color-body);
 }
 
 .view-file-modal .controls {
