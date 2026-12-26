@@ -19,11 +19,11 @@
   row-gap: 18px;
   padding: 28px;
   border-radius: 28px;
-  background: var(--home-cream);
+  background: var(--color-brand-cream);
 }
 
 .program-card:nth-child(even) {
-  background: var(--home-blue);
+  background: var(--color-brand-blue);
 }
 
 .program-card-head {
@@ -72,11 +72,11 @@
 }
 
 .program-illustration .pin {
-  fill: var(--home-navy);
+  fill: var(--color-brand-navy);
 }
 
 .program-illustration .pole {
-  stroke: var(--home-navy);
+  stroke: var(--color-brand-navy);
   stroke-width: 4;
   stroke-linecap: round;
 }
@@ -129,11 +129,11 @@
   flex-direction: column;
   gap: 14px;
   padding-top: 18px;
-  border-top: 1px solid var(--home-line);
+  border-top: 1px solid var(--ink-10);
 }
 
 .program-sessions-label {
-  color: var(--home-navy);
+  color: var(--color-brand-navy);
   font-size: var(--text-base);
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -165,7 +165,7 @@
   height: 64px;
   border-radius: var(--radius-full);
   background: var(--color-white);
-  color: var(--home-navy);
+  color: var(--color-brand-navy);
 }
 
 .next-session.featured .next-session-date {

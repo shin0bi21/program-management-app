@@ -28,9 +28,9 @@
   position: relative;
   width: 100%;
   padding: 28px;
-  border: 1px solid var(--home-line);
+  border: 1px solid var(--ink-10);
   border-radius: var(--home-radius);
-  background: var(--home-surface-alt);
+  background: var(--color-brand-blue);
 }
 
 .cohort-inline-form {
@@ -87,7 +87,7 @@
   border: 1px solid var(--accent-35);
   border-radius: var(--home-radius);
   background: var(--color-white);
-  box-shadow: 0 18px 50px rgba(18, 22, 31, 0.12);
+  box-shadow: 0 18px 50px var(--ink-12);
   text-align: center;
 }
 

@@ -10,7 +10,7 @@
   place-items: center;
   min-height: 160px;
   padding: 28px 32px;
-  border: 1px solid var(--home-line);
+  border: 1px solid var(--ink-10);
   border-radius: var(--home-radius);
   background: rgba(255, 255, 255, 0.82);
   transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
@@ -27,9 +27,9 @@
 }
 
 .partners-logo-item:hover {
-  border-color: var(--home-line-strong);
+  border-color: var(--ink-16);
   background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 14px 28px rgba(18, 22, 31, 0.06);
+  box-shadow: 0 14px 28px var(--ink-06);
   transform: translateY(-2px);
 }
 

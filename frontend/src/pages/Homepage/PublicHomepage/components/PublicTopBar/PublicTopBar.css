@@ -6,7 +6,7 @@
   background: var(--color-white);
   display: flex;
   align-items: center;
-  padding: 0 var(--home-pad-x, 56px);
+  padding: 0 var(--home-pad-x, 44px);
   z-index: 1000;
   transition: box-shadow 0.2s ease;
 }
@@ -74,8 +74,8 @@
 .topbar-login-btn.btn {
   margin-left: 20px;
   min-height: 36px;
-  border: 1px solid var(--home-navy);
-  background: var(--home-navy);
+  border: 1px solid var(--color-brand-navy);
+  background: var(--color-brand-navy);
   color: var(--color-white);
   font-size: 0.92rem;
   font-weight: 700;

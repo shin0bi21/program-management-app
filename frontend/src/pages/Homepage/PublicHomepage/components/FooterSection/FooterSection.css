@@ -2,10 +2,10 @@
   position: relative;
   width: 100%;
   margin-top: var(--footer-wave-height);
-  background: var(--home-navy);
+  background: var(--color-brand-navy);
   color: var(--color-dark-text);
   padding-block: 32px;
-  padding-inline: var(--home-pad-x, 32px);
+  padding-inline: var(--home-pad-x, 44px);
 
   --footer-wave-height: clamp(64px, 8vw, 120px);
 }
@@ -25,7 +25,7 @@
 }
 
 .footer-wave .cream {
-  fill: var(--home-cream);
+  fill: var(--color-brand-cream);
 }
 
 .footer-wave .orange {
@@ -34,7 +34,7 @@
 }
 
 .footer-wave .navy {
-  fill: var(--home-navy);
+  fill: var(--color-brand-navy);
   animation-duration: 12s;
 }
 
