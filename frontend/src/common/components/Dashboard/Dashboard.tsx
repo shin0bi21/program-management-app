@@ -51,7 +51,7 @@ export function Dashboard({
           {loading ? (
             <DashboardLoading label={loadingLabel} />
           ) : <>
-            <dl>
+            <dl className="details">
               {details.map(({ label, value, tone }) => {
                 const color = tone && `text-${tone}`;
 

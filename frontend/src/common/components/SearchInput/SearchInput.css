@@ -38,7 +38,7 @@
 
 .search-input:focus-within {
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 20%, transparent);
+  box-shadow: var(--shadow-focus);
 }
 
 .search-input .btn {

@@ -5,29 +5,10 @@
   color: var(--color-ink);
 }
 
-.task-overview > .content > dl {
+.task-overview > .content > .details {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
   gap: var(--space-3);
-  margin: 0;
-}
-
-.task-overview dt {
-  font-size: 0.74rem;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-
-.task-overview dd {
-  margin-top: 7px;
-  font-weight: 750;
-  line-height: 1;
-  overflow-wrap: anywhere;
-}
-
-.task-overview > .actions {
-  flex: none;
-  align-self: flex-start;
 }
 
 .task-breakdown .report {

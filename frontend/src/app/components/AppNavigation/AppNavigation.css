@@ -16,7 +16,7 @@
 .sidebar-brand {
   height: 52px;
   padding: 0 16px;
-  border-bottom: 1px solid var(--ink-10);
+  border-bottom: var(--border-line);
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -73,11 +73,11 @@
 }
 
 .sidebar-link:hover {
-  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  background: var(--accent-10);
 }
 
 .sidebar-link.active {
-  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  background: var(--accent-20);
   font-weight: 600;
 }
 
@@ -102,18 +102,18 @@
 /* Settings flyout items */
 /* Settings flyout item — overrides (base styles from FloatingMenuPanel.css) */
 .floating-menu-panel .settings-flyout-item:hover {
-  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  background: var(--accent-10);
 }
 
 .floating-menu-panel .settings-flyout-item.active {
-  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  background: var(--accent-20);
   font-weight: 600;
 }
 
 /* Footer */
 .sidebar-footer {
   padding: 12px 10px;
-  border-top: 1px solid var(--ink-10);
+  border-top: var(--border-line);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -185,7 +185,7 @@
     height: 36px;
     flex-shrink: 0;
     background: none;
-    border: 1px solid var(--ink-10);
+    border: var(--border-line);
     border-radius: 8px;
     color: var(--color-ink);
     font-size: 1rem;
@@ -194,7 +194,7 @@
   }
 
   .mobile-topbar-toggle:hover {
-    background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+    background: var(--accent-10);
   }
 
   .sidebar {

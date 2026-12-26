@@ -38,7 +38,7 @@
   text-align: left;
   font-weight: 600;
   color: var(--color-body);
-  border-bottom: 1px solid var(--ink-10);
+  border-bottom: var(--border-line);
   white-space: nowrap;
   font-size: 0.8125rem;
   letter-spacing: 0.02em;
@@ -46,7 +46,7 @@
 
 .table td {
   padding: 12px;
-  border-bottom: 1px solid var(--ink-10);
+  border-bottom: var(--border-line);
   color: var(--color-ink);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -57,7 +57,7 @@
 }
 
 .table tbody tr:hover {
-  background-color: var(--ink-05);
+  background-color: var(--ink-10);
 }
 
 .table tbody tr.selectable {
@@ -231,7 +231,7 @@
 
 .table th:not(:last-child),
 .table td[data-column-id]:not(:last-child) {
-  border-right: 1px solid var(--ink-10);
+  border-right: var(--border-line);
 }
 
 .table [data-column-id='actions']:last-child {

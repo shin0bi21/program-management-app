@@ -61,7 +61,7 @@
 .topbar-link.active,
 .topbar-link.active:hover,
 .topbar-mobile-menu .active {
-  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  background: var(--accent-20);
   color: var(--color-ink);
   font-weight: 650;
 }

@@ -4,6 +4,6 @@
 }
 
 .note-category.preference {
-  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  background: var(--accent-10);
   color: var(--color-accent);
 }

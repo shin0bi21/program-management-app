@@ -100,8 +100,8 @@
   align-items: center;
   justify-content: center;
   color: var(--color-accent);
-  border: 1px solid color-mix(in srgb, var(--color-accent) 50%, transparent);
-  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  border: 1px solid var(--accent-35);
+  background: var(--accent-10);
 }
 
 .footer-section-block h3 {

@@ -24,6 +24,11 @@
   --ink-20: color-mix(in srgb, var(--color-ink) 20%, transparent);
   --ink-40: color-mix(in srgb, var(--color-ink) 40%, transparent);
 
+  /* ── Accent at standard opacities ──────────────────────── */
+  --accent-10: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  --accent-20: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  --accent-35: color-mix(in srgb, var(--color-accent) 35%, transparent);
+
   /* ── White at standard opacities (dark sections) ───────── */
   --white-88: color-mix(in srgb, var(--color-white) 88%, transparent);
   --white-50: color-mix(in srgb, var(--color-white) 50%, transparent);
@@ -47,6 +52,7 @@
 
   /* ── Shadows ────────────────────────────────────────────── */
   --shadow-card:  0 10px 30px var(--ink-05);
+  --shadow-focus: 0 0 0 3px var(--accent-20);
 
   /* ── Semantic UI colors ─────────────────────────────────── */
   --color-danger:         #dc3545;

@@ -17,7 +17,7 @@
 
 .floating-select-trigger:focus-visible {
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 20%, transparent);
+  box-shadow: var(--shadow-focus);
   outline: none;
 }
 
@@ -64,7 +64,7 @@
 }
 
 .floating-menu-panel .floating-select-option[aria-checked="true"] {
-  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  background: var(--accent-10);
   color: var(--color-accent);
 }
 
@@ -82,7 +82,7 @@
 }
 
 .floating-select-option.active {
-  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  background: var(--accent-10);
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
 }
@@ -90,7 +90,7 @@
 .floating-select-option-actions {
   display: flex;
   flex: 0 0 auto;
-  border-top: 1px solid var(--ink-10);
+  border-top: var(--border-line);
 }
 
 .floating-menu-panel .floating-select-option-action {
@@ -108,7 +108,7 @@
 }
 
 .floating-menu-panel .floating-select-action {
-  border-bottom: 1px solid var(--ink-10);
+  border-bottom: var(--border-line);
   border-radius: 6px 6px 0 0;
   color: var(--color-accent);
   flex: 0 0 auto;

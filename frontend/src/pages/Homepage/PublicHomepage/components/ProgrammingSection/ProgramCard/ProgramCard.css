@@ -116,7 +116,7 @@
   flex-direction: column;
   gap: 14px;
   padding-top: 18px;
-  border-top: 1px solid var(--ink-10);
+  border-top: var(--border-line);
 }
 
 .program-sessions-label {

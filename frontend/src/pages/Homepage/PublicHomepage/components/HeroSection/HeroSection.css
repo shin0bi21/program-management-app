@@ -51,7 +51,7 @@
 
 .hero-action:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 35%, transparent);
+  box-shadow: 0 0 0 4px var(--accent-35);
 }
 
 .hero-action.primary {
