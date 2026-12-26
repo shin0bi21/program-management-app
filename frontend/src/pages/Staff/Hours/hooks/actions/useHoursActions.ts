@@ -21,7 +21,7 @@ interface UseHoursActionsOptions {
 /**
  * Coordinates Hours modal/confirmation workflows, mutations, and cache reconciliation.
  * @param options - Query prefixes for reconciling changed or deleted entries.
- * @example actions.move(item, date) // reports a preview followed by the saved or restored entry
+ * @example actions.move(item, date) // saves and reconciles the moved entry
  */
 export default function useHoursActions({
   hoursQueryKey,
@@ -65,16 +65,13 @@ export default function useHoursActions({
   const [actionError, setActionError] = useState<string | null>(null);
 
   const moveHours = useCallback(async (item: Hours, date: Hours['date']) => {
-    const previous = item;
     setActionError(null);
-    calendarCacheRef.current?.upsert({ ...previous, date });
 
     try {
       const updated = await setHours({ date }, item.id);
-      syncHours(updated, updated.date !== previous.date);
+      syncHours(updated, updated.date !== item.date);
     } catch {
-      calendarCacheRef.current?.upsert(previous);
-      setActionError('Unable to move logged hours. The hours were returned to their original day.');
+      setActionError('Unable to move logged hours.');
     }
   }, [syncHours]);
 
