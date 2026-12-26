@@ -6,6 +6,7 @@
   --color-accent: var(--color-brand-orange);
   --color-accent-soft: var(--color-brand-cream);
   --color-accent-selected: var(--color-brand-orange-selected);
+  --color-accent-border: var(--color-brand-orange-selected);
   --accent-50: var(--brand-orange-50);
   --accent-35: var(--brand-orange-35);
   --accent-28: var(--brand-orange-28);
@@ -110,14 +111,6 @@
 .partners-section {
   padding-block: var(--home-section-y);
   scroll-margin-top: 64px;
-}
-
-.homepage-hero,
-.offerings-section,
-.cohort-section,
-.timeline-section,
-.resources-section,
-.partners-section {
   background: var(--color-white);
   color: var(--color-ink);
 }
