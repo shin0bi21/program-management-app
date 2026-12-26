@@ -12,7 +12,7 @@
 }
 
 .public-topbar.scrolled {
-  box-shadow: 0 1px 0 var(--ink-08);
+  box-shadow: 0 1px 0 var(--ink-10);
 }
 
 .topbar-logo-btn {
@@ -41,7 +41,7 @@
 .topbar-link {
   background: none;
   border: none;
-  color: var(--color-muted);
+  color: var(--color-body);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -61,7 +61,7 @@
 .topbar-link.active,
 .topbar-link.active:hover,
 .topbar-mobile-menu .active {
-  background: var(--accent-20);
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
   color: var(--color-ink);
   font-weight: 650;
 }

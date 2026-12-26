@@ -6,9 +6,9 @@
 
 .sign-up-lead-summary {
   padding: 20px;
-  border: 1px solid var(--ink-08);
+  border: 1px solid var(--ink-10);
   border-radius: 10px;
-  background: var(--color-surface);
+  background: var(--color-page-surface);
 }
 
 .sign-up-lead-summary h3,
@@ -27,7 +27,7 @@
   gap: 16px;
   margin: 18px 0 0;
   padding-top: 16px;
-  border-top: 1px solid var(--ink-08);
+  border-top: 1px solid var(--ink-10);
 }
 
 .sign-up-lead-details div {
@@ -36,7 +36,7 @@
 
 .sign-up-lead-details dt {
   margin-bottom: 3px;
-  color: var(--color-muted);
+  color: var(--color-body);
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -60,7 +60,7 @@
 
 .sign-up-lead-empty {
   margin: -6px 0 0;
-  color: var(--color-muted);
+  color: var(--color-body);
   font-size: 0.875rem;
   line-height: 1.5;
 }

@@ -7,7 +7,7 @@
 }
 
 .relogin-modal input:disabled {
-  background: var(--color-surface);
-  color: var(--color-muted);
+  background: var(--color-page-surface);
+  color: var(--color-body);
   cursor: not-allowed;
 }

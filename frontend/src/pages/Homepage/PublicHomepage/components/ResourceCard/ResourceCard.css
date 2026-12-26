@@ -36,7 +36,7 @@
 .resource-photo-placeholder {
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at 30% 25%, var(--accent-35), transparent 42%), var(--color-brand-navy);
+  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--color-accent) 35%, transparent), transparent 42%), var(--color-brand-navy);
   color: var(--color-white);
   font-size: 2.75rem;
   font-weight: 800;

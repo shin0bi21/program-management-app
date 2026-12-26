@@ -70,7 +70,7 @@
   border: var(--border-line-soft);
   border-left-width: 4px;
   border-radius: 0;
-  background: var(--color-surface-warm);
+  background: var(--color-page-surface);
 }
 
 .task-breakdown .task-section h3 {
@@ -122,7 +122,7 @@
 }
 
 .task-breakdown .task-description span {
-  color: var(--color-muted);
+  color: var(--color-body);
   font-size: 0.82rem;
 }
 
@@ -150,7 +150,7 @@
 
 .task-breakdown .task-section p {
   margin: 0;
-  color: var(--color-muted);
+  color: var(--color-body);
 }
 
 @media (max-width: 520px) {

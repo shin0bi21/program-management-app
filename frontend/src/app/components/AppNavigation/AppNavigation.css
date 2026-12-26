@@ -9,14 +9,14 @@
   display: flex;
   flex-direction: column;
   z-index: 1000;
-  box-shadow: 1px 0 0 var(--ink-12);
+  box-shadow: 1px 0 0 var(--ink-10);
 }
 
 /* Brand */
 .sidebar-brand {
   height: 52px;
   padding: 0 16px;
-  border-bottom: 1px solid var(--ink-12);
+  border-bottom: 1px solid var(--ink-10);
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -73,11 +73,11 @@
 }
 
 .sidebar-link:hover {
-  background: var(--accent-12);
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
 
 .sidebar-link.active {
-  background: var(--accent-16);
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
   font-weight: 600;
 }
 
@@ -102,18 +102,18 @@
 /* Settings flyout items */
 /* Settings flyout item — overrides (base styles from FloatingMenuPanel.css) */
 .floating-menu-panel .settings-flyout-item:hover {
-  background: var(--accent-10);
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
 }
 
 .floating-menu-panel .settings-flyout-item.active {
-  background: var(--accent-16);
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
   font-weight: 600;
 }
 
 /* Footer */
 .sidebar-footer {
   padding: 12px 10px;
-  border-top: 1px solid var(--ink-12);
+  border-top: 1px solid var(--ink-10);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -160,7 +160,7 @@
     height: 52px;
     padding: 0 14px;
     background: var(--color-page-surface);
-    box-shadow: 0 1px 0 var(--ink-12);
+    box-shadow: 0 1px 0 var(--ink-10);
     z-index: 1001;
   }
 
@@ -185,7 +185,7 @@
     height: 36px;
     flex-shrink: 0;
     background: none;
-    border: 1px solid var(--ink-12);
+    border: 1px solid var(--ink-10);
     border-radius: 8px;
     color: var(--color-ink);
     font-size: 1rem;
@@ -194,7 +194,7 @@
   }
 
   .mobile-topbar-toggle:hover {
-    background: var(--accent-08);
+    background: color-mix(in srgb, var(--color-accent) 10%, transparent);
   }
 
   .sidebar {
@@ -210,7 +210,7 @@
   .sidebar-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.4);
+    background: var(--ink-40);
     z-index: 999;
   }
 }

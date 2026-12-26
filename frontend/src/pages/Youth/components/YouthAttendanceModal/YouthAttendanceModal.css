@@ -33,8 +33,8 @@
   gap: var(--space-3);
   padding: var(--space-4);
   border: var(--border-line);
-  border-radius: var(--radius-lg);
-  background: var(--color-card-surface);
+  border-radius: var(--radius-md);
+  background: var(--color-white);
 }
 
 .youth-attendance-modal .session-overview {
@@ -59,7 +59,7 @@
 }
 
 .youth-attendance-modal .session-details > span:not(.label) {
-  color: var(--color-muted);
+  color: var(--color-body);
   font-size: 0.875rem;
 }
 

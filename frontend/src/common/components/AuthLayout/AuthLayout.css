@@ -7,8 +7,8 @@
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 70% 55% at 50% 0%, var(--accent-16) 0%, transparent 72%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.82) 100%),
+    radial-gradient(ellipse 70% 55% at 50% 0%, color-mix(in srgb, var(--color-accent) 20%, transparent) 0%, transparent 72%),
+    linear-gradient(180deg, var(--white-50) 0%, var(--white-88) 100%),
     var(--color-page-surface);
 }
 
@@ -22,7 +22,7 @@
   width: 420px;
   height: 420px;
   border-radius: 50%;
-  border: 2px solid var(--accent-18);
+  border: 2px solid color-mix(in srgb, var(--color-accent) 20%, transparent);
   pointer-events: none;
 }
 
@@ -34,7 +34,7 @@
   width: 240px;
   height: 240px;
   border-radius: 18px;
-  border: 1.5px solid var(--ink-08);
+  border: 1.5px solid var(--ink-10);
   transform: rotate(-18deg);
   pointer-events: none;
 }
@@ -60,7 +60,7 @@
   width: 36px;
   height: 36px;
   border-radius: 6px;
-  background: var(--accent-16);
+  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
   transform: rotate(24deg);
   pointer-events: none;
 }
@@ -82,7 +82,7 @@
   background: var(--color-white);
   border-radius: 16px;
   padding: 48px 44px;
-  box-shadow: 0 8px 32px var(--ink-10), 0 2px 8px var(--ink-06);
+  box-shadow: 0 8px 32px var(--ink-10), 0 2px 8px var(--ink-05);
   width: 100%;
   max-width: 420px;
   position: relative;
@@ -147,7 +147,7 @@
   border-radius: 8px;
   font-size: 0.95rem;
   color: var(--color-ink);
-  background: var(--color-input-bg);
+  background: var(--color-page-surface);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
   outline: none;
 }
@@ -181,7 +181,7 @@
   justify-content: space-between;
   margin-top: 20px;
   padding-top: 20px;
-  border-top: 1px solid var(--ink-12);
+  border-top: 1px solid var(--ink-10);
 }
 
 .auth-links.centered {
@@ -192,7 +192,7 @@
 .auth-link {
   background: none;
   border: none;
-  color: var(--color-muted);
+  color: var(--color-body);
   text-decoration: none;
   font-size: 0.85rem;
   font-weight: 600;

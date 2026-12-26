@@ -11,7 +11,7 @@
   border: 1px solid var(--color-danger-border);
   border-radius: 8px;
   background: var(--color-danger-bg);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 10px 30px var(--ink-20);
   font-size: 0.9rem;
 }
 
@@ -86,7 +86,7 @@
 
 .message-overlay .action:hover,
 .message-overlay .close:hover {
-  background: rgba(255, 255, 255, 0.45);
+  background: var(--white-50);
 }
 
 .message-overlay.warning {
@@ -117,7 +117,7 @@
 }
 
 .message-overlay.success {
-  border-color: var(--color-status-active);
-  background: var(--color-status-active-bg);
-  color: var(--color-status-active);
+  border-color: var(--color-success);
+  background: var(--color-success-bg);
+  color: var(--color-success);
 }

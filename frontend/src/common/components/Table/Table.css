@@ -29,7 +29,7 @@
 }
 
 .table thead th {
-  background-color: var(--color-surface-warm);
+  background-color: var(--color-page-surface);
   position: relative;
 }
 
@@ -46,18 +46,18 @@
 
 .table td {
   padding: 12px;
-  border-bottom: 1px solid var(--ink-08);
+  border-bottom: 1px solid var(--ink-10);
   color: var(--color-ink);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
 .table tbody tr:nth-child(even) {
-  background-color: var(--ink-04);
+  background-color: var(--ink-05);
 }
 
 .table tbody tr:hover {
-  background-color: var(--ink-06);
+  background-color: var(--ink-05);
 }
 
 .table tbody tr.selectable {
@@ -83,7 +83,7 @@
 .table td.table-empty-cell {
   padding: 1rem;
   text-align: center;
-  color: var(--color-muted);
+  color: var(--color-body);
   font-size: 1rem;
 }
 
@@ -113,7 +113,7 @@
 }
 
 .table-wrapper::-webkit-scrollbar-thumb:hover {
-  background: var(--ink-35);
+  background: var(--ink-40);
 }
 
 .table [data-column-id='actions'] {
@@ -226,16 +226,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-muted);
+  color: var(--color-body);
 }
 
 .table th:not(:last-child),
 .table td[data-column-id]:not(:last-child) {
-  border-right: 1px solid var(--ink-08);
+  border-right: 1px solid var(--ink-10);
 }
 
 .table [data-column-id='actions']:last-child {
-  box-shadow: inset -1px 0 var(--ink-08);
+  box-shadow: inset -1px 0 var(--ink-10);
 }
 
 .table-resize-guide {
