@@ -52,7 +52,7 @@
 .timeline-calendar > .header .nav-arrow,
 .timeline-calendar > .header .today {
   min-height: 34px;
-  border: 1px solid var(--ink-10);
+  border: var(--border-line);
   background: var(--color-white);
   color: var(--color-ink);
   font: inherit;
@@ -83,7 +83,7 @@
 .timeline-calendar > .header .nav-arrow:hover,
 .timeline-calendar > .header .today:hover:not(:disabled) {
   border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  background: var(--accent-10);
 }
 
 .timeline-calendar > .header .nav-arrow:focus-visible,
@@ -153,7 +153,7 @@
 }
 
 .timeline-calendar > .body .grid-header .period.today {
-  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  background: var(--accent-10);
   color: var(--color-accent);
 }
 
@@ -257,7 +257,7 @@
 .timeline-calendar-portal .item-resize-preview {
   border: 1px solid var(--color-accent);
   border-radius: 7px;
-  background: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  background: var(--accent-20);
   box-shadow: 0 8px 24px var(--ink-20);
   opacity: 0.82;
   pointer-events: none;

@@ -6,6 +6,10 @@
   --color-accent: var(--color-brand-orange);
   --color-accent-soft: var(--color-brand-cream);
   --color-accent-selected: var(--color-brand-orange-selected);
+  --accent-10: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  --accent-20: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  --accent-35: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  --shadow-focus: 0 0 0 3px var(--accent-20);
 
   --home-max: 1360px;
   --home-pad-x: 44px;
@@ -38,7 +42,7 @@
 
 /* A hairline marks each hand-off between stacked sections. */
 .homepage-container > section + section {
-  border-top: 1px solid var(--ink-10);
+  border-top: var(--border-line);
 }
 
 .homepage-theme .btn:not(.secondary, .ghost, .ghost-danger, .danger) {

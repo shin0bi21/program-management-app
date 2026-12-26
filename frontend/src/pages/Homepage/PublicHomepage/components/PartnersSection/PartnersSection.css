@@ -10,7 +10,7 @@
   place-items: center;
   min-height: 160px;
   padding: 28px 32px;
-  border: 1px solid var(--ink-10);
+  border: var(--border-line);
   border-radius: var(--home-radius);
   background: var(--white-88);
   transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;

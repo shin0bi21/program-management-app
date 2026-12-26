@@ -38,7 +38,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid var(--ink-10);
+  border-bottom: var(--border-line);
   flex-shrink: 0;
 }
 
@@ -117,7 +117,7 @@
   min-width: 0;
   margin: 0;
   border: 0;
-  border-top: 1px solid var(--ink-10);
+  border-top: var(--border-line);
   background-color: var(--color-page-surface);
   border-radius: 0 0 0.75rem 0.75rem;
   flex-shrink: 0;
