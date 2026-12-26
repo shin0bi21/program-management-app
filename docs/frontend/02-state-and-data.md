@@ -183,8 +183,8 @@ Page selected record / ID + queryKey
 The dashboard data hook receives the selected ID and page `queryKey`, includes both
 in its query key, and passes the selected ID and query `AbortSignal` to its
 colocated API adapter. Enable the query only when its required ID is present.
-Each dashboard handles its own selection, error and empty states (`UnavailableState compact`),
-and page-message reporting. Sibling dashboards share a hook when they share a
+Each dashboard handles its own selection, error (`MessageOverlay inline`), and empty states.
+Sibling dashboards share a hook when they share a
 request or CRUD workflow.
 
 - **Dashboard:** Receive selected IDs and required page context. Query the summaries it owns and reuse supplied fields that are already available.
@@ -213,7 +213,7 @@ the owning workflow chooses the user-facing wording and recovery.
 - For an existing record with no children, show its normal empty state.
 - Keep rejected requests distinct from successful empty results.
 - Keep internal diagnostics out of user-facing copy.
-- Descendant views and dashboards inside `PageContainer` report errors through `usePageMessageReporter(undefined, ...)` directly; do not drill `onMessageChange` props or store route `viewError` state.
+- Descendant views and dashboards inside `PageContainer` render local load failures with `MessageOverlay inline` and a retry action where safe; pass page-level messages to `PageContainer` via `messages`. Do not drill `onMessageChange` props or store route `viewError` state.
 
 All HTTP calls go through `apiClient`, which throws these typed errors from
 `frontend/src/http/errors.ts` and `frontend/src/auth/accessToken.ts`:

@@ -69,6 +69,7 @@ describe('YouthAttendanceDashboard', () => {
 
     vi.mocked(useYouthAttendanceData).mockReturnValue({ ...loaded, error: 'Could not load attendance.' });
     view.rerender(<YouthAttendanceDashboard {...baseProps} youthId="youth-1" />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Attendance unavailable');
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(loaded.retry).toHaveBeenCalledOnce();
   });
