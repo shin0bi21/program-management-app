@@ -12,7 +12,7 @@
   padding: 28px 32px;
   border: 1px solid var(--ink-10);
   border-radius: var(--home-radius);
-  background: rgba(255, 255, 255, 0.82);
+  background: var(--white-82);
   transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
 }
 
@@ -28,7 +28,7 @@
 
 .partners-logo-item:hover {
   border-color: var(--ink-16);
-  background: rgba(255, 255, 255, 0.96);
+  background: var(--white-96);
   box-shadow: 0 14px 28px var(--ink-06);
   transform: translateY(-2px);
 }

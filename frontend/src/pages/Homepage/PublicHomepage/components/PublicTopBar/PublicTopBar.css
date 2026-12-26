@@ -59,12 +59,7 @@
 }
 
 .topbar-link.active,
-.topbar-link.active:hover {
-  background: var(--accent-20);
-  color: var(--color-ink);
-  font-weight: 650;
-}
-
+.topbar-link.active:hover,
 .topbar-mobile-menu .active {
   background: var(--accent-20);
   color: var(--color-ink);
@@ -74,13 +69,10 @@
 .topbar-login-btn.btn {
   margin-left: 20px;
   min-height: 36px;
-  border: 1px solid var(--color-brand-navy);
-  background: var(--color-brand-navy);
-  color: var(--color-white);
   font-size: 0.92rem;
   font-weight: 700;
   padding: 9px 22px;
-  border-radius: var(--home-radius, 8px);
+  border-radius: var(--home-radius);
   flex-shrink: 0;
 }
 

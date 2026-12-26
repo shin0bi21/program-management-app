@@ -1,11 +1,3 @@
-.hero-title {
-  line-height: 1.15;
-}
-
-.hero-photo-nav-button {
-  line-height: 1;
-}
-
 .hero-inner {
   display: flex;
   flex-direction: column;
@@ -18,6 +10,7 @@
   color: var(--color-ink);
   font-size: 4.5rem;
   font-weight: 800;
+  line-height: 1.15;
 }
 
 .hero-title-accent {
@@ -158,6 +151,7 @@
   background: transparent;
   color: var(--color-white);
   font-size: 1.35rem;
+  line-height: 1;
   cursor: pointer;
   pointer-events: auto;
   text-shadow: 0 1px 6px var(--ink-60);
@@ -170,7 +164,7 @@
 }
 
 .hero-photo-nav-button:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.9);
+  outline: 2px solid var(--white-88);
   outline-offset: 2px;
 }
 

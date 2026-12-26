@@ -63,7 +63,11 @@
   --brand-orange-10: rgba(255, 181, 46, 0.10);
 
   /* ── White at standard opacities (dark sections) ───────── */
+  --white-96: rgba(255, 255, 255, 0.96);
   --white-88: rgba(255, 255, 255, 0.88);
+  --white-82: rgba(255, 255, 255, 0.82);
+  --white-72: rgba(255, 255, 255, 0.72);
+  --white-50: rgba(255, 255, 255, 0.50);
   --white-12: rgba(255, 255, 255, 0.12);
 
   /* ── Spacing scale (4px base) ──────────────────────────── */
