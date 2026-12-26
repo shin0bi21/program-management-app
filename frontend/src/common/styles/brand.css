@@ -12,6 +12,10 @@
   --color-white:         #ffffff;
   --color-accent:       #3b5ccc;
   --color-brand-orange: #ffb52e;
+  --color-brand-orange-selected: #ffedbd;
+  --color-brand-navy:   #1b3a57;
+  --color-brand-cream:  #fef1d7;
+  --color-brand-blue:   #e8eff6;
   --color-muted:        #6b7280;
   --color-page-surface: #f6f7f9;
   --color-card-surface: var(--color-white);
@@ -30,11 +34,13 @@
   --ink-08: rgba(18, 22, 31, 0.08);
   --ink-10: rgba(18, 22, 31, 0.10);
   --ink-12: rgba(18, 22, 31, 0.12);
+  --ink-16: rgba(18, 22, 31, 0.16);
   --ink-06: rgba(18, 22, 31, 0.06);
   --ink-04: rgba(18, 22, 31, 0.04);
   --ink-20: rgba(18, 22, 31, 0.20);
   --ink-35: rgba(18, 22, 31, 0.35);
   --ink-40: rgba(18, 22, 31, 0.40);
+  --ink-60: rgba(18, 22, 31, 0.60);
 
   /* ── Accent at standard opacities ──────────────────────── */
   --accent-50: rgba(59, 92, 204, 0.50);
@@ -47,7 +53,14 @@
   --accent-10: rgba(59, 92, 204, 0.10);
   --accent-08: rgba(59, 92, 204, 0.08);
   /* ── Be Original orange at standard opacities ──────────── */
+  --brand-orange-50: rgba(255, 181, 46, 0.50);
+  --brand-orange-35: rgba(255, 181, 46, 0.35);
+  --brand-orange-28: rgba(255, 181, 46, 0.28);
   --brand-orange-25: rgba(255, 181, 46, 0.25);
+  --brand-orange-20: rgba(255, 181, 46, 0.20);
+  --brand-orange-18: rgba(255, 181, 46, 0.18);
+  --brand-orange-12: rgba(255, 181, 46, 0.12);
+  --brand-orange-10: rgba(255, 181, 46, 0.10);
 
   /* ── White at standard opacities (dark sections) ───────── */
   --white-88: rgba(255, 255, 255, 0.88);

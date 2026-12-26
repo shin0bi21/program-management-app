@@ -86,7 +86,7 @@
   aspect-ratio: 16 / 9;
   border-radius: 24px;
   overflow: hidden;
-  background: var(--home-navy);
+  background: var(--color-brand-navy);
 }
 
 .hero-photo-backdrop-picture {
@@ -134,7 +134,7 @@
   align-content: center;
   gap: 12px;
   padding: 20px;
-  background: var(--home-surface-alt);
+  background: var(--color-brand-blue);
   color: var(--color-muted);
   font-size: var(--text-sm);
   text-align: center;
@@ -160,7 +160,7 @@
   font-size: 1.35rem;
   cursor: pointer;
   pointer-events: auto;
-  text-shadow: 0 1px 6px rgba(18, 22, 31, 0.6);
+  text-shadow: 0 1px 6px var(--ink-60);
   transition: transform 0.15s ease, opacity 0.15s ease;
 }
 
