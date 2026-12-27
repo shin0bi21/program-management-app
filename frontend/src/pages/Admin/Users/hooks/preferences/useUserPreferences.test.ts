@@ -53,7 +53,7 @@ describe('useUserPreferences', () => {
     act(() => result.current.filters.apply({ statuses: ['inactive'], roles: ['youth'] }));
 
     await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith(
-      'account-filters', {
+      'account-preferences', {
         search: '',
         filters: { statuses: ['inactive'], roles: ['youth'] },
       },
@@ -71,7 +71,7 @@ describe('useUserPreferences', () => {
     expect(result.current.filters.definitions.some(category => category.id === 'roles')).toBe(false);
     expect(result.current.appliedFilters.roles).toEqual([]);
     expect(result.current.appliedFilters.statuses).toEqual(['active']);
-    await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith('account-filters', {
+    await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith('account-preferences', {
       search: '',
       filters: { statuses: ['active'], roles: [] },
     }));

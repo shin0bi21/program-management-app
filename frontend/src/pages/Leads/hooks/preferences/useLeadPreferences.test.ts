@@ -34,7 +34,7 @@ describe('useLeadPreferences', () => {
     const { result } = renderHook(() => (
       useLeadPreferences({
         origin: 'internal',
-        preferenceKey: 'outreach-internal-leads-filters',
+        preferenceKey: 'internal-leads-preferences',
         programData: { data: programs, isLoading: false, error: null },
       })
     ));
@@ -47,7 +47,7 @@ describe('useLeadPreferences', () => {
     expect(result.current.appliedFilters.submitterRoles).toEqual([]);
     expect(result.current.appliedFilters.origins).toEqual(['internal']);
     await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith(
-      'outreach-internal-leads-filters', {
+      'internal-leads-preferences', {
         search: '',
         filters: { statuses: [], programIds: [], submitterRoles: [] },
       },
@@ -65,7 +65,7 @@ describe('useLeadPreferences', () => {
     const { result } = renderHook(() => (
       useLeadPreferences({
         origin: 'external',
-        preferenceKey: 'outreach-external-leads-filters',
+        preferenceKey: 'external-leads-preferences',
         programData: { data: programs, isLoading: false, error: null },
       })
     ));
@@ -77,7 +77,7 @@ describe('useLeadPreferences', () => {
     expect(result.current.appliedFilters.programIds).toEqual(['program-1']);
     expect(result.current.appliedFilters.submitterRoles).toEqual(['parent']);
     await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith(
-      'outreach-external-leads-filters', {
+      'external-leads-preferences', {
         search: 'school',
         filters: {
           statuses: ['contacted'], programIds: ['program-1'], submitterRoles: ['parent'],
@@ -93,7 +93,7 @@ describe('useLeadPreferences', () => {
     const { result, rerender } = renderHook(({ error }: { error: Error | null }) => (
       useLeadPreferences({
         origin: 'external',
-        preferenceKey: 'outreach-external-leads-filters',
+        preferenceKey: 'external-leads-preferences',
         programData: { data: programs, isLoading: false, error },
       })
     ), { initialProps: { error: new Error('offline') as Error | null } });
@@ -107,7 +107,7 @@ describe('useLeadPreferences', () => {
     expect(result.current.appliedFilters.statuses).toEqual(['contacted']);
     expect(result.current.appliedFilters.search).toBe('');
     await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith(
-      'outreach-external-leads-filters', {
+      'external-leads-preferences', {
         search: '',
         filters: {
           statuses: ['contacted'], programIds: [], submitterRoles: [],

@@ -1,9 +1,8 @@
 import { useMemo } from 'react';
-import useAccountPreferences from '../../../../../common/features/Preferences/account/useAccountPreferences';
-import {
-  preferenceOptions,
-} from '../../../../../common/features/Preferences/preferences';
-import { accountRoleSchema, accountStatusSchema, type AccountFilters } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
+import useAccountPreferences from '../../../../../common/features/Preferences/account/hooks/useAccountPreferences/useAccountPreferences';
+import useDevicePreferences from '../../../../../common/features/Preferences/device/hooks/useDevicePreferences/useDevicePreferences';
+import { preferenceList } from '../../../../../common/features/Preferences/preferences.utils';
+import { accountRoleSchema, accountSortKeySchema, accountStatusSchema, type AccountFilters } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 import useAccountReferences from '../data/useAccountReferences';
 
 /**
@@ -14,11 +13,16 @@ import useAccountReferences from '../data/useAccountReferences';
 export default function useUserPreferences(
   isAdmin: boolean,
 ) {
+  const { table } = useDevicePreferences({
+    key: 'account-preferences',
+    sortKeys: accountSortKeySchema.options,
+    defaultSorting: [{ id: 'name', desc: false }],
+  });
   const { preferences, applyPreferences, ready, error } = useAccountPreferences({
-    key: 'account-filters',
+    key: 'account-preferences',
     filters: {
-      statuses: preferenceOptions(accountStatusSchema.options),
-      roles: preferenceOptions(isAdmin ? accountRoleSchema.options : []),
+      statuses: preferenceList({ allowed: accountStatusSchema.options }),
+      roles: preferenceList({ allowed: isAdmin ? accountRoleSchema.options : [] }),
     },
   });
 
@@ -47,6 +51,7 @@ export default function useUserPreferences(
   return {
     ready,
     error,
+    table,
     appliedFilters,
     search: {
       appliedValue: preferences.search,

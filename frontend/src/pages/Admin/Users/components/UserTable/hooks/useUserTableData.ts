@@ -1,4 +1,4 @@
-import type { TableSortState } from '../../../../../../common/features/Preferences/device/table/useTablePreferences';
+import type { TableSortState } from '../../../../../../common/features/Preferences/device/hooks/useDevicePreferences/useDevicePreferences';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 import type { Account, AccountFilters, AccountSortKey } from '../../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 import { getUserTableData } from '../api/userTable.api';

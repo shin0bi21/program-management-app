@@ -5,7 +5,7 @@ const SORT_KEY_SCHEMA = /^[a-z]\w*SortKeySchema$/;
 
 /**
  * Reports cursor-list sort keys not taken from the contract's <domain>SortKeySchema, so the route,
- * table preferences, sortable columns, and request types share one key list.
+ * table preferences (which also supply Table's sortable headers), and request types share one key list.
  */
 export const cursorSortKeys: TSESLint.RuleModule<'contractSortKeys' | 'untypedSort', []> = {
   meta: {
@@ -43,14 +43,10 @@ export const cursorSortKeys: TSESLint.RuleModule<'contractSortKeys' | 'untypedSo
       'CallExpression[callee.name="cursorListFields"]'(node: TSESTree.CallExpression) {
         check(node.arguments[0], node);
       },
-      'CallExpression[callee.name="useTablePreferences"] > ObjectExpression > Property[key.name="tableKeys"]'(
+      'CallExpression[callee.name="useDevicePreferences"] > ObjectExpression > Property[key.name="sortKeys"]'(
         node: TSESTree.Property,
       ) {
         check(node.value, node.value);
-      },
-      'JSXAttribute[name.name="sortableColumns"]'(node: TSESTree.JSXAttribute) {
-        const expression = node.value?.type === 'JSXExpressionContainer' ? node.value.expression : undefined;
-        check(expression, node);
       },
       'TSTypeReference[typeName.name="CursorRequest"]:not([typeArguments])': reportUntypedSort,
       'TSTypeReference[typeName.name="ListSort"]:not([typeArguments])': reportUntypedSort,

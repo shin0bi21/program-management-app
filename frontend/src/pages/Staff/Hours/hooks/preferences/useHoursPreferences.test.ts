@@ -61,7 +61,7 @@ describe('useHoursPreferences', () => {
 
   it('waits for dependencies and restores saved Hours controls', async () => {
     localStorage.setItem('user', JSON.stringify({ id: 'user-1' }));
-    localStorage.setItem('page-view:v1:user-1:hours-filters', JSON.stringify({ view: 'table' }));
+    localStorage.setItem('device-preferences:v1:user-1:hours-preferences', JSON.stringify({ view: 'table' }));
     savedPreference.preference = {
       search: '',
       filters: {
@@ -138,7 +138,7 @@ describe('useHoursPreferences', () => {
       cycleIds: ['cycle-1'],
     });
     expect(result.current.dateRange).toEqual({ start: cycles[0].startsOn, end: cycles[0].endsOn });
-    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('hours-filters', {
+    await waitFor(() => expect(setPreference).toHaveBeenLastCalledWith('hours-preferences', {
       search: 'workshop',
       filters: { ...defaultFilters, cycleIds: ['cycle-1'] },
     }));

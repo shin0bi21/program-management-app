@@ -42,7 +42,7 @@ describe('useSessionPreferences', () => {
 
   it('restores session filters, device view, and sibling cycle dateRange', async () => {
     localStorage.setItem('user', JSON.stringify({ id: 'user-1' }));
-    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view: 'table' }));
+    localStorage.setItem('device-preferences:v1:user-1:session-preferences', JSON.stringify({ view: 'table' }));
     preferenceApi.getPreference.mockResolvedValue({
       search: 'workshop',
       filters: {

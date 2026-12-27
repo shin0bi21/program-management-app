@@ -2,12 +2,12 @@ import Table from '../../../../../common/components/Table/Table';
 import type { AccountFilters, AccountSortKey } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 import useUserTable, { type UseUserTableOptions } from './hooks/useUserTable';
 import useUserTableData from './hooks/useUserTableData';
-import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
+import type useDevicePreferences from '../../../../../common/features/Preferences/device/hooks/useDevicePreferences/useDevicePreferences';
 
 interface UserTableProps extends UseUserTableOptions {
   queryKey: readonly unknown[];
   filters: AccountFilters;
-  preferences: ReturnType<typeof useTablePreferences<AccountSortKey>>;
+  preferences: ReturnType<typeof useDevicePreferences<AccountSortKey>>['table'];
   ready?: boolean;
 }
 

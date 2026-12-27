@@ -31,7 +31,7 @@ describe('User preferences API', () => {
   });
 
   it('returns null before the current user saves a preference', async () => {
-    const response = await app.inject({ method: 'GET', url: '/api/preferences/youth-profile-filters', headers: { authorization: `Bearer ${firstToken}` } });
+    const response = await app.inject({ method: 'GET', url: '/api/preferences/youth-preferences', headers: { authorization: `Bearer ${firstToken}` } });
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toBeNull();
@@ -47,14 +47,14 @@ describe('User preferences API', () => {
       filters: { programIds: [program.id], cycleIds: [], schoolIds: [] },
     };
 
-    const saved = await app.inject({ method: 'PUT', url: '/api/preferences/youth-profile-filters', headers: { authorization: `Bearer ${firstToken}` }, payload: value });
+    const saved = await app.inject({ method: 'PUT', url: '/api/preferences/youth-preferences', headers: { authorization: `Bearer ${firstToken}` }, payload: value });
     expect(saved.statusCode).toBe(200);
     expect(saved.json()).toEqual(value);
 
-    const restored = await app.inject({ method: 'GET', url: '/api/preferences/youth-profile-filters', headers: { authorization: `Bearer ${firstToken}` } });
+    const restored = await app.inject({ method: 'GET', url: '/api/preferences/youth-preferences', headers: { authorization: `Bearer ${firstToken}` } });
     expect(restored.json()).toEqual(value);
 
-    const otherUser = await app.inject({ method: 'GET', url: '/api/preferences/youth-profile-filters', headers: { authorization: `Bearer ${secondToken}` } });
+    const otherUser = await app.inject({ method: 'GET', url: '/api/preferences/youth-preferences', headers: { authorization: `Bearer ${secondToken}` } });
     expect(otherUser.json()).toBeNull();
   });
 
@@ -89,6 +89,6 @@ describe('User preferences API', () => {
   it('rejects unknown preference keys and malformed preference bodies', async () => {
     expect((await app.inject({ method: 'GET', url: '/api/preferences/unknown', headers: { authorization: `Bearer ${firstToken}` } })).statusCode).toBe(400);
 
-    expect((await app.inject({ method: 'PUT', url: '/api/preferences/youth-profile-filters', headers: { authorization: `Bearer ${firstToken}` }, payload: [] })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'PUT', url: '/api/preferences/youth-preferences', headers: { authorization: `Bearer ${firstToken}` }, payload: [] })).statusCode).toBe(400);
   });
 });

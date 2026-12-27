@@ -106,7 +106,7 @@ describe('Sessions', () => {
     });
     auth.permissions = ['read:programs', 'read:sessions', 'write:sessions', 'read:attendance', 'write:attendance'];
     localStorage.setItem('user', JSON.stringify({ id: 'user-1' }));
-    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view: 'table' }));
+    localStorage.setItem('device-preferences:v1:user-1:session-preferences', JSON.stringify({ view: 'table' }));
     preferences.value = {
       search: '',
       filters: { programIds: [], cycleIds: [], sessionTypes: [], statuses: [] },
@@ -129,7 +129,7 @@ describe('Sessions', () => {
   // Entry and readiness.
   it('keeps session filters and calendar available with session read permission alone and gates write actions', async () => {
     auth.permissions = ['read:sessions'];
-    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view: 'calendar' }));
+    localStorage.setItem('device-preferences:v1:user-1:session-preferences', JSON.stringify({ view: 'calendar' }));
     renderPage();
     await screen.findByTestId('sessions-calendar');
 
@@ -143,7 +143,7 @@ describe('Sessions', () => {
   });
 
   it.each(['empty', 'failed'] as const)('keeps the table available when cycle metadata is %s', async state => {
-    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view: 'calendar' }));
+    localStorage.setItem('device-preferences:v1:user-1:session-preferences', JSON.stringify({ view: 'calendar' }));
     if (state === 'empty') vi.mocked(getCycleReferences).mockResolvedValue([]);
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle service unavailable'));
     renderPage();
@@ -155,7 +155,7 @@ describe('Sessions', () => {
   });
 
   it('blocks the calendar after cycle refresh fails even with cached dates', async () => {
-    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view: 'calendar' }));
+    localStorage.setItem('device-preferences:v1:user-1:session-preferences', JSON.stringify({ view: 'calendar' }));
     const { queryClient } = renderPage();
     await screen.findByTestId('sessions-calendar');
     vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle refresh unavailable'));
@@ -182,7 +182,7 @@ describe('Sessions', () => {
 
   // Selection and coordination.
   it('preserves session and program context when filters are applied and cleared', async () => {
-    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view: 'calendar' }));
+    localStorage.setItem('device-preferences:v1:user-1:session-preferences', JSON.stringify({ view: 'calendar' }));
     renderPage();
     await screen.findByTestId('sessions-calendar');
     act(() => children.calendar!.selection.selectSession(session));
@@ -216,7 +216,7 @@ describe('Sessions', () => {
   });
 
   it('opens the add-session dialog with optional selected program or calendar cell context', async () => {
-    localStorage.setItem('page-view:v1:user-1:session-filters', JSON.stringify({ view: 'calendar' }));
+    localStorage.setItem('device-preferences:v1:user-1:session-preferences', JSON.stringify({ view: 'calendar' }));
     renderPage();
     await screen.findByTestId('sessions-calendar');
 

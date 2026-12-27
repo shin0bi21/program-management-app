@@ -45,10 +45,10 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
      */
     export default function ${name}() {
       // TODO: Accept ready (default true), the page queryKey, permissions/actions for hooks/use${name}.tsx, preferences typed as
-      // ReturnType<typeof useTablePreferences<${title}SortKey>>, and selection as a Pick<ReturnType<typeof use<Domain>Selection>, ...>.
+      // ReturnType<typeof useDevicePreferences<${title}SortKey>>['table'], and selection as a Pick<ReturnType<typeof use<Domain>Selection>, ...>.
       // Forward ready into ${hookName} so the Table mounts immediately and owns its loading state.
-      // The page creates preferences with useTablePreferences({ key, tableKeys: ${sortKeySchema}.options, defaultSorting }),
-      // and the Table receives state={preferences}, so the contract owns the only sort-key list.
+      // The page preference hook calls useDevicePreferences({ key, sortKeys: ${sortKeySchema}.options, defaultSorting })
+      // and returns its table group; the Table receives state={preferences}, so the sort-key list passes through one owner.
       // TODO: Pass the list query directly to the shared Table for loading, retries, and refresh notices.
       const query = ${hookName}();
 

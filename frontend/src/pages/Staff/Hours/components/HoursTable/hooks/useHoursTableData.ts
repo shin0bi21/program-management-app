@@ -1,7 +1,7 @@
 import { getHoursTableData } from '../api/hoursTable.api';
 import type { HoursFilters, Hours } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import type { HoursSortKey } from '../../../../../../../../backend/src/features/staff/hours/table/contracts/hoursTable.schemas';
-import type { TableSortState } from '../../../../../../common/features/Preferences/device/table/useTablePreferences';
+import type { TableSortState } from '../../../../../../common/features/Preferences/device/hooks/useDevicePreferences/useDevicePreferences';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 
 /**

@@ -1,14 +1,14 @@
 import { useMemo } from 'react';
 
 import { getCycleDateRange } from '../../../../../common/utils/cycleDateRange';
-import useAccountPreferences from '../../../../../common/features/Preferences/account/useAccountPreferences';
-import useViewPreference from '../../../../../common/features/Preferences/device/view/useViewPreference';
+import useAccountPreferences from '../../../../../common/features/Preferences/account/hooks/useAccountPreferences/useAccountPreferences';
+import useDevicePreferences from '../../../../../common/features/Preferences/device/hooks/useDevicePreferences/useDevicePreferences';
+import { hoursSortKeySchema } from '../../../../../../../backend/src/features/staff/hours/table/contracts/hoursTable.schemas';
 import { cycleFilter, programFilter, staffFilter } from '../../../../../common/features/referenceData/filters';
 import {
   availableIds,
-  preferenceOptions,
-  preferenceIds,
-} from '../../../../../common/features/Preferences/preferences';
+  preferenceList,
+} from '../../../../../common/features/Preferences/preferences.utils';
 import { programCategorySchema } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import type { HoursFilters, HoursReferenceData } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import type { ReferenceDataQuery } from '../../../../../common/features/referenceData/hooks/useReferenceData';
@@ -39,22 +39,25 @@ export default function useHoursPreferences(
   const loadingDependencies = hoursData.isLoading || staffData.isLoading || programData.isLoading || cycleData.isLoading;
 
   // Unavailable choices preserve saved selections; confirmed empty choices clear them.
-  const availableStaffIds = availableIds(staffData.data, staffData.isLoading || Boolean(staffData.error));
-  const availableProgramIds = availableIds(programData.data, programData.isLoading || Boolean(programData.error));
-  const availableCycleIds = availableIds(cycleData.data, cycleData.isLoading || Boolean(cycleData.error));
-  const availableCategories = !hoursData.isLoading && !hoursData.error
-    ? (categories ?? []).map(category => category.id)
-    : null;
+  const availableStaffIds = availableIds(staffData.data, staffData);
+  const availableProgramIds = availableIds(programData.data, programData);
+  const availableCycleIds = availableIds(cycleData.data, cycleData);
+  const availableCategories = availableIds(categories, hoursData);
 
-  const { view, setView } = useViewPreference('hours-filters', 'calendar');
+  const { view, setView, table } = useDevicePreferences({
+    key: 'hours-preferences',
+    sortKeys: hoursSortKeySchema.options,
+    defaultSorting: [{ id: 'date', desc: true }],
+    defaultView: 'calendar',
+  });
   const { preferences, applyPreferences, ready, error } = useAccountPreferences({
-    key: 'hours-filters',
+    key: 'hours-preferences',
     waiting: loadingDependencies,
     filters: {
-      staffIds: preferenceIds(availableStaffIds),
-      programIds: preferenceIds(availableProgramIds),
-      categories: preferenceOptions(programCategorySchema.options, [], availableCategories),
-      cycleIds: preferenceIds(availableCycleIds),
+      staffIds: preferenceList({ available: availableStaffIds }),
+      programIds: preferenceList({ available: availableProgramIds }),
+      categories: preferenceList({ allowed: programCategorySchema.options, available: availableCategories }),
+      cycleIds: preferenceList({ available: availableCycleIds }),
     },
   });
 
@@ -77,6 +80,7 @@ export default function useHoursPreferences(
   return {
     ready,
     error,
+    table,
     appliedFilters,
     dateRange,
     view,

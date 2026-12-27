@@ -13,10 +13,10 @@ describe('preferences API', () => {
 
   it('loads persisted JSON and forwards request options', () => {
     const controller = new AbortController();
-    getPreference('session-filters', { signal: controller.signal });
+    getPreference('session-preferences', { signal: controller.signal });
 
     expect(apiClient.get).toHaveBeenCalledWith(
-      '/preferences/session-filters',
+      '/preferences/session-preferences',
       { signal: controller.signal },
     );
   });
@@ -26,8 +26,8 @@ describe('preferences API', () => {
       search: '',
       filters: { programIds: [], cycleIds: [], schoolIds: [] },
     };
-    setPreference('youth-profile-filters', value);
+    setPreference('youth-preferences', value);
 
-    expect(apiClient.put).toHaveBeenCalledWith('/preferences/youth-profile-filters', value);
+    expect(apiClient.put).toHaveBeenCalledWith('/preferences/youth-preferences', value);
   });
 });
