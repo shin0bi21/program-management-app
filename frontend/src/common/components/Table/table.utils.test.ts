@@ -1,10 +1,11 @@
-import { getCoreRowModel, useReactTable } from '@tanstack/react-table';
+import { getCoreRowModel, useReactTable, type ColumnDef } from '@tanstack/react-table';
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { TableColumnDef } from './Table.types';
+import type { TableColumnDef } from './Table';
 import {
+  DEFAULT_COLUMN,
   getEffectiveColumnVisibility,
-  getMinimumResizeWidth,
+  getTableColumnId,
   normalizeTableColumns,
   resolveColumnWidths,
 } from './table.utils';
@@ -31,6 +32,7 @@ describe('table.utils', () => {
       const table = useReactTable({
         data: [],
         columns: normalized,
+        defaultColumn: DEFAULT_COLUMN,
         getCoreRowModel: getCoreRowModel(),
       });
       return resolveColumnWidths(table.getAllLeafColumns(), viewportWidth);
@@ -47,11 +49,23 @@ describe('table.utils', () => {
     });
   });
 
-  it('keeps non-hideable columns visible and computes minimum resize widths against viewport', () => {
+  it('keeps non-hideable columns visible', () => {
     expect(getEffectiveColumnVisibility(columns, { name: false, actions: false })).toEqual({
       name: false,
       actions: true,
     });
-    expect(getMinimumResizeWidth(columns, {}, 400, 'name', { name: 180 })).toBe(360);
+  });
+
+  it('resolves stable column ids and rejects grouped columns', () => {
+    expect(getTableColumnId({ id: 'name', header: 'Name' })).toBe('name');
+    expect(getTableColumnId({ accessorKey: 'name', header: 'Name' })).toBe('name');
+
+    const groupedColumn: ColumnDef<Row> = {
+      header: 'Person',
+      columns: [{ accessorKey: 'name', header: 'Name' }],
+    };
+    expect(() => getTableColumnId(groupedColumn)).toThrow(
+      'Table columns must be flat; grouped columns are not supported',
+    );
   });
 });

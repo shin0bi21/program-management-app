@@ -29,10 +29,11 @@ describe('useTablePreferences', () => {
     });
 
     act(() => {
-      result.current.setSorting([{ id: 'status', desc: true }]);
-      result.current.setColumnSizing({ name: Infinity, status: 220, removed: 100 });
+      result.current.onSortingChange([{ id: 'status', desc: true }]);
+      result.current.onColumnSizingChange({ name: Infinity, status: 220, removed: 100 });
     });
     await waitFor(() => expect(result.current).toMatchObject({
+      sortKeys: ['name', 'status'],
       sorting: [{ id: 'status', desc: true }],
       columnSizing: { status: 220 },
       columnVisibility: { status: false },
@@ -42,6 +43,15 @@ describe('useTablePreferences', () => {
       columnSizing: { status: 220 },
       columnVisibility: { status: false },
     });
+
+    act(() => {
+      result.current.onSortingChange(current => [{ id: current[0].id, desc: !current[0].desc }]);
+      result.current.onColumnSizingChange(current => ({ ...current, name: 160 }));
+    });
+    await waitFor(() => expect(result.current).toMatchObject({
+      sorting: [{ id: 'status', desc: false }],
+      columnSizing: { name: 160, status: 220 },
+    }));
 
     rerender({ keys: ['name'] });
     expect(result.current).toMatchObject({

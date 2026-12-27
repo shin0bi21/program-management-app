@@ -60,8 +60,9 @@ export default function useDevicePreferences<F extends PreferenceRules>({
     return () => window.removeEventListener('storage', onStorage);
   }, [client, queryKey, storageKey]);
 
-  const applyPreferences = (patch: Partial<Values>) => {
+  const applyPreferences = (update: Partial<Values> | ((current: Values) => Partial<Values>)) => {
     const current = normalizePreferences(fields, client.getQueryData(queryKey));
+    const patch = typeof update === 'function' ? update(current) : update;
     const next = normalizePreferences(fields, { ...current, ...patch });
     client.setQueryData(queryKey, next);
 

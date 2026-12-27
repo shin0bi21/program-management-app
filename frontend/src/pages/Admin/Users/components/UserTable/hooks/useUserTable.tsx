@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import Label, { type LabelTone } from '../../../../../../common/components/Label/Label';
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
-import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
+import type { TableColumnDef } from '../../../../../../common/components/Table/Table';
 import { formatShortDate } from '../../../../../../common/utils/date';
 import type { AccountStatus, Account } from '../../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 import type useAccountActions from '../../../hooks/actions/useAccountActions';
