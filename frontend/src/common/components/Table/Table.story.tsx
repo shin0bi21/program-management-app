@@ -20,29 +20,35 @@ const columns: TableColumnDef<StoryRow>[] = [
 ];
 
 /**
- * Displays 30 people and adds another 30 when the table requests its next page.
- * @example Scrolling to the bottom increases the displayed load count and reveals Person 60.
+ * Displays two 30-person pages navigated through the table's cursor arrows.
+ * @example Clicking Next page loads people 31–60; clicking Previous page returns to people 1–30.
  */
-export function InfiniteScroll() {
-  const [rows, setRows] = useState(() => makeRows(1, 30));
+export function CursorPagination() {
+  const [page, setPage] = useState(0);
   const [loadCount, setLoadCount] = useState(0);
   const state = useStoryTableState();
 
-  /**
-   * Appends the second page once and counts every pagination request.
-   * @example The first call grows 30 rows to 60; later calls retain those 60.
-   */
-  const loadNextPage = useCallback(() => {
-    setLoadCount(current => current + 1);
-    setRows(current => current.length >= 60 ? current : [...current, ...makeRows(current.length + 1, 30)]);
+  const previousPage = useCallback(() => {
+    setPage(current => Math.max(0, current - 1));
   }, []);
+  const nextPage = useCallback(() => {
+    setLoadCount(current => current + 1);
+    setPage(current => Math.min(1, current + 1));
+  }, []);
+  const rows = page === 0 ? makeRows(1, 30) : makeRows(31, 30);
 
   return (
     <div style={{ padding: 24, width: 760 }}>
       <Table
-        label="Browser-tested infinite table"
+        label="Browser-tested paginated table"
         columns={columns}
-        query={makeListQuery(rows, { hasNextPage: rows.length < 60, loadNextPage })}
+        query={makeListQuery(rows, {
+          pageIndex: page,
+          hasPreviousPage: page > 0,
+          hasNextPage: page === 0,
+          previousPage,
+          nextPage,
+        })}
         maxHeight="320px"
         state={state}
       />

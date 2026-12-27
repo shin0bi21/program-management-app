@@ -10,7 +10,7 @@ import { formatShortDate } from '../../../../../../common/utils/date';
 import SessionTypeLabel from '../../SessionTypeLabel/SessionTypeLabel';
 import type useSessionActions from '../../../hooks/actions/useSessionActions';
 
-interface UseSessionTableOptions {
+export interface UseSessionTableOptions {
   canWrite: boolean;
   actions: Pick<ReturnType<typeof useSessionActions>, 'edit' | 'delete'>;
 }

@@ -1,13 +1,7 @@
 import { useState, type ComponentProps } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { TableColumnDef } from '../Table/Table';
 import PageContainer from './PageContainer';
-
-const columns: TableColumnDef<{ name: string; status: string }>[] = [
-  { id: 'name', header: 'Name', accessorKey: 'name' },
-  { id: 'status', header: 'Status', accessorKey: 'status' },
-];
 
 describe('PageContainer', () => {
   it('mounts header controls, dashboards, and collection views immediately while gating search and filter menus on ready', () => {
@@ -30,8 +24,6 @@ describe('PageContainer', () => {
     }
     const props = {
       preferences,
-      tablePreferences: { columnVisibility: {}, onColumnVisibilityChange: vi.fn() },
-      columns,
       search: { label: 'Search records', placeholder: 'Find records' },
       title: 'Records',
       ariaLabel: 'Record overview',
@@ -53,7 +45,6 @@ describe('PageContainer', () => {
     expect(screen.getByRole('textbox', { name: 'Search records' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Filters' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'View: Table' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Columns' })).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     expect(screen.queryByRole('menuitem', { name: 'Clear all' })).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Loading…');
@@ -72,16 +63,13 @@ describe('PageContainer', () => {
     expect(screen.getByRole('menuitem', { name: 'Clear all' })).toBeEnabled();
   });
 
-  it('selects the active view and exposes columns only for the table', () => {
+  it('selects the active view and preserves the dashboard container', () => {
     const preferences = makePreferences();
-    const tablePreferences = { columnVisibility: {}, onColumnVisibilityChange: vi.fn() };
     function Harness() {
       const [view, setView] = useState<'table' | 'calendar'>('calendar');
       return (
         <PageContainer
           preferences={{ ...preferences, view, setView }}
-          tablePreferences={tablePreferences}
-          columns={columns}
           search={{ label: 'Search records' }}
           title="Records"
           ariaLabel="Record overview"
@@ -100,16 +88,12 @@ describe('PageContainer', () => {
     expect(dashboardContainer.nextElementSibling).toHaveClass('page-body');
     expect(dashboardContainer.nextElementSibling).toContainElement(calendar);
     expect(screen.queryByText('Table content')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Columns' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'View: Calendar' }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Table' }));
 
     expect(screen.getByText('Table content')).toBeInTheDocument();
     expect(screen.getByRole('complementary')).toBe(dashboardContainer);
     expect(screen.queryByText('Calendar content')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Columns' }));
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Status' }));
-    expect(tablePreferences.onColumnVisibilityChange).toHaveBeenCalledWith({ status: false });
   });
 
   it('applies one filter on Apply and clears every supplied filter in one patch', () => {

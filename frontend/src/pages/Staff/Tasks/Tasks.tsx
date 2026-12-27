@@ -7,7 +7,6 @@ import TaskTable from './components/TaskTable/TaskTable';
 
 import { useAuth } from '../../../auth/authContext';
 import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
-import useTaskTable from './components/TaskTable/hooks/useTaskTable';
 import useTaskActions from './hooks/actions/useTaskActions';
 import useTaskReferenceData from './hooks/data/useTaskReferenceData';
 import useTaskPreferences from './hooks/preferences/useTaskPreferences';
@@ -52,7 +51,6 @@ export default function Tasks() {
     onTaskRemoved: selection.removeSelectedTask,
     onTaskSynced: selection.onTaskSynced,
   });
-  const columns = useTaskTable({ canWrite, actions });
 
   // Page messages.
   const hasReferenceDataError = Boolean(taskData.error || staffData.error || programData.error);
@@ -80,7 +78,8 @@ export default function Tasks() {
   const table = (
     <TaskTable
       queryKey={TASK_TABLE_QUERY_KEY}
-      columns={columns}
+      canWrite={canWrite}
+      actions={actions}
       filters={preferences.appliedFilters}
       today={today}
       preferences={tablePreferences}
@@ -116,8 +115,6 @@ export default function Tasks() {
     preferences={preferences}
     search={{ label: 'Search tasks', placeholder: 'Search tasks' }}
     dashboardContainer={dashboardContainer}
-    tablePreferences={tablePreferences}
-    columns={columns}
     table={table}
     calendar={calendar}
     actions={addTaskAction}

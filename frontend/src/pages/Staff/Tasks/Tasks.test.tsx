@@ -51,9 +51,6 @@ vi.mock('./components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard'
     return null;
   },
 }));
-vi.mock('./components/TaskTable/hooks/useTaskTable', () => ({
-  default: () => [],
-}));
 vi.mock('./api/tasks.api', () => ({
   getTaskReferenceData: vi.fn(), setTask: vi.fn(),
   setTaskStatus: vi.fn(), deleteTask: vi.fn(),

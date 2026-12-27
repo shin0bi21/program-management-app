@@ -7,7 +7,6 @@ import ContactDashboard from '../../common/features/ContactDashboard/ContactDash
 import IntakeInformationDashboard from './components/LeadDashboard/IntakeInformationDashboard';
 import LeadNotesDashboard from './components/LeadDashboard/LeadNotesDashboard/LeadNotesDashboard';
 import LeadTable from './components/LeadTable/LeadTable';
-import useLeadTable from './components/LeadTable/hooks/useLeadTable';
 import useLeadActions from './hooks/actions/useLeadActions';
 import { useProgramReferences } from '../../common/features/referenceData/hooks/useReferenceData';
 import { getErrorMessage } from '../../http/errors';
@@ -54,13 +53,6 @@ export default function Leads({ origin }: LeadsProps) {
     onLeadSynced: selection.updateSelectedLead,
   });
 
-  // Table configuration.
-  const columns = useLeadTable({
-    origin,
-    canWrite,
-    actions,
-  });
-
   // Derived presentation.
   const viewTitle = origin === 'external' ? 'External Leads' : 'Internal Leads';
 
@@ -97,7 +89,9 @@ export default function Leads({ origin }: LeadsProps) {
   const body = (
     <LeadTable
       queryKey={tableQueryKey}
-      columns={columns}
+      origin={origin}
+      canWrite={canWrite}
+      actions={actions}
       filters={preferences.appliedFilters}
       preferences={tablePreferences}
       selection={selection}
@@ -116,8 +110,6 @@ export default function Leads({ origin }: LeadsProps) {
       preferences={preferences}
       search={{ label: 'Search leads', placeholder: 'Search youth or school' }}
       dashboardContainer={dashboardContainer}
-      columns={columns}
-      tablePreferences={tablePreferences}
       table={body}
       actions={addLeadAction}
   />;

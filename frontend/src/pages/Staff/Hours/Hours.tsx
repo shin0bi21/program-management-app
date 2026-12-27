@@ -9,7 +9,6 @@ import HoursTable from './components/HoursTable/HoursTable';
 import { useAuth } from '../../../auth/authContext';
 import { getUser } from '../../../auth/storage';
 import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
-import useHoursTable from './components/HoursTable/hooks/useHoursTable';
 import useHoursActions from './hooks/actions/useHoursActions';
 import useHoursReferenceData from './hooks/data/useHoursReferenceData';
 import useHoursPreferences from './hooks/preferences/useHoursPreferences';
@@ -52,12 +51,6 @@ export default function Hours() {
     hoursTableQueryKey: HOURS_TABLE_QUERY_KEY,
   });
 
-  const columns = useHoursTable({
-    canWrite,
-    staff: staffData.data,
-    actions,
-  });
-
   // Page messages.
   const hasReferenceDataError = Boolean(hoursData.error || staffData.error || programData.error);
 
@@ -92,7 +85,9 @@ export default function Hours() {
   const table = (
     <HoursTable
       queryKey={HOURS_TABLE_QUERY_KEY}
-      columns={columns}
+      canWrite={canWrite}
+      staff={staffData.data}
+      actions={actions}
       filters={preferences.appliedFilters}
       preferences={tablePreferences}
       selection={selection}
@@ -129,8 +124,6 @@ export default function Hours() {
     preferences={preferences}
     search={{ label: 'Search hours', placeholder: 'Search hours' }}
     dashboardContainer={dashboardContainer}
-    columns={columns}
-    tablePreferences={tablePreferences}
     table={table}
     calendar={calendar}
     actions={addHoursAction}

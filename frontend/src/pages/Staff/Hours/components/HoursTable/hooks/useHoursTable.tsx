@@ -8,7 +8,7 @@ import type { Hours } from '../../../../../../../../backend/src/features/staff/h
 import { formatShortDate } from '../../../../../../common/utils/date';
 import type useHoursActions from '../../../hooks/actions/useHoursActions';
 
-interface UseHoursTableOptions {
+export interface UseHoursTableOptions {
   canWrite: boolean;
   staff: readonly StaffReference[] | undefined;
   actions: Pick<ReturnType<typeof useHoursActions>, 'edit' | 'delete'>;

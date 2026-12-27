@@ -126,11 +126,40 @@ describe('Table', () => {
     expect(screen.getByText('Actions').closest('td')).toHaveAttribute('data-column-id', 'actions');
   });
 
-  it('neither sorts nor resizes without state', () => {
+  it('neither sorts, resizes, nor offers column visibility without state', () => {
     render(<Table label="Accounts" columns={columns} query={makeListQuery([])} />);
 
     expect(screen.queryByRole('button', { name: /Resize .* column/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Name' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Columns' })).not.toBeInTheDocument();
+  });
+
+  it('toggles column visibility through its toolbar menu', () => {
+    const onColumnVisibilityChange = vi.fn<RowTableState['onColumnVisibilityChange']>();
+    render(<Table label="Accounts" columns={columns} query={makeListQuery([])}
+      state={tableState({ onColumnVisibilityChange })} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Columns' }));
+    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Status' }));
+
+    expect(functionalUpdate(onColumnVisibilityChange.mock.lastCall![0], {})).toEqual({ status: false });
+  });
+
+  it('wires previous and next cursor pagination arrows in the toolbar', () => {
+    const previousPage = vi.fn<() => void>();
+    const nextPage = vi.fn<() => void>();
+    const { rerender } = render(<Table label="Accounts" columns={columns}
+      query={makeListQuery([{ id: '1', name: 'Avery' }], { hasPreviousPage: false, hasNextPage: true, previousPage, nextPage })} />);
+
+    expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(nextPage).toHaveBeenCalledOnce();
+
+    rerender(<Table label="Accounts" columns={columns}
+      query={makeListQuery([{ id: '2', name: 'Blair' }], { hasPreviousPage: true, hasNextPage: false, previousPage, nextPage })} />);
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Previous page' }));
+    expect(previousPage).toHaveBeenCalledOnce();
   });
 
   it('renders saved widths', () => {
