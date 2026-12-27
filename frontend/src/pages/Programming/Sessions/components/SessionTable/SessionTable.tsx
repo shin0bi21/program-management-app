@@ -4,13 +4,13 @@ import type { SessionFilters } from '../../../../../../../backend/src/features/p
 import type { SessionSortKey } from '../../../../../../../backend/src/features/programming/sessions/table/contracts/sessionTable.schemas';
 import useSessionTable, { type UseSessionTableOptions } from './hooks/useSessionTable';
 import useSessionTableData from './hooks/useSessionTableData';
-import type useDevicePreferences from '../../../../../common/features/Preferences/device/hooks/useDevicePreferences/useDevicePreferences';
+import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type useSessionSelection from '../../hooks/selection/useSessionSelection';
 
 interface SessionTableProps extends UseSessionTableOptions {
   queryKey: readonly unknown[];
   filters: SessionFilters;
-  preferences: ReturnType<typeof useDevicePreferences<SessionSortKey>>['table'];
+  preferences: ReturnType<typeof useTablePreferences<SessionSortKey>>;
   selection: Pick<ReturnType<typeof useSessionSelection>, 'selectedSessionId' | 'selectSession' | 'syncSelectedSession'>;
   ready?: boolean;
 }

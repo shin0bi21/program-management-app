@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const storageKey = 'device-preferences:v1:browser-layout-user:task-preferences';
+const storageKey = 'device-preferences:v1:browser-layout-user:table:task-preferences';
 
 async function mountLayout(page: Page) {
   await page.waitForFunction(() => typeof window.mount === 'function');
-  await page.evaluate(() => window.mount({ story: 'useDevicePreferences/DeviceLocalLayout' }));
+  await page.evaluate(() => window.mount({ story: 'useTablePreferences/DeviceLocalLayout' }));
   await expect(page.getByRole('table', { name: 'Device table preferences' })).toBeVisible();
 }
 

@@ -1,5 +1,5 @@
 import { getYouthTableData } from '../api/youthTable.api';
-import type { TableSortState } from '../../../../../common/features/Preferences/device/hooks/useDevicePreferences/useDevicePreferences';
+import type { TableSortState } from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type { YouthFilters, YouthSortKey, YouthProfile } from '../../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 import useInfiniteListQuery from '../../../../../query/hooks/useInfiniteListQuery';
 

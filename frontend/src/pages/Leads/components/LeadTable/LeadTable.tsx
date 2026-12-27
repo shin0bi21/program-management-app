@@ -2,14 +2,14 @@ import Table from '../../../../common/components/Table/Table';
 import type { LeadFilters, LeadSortKey } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import useLeadTable, { type UseLeadTableOptions } from './hooks/useLeadTable';
 import useLeadTableData from './hooks/useLeadTableData';
-import type useDevicePreferences from '../../../../common/features/Preferences/device/hooks/useDevicePreferences/useDevicePreferences';
+import type useTablePreferences from '../../../../common/features/Preferences/device/table/useTablePreferences';
 import type useLeadSelection from '../../hooks/selection/useLeadSelection';
 
 interface LeadTableProps extends UseLeadTableOptions {
   queryKey: readonly unknown[];
   filters: LeadFilters;
   selection: Pick<ReturnType<typeof useLeadSelection>, 'selectedLeadId' | 'selectLead'>;
-  preferences: ReturnType<typeof useDevicePreferences<LeadSortKey>>['table'];
+  preferences: ReturnType<typeof useTablePreferences<LeadSortKey>>;
   ready?: boolean;
 }
 

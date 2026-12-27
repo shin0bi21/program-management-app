@@ -54,7 +54,6 @@ describe('useUserPreferences', () => {
 
     await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith(
       'account-preferences', {
-        search: '',
         filters: { statuses: ['inactive'], roles: ['youth'] },
       },
     ));
@@ -72,7 +71,6 @@ describe('useUserPreferences', () => {
     expect(result.current.appliedFilters.roles).toEqual([]);
     expect(result.current.appliedFilters.statuses).toEqual(['active']);
     await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith('account-preferences', {
-      search: '',
       filters: { statuses: ['active'], roles: [] },
     }));
   });

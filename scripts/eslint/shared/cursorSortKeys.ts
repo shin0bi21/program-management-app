@@ -43,7 +43,7 @@ export const cursorSortKeys: TSESLint.RuleModule<'contractSortKeys' | 'untypedSo
       'CallExpression[callee.name="cursorListFields"]'(node: TSESTree.CallExpression) {
         check(node.arguments[0], node);
       },
-      'CallExpression[callee.name="useDevicePreferences"] > ObjectExpression > Property[key.name="sortKeys"]'(
+      'CallExpression[callee.name="useTablePreferences"] > ObjectExpression > Property[key.name="sortKeys"]'(
         node: TSESTree.Property,
       ) {
         check(node.value, node.value);

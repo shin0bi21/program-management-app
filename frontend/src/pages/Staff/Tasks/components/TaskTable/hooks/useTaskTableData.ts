@@ -1,5 +1,5 @@
 import { getTaskTableData } from '../api/taskTable.api';
-import type { TableSortState } from '../../../../../../common/features/Preferences/device/hooks/useDevicePreferences/useDevicePreferences';
+import type { TableSortState } from '../../../../../../common/features/Preferences/device/table/useTablePreferences';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
 import type { Task, TaskFilters } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import type { TaskSortKey } from '../../../../../../../../backend/src/features/staff/tasks/table/contracts/taskTable.schemas';

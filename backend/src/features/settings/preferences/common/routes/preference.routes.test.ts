@@ -66,8 +66,16 @@ describe('User preferences API', () => {
       filters: { statuses: ['active'] },
     };
 
-    const missingFiltersSave = await app.inject({ method: 'PUT', url: path, headers: { authorization }, payload: { search: 'planning' } });
-    expect(missingFiltersSave.statusCode).toBe(400);
+    const searchOnlySave = await app.inject({ method: 'PUT', url: path, headers: { authorization }, payload: { search: 'planning' } });
+    expect(searchOnlySave.statusCode).toBe(200);
+    expect(searchOnlySave.json()).toEqual({ search: 'planning' });
+
+    const filtersOnlySave = await app.inject({ method: 'PUT', url: path, headers: { authorization }, payload: { filters: { statuses: ['active'] } } });
+    expect(filtersOnlySave.statusCode).toBe(200);
+    expect(filtersOnlySave.json()).toEqual({ filters: { statuses: ['active'] } });
+
+    const unknownFieldSave = await app.inject({ method: 'PUT', url: path, headers: { authorization }, payload: { ...value, extra: true } });
+    expect(unknownFieldSave.statusCode).toBe(400);
 
     const nonArrayFilterSave = await app.inject({ method: 'PUT', url: path, headers: { authorization }, payload: { ...value, filters: { search: 'planning', statuses: ['active'] } } });
     expect(nonArrayFilterSave.statusCode).toBe(400);

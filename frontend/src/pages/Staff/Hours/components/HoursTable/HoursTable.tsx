@@ -3,13 +3,13 @@ import type { HoursFilters } from '../../../../../../../backend/src/features/sta
 import type { HoursSortKey } from '../../../../../../../backend/src/features/staff/hours/table/contracts/hoursTable.schemas';
 import useHoursTable, { type UseHoursTableOptions } from './hooks/useHoursTable';
 import useHoursTableData from './hooks/useHoursTableData';
-import type useDevicePreferences from '../../../../../common/features/Preferences/device/hooks/useDevicePreferences/useDevicePreferences';
+import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type useHoursSelection from '../../hooks/selection/useHoursSelection';
 
 interface HoursTableProps extends UseHoursTableOptions {
   queryKey: readonly unknown[];
   filters: HoursFilters;
-  preferences: ReturnType<typeof useDevicePreferences<HoursSortKey>>['table'];
+  preferences: ReturnType<typeof useTablePreferences<HoursSortKey>>;
   selection: Pick<ReturnType<typeof useHoursSelection>, 'selectedRowId' | 'selectRow'>;
   ready?: boolean;
 }

@@ -1,8 +1,6 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState } from 'react';
-import Table, { type TableColumnDef } from '../../../../../components/Table/Table';
-import useDevicePreferences from './useDevicePreferences';
-import { makeListQuery } from '../../../../../../tests/factories/listQuery';
+import Table, { type TableColumnDef } from '../../../../components/Table/Table';
+import { makeListQuery } from '../../../../../tests/factories/listQuery';
+import useTablePreferences from './useTablePreferences';
 
 interface LayoutRow {
   id: string;
@@ -18,8 +16,8 @@ const columns: TableColumnDef<LayoutRow>[] = [
 ];
 const rows: LayoutRow[] = [{ id: '1', name: 'Taylor', status: 'Active', notes: 'Follow up next week' }];
 
-function LocalLayoutTable() {
-  const { table } = useDevicePreferences({
+export function DeviceLocalLayout() {
+  const table = useTablePreferences({
     key: 'task-preferences',
     sortKeys: ['name', 'status', 'notes'] as const,
     defaultSorting: [{ id: 'name', desc: false }],
@@ -31,9 +29,4 @@ function LocalLayoutTable() {
     </button>
     <Table label="Device table preferences" columns={columns} query={makeListQuery(rows)} state={table} />
   </div>;
-}
-
-export function DeviceLocalLayout() {
-  const [client] = useState(() => new QueryClient());
-  return <QueryClientProvider client={client}><LocalLayoutTable /></QueryClientProvider>;
 }

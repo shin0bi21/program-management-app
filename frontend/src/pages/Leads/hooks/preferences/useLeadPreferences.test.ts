@@ -48,7 +48,6 @@ describe('useLeadPreferences', () => {
     expect(result.current.appliedFilters.origins).toEqual(['internal']);
     await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith(
       'internal-leads-preferences', {
-        search: '',
         filters: { statuses: [], programIds: [], submitterRoles: [] },
       },
     ));
@@ -108,7 +107,6 @@ describe('useLeadPreferences', () => {
     expect(result.current.appliedFilters.search).toBe('');
     await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith(
       'external-leads-preferences', {
-        search: '',
         filters: {
           statuses: ['contacted'], programIds: [], submitterRoles: [],
         },

@@ -3,8 +3,10 @@ import { getCycleDateRange } from '../../../../../common/utils/cycleDateRange';
 import type { ReferenceDataQuery } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import type { CycleReference, ProgramReference, StaffReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 
-import useAccountPreferences from '../../../../../common/features/Preferences/account/hooks/useAccountPreferences/useAccountPreferences';
-import useDevicePreferences from '../../../../../common/features/Preferences/device/hooks/useDevicePreferences/useDevicePreferences';
+import useFilterPreferences from '../../../../../common/features/Preferences/account/filters/useFilterPreferences';
+import useSearchPreference from '../../../../../common/features/Preferences/account/search/useSearchPreference';
+import useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
+import useViewPreference from '../../../../../common/features/Preferences/device/view/useViewPreference';
 import { taskSortKeySchema } from '../../../../../../../backend/src/features/staff/tasks/table/contracts/taskTable.schemas';
 import { cycleFilter, programFilter, staffFilter } from '../../../../../common/features/referenceData/filters';
 import {
@@ -41,13 +43,14 @@ export default function useTaskPreferences(
   const availableCategories = availableIds(taskData.data?.categories, taskData);
   const availableStatuses = availableIds(taskData.data?.statuses, taskData);
 
-  const { view, setView, table } = useDevicePreferences({
+  const { view, setView } = useViewPreference('task-preferences', 'calendar');
+  const table = useTablePreferences({
     key: 'task-preferences',
     sortKeys: taskSortKeySchema.options,
     defaultSorting: [{ id: 'startDate', desc: false }],
-    defaultView: 'calendar',
   });
-  const { preferences, applyPreferences, ready, error } = useAccountPreferences({
+  const search = useSearchPreference('task-preferences');
+  const filters = useFilterPreferences({
     key: 'task-preferences',
     waiting: taskData.isLoading || cycleData.isLoading || staffData.isLoading || programData.isLoading,
     filters: {
@@ -68,30 +71,30 @@ export default function useTaskPreferences(
   ], [taskData.data, cycleData.data, staffData.data, programData.data]);
 
   const appliedFilters = useMemo(
-    () => ({ search: preferences.search, ...preferences.filters }),
-    [preferences.filters, preferences.search],
+    () => ({ search: search.appliedValue, ...filters.values }),
+    [filters.values, search.appliedValue],
   );
   const dateRange = useMemo(
-    () => getCycleDateRange(cycleData.data ?? [], preferences.filters.cycleIds),
-    [cycleData.data, preferences.filters.cycleIds],
+    () => getCycleDateRange(cycleData.data ?? [], filters.values.cycleIds),
+    [cycleData.data, filters.values.cycleIds],
   );
 
   return {
-    ready,
-    error,
+    ready: search.ready && filters.ready,
+    error: search.error ?? filters.error,
     table,
     appliedFilters,
     dateRange,
     view,
     setView,
     search: {
-      appliedValue: preferences.search,
-      apply: (search: string) => applyPreferences({ search }),
+      appliedValue: search.appliedValue,
+      apply: search.apply,
     },
     filters: {
-      values: preferences.filters,
+      values: filters.values,
       definitions: filterDefinitions,
-      apply: (filters: Partial<typeof preferences.filters>) => applyPreferences({ filters }),
+      apply: filters.apply,
     },
   };
 }
