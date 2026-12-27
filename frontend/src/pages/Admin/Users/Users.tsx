@@ -6,7 +6,6 @@ import Button from '../../../common/components/Button/Button';
 import ActionsMenu from '../../../common/components/ActionsMenu/ActionsMenu';
 import { accountSortKeySchema } from '../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 import UserTable from './components/UserTable/UserTable';
-import useUserTable from './components/UserTable/hooks/useUserTable';
 import useAccountActions from './hooks/actions/useAccountActions';
 import useUserPreferences from './hooks/preferences/useUserPreferences';
 
@@ -37,9 +36,6 @@ export default function Users() {
     accountTableQueryKey: ACCOUNTS_TABLE_QUERY_KEY,
   });
 
-  // Table configuration.
-  const columns = useUserTable({ canWrite, isAdmin, actions });
-
   // Page messages.
   const pageMessages = [preferences.error];
 
@@ -48,7 +44,9 @@ export default function Users() {
     <UserTable
       queryKey={ACCOUNTS_TABLE_QUERY_KEY}
       filters={preferences.appliedFilters}
-      columns={columns}
+      canWrite={canWrite}
+      isAdmin={isAdmin}
+      actions={actions}
       preferences={tablePreferences}
       ready={preferences.ready}
     />
@@ -79,8 +77,6 @@ export default function Users() {
         label: 'Search accounts',
         placeholder: 'Search by name or email',
       }}
-      columns={columns}
-      tablePreferences={tablePreferences}
       table={body}
       actions={addAction}
   />;

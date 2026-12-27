@@ -8,7 +8,7 @@ import TaskStatusLabel from '../../TaskStatusLabel/TaskStatusLabel';
 import TaskActionsMenu from '../TaskActionsMenu';
 import type { Task } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
-interface UseTaskTableOptions {
+export interface UseTaskTableOptions {
   canWrite: boolean;
   actions: ComponentProps<typeof TaskActionsMenu>['actions'];
 }

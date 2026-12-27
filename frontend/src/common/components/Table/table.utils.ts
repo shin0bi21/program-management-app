@@ -17,7 +17,6 @@ export const DEFAULT_COLUMN = {
   minSize: MIN_COLUMN_WIDTH,
   maxSize: MAX_COLUMN_WIDTH,
 } satisfies Partial<ColumnDef<unknown>>;
-export const INFINITE_SCROLL_ROOT_MARGIN = '300px 0px';
 
 export function clampColumnWidth(width: number, min = MIN_COLUMN_WIDTH, max = MAX_COLUMN_WIDTH) {
   return Math.min(MAX_COLUMN_WIDTH, max, Math.max(MIN_COLUMN_WIDTH, min, width));

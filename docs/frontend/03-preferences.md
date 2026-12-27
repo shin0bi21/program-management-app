@@ -85,7 +85,7 @@ Dashboards own their reporting scope independently of collection filters.
 ## Device Preferences
 
 1. Use `useDevicePreferences({ namespace, key, fields })` for browser-local preferences scoped by signed-in user.
-2. Call `useTablePreferences({ key, tableKeys, defaultSorting })` directly in the page for table sorting, column widths, and visibility, and pass `tablePreferences` directly to `<PageContainer>` and `<*Table>`.
+2. Call `useTablePreferences({ key, tableKeys, defaultSorting })` directly in the page for table sorting, column widths, and visibility, and pass `tablePreferences` directly to `<*Table>`.
 3. Call `useViewPreference(key, defaultView)` for pages that switch between calendar and table views.
 4. Keep device/display fields out of the preference API; do not add page-owned storage effects.
 
@@ -108,7 +108,7 @@ Return these groups from `hooks/preferences/use<Domain>Preferences`.
 
 - Keep `ready`, `error`, and optional `view`/`setView` at the top level.
 - Pass the hook result as `preferences` to [PageContainer](../../frontend/src/common/components/PageContainer/PageContainer.tsx).
-- Pass `tablePreferences` from `useTablePreferences` directly to `PageContainer` and `<*Table>`; each table types it as `ReturnType<typeof useTablePreferences<SortKey>>`.
+- Pass `tablePreferences` from `useTablePreferences` directly to `<*Table>`; each table types it as `ReturnType<typeof useTablePreferences<SortKey>>`.
 - Expose one typed `appliedFilters` object from the same hook, using the domain's request filter contract. Include saved `search` when the page has search, together with normalized filter fields and necessary derived inputs.
 - Pass `appliedFilters` directly to each table/calendar; routes do not rebuild it or append search. Keep sorting, cursors, and visible request ranges with their view owners.
 - Persist submitted search through `useAccountPreferences` (normalized automatically).

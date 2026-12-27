@@ -44,11 +44,11 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
      * @example <${name} /> displays the table integration prompt.
      */
     export default function ${name}() {
-      // TODO: Accept ready (default true), the page queryKey, columns (from hooks/use${name}.tsx), preferences typed as
+      // TODO: Accept ready (default true), the page queryKey, permissions/actions for hooks/use${name}.tsx, preferences typed as
       // ReturnType<typeof useTablePreferences<${title}SortKey>>, and selection as a Pick<ReturnType<typeof use<Domain>Selection>, ...>.
       // Forward ready into ${hookName} so the Table mounts immediately and owns its loading state.
       // The page creates preferences with useTablePreferences({ key, tableKeys: ${sortKeySchema}.options, defaultSorting }),
-      // and the Table receives sortableColumns={${sortKeySchema}.options}, so the contract owns the only sort-key list.
+      // and the Table receives state={preferences}, so the contract owns the only sort-key list.
       // TODO: Pass the list query directly to the shared Table for loading, retries, and refresh notices.
       const query = ${hookName}();
 
@@ -78,7 +78,7 @@ export function tablePlan(context: ScaffoldContext, ownerPath: string, name: str
       // by [...queryKey, filters, sorting] and load pages through ${loaderName}.
       // Cache complete API rows directly; forward signal and cursor so the backend owns page size, filtering, and sorting.
       // Keep a pure get${title}SortValue helper, a { [key]: value }[key] map over ${title}SortKey, and pass ordering so cursor-list cache updates in use<Domain>Actions detect out-of-order edits.
-      // Keep column definitions in hooks/use${name}.tsx (typing the column array once inside the hook as useMemo<TableColumnDef<${title}>[]>, with hooks/use${name}.test.tsx) so PageContainer and ${name} share one contract.
+      // Keep column definitions in hooks/use${name}.tsx (typing the column array once inside the hook as useMemo<TableColumnDef<${title}>[]>, with hooks/use${name}.test.tsx) and call it inside ${name}.
       const rows: ${title}[] = [];
       return { rows, loading: false };
     }

@@ -19,7 +19,7 @@ const statusTones = {
   signed_up: 'success',
 } as const satisfies Record<LeadStatus, LabelTone>;
 
-interface UseLeadTableOptions {
+export interface UseLeadTableOptions {
   origin: LeadOrigin;
   canWrite: boolean;
   actions: Pick<ReturnType<typeof useLeadActions>, 'edit' | 'delete' | 'signUp' | 'setStatus'>;

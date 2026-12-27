@@ -120,7 +120,7 @@ itself keeps its own `id` and `title`. Keep display labels out of identifier fie
   - Pass `preferences={tablePreferences}` and `selection={selection}` directly to views; each view derives their types from the hook that produces them ([TypeScript Contracts](../coding-standards/typescript-contracts.md#type-declarations)).
   - Gate cycle-bounded views per [Share Reference Lookups](#share-reference-lookups).
 - **Table columns (`components/<Domain>Table/hooks/use<Domain>Table.tsx`):**
-  - Type the column array once inside the hook (`useMemo<TableColumnDef<Domain>[]>`), return it directly, and call the hook in the route ([Place Hooks](01-ownership.md#place-hooks)).
+  - Type the column array once inside the hook (`useMemo<TableColumnDef<Domain>[]>`), return it directly, and call the hook inside `<Domain>Table` ([Place Hooks](01-ownership.md#place-hooks)).
 - **Views:** Keep each view's API adapter, query, calendar buffer (`hooks/use<Domain>CalendarData.ts`), lookup maps, and defaults inside that view.
 - **Forms:** The mounted form owns its draft. The opening owner handles writes and reconciles the cache and views.
 

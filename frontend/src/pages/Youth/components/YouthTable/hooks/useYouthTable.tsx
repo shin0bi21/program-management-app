@@ -6,7 +6,7 @@ import { formatShortDate } from '../../../../../common/utils/date';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table';
 import type { YouthProfile } from '../../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 
-interface UseYouthTableOptions {
+export interface UseYouthTableOptions {
   canWrite: boolean;
   onEdit: (profile: YouthProfile) => void;
   onAddNote: (youthId: YouthProfile['id']) => void;

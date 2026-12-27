@@ -7,7 +7,7 @@ import { formatShortDate } from '../../../../../../common/utils/date';
 import type { AccountStatus, Account } from '../../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 import type useAccountActions from '../../../hooks/actions/useAccountActions';
 
-interface UseUserTableOptions {
+export interface UseUserTableOptions {
   canWrite: boolean;
   isAdmin: boolean;
   actions: Pick<ReturnType<typeof useAccountActions>, 'edit' | 'revoke' | 'setStatus'>;

@@ -9,14 +9,14 @@ import {
   type Updater,
   type VisibilityState,
 } from '@tanstack/react-table';
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type useInfiniteListQuery from '../../../query/hooks/useInfiniteListQuery';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import MessageOverlay from '../MessageOverlay/MessageOverlay';
 import TableBody from './components/TableBody/TableBody';
 import TableHeader from './components/TableHeader/TableHeader';
-import TableInfiniteScroll from './components/TableInfiniteScroll/TableInfiniteScroll';
+import TableToolbar from './components/TableToolbar/TableToolbar';
 import useTableResize from './hooks/useTableResize/useTableResize';
 import {
   DEFAULT_COLUMN,
@@ -106,12 +106,20 @@ export default function Table<T extends { id: string }>({
   const columnVisibility = state?.columnVisibility ?? EMPTY_VISIBILITY;
   const onColumnSizingChange = state?.onColumnSizingChange;
   const { rows: data, loading, refreshing, loadingNextPage, nextPageError, refreshNotice } = query;
+  const updating = refreshing || loadingNextPage;
   const unavailable = Boolean(query.error && data.length === 0);
   const records = label.toLowerCase();
   const emptyMessage = filtered ? `No ${records} match these filters` : `No ${records} found`;
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const previousPageIndexRef = useRef(query.pageIndex);
   const [viewportWidth, setViewportWidth] = useState(0);
   const [messageArea, setMessageArea] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (previousPageIndexRef.current === query.pageIndex) return;
+    previousPageIndexRef.current = query.pageIndex;
+    wrapperRef.current?.scrollTo?.({ top: 0 });
+  }, [query.pageIndex]);
 
   useLayoutEffect(() => {
     const page = wrapperRef.current?.closest('main');
@@ -161,13 +169,13 @@ export default function Table<T extends { id: string }>({
       columnSizingInfo: resize.info,
     },
     manualSorting: true,
-    autoResetPageIndex: false,
     enableMultiSort: false,
     // Headers request ascending first, then toggle; a sorted column never returns to unsorted.
     sortDescFirst: false,
     enableSortingRemoval: false,
     // Header sort requests go straight to the caller, which validates them and reloads ordered rows.
     onSortingChange: state?.onSortingChange,
+    onColumnVisibilityChange: state?.onColumnVisibilityChange,
     columnResizeMode: 'onEnd',
     enableColumnResizing: canResize,
     onColumnSizingInfoChange: resize.onSizingInfoChange,
@@ -206,59 +214,60 @@ export default function Table<T extends { id: string }>({
   ]} />;
 
   return (
-    <div
-      ref={wrapperRef}
-      className={`table-wrapper${isResizing ? ' resizing' : ''}`}
-      style={{ maxHeight }}
-    >
-      {messageArea ? createPortal(messages, messageArea) : messages}
-      <table
-        className={`table${loading ? ' loading' : ''}`}
-        aria-label={label}
-        aria-busy={loading || refreshing || undefined}
-        style={{ width: totalWidth, minWidth: totalWidth }}
-      >
-        <colgroup>
-          {headers.map(header => (
-            <col
-              key={header.column.id}
-              style={{ width: resolvedColumnWidths[header.column.id] }}
-            />
-          ))}
-        </colgroup>
-        <TableHeader
-          headers={headers}
-          onResizeDrag={resize.startResize}
-          onResizeKeyDown={resize.resizeByStep}
-        />
-        <TableBody
-          data={data}
-          rows={rows}
-          visibleColumnCount={headers.length}
-          loading={loading}
-          refreshing={refreshing}
-          unavailable={unavailable}
-          emptyMessage={emptyMessage}
-          selectedKey={selectedKey}
-          scrollToSelected={scrollToSelected}
-          wrapperRef={wrapperRef}
-          onRowSelect={onRowSelect}
-        />
-      </table>
-      {resize.guide && <div className="table-resize-guide" aria-hidden="true" style={resize.guide} />}
-      {refreshing && data.length > 0 && (
-        <div className="table-refresh-status" role="status" aria-label="Updating rows">
-          <LoadingSpinner label="Updating rows…" />
-        </div>
-      )}
-      <TableInfiniteScroll
-        rootRef={wrapperRef}
-        dataLength={data.length}
+    <div className="table-container" style={{ maxHeight }}>
+      <TableToolbar
+        columns={state ? leafColumns : undefined}
+        hasPreviousPage={query.hasPreviousPage}
         hasNextPage={query.hasNextPage}
-        loadingNextPage={loadingNextPage}
-        refreshing={refreshing}
-        onLoadNextPage={query.loadNextPage}
+        pagingDisabled={loading || updating}
+        onPreviousPage={query.previousPage}
+        onNextPage={query.nextPage}
       />
+      <div
+        ref={wrapperRef}
+        className={`table-wrapper${isResizing ? ' resizing' : ''}`}
+      >
+        {messageArea ? createPortal(messages, messageArea) : messages}
+        <table
+          className={`table${loading ? ' loading' : ''}`}
+          aria-label={label}
+          aria-busy={loading || updating || undefined}
+          style={{ width: totalWidth, minWidth: totalWidth }}
+        >
+          <colgroup>
+            {headers.map(header => (
+              <col
+                key={header.column.id}
+                style={{ width: resolvedColumnWidths[header.column.id] }}
+              />
+            ))}
+          </colgroup>
+          <TableHeader
+            headers={headers}
+            onResizeDrag={resize.startResize}
+            onResizeKeyDown={resize.resizeByStep}
+          />
+          <TableBody
+            data={data}
+            rows={rows}
+            visibleColumnCount={headers.length}
+            loading={loading}
+            refreshing={updating}
+            unavailable={unavailable}
+            emptyMessage={emptyMessage}
+            selectedKey={selectedKey}
+            scrollToSelected={scrollToSelected}
+            wrapperRef={wrapperRef}
+            onRowSelect={onRowSelect}
+          />
+        </table>
+        {resize.guide && <div className="table-resize-guide" aria-hidden="true" style={resize.guide} />}
+        {updating && data.length > 0 && (
+          <div className="table-refresh-status" role="status" aria-label="Updating rows">
+            <LoadingSpinner label="Updating rows…" />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

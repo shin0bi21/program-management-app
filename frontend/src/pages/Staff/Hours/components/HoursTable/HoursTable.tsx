@@ -1,13 +1,13 @@
-import Table, { type TableColumnDef } from '../../../../../common/components/Table/Table';
-import type { Hours, HoursFilters } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
+import Table from '../../../../../common/components/Table/Table';
+import type { HoursFilters } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import type { HoursSortKey } from '../../../../../../../backend/src/features/staff/hours/table/contracts/hoursTable.schemas';
+import useHoursTable, { type UseHoursTableOptions } from './hooks/useHoursTable';
 import useHoursTableData from './hooks/useHoursTableData';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type useHoursSelection from '../../hooks/selection/useHoursSelection';
 
-interface HoursTableProps {
+interface HoursTableProps extends UseHoursTableOptions {
   queryKey: readonly unknown[];
-  columns: TableColumnDef<Hours>[];
   filters: HoursFilters;
   preferences: ReturnType<typeof useTablePreferences<HoursSortKey>>;
   selection: Pick<ReturnType<typeof useHoursSelection>, 'selectedRowId' | 'selectRow'>;
@@ -19,8 +19,9 @@ interface HoursTableProps {
  * @example <HoursTable filters={filters} {...tableProps} />
  */
 export default function HoursTable({
-  queryKey, columns, filters, preferences, selection, ready = true,
+  queryKey, canWrite, staff, actions, filters, preferences, selection, ready = true,
 }: HoursTableProps) {
+  const columns = useHoursTable({ canWrite, staff, actions });
   const query = useHoursTableData(queryKey, filters, preferences.sorting, ready);
   const hasFilters = Boolean(filters.search)
     || filters.cycleIds.length > 0

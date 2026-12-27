@@ -31,10 +31,9 @@ Choose by responsibility, dependency direction, and lifecycle; file length does 
 3. Pass parent-coordinated behavior through props.
 
 The page owns `hooks/data/use<Domain>ReferenceData` for shared reference
-lookups. Table, calendar, and dashboard query hooks stay with their consuming
-components. `components/<Domain>Table/hooks/use<Domain>Table.tsx` also lives
-with the table component even when the route calls it to share column
-definitions with `PageContainer` and `<Domain>Table`. Follow the
+lookups. Table, calendar, and dashboard hooks (including
+`components/<Domain>Table/hooks/use<Domain>Table.tsx`) stay with their
+consuming components. Follow the
 [page data flow contract](02-state-and-data.md#page-data-flow) for the target
 structure and downward data flow.
 
