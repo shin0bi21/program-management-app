@@ -1,10 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import useInfiniteListQuery from '../../../query/hooks/useInfiniteListQuery';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, type ComponentProps } from 'react';
 import type { ColumnSizingState, VisibilityState } from '@tanstack/react-table';
-import Table from './Table';
+import Table, { type TableColumnDef } from './Table';
 import '../PageContainer/PageContainer.css';
-import type { TableColumnDef } from './Table.types';
 import { makeListQuery } from '../../../tests/factories/listQuery';
 
 interface StoryRow {
@@ -27,7 +26,7 @@ const columns: TableColumnDef<StoryRow>[] = [
 export function InfiniteScroll() {
   const [rows, setRows] = useState(() => makeRows(1, 30));
   const [loadCount, setLoadCount] = useState(0);
-  const [widths, setWidths] = useState<ColumnSizingState>({});
+  const state = useStoryTableState();
 
   /**
    * Appends the second page once and counts every pagination request.
@@ -45,9 +44,7 @@ export function InfiniteScroll() {
         columns={columns}
         query={makeListQuery(rows, { hasNextPage: rows.length < 60, loadNextPage })}
         maxHeight="320px"
-        columnSizing={widths}
-        enableColumnResizing
-        onColumnSizingChange={setWidths}
+        state={state}
       />
       <output data-testid="load-count">{loadCount}</output>
     </div>
@@ -117,25 +114,45 @@ const resizeRows = makeRows(1, 100);
  * @example A completed resize increments the commit count once and displays the saved widths.
  */
 export function ResizePreview() {
-  const [widths, setWidths] = useState<ColumnSizingState>({ notes: 280 });
   const [commits, setCommits] = useState(0);
   const [narrow, setNarrow] = useState(false);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const state = useStoryTableState({ notes: 280 }, () => setCommits(value => value + 1));
 
   return <div style={{ padding: 24, width: narrow ? 540 : 820 }}>
     <button onClick={() => setNarrow(value => !value)}>Toggle viewport width</button>
-    <button onClick={() => setColumnVisibility((value): VisibilityState => (value.notes === false ? {} : { notes: false }))}>Toggle notes</button>
+    <button onClick={() => state.onColumnVisibilityChange(state.columnVisibility.notes === false ? {} : { notes: false })}>Toggle notes</button>
     <Table label="Resize preview table" columns={resizeColumns} query={makeListQuery(resizeRows)}
       maxHeight="320px" selectedKey="1"
-      columnVisibility={columnVisibility} columnSizing={widths}
-      enableColumnResizing
-      onColumnSizingChange={next => {
-        setCommits(value => value + 1);
-        setWidths(next);
-      }} />
+      state={state} />
     <output data-testid="resize-commits">{commits}</output>
-    <output data-testid="saved-widths">{JSON.stringify(widths)}</output>
+    <output data-testid="saved-widths">{JSON.stringify(state.columnSizing)}</output>
   </div>;
+}
+
+/**
+ * Holds table state in the story component, as any caller of Table would; React's state setters already accept
+ * TanStack's value-or-updater changes. Stories show no sortable headers.
+ * @param initialSizing - Starting column widths in CSS pixels.
+ * @param onResize - Called once for each committed resize.
+ * @example const state = useStoryTableState({ notes: 280 })
+ */
+function useStoryTableState(initialSizing: ColumnSizingState = {}, onResize?: () => void) {
+  const [columnSizing, setColumnSizing] = useState(initialSizing);
+  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const state: NonNullable<ComponentProps<typeof Table<StoryRow>>['state']> = {
+    sortKeys: [],
+    sorting: [],
+    onSortingChange: () => {},
+    columnSizing,
+    onColumnSizingChange: updater => {
+      onResize?.();
+      setColumnSizing(updater);
+    },
+    columnVisibility,
+    onColumnVisibilityChange: setColumnVisibility,
+  };
+
+  return state;
 }
 
 /**

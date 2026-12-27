@@ -1,16 +1,22 @@
 import type {
   Column,
   ColumnDef,
-  ColumnSizingState,
   VisibilityState,
 } from '@tanstack/react-table';
-import { getTableColumnCanHide, getTableColumnId, type TableColumnDef } from './Table.types';
+import type { TableColumnDef } from './Table';
 
 export const MIN_COLUMN_WIDTH = 100;
 export const MAX_COLUMN_WIDTH = 500;
 export const DEFAULT_COLUMN_WIDTH = 150;
 export const FIXED_COLUMN_WIDTH = 40;
 export const RESIZE_KEYBOARD_STEP = 10;
+
+/** Size limits TanStack applies to every column that does not set its own. */
+export const DEFAULT_COLUMN = {
+  size: DEFAULT_COLUMN_WIDTH,
+  minSize: MIN_COLUMN_WIDTH,
+  maxSize: MAX_COLUMN_WIDTH,
+} satisfies Partial<ColumnDef<unknown>>;
 export const INFINITE_SCROLL_ROOT_MARGIN = '300px 0px';
 
 export function clampColumnWidth(width: number, min = MIN_COLUMN_WIDTH, max = MAX_COLUMN_WIDTH) {
@@ -18,27 +24,35 @@ export function clampColumnWidth(width: number, min = MIN_COLUMN_WIDTH, max = MA
 }
 
 /**
- * Applies shared sorting and sizing defaults to flat Table column definitions.
+ * Resolves the stable ID of a flat column; rejects grouped or unidentified columns.
+ * @returns The nonempty explicit ID, otherwise the accessor key without rewriting dotted paths.
+ * @example getTableColumnId({ id: 'name', header: 'Name' }) returns 'name'.
+ */
+export function getTableColumnId<T>(column: ColumnDef<T, unknown>) {
+  if ('columns' in column && column.columns !== undefined) {
+    throw new Error('Table columns must be flat; grouped columns are not supported');
+  }
+  if (column.id) return column.id;
+  if ('accessorKey' in column && column.accessorKey) return String(column.accessorKey);
+  throw new Error('Table columns must define a stable id or accessorKey');
+}
+
+/**
+ * Adds what TanStack cannot infer from a column: its stable ID, whether the server sorts by it, and a locked width
+ * when it cannot resize. Other size limits come from DEFAULT_COLUMN.
  * @example normalizeTableColumns(columns, ['name'])
  */
 export function normalizeTableColumns<T>(
   columns: TableColumnDef<T, unknown>[],
-  sortableColumns: readonly string[],
+  sortKeys: readonly string[],
 ): ColumnDef<T>[] {
   return columns.map(column => {
     const id = getTableColumnId(column);
-    const fixedWidth = column.enableResizing === false;
-    const fixedSize = column.size ?? FIXED_COLUMN_WIDTH;
+    const normalized = { ...column, id, enableSorting: sortKeys.includes(id) };
+    if (column.enableResizing !== false) return normalized;
 
-    return {
-      ...column,
-      id,
-      enableSorting: sortableColumns.includes(id),
-      enableResizing: !fixedWidth,
-      size: fixedWidth ? fixedSize : column.size ?? DEFAULT_COLUMN_WIDTH,
-      minSize: fixedWidth ? fixedSize : column.minSize ?? MIN_COLUMN_WIDTH,
-      maxSize: fixedWidth ? fixedSize : column.maxSize ?? MAX_COLUMN_WIDTH,
-    };
+    const size = column.size ?? FIXED_COLUMN_WIDTH;
+    return { ...normalized, size, minSize: size, maxSize: size };
   });
 }
 
@@ -52,35 +66,9 @@ export function getEffectiveColumnVisibility<T>(
 ): VisibilityState {
   return Object.fromEntries(columns.map(column => {
     const id = getTableColumnId(column);
-    const visible = getTableColumnCanHide(column) ? columnVisibility[id] !== false : true;
+    const visible = column.enableHiding !== false ? columnVisibility[id] !== false : true;
     return [id, visible];
   }));
-}
-
-/**
- * Calculates the smallest width a column can shrink to while keeping visible columns filling the viewport.
- * @example getMinimumResizeWidth(columns, {}, 400, 'name', { name: 180 }) // 360
- */
-export function getMinimumResizeWidth<T>(
-  columns: TableColumnDef<T, unknown>[],
-  columnVisibility: VisibilityState,
-  viewportWidth: number,
-  columnId: string,
-  columnSizing: ColumnSizingState,
-): number {
-  const column = columns.find(item => getTableColumnId(item) === columnId);
-  const siblingWidth = columns.reduce((sum, sibling) => {
-    const id = getTableColumnId(sibling);
-    const isHidden = getTableColumnCanHide(sibling) && columnVisibility[id] === false;
-    if (id === columnId || isHidden) return sum;
-
-    const width = sibling.enableResizing === false
-      ? sibling.size ?? FIXED_COLUMN_WIDTH
-      : columnSizing[id] ?? sibling.size ?? DEFAULT_COLUMN_WIDTH;
-    return sum + width;
-  }, 0);
-
-  return Math.max(column?.minSize ?? MIN_COLUMN_WIDTH, viewportWidth - siblingWidth);
 }
 
 /**

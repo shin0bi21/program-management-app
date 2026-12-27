@@ -1,6 +1,5 @@
-import Table from '../../../../../common/components/Table/Table';
-import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
-import { accountSortKeySchema, type Account, type AccountFilters, type AccountSortKey } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
+import Table, { type TableColumnDef } from '../../../../../common/components/Table/Table';
+import type { Account, AccountFilters, AccountSortKey } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 import useUserTableData from './hooks/useUserTableData';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 
@@ -28,16 +27,10 @@ export default function UserTable({
   const hasFilters = Boolean(filters.search || filters.roles.length || filters.statuses.length);
 
   return <Table
-    enableColumnResizing
     label="Accounts"
     columns={columns}
-    columnVisibility={preferences.columnVisibility}
     query={query}
     filtered={hasFilters}
-    sorting={preferences.sorting}
-    sortableColumns={accountSortKeySchema.options}
-    onSortingChange={preferences.setSorting}
-    columnSizing={preferences.columnSizing}
-    onColumnSizingChange={preferences.setColumnSizing}
+    state={preferences}
   />;
 }

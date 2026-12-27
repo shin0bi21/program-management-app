@@ -1,6 +1,5 @@
-import Table from '../../../../common/components/Table/Table';
-import type { TableColumnDef } from '../../../../common/components/Table/Table.types';
-import { leadSortKeySchema, type Lead, type LeadFilters, type LeadSortKey } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+import Table, { type TableColumnDef } from '../../../../common/components/Table/Table';
+import type { Lead, LeadFilters, LeadSortKey } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import useLeadTableData from './hooks/useLeadTableData';
 import type useTablePreferences from '../../../../common/features/Preferences/device/table/useTablePreferences';
 import type useLeadSelection from '../../hooks/selection/useLeadSelection';
@@ -31,18 +30,12 @@ export default function LeadTable({
   );
 
   return <Table
-    enableColumnResizing
     label="Leads"
     columns={columns}
-    columnVisibility={preferences.columnVisibility}
     query={query}
     filtered={hasFilters}
     selectedKey={selection.selectedLeadId}
     onRowSelect={selection.selectLead}
-    sorting={preferences.sorting}
-    sortableColumns={leadSortKeySchema.options}
-    onSortingChange={preferences.setSorting}
-    columnSizing={preferences.columnSizing}
-    onColumnSizingChange={preferences.setColumnSizing}
+    state={preferences}
   />;
 }

@@ -1,7 +1,7 @@
 import { useMemo, type ComponentProps } from 'react';
 
 import Label from '../../../../../../common/components/Label/Label';
-import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
+import type { TableColumnDef } from '../../../../../../common/components/Table/Table';
 import { formatShortDate } from '../../../../../../common/utils/date';
 
 import TaskStatusLabel from '../../TaskStatusLabel/TaskStatusLabel';

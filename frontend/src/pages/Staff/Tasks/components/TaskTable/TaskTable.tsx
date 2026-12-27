@@ -1,10 +1,9 @@
-import Table from '../../../../../common/components/Table/Table';
-import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
+import Table, { type TableColumnDef } from '../../../../../common/components/Table/Table';
 import useTaskTableData from './hooks/useTaskTableData';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type useTaskSelection from '../../hooks/selection/useTaskSelection';
 import type { Task, TaskFilters } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
-import { taskSortKeySchema, type TaskSortKey } from '../../../../../../../backend/src/features/staff/tasks/table/contracts/taskTable.schemas';
+import type { TaskSortKey } from '../../../../../../../backend/src/features/staff/tasks/table/contracts/taskTable.schemas';
 
 interface TaskTableProps {
   queryKey: readonly unknown[];
@@ -33,18 +32,12 @@ export default function TaskTable({
     || filters.statuses.length > 0;
 
   return <Table
-    enableColumnResizing
     label="Tasks"
     columns={columns}
-    columnVisibility={preferences.columnVisibility}
     query={query}
     filtered={hasFilters}
     selectedKey={selection.selectedTaskId}
     onRowSelect={selection.selectTask}
-    sorting={preferences.sorting}
-    sortableColumns={taskSortKeySchema.options}
-    onSortingChange={preferences.setSorting}
-    columnSizing={preferences.columnSizing}
-    onColumnSizingChange={preferences.setColumnSizing}
+    state={preferences}
   />;
 }

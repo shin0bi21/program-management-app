@@ -1,7 +1,7 @@
 import { useState, type ComponentProps } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { TableColumnDef } from '../Table/Table.types';
+import type { TableColumnDef } from '../Table/Table';
 import PageContainer from './PageContainer';
 
 const columns: TableColumnDef<{ name: string; status: string }>[] = [
@@ -30,7 +30,7 @@ describe('PageContainer', () => {
     }
     const props = {
       preferences,
-      tablePreferences: { columnVisibility: {}, setColumnVisibility: vi.fn() },
+      tablePreferences: { columnVisibility: {}, onColumnVisibilityChange: vi.fn() },
       columns,
       search: { label: 'Search records', placeholder: 'Find records' },
       title: 'Records',
@@ -74,7 +74,7 @@ describe('PageContainer', () => {
 
   it('selects the active view and exposes columns only for the table', () => {
     const preferences = makePreferences();
-    const tablePreferences = { columnVisibility: {}, setColumnVisibility: vi.fn() };
+    const tablePreferences = { columnVisibility: {}, onColumnVisibilityChange: vi.fn() };
     function Harness() {
       const [view, setView] = useState<'table' | 'calendar'>('calendar');
       return (
@@ -109,7 +109,7 @@ describe('PageContainer', () => {
     expect(screen.queryByText('Calendar content')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Columns' }));
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Status' }));
-    expect(tablePreferences.setColumnVisibility).toHaveBeenCalledWith({ status: false });
+    expect(tablePreferences.onColumnVisibilityChange).toHaveBeenCalledWith({ status: false });
   });
 
   it('applies one filter on Apply and clears every supplied filter in one patch', () => {

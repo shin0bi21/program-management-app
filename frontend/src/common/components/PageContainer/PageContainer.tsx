@@ -1,6 +1,5 @@
-import type { VisibilityState } from '@tanstack/react-table';
-import type { ReactNode } from 'react';
-import type { TableColumnDef } from '../Table/Table.types';
+import type { ComponentProps, ReactNode } from 'react';
+import type { TableColumnDef } from '../Table/Table';
 import ColumnVisibilityMenu from '../ColumnVisibilityMenu/ColumnVisibilityMenu';
 import FilterCard, { type FilterCardValues } from '../FilterCard/FilterCard';
 import type { FilterCardCategory } from '../FilterCard/types';
@@ -47,10 +46,7 @@ type PageContainerProps<T, Filters extends FilterCardValues> = PageContent<Filte
   dashboardContainer?: ReactNode;
   search?: PageSearch;
   columns?: TableColumnDef<T>[];
-  tablePreferences?: {
-    columnVisibility: VisibilityState;
-    setColumnVisibility: (visibility: VisibilityState) => void;
-  };
+  tablePreferences?: Pick<ComponentProps<typeof ColumnVisibilityMenu<T>>, 'columnVisibility' | 'onColumnVisibilityChange'>;
 };
 
 const VIEW_OPTIONS = [
@@ -62,11 +58,12 @@ const VIEW_OPTIONS = [
  * Displays a page with its header, messages, dashboards, and content or collection views.
  * The header, messages, dashboards, tables, and calendars mount immediately; search and filter
  * menus wait until preferences are ready. Each view owns its own loading state.
- * @param props.preferences - Readiness, applied search, filters, column visibility, and the current view. Defaults to ready when omitted.
+ * @param props.preferences - Readiness, applied search, filters, and the current view. Defaults to ready when omitted.
  * @param props.ariaLabel - Name announced for the page's main content.
  * @param props.fillViewport - Lets the content fill the viewport from tablet widths.
  * @param props.dashboardContainer - Dashboards displayed above the table or calendar.
  * @param props.columns - Table columns offered in the visibility menu.
+ * @param props.tablePreferences - Table visibility state driving the column menu.
  * @param props.search - Search label and placeholder; shown only when search preferences are also supplied.
  * @param props.children - Page content outside a collection view.
  * @param props.table - The page's table.
@@ -144,7 +141,7 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
           ? <ColumnVisibilityMenu
             columns={columns}
             columnVisibility={tablePreferences.columnVisibility}
-            onColumnVisibilityChange={tablePreferences.setColumnVisibility}
+            onColumnVisibilityChange={tablePreferences.onColumnVisibilityChange}
           />
           : undefined}
       />

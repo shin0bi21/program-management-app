@@ -2,7 +2,7 @@ import type { VisibilityState } from '@tanstack/react-table';
 import { useState, type ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { TableColumnDef } from '../Table/Table.types';
+import type { TableColumnDef } from '../Table/Table';
 import ColumnVisibilityMenu from './ColumnVisibilityMenu';
 
 const columns: TableColumnDef<{ name: string; status: string }>[] = [

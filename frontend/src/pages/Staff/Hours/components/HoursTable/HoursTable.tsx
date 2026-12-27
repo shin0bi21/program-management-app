@@ -1,7 +1,6 @@
-import Table from '../../../../../common/components/Table/Table';
-import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
+import Table, { type TableColumnDef } from '../../../../../common/components/Table/Table';
 import type { Hours, HoursFilters } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
-import { hoursSortKeySchema, type HoursSortKey } from '../../../../../../../backend/src/features/staff/hours/table/contracts/hoursTable.schemas';
+import type { HoursSortKey } from '../../../../../../../backend/src/features/staff/hours/table/contracts/hoursTable.schemas';
 import useHoursTableData from './hooks/useHoursTableData';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type useHoursSelection from '../../hooks/selection/useHoursSelection';
@@ -30,18 +29,12 @@ export default function HoursTable({
     || filters.categories.length > 0;
 
   return <Table
-    enableColumnResizing
     label="Hours"
     columns={columns}
-    columnVisibility={preferences.columnVisibility}
     query={query}
     filtered={hasFilters}
     selectedKey={selection.selectedRowId}
     onRowSelect={selection.selectRow}
-    sorting={preferences.sorting}
-    sortableColumns={hoursSortKeySchema.options}
-    onSortingChange={preferences.setSorting}
-    columnSizing={preferences.columnSizing}
-    onColumnSizingChange={preferences.setColumnSizing}
+    state={preferences}
   />;
 }

@@ -5,12 +5,8 @@ import Button from '../Button/Button';
 import FloatingMenuPanel from '../FloatingMenu/FloatingMenuPanel';
 import { useFloatingMenu } from '../FloatingMenu/hooks/useFloatingMenu';
 import type { VisibilityState } from '@tanstack/react-table';
-import {
-  getTableColumnCanHide,
-  getTableColumnHeader,
-  getTableColumnId,
-  type TableColumnDef,
-} from '../Table/Table.types';
+import type { TableColumnDef } from '../Table/Table';
+import { getTableColumnId } from '../Table/table.utils';
 import './ColumnVisibilityMenu.css';
 
 interface ColumnVisibilityMenuProps<T> {
@@ -34,7 +30,7 @@ export default function ColumnVisibilityMenu<T>({
 }: ColumnVisibilityMenuProps<T>) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const hideableColumns = useMemo(
-    () => columns.filter(getTableColumnCanHide),
+    () => columns.filter(column => column.enableHiding !== false),
     [columns],
   );
   const { isOpen, toggle, close, position, menuRef } = useFloatingMenu(
@@ -83,7 +79,7 @@ export default function ColumnVisibilityMenu<T>({
             return (
               <button key={key} type="button" role="menuitemcheckbox" aria-checked={visible} disabled={disableHide} className="option" onClick={() => toggleColumn(key)}>
                 <span className={`checkbox${visible ? ' checked' : ''}`}>{visible && <FontAwesomeIcon icon={faCheck} />}</span>
-                <span>{getTableColumnHeader(column)}</span>
+                <span>{column.header}</span>
               </button>
             );
           })}
