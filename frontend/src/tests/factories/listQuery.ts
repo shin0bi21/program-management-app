@@ -21,6 +21,7 @@ export function makeListQuery<T extends { id: string }>(
     nextPageError: '',
     retry: () => undefined,
     error: '',
+    refreshNotice: undefined,
     ...overrides,
   };
 }
