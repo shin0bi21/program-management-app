@@ -16,8 +16,6 @@ routes need it; extract it to a service.
    for accepted input, then follow
    the handler to the service for business rules and the response.
 
-Frontend callers follow [API Adapters](../frontend/02-state-and-data.md#api-adapters).
-
 ## Follow the Request Order
 
 Fastify runs each request through fixed phases:

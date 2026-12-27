@@ -30,7 +30,7 @@ Follow the narrowest canonical owner guide instead of duplicating its rules here
 
 | Review surface | Contract |
 |---|---|
-| Frontend structure and composition | [Ownership](../../../docs/frontend/01-ownership.md) and [frontend guides](../../../docs/frontend/README.md#find-the-right-guide) |
+| Frontend structure and composition | Matching frontend scaffolds, ESLint rules, and colocated component contracts and tests |
 | Backend behavior and layers | [Backend routing](../../../docs/backend/README.md) and the affected service/policy/data/API guide |
 | Naming, expressions, spacing, SQL | [Code Readability](../../../docs/coding-standards/readability.md) |
 | Boundary types and data shapes | [TypeScript Contracts](../../../docs/coding-standards/typescript-contracts.md) |

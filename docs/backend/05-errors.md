@@ -45,8 +45,7 @@ response shape.
   Post-commit reads can race with deletion and still return 404.
 - Required persistence failures propagate. Optional values, empty collections, and
   explicitly best-effort secondary work keep their successful contracts.
-- Keep 4xx messages safe to show users. The frontend owns
-  [user-facing wording and recovery](../frontend/02-state-and-data.md#handle-request-failures).
+- Keep 4xx messages safe to show users. The frontend owns user-facing wording and recovery.
 
 ## Translate Constraint Violations
 
