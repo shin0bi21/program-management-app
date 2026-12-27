@@ -43,8 +43,7 @@ Document constraints and behavior that types cannot express using
   introducing single-use wrapper aliases; reserve named `*Input` / `*Result`
   contracts for distinct shapes that need their own identity. Request bodies and
   shared domain values take their types from [shared contracts](#shared-contracts).
-  Keep other types beside their owner; follow
-  [frontend type ownership](../frontend/01-ownership.md#place-types-and-utilities).
+  Keep other types beside their owner.
 - Reuse an existing field's type directly, for example `Hours['type']`.
 - Derive a union from its runtime schema, for example
   `type HoursCategory = z.infer<typeof hoursCategorySchema>`, and read its values

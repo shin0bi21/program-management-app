@@ -10,9 +10,9 @@ following the guardrails in [AGENTS.md](../../../AGENTS.md#canonical-documentati
 
 ## 1. Read owner guides and scaffolds first
 
-1. For frontend work, start at [Frontend](../../../docs/frontend/README.md#find-the-right-guide),
-   read the affected architecture guides, matching scaffold (if any), and the
-   target component's source contracts and colocated tests.
+1. For frontend work, follow the matching frontend scaffold (if any), ESLint
+   rules, coding standards, and the target component's source contracts and
+   colocated tests.
 2. For backend work, start at [Backend](../../../docs/backend/README.md) and
    follow its numbered development flow, matching scaffold (if any), and
    existing sibling implementations.
