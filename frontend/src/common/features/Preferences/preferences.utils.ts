@@ -1,41 +1,16 @@
+import { replaceEqualDeep } from '@tanstack/react-query';
+
 type PreferenceRule<V = unknown> = (value: unknown) => V;
 export type PreferenceRules = Record<string, PreferenceRule>;
 export type InferPreferenceRules<R extends PreferenceRules> = {
   [K in keyof R]: ReturnType<R[K]>;
 };
 
-/**
- * Checks whether a stored value is a plain object whose fields can be read by key.
- * @param value - Untrusted stored value.
- * @example isPreferenceObject({ search: 'Maya' }) // true
- */
-export function isPreferenceObject(value: unknown): value is Record<string, unknown> {
-  if (value === null || typeof value !== 'object') return false;
-
-  return !Array.isArray(value);
-}
-
-/**
- * Compares two stored preference values by structure, recursing through lists and plain objects.
- * @param left - First value.
- * @param right - Second value.
- * @example equalPreferenceValues({ ids: ['a'] }, { ids: ['a'] }) // true
- */
-function equalPreferenceValues(left: unknown, right: unknown): boolean {
-  if (left === right) return true;
-
-  if (Array.isArray(left) && Array.isArray(right)) {
-    if (left.length !== right.length) return false;
-
-    return left.every((item, index) => equalPreferenceValues(item, right[index]));
-  }
-
-  if (!isPreferenceObject(left) || !isPreferenceObject(right)) return false;
-
-  const keys = Object.keys(left);
-  if (keys.length !== Object.keys(right).length) return false;
-
-  return keys.every(key => Object.prototype.hasOwnProperty.call(right, key) && equalPreferenceValues(left[key], right[key]));
+interface PreferenceChoices<T extends string> {
+  /** Values the code supports, such as a contract enum or sort keys; omit for record IDs. */
+  allowed?: readonly T[];
+  /** Choices currently offered, or undefined while they cannot be verified. */
+  available?: readonly string[];
 }
 
 /**
@@ -46,32 +21,12 @@ function equalPreferenceValues(left: unknown, right: unknown): boolean {
  * @param stored - Persisted JSON value.
  * @example normalizePreferences({ search: trimText }, { search: ' a ' }) // { search: 'a' }
  */
-export function normalizePreferences<R extends PreferenceRules>(rules: R, stored: unknown) {
+export function normalizePreferences<R extends PreferenceRules>(rules: R, stored: unknown): InferPreferenceRules<R> {
   const source = isPreferenceObject(stored) ? stored : {};
   const entries = Object.entries(rules).map(([key, rule]) => [key, rule(source[key])]);
   const normalized = Object.fromEntries(entries) as InferPreferenceRules<R>;
-  if (equalPreferenceValues(stored, normalized)) return stored as InferPreferenceRules<R>;
 
-  return normalized;
-}
-
-interface PreferenceChoices<T extends string> {
-  /** Values the code supports, such as a contract enum or sort keys; omit for record IDs. */
-  allowed?: readonly T[];
-  /** Choices currently offered, or undefined while they cannot be verified. */
-  available?: readonly string[];
-}
-
-/**
- * Checks one stored value against the supported values and, once known, the choices still offered.
- * Option and list rules both clean values through this check.
- * @example isChoice('active', { allowed: ['active'] }) // true
- */
-function isChoice<T extends string>(value: unknown, { allowed, available }: PreferenceChoices<T>): value is T {
-  if (typeof value !== 'string') return false;
-  if (allowed !== undefined && !allowed.includes(value as T)) return false;
-
-  return available === undefined || available.includes(value);
+  return replaceEqualDeep(stored, normalized);
 }
 
 /**
@@ -113,4 +68,27 @@ export function availableIds(
   if (source.isLoading || source.error) return undefined;
 
   return (items ?? []).map(item => item.id);
+}
+
+/**
+ * Checks whether a stored value is a plain object whose fields can be read by key.
+ * @param value - Untrusted stored value.
+ * @example isPreferenceObject({ search: 'Maya' }) // true
+ */
+export function isPreferenceObject(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== 'object') return false;
+
+  return !Array.isArray(value);
+}
+
+/**
+ * Checks one stored value against the supported values and, once known, the choices still offered.
+ * Option and list rules both clean values through this check.
+ * @example isChoice('active', { allowed: ['active'] }) // true
+ */
+function isChoice<T extends string>(value: unknown, { allowed, available }: PreferenceChoices<T>): value is T {
+  if (typeof value !== 'string') return false;
+  if (allowed !== undefined && !allowed.includes(value as T)) return false;
+
+  return available === undefined || available.includes(value);
 }

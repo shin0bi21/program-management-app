@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import useAccountPreferences from '../../../../../common/features/Preferences/account/hooks/useAccountPreferences/useAccountPreferences';
-import useDevicePreferences from '../../../../../common/features/Preferences/device/hooks/useDevicePreferences/useDevicePreferences';
+import useFilterPreferences from '../../../../../common/features/Preferences/account/filters/useFilterPreferences';
+import useSearchPreference from '../../../../../common/features/Preferences/account/search/useSearchPreference';
+import useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import { preferenceList } from '../../../../../common/features/Preferences/preferences.utils';
 import { accountRoleSchema, accountSortKeySchema, accountStatusSchema, type AccountFilters } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 import useAccountReferences from '../data/useAccountReferences';
@@ -13,12 +14,13 @@ import useAccountReferences from '../data/useAccountReferences';
 export default function useUserPreferences(
   isAdmin: boolean,
 ) {
-  const { table } = useDevicePreferences({
+  const table = useTablePreferences({
     key: 'account-preferences',
     sortKeys: accountSortKeySchema.options,
     defaultSorting: [{ id: 'name', desc: false }],
   });
-  const { preferences, applyPreferences, ready, error } = useAccountPreferences({
+  const search = useSearchPreference('account-preferences');
+  const filters = useFilterPreferences({
     key: 'account-preferences',
     filters: {
       statuses: preferenceList({ allowed: accountStatusSchema.options }),
@@ -44,23 +46,23 @@ export default function useUserPreferences(
   ], [isAdmin, roles, statuses]);
 
   const appliedFilters = useMemo<AccountFilters>(
-    () => ({ search: preferences.search, ...preferences.filters }),
-    [preferences.filters, preferences.search],
+    () => ({ search: search.appliedValue, ...filters.values }),
+    [filters.values, search.appliedValue],
   );
 
   return {
-    ready,
-    error,
+    ready: search.ready && filters.ready,
+    error: search.error ?? filters.error,
     table,
     appliedFilters,
     search: {
-      appliedValue: preferences.search,
-      apply: (search: string) => applyPreferences({ search }),
+      appliedValue: search.appliedValue,
+      apply: search.apply,
     },
     filters: {
-      values: preferences.filters,
+      values: filters.values,
       definitions: filterDefinitions,
-      apply: (filters: Partial<typeof preferences.filters>) => applyPreferences({ filters }),
+      apply: filters.apply,
     },
   };
 }

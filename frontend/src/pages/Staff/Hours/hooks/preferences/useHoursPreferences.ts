@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
 
 import { getCycleDateRange } from '../../../../../common/utils/cycleDateRange';
-import useAccountPreferences from '../../../../../common/features/Preferences/account/hooks/useAccountPreferences/useAccountPreferences';
-import useDevicePreferences from '../../../../../common/features/Preferences/device/hooks/useDevicePreferences/useDevicePreferences';
+import useFilterPreferences from '../../../../../common/features/Preferences/account/filters/useFilterPreferences';
+import useSearchPreference from '../../../../../common/features/Preferences/account/search/useSearchPreference';
+import useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
+import useViewPreference from '../../../../../common/features/Preferences/device/view/useViewPreference';
 import { hoursSortKeySchema } from '../../../../../../../backend/src/features/staff/hours/table/contracts/hoursTable.schemas';
 import { cycleFilter, programFilter, staffFilter } from '../../../../../common/features/referenceData/filters';
 import {
@@ -44,13 +46,14 @@ export default function useHoursPreferences(
   const availableCycleIds = availableIds(cycleData.data, cycleData);
   const availableCategories = availableIds(categories, hoursData);
 
-  const { view, setView, table } = useDevicePreferences({
+  const { view, setView } = useViewPreference('hours-preferences', 'calendar');
+  const table = useTablePreferences({
     key: 'hours-preferences',
     sortKeys: hoursSortKeySchema.options,
     defaultSorting: [{ id: 'date', desc: true }],
-    defaultView: 'calendar',
   });
-  const { preferences, applyPreferences, ready, error } = useAccountPreferences({
+  const search = useSearchPreference('hours-preferences');
+  const filters = useFilterPreferences({
     key: 'hours-preferences',
     waiting: loadingDependencies,
     filters: {
@@ -69,30 +72,30 @@ export default function useHoursPreferences(
   ], [categories, cycleData.data, programData.data, staffData.data]);
 
   const appliedFilters = useMemo(
-    () => ({ search: preferences.search, ...preferences.filters }),
-    [preferences.filters, preferences.search],
+    () => ({ search: search.appliedValue, ...filters.values }),
+    [filters.values, search.appliedValue],
   );
   const dateRange = useMemo(
-    () => getCycleDateRange(cycleData.data ?? [], preferences.filters.cycleIds),
-    [cycleData.data, preferences.filters.cycleIds],
+    () => getCycleDateRange(cycleData.data ?? [], filters.values.cycleIds),
+    [cycleData.data, filters.values.cycleIds],
   );
 
   return {
-    ready,
-    error,
+    ready: search.ready && filters.ready,
+    error: search.error ?? filters.error,
     table,
     appliedFilters,
     dateRange,
     view,
     setView,
     search: {
-      appliedValue: preferences.search,
-      apply: (search: string) => applyPreferences({ search }),
+      appliedValue: search.appliedValue,
+      apply: search.apply,
     },
     filters: {
-      values: preferences.filters,
+      values: filters.values,
       definitions: filterDefinitions,
-      apply: (filters: Partial<typeof preferences.filters>) => applyPreferences({ filters }),
+      apply: filters.apply,
     },
   };
 }

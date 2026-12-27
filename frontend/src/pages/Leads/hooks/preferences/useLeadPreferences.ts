@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import type { ReferenceDataQuery } from '../../../../common/features/referenceData/hooks/useReferenceData';
 import type { ProgramReference } from '../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
-import useAccountPreferences from '../../../../common/features/Preferences/account/hooks/useAccountPreferences/useAccountPreferences';
-import useDevicePreferences from '../../../../common/features/Preferences/device/hooks/useDevicePreferences/useDevicePreferences';
+import useFilterPreferences from '../../../../common/features/Preferences/account/filters/useFilterPreferences';
+import useSearchPreference from '../../../../common/features/Preferences/account/search/useSearchPreference';
+import useTablePreferences from '../../../../common/features/Preferences/device/table/useTablePreferences';
 import { programFilter } from '../../../../common/features/referenceData/filters';
 import {
   availableIds,
@@ -30,12 +31,13 @@ export default function useLeadPreferences({
 }: LeadPreferencesOptions) {
   const availableProgramIds = availableIds(programData.data, programData);
 
-  const { table } = useDevicePreferences({
+  const table = useTablePreferences({
     key: preferenceKey,
     sortKeys: leadSortKeySchema.options,
     defaultSorting: [{ id: 'created', desc: true }],
   });
-  const { preferences, applyPreferences, ready, error } = useAccountPreferences({
+  const search = useSearchPreference(preferenceKey);
+  const filters = useFilterPreferences({
     key: preferenceKey,
     waiting: programData.isLoading,
     filters: {
@@ -58,23 +60,23 @@ export default function useLeadPreferences({
   ], [origin, programData.data]);
 
   const appliedFilters = useMemo<LeadFilters>(
-    () => ({ search: preferences.search, origins: [origin], ...preferences.filters }),
-    [origin, preferences.filters, preferences.search],
+    () => ({ search: search.appliedValue, origins: [origin], ...filters.values }),
+    [filters.values, origin, search.appliedValue],
   );
 
   return {
-    ready,
-    error,
+    ready: search.ready && filters.ready,
+    error: search.error ?? filters.error,
     table,
     appliedFilters,
     search: {
-      appliedValue: preferences.search,
-      apply: (search: string) => applyPreferences({ search }),
+      appliedValue: search.appliedValue,
+      apply: search.apply,
     },
     filters: {
-      values: preferences.filters,
+      values: filters.values,
       definitions: filterDefinitions,
-      apply: (filters: Partial<typeof preferences.filters>) => applyPreferences({ filters }),
+      apply: filters.apply,
     },
   };
 }

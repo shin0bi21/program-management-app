@@ -14,11 +14,12 @@ export type PreferenceKey = (typeof preferenceKeys)[number];
 
 export const preferenceKeySchema = z.enum(preferenceKeys);
 
+const preferenceSearchSchema = z.string();
 const preferenceFiltersSchema = z.record(z.string().min(1), z.array(z.string()));
 
 const preferenceValueSchema = z.strictObject({
-  search: z.string(),
-  filters: preferenceFiltersSchema,
+  search: preferenceSearchSchema.optional(),
+  filters: preferenceFiltersSchema.optional(),
 });
 
 export type PreferenceValue = z.infer<typeof preferenceValueSchema>;

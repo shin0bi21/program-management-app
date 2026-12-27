@@ -23,8 +23,8 @@ Document constraints and behavior that types cannot express using
 - Name data types, not behavior. Domain records, API inputs and results, and
   reference data get named types; hook results, action sets, and callbacks do
   not. A view derives what it receives from the hook that produces it, where it
-  is used: `ReturnType<typeof useDevicePreferences<TaskSortKey>>['table']` when it
-  takes one group of the result, or `Pick<ReturnType<typeof useHoursActions>, 'add' | 'edit'>`
+  is used: `ReturnType<typeof useTablePreferences<TaskSortKey>>` when it takes
+  the whole result, or `Pick<ReturnType<typeof useHoursActions>, 'add' | 'edit'>`
   when it reads part of a larger result. Do not export a named alias for a hook
   result, such as `type HoursActions = ReturnType<typeof useHoursActions>`.
   Shared components own their props, because many producers feed them.
