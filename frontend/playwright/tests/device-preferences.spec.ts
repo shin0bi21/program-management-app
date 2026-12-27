@@ -1,15 +1,21 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const storageKey = 'table-preferences:v1:browser-layout-user:task-preferences';
+const storageKey = 'device-preferences:v1:browser-layout-user:task-preferences';
 
 async function mountLayout(page: Page) {
   await page.waitForFunction(() => typeof window.mount === 'function');
-  await page.evaluate(() => window.mount({ story: 'useTablePreferences/DeviceLocalLayout' }));
+  await page.evaluate(() => window.mount({ story: 'useDevicePreferences/DeviceLocalLayout' }));
   await expect(page.getByRole('table', { name: 'Device table preferences' })).toBeVisible();
 }
 
 async function savedLayout(page: Page) {
   return page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? 'null'), storageKey);
+}
+
+// Saves wait for edits to settle, so poll until the resized width is stored.
+async function savedResize(page: Page) {
+  await expect.poll(async () => (await savedLayout(page))?.columnSizing?.name).toBeDefined();
+  return savedLayout(page);
 }
 
 async function nameWidth(page: Page) {
@@ -37,7 +43,7 @@ test('keeps mobile and desktop layouts independent and restores each after reloa
     const desktopInitialWidth = await nameWidth(desktop);
     await desktop.getByRole('button', { name: 'Resize Name column' }).press('ArrowRight');
     await expect.poll(() => nameWidth(desktop)).toBeGreaterThan(desktopInitialWidth);
-    const desktopSaved = await savedLayout(desktop);
+    const desktopSaved = await savedResize(desktop);
     const desktopWidth = await nameWidth(desktop);
     expect(desktopSaved.columnVisibility).toEqual({});
     expect(await savedLayout(mobile)).toBeNull();
@@ -53,7 +59,7 @@ test('keeps mobile and desktop layouts independent and restores each after reloa
     await handle.dispatchEvent('touchstart', { touches: [{ identifier: 1, clientX: x, clientY: y }] });
     await handle.dispatchEvent('touchend', { touches: [], changedTouches: [{ identifier: 1, clientX: x - 60, clientY: y }] });
     await expect.poll(() => nameWidth(mobile)).toBeLessThan(mobileInitialWidth);
-    const mobileSaved = await savedLayout(mobile);
+    const mobileSaved = await savedResize(mobile);
     const mobileWidth = await nameWidth(mobile);
     expect(mobileSaved.columnVisibility).toEqual({ status: false });
     expect(mobileSaved.columnSizing.name).toBeLessThan(desktopSaved.columnSizing.name);

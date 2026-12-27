@@ -1,14 +1,14 @@
 import { useMemo } from 'react';
 import type { ReferenceDataQuery } from '../../../../common/features/referenceData/hooks/useReferenceData';
 import type { ProgramReference } from '../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
-import useAccountPreferences from '../../../../common/features/Preferences/account/useAccountPreferences';
+import useAccountPreferences from '../../../../common/features/Preferences/account/hooks/useAccountPreferences/useAccountPreferences';
+import useDevicePreferences from '../../../../common/features/Preferences/device/hooks/useDevicePreferences/useDevicePreferences';
 import { programFilter } from '../../../../common/features/referenceData/filters';
 import {
   availableIds,
-  preferenceOptions,
-  preferenceIds,
-} from '../../../../common/features/Preferences/preferences';
-import { externalLeadSubmitterRoleSchema, leadStatusSchema, type LeadOrigin, type LeadSubmitterRole, type LeadFilters } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+  preferenceList,
+} from '../../../../common/features/Preferences/preferences.utils';
+import { externalLeadSubmitterRoleSchema, leadSortKeySchema, leadStatusSchema, type LeadOrigin, type LeadSubmitterRole, type LeadFilters } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import type { PreferenceKey } from '../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
 import { formatLeadLabel } from '../../utils/leadLabels';
 
@@ -28,17 +28,22 @@ export default function useLeadPreferences({
   preferenceKey,
   programData,
 }: LeadPreferencesOptions) {
-  const availableProgramIds = availableIds(programData.data, programData.isLoading || Boolean(programData.error));
+  const availableProgramIds = availableIds(programData.data, programData);
 
+  const { table } = useDevicePreferences({
+    key: preferenceKey,
+    sortKeys: leadSortKeySchema.options,
+    defaultSorting: [{ id: 'created', desc: true }],
+  });
   const { preferences, applyPreferences, ready, error } = useAccountPreferences({
     key: preferenceKey,
     waiting: programData.isLoading,
     filters: {
-      statuses: preferenceOptions(leadStatusSchema.options),
-      programIds: preferenceIds(availableProgramIds),
-      submitterRoles: preferenceOptions<LeadSubmitterRole>(
-        origin === 'external' ? externalLeadSubmitterRoleSchema.options : [],
-      ),
+      statuses: preferenceList({ allowed: leadStatusSchema.options }),
+      programIds: preferenceList({ available: availableProgramIds }),
+      submitterRoles: preferenceList<LeadSubmitterRole>({
+        allowed: origin === 'external' ? externalLeadSubmitterRoleSchema.options : [],
+      }),
     },
   });
 
@@ -60,6 +65,7 @@ export default function useLeadPreferences({
   return {
     ready,
     error,
+    table,
     appliedFilters,
     search: {
       appliedValue: preferences.search,

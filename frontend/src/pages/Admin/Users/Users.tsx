@@ -1,10 +1,8 @@
 import type { ReactNode } from 'react';
 import { useAuth } from '../../../auth/authContext';
-import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Button from '../../../common/components/Button/Button';
 import ActionsMenu from '../../../common/components/ActionsMenu/ActionsMenu';
-import { accountSortKeySchema } from '../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 import UserTable from './components/UserTable/UserTable';
 import useAccountActions from './hooks/actions/useAccountActions';
 import useUserPreferences from './hooks/preferences/useUserPreferences';
@@ -25,11 +23,6 @@ export default function Users() {
 
   // Page data and preferences.
   const preferences = useUserPreferences(isAdmin);
-  const tablePreferences = useTablePreferences({
-    key: 'account-filters',
-    tableKeys: accountSortKeySchema.options,
-    defaultSorting: [{ id: 'name', desc: false }],
-  });
 
   // Page-spanning account actions, dialogs, and cache reconciliation.
   const actions = useAccountActions({
@@ -47,7 +40,7 @@ export default function Users() {
       canWrite={canWrite}
       isAdmin={isAdmin}
       actions={actions}
-      preferences={tablePreferences}
+      preferences={preferences.table}
       ready={preferences.ready}
     />
   );

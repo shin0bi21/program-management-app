@@ -7,7 +7,7 @@ import type { PreferenceKey, PreferenceValue } from '../contracts/preference.sch
  * @param userId - User who owns the preference.
  * @param preferenceKey - Preference to read.
  * @returns The saved value, or null when the user has not saved one.
- * @example await getPreference(userId, 'youth-profile-filters') // null before the first save
+ * @example await getPreference(userId, 'youth-preferences') // null before the first save
  */
 export async function getPreference(userId: string, preferenceKey: PreferenceKey): Promise<PreferenceValue | null> {
   const rows = await sql<{ value: PreferenceValue }[]>`
@@ -24,7 +24,7 @@ export async function getPreference(userId: string, preferenceKey: PreferenceKey
  * @param preferenceKey - Preference to save.
  * @param value - Validated value to store.
  * @returns The saved value.
- * @example await setPreference(userId, 'youth-profile-filters', value) // value
+ * @example await setPreference(userId, 'youth-preferences', value) // value
  */
 export async function setPreference(
   userId: string,

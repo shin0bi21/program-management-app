@@ -47,7 +47,7 @@ describe('useYouthPreferences', () => {
       search: '', programIds: [], cycleIds: [], schoolIds: [],
     });
     await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith(
-      'youth-profile-filters', {
+      'youth-preferences', {
         search: '',
         filters: { programIds: [], cycleIds: [], schoolIds: [] },
       },

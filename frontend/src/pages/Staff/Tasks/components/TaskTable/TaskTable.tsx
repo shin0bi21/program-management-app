@@ -1,7 +1,7 @@
 import Table from '../../../../../common/components/Table/Table';
 import useTaskTable, { type UseTaskTableOptions } from './hooks/useTaskTable';
 import useTaskTableData from './hooks/useTaskTableData';
-import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
+import type useDevicePreferences from '../../../../../common/features/Preferences/device/hooks/useDevicePreferences/useDevicePreferences';
 import type useTaskSelection from '../../hooks/selection/useTaskSelection';
 import type { TaskFilters } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import type { TaskSortKey } from '../../../../../../../backend/src/features/staff/tasks/table/contracts/taskTable.schemas';
@@ -10,7 +10,7 @@ interface TaskTableProps extends UseTaskTableOptions {
   queryKey: readonly unknown[];
   filters: TaskFilters;
   today: string;
-  preferences: ReturnType<typeof useTablePreferences<TaskSortKey>>;
+  preferences: ReturnType<typeof useDevicePreferences<TaskSortKey>>['table'];
   selection: Pick<ReturnType<typeof useTaskSelection>, 'selectedTaskId' | 'selectTask'>;
   ready?: boolean;
 }

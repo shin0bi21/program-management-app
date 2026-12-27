@@ -1,4 +1,4 @@
-import type { TableSortState } from '../../../../../../common/features/Preferences/device/table/useTablePreferences';
+import type { TableSortState } from '../../../../../../common/features/Preferences/device/hooks/useDevicePreferences/useDevicePreferences';
 import type { Session, SessionFilters } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import type { SessionSortKey } from '../../../../../../../../backend/src/features/programming/sessions/table/contracts/sessionTable.schemas';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';

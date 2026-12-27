@@ -2,14 +2,14 @@ import Table from '../../../../common/components/Table/Table';
 import type { YouthFilters, YouthProfile, YouthSortKey } from '../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 import useYouthTable, { type UseYouthTableOptions } from './hooks/useYouthTable';
 import useYouthTableData from './hooks/useYouthTableData';
-import type useTablePreferences from '../../../../common/features/Preferences/device/table/useTablePreferences';
+import type useDevicePreferences from '../../../../common/features/Preferences/device/hooks/useDevicePreferences/useDevicePreferences';
 
 interface YouthTableProps extends UseYouthTableOptions {
   queryKey: readonly unknown[];
   filters: YouthFilters;
   selectedProfileId: string | null;
   onRowSelect: (profile: YouthProfile) => void;
-  preferences: ReturnType<typeof useTablePreferences<YouthSortKey>>;
+  preferences: ReturnType<typeof useDevicePreferences<YouthSortKey>>['table'];
   ready?: boolean;
 }
 

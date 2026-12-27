@@ -17,7 +17,7 @@ vi.mock('../../../../../common/features/Preferences/account/api/preferences.api'
  * Mounts the supplied hook with an isolated preference query cache.
  * @param callback - Hook rendered for this scenario.
  * @param options - Initial props and rendering options.
- * @example renderHook(() => useTaskPreferences(references, tableKeys))
+ * @example renderHook(() => useTaskPreferences(references))
  */
 const renderHook: typeof renderBase = (callback, options) => renderBase(callback, {
   wrapper: createQueryClientWrapper(createTestQueryClient()),

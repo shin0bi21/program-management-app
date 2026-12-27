@@ -1,14 +1,14 @@
 import { useMemo } from 'react';
 
 import { getCycleDateRange } from '../../../../../common/utils/cycleDateRange';
-import useAccountPreferences from '../../../../../common/features/Preferences/account/useAccountPreferences';
-import useViewPreference from '../../../../../common/features/Preferences/device/view/useViewPreference';
+import useAccountPreferences from '../../../../../common/features/Preferences/account/hooks/useAccountPreferences/useAccountPreferences';
+import useDevicePreferences from '../../../../../common/features/Preferences/device/hooks/useDevicePreferences/useDevicePreferences';
+import { sessionSortKeySchema } from '../../../../../../../backend/src/features/programming/sessions/table/contracts/sessionTable.schemas';
 import { cycleFilter, programFilter } from '../../../../../common/features/referenceData/filters';
 import {
   availableIds,
-  preferenceIds,
-  preferenceOptions,
-} from '../../../../../common/features/Preferences/preferences';
+  preferenceList,
+} from '../../../../../common/features/Preferences/preferences.utils';
 import { sessionStatusSchema, type SessionFilters, type SessionReferenceData } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import { sessionTypeSchema } from '../../../../../../../backend/src/common/contracts/validation/programming';
 import type { ReferenceDataQuery } from '../../../../../common/features/referenceData/hooks/useReferenceData';
@@ -39,21 +39,25 @@ export default function useSessionPreferences(
   const loadingDependencies = sessionData.isLoading || cycleData.isLoading;
 
   // Unavailable choices preserve saved selections; confirmed empty choices clear them.
-  const availableProgramIds = availableIds(programs, sessionData.isLoading || Boolean(sessionData.error));
-  const availableCycleIds = availableIds(cycleData.data, cycleData.isLoading || Boolean(cycleData.error));
-  const sessionOptionsReady = !sessionData.isLoading && !sessionData.error;
-  const availableSessionTypes = sessionOptionsReady ? (sessionTypes ?? []).map(type => type.id) : null;
-  const availableStatuses = sessionOptionsReady ? (statuses ?? []).map(status => status.id) : null;
+  const availableProgramIds = availableIds(programs, sessionData);
+  const availableCycleIds = availableIds(cycleData.data, cycleData);
+  const availableSessionTypes = availableIds(sessionTypes, sessionData);
+  const availableStatuses = availableIds(statuses, sessionData);
 
-  const { view, setView } = useViewPreference('session-filters', 'calendar');
+  const { view, setView, table } = useDevicePreferences({
+    key: 'session-preferences',
+    sortKeys: sessionSortKeySchema.options,
+    defaultSorting: [{ id: 'date', desc: true }],
+    defaultView: 'calendar',
+  });
   const { preferences, applyPreferences, ready, error } = useAccountPreferences({
-    key: 'session-filters',
+    key: 'session-preferences',
     waiting: loadingDependencies,
     filters: {
-      programIds: preferenceIds(availableProgramIds),
-      cycleIds: preferenceIds(availableCycleIds),
-      sessionTypes: preferenceOptions(sessionTypeSchema.options, [], availableSessionTypes),
-      statuses: preferenceOptions(sessionStatusSchema.options, [], availableStatuses),
+      programIds: preferenceList({ available: availableProgramIds }),
+      cycleIds: preferenceList({ available: availableCycleIds }),
+      sessionTypes: preferenceList({ allowed: sessionTypeSchema.options, available: availableSessionTypes }),
+      statuses: preferenceList({ allowed: sessionStatusSchema.options, available: availableStatuses }),
     },
   });
 
@@ -76,6 +80,7 @@ export default function useSessionPreferences(
   return {
     ready,
     error,
+    table,
     appliedFilters,
     dateRange,
     view,
