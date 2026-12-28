@@ -21,16 +21,15 @@ const placement: Pick<BufferOptions, 'getRowId' | 'getRange'> = {
 
 describe('useDataBuffer', () => {
   // 1. Gating, lifecycle, and cleanup.
-  it('ignores periods reported while disabled and waits for fresh periods after enabling', async () => {
+  it('accepts initial periods only once enabled', async () => {
     const load = vi.fn<BufferOptions['load']>().mockResolvedValue([makeRecord('task-1')]);
-    const stalePeriods = buildInitialDayPeriods('2025-01-01', 1);
     const boundedPeriods = buildInitialDayPeriods('2026-08-09', 1);
     const { result, rerender } = renderHook(
       ({ enabled, resetKey }) => useDataBuffer<TestRecord>({ ...placement, load, enabled, resetKey }),
       { initialProps: { enabled: false, resetKey: 'pending' } },
     );
 
-    act(() => result.current.initialize(stalePeriods));
+    expect(result.current.initialize).toBeUndefined();
     rerender({ enabled: false, resetKey: 'pending-2' });
     expect(result.current.loading).toBe(true);
     expect(load).not.toHaveBeenCalled();
@@ -38,7 +37,7 @@ describe('useDataBuffer', () => {
     rerender({ enabled: true, resetKey: 'ready' });
     expect(load).not.toHaveBeenCalled();
 
-    act(() => result.current.initialize(boundedPeriods));
+    act(() => result.current.initialize!(boundedPeriods));
     await waitFor(() => expect(result.current.records.staff).toEqual([makeRecord('task-1')]));
     expect(result.current.loading).toBe(false);
     expect(load).toHaveBeenCalledOnce();
@@ -61,7 +60,7 @@ describe('useDataBuffer', () => {
       useEffect(() => {
         if (initialized.current) return;
         initialized.current = true;
-        initialize(buildInitialDayPeriods('2026-08-09', 1));
+        initialize!(buildInitialDayPeriods('2026-08-09', 1));
       }, [initialize]);
       return buffer;
     }, { wrapper: ({ children }) => createElement(StrictMode, null, children) });
@@ -83,7 +82,7 @@ describe('useDataBuffer', () => {
       { initialProps: { load: firstLoad, resetKey: 'v1' } },
     );
 
-    act(() => result.current.initialize(periods));
+    act(() => result.current.initialize!(periods));
     await waitFor(() => expect(result.current.records.staff).toEqual([makeRecord('old')]));
     expect(result.current.loading).toBe(false);
 
@@ -108,7 +107,7 @@ describe('useDataBuffer', () => {
       { initialProps: { load: firstLoad, rangeKey: '2026-07-01:2026-09-01' } },
     );
 
-    act(() => result.current.initialize(cycle1Periods));
+    act(() => result.current.initialize!(cycle1Periods));
     await waitFor(() => expect(result.current.records.staff).toEqual([makeRecord('cycle-1')]));
     expect(result.current.loading).toBe(false);
 
@@ -118,7 +117,7 @@ describe('useDataBuffer', () => {
     expect(result.current.records).toEqual({});
     expect(secondLoad).not.toHaveBeenCalled();
 
-    act(() => result.current.initialize(cycle2Periods));
+    act(() => result.current.initialize!(cycle2Periods));
     await waitFor(() => expect(result.current.records.staff).toEqual([makeRecord('cycle-2', { date: '2027-01-10' })]));
     expect(result.current.loading).toBe(false);
     expect(secondLoad).toHaveBeenCalledOnce();
@@ -130,7 +129,7 @@ describe('useDataBuffer', () => {
     const { result, unmount } = renderHook(() => useDataBuffer<TestRecord>({ ...placement, load }));
 
     act(() => {
-      result.current.initialize(buildInitialDayPeriods('2026-08-09', 1));
+      result.current.initialize!(buildInitialDayPeriods('2026-08-09', 1));
       result.current.onPeriodsBuilt(buildInitialDayPeriods('2026-12-01', 1), 'right');
     });
     const signal = load.mock.calls[0][1];
@@ -150,7 +149,7 @@ describe('useDataBuffer', () => {
       initialProps: { load: initialLoad },
     });
 
-    act(() => result.current.initialize(periods));
+    act(() => result.current.initialize!(periods));
     await waitFor(() => expect(initialLoad).toHaveBeenCalledOnce());
 
     rerender({ load: nextLoad });
@@ -165,7 +164,7 @@ describe('useDataBuffer', () => {
     const periods = buildInitialDayPeriods('2026-08-09', 3);
     const { result } = renderHook(() => useDataBuffer<TestRecord>({ ...placement, load }));
 
-    act(() => result.current.initialize(periods));
+    act(() => result.current.initialize!(periods));
 
     await waitFor(() => expect(result.current.error).toBe('Account is inactive'));
   });
@@ -179,7 +178,7 @@ describe('useDataBuffer', () => {
     const { result } = renderHook(() => useDataBuffer<TestRecord>({ ...placement, load }));
 
     act(() => {
-      result.current.initialize(buildInitialDayPeriods('2026-08-09', 1));
+      result.current.initialize!(buildInitialDayPeriods('2026-08-09', 1));
       result.current.onPeriodsBuilt(buildInitialDayPeriods('2026-08-31', 1), 'right');
     });
     act(() => rejectInitial(new Error('initial offline')));
@@ -194,7 +193,7 @@ describe('useDataBuffer', () => {
   it('clears an initial failure when later scrolling successfully initializes the buffer', async () => {
     const load = vi.fn<BufferOptions['load']>().mockRejectedValueOnce(new Error('initial offline')).mockResolvedValue([]);
     const { result } = renderHook(() => useDataBuffer<TestRecord>({ ...placement, load }));
-    act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
+    act(() => result.current.initialize!(buildInitialDayPeriods('2026-08-09', 1)));
     await waitFor(() => expect(result.current.error).toBe('initial offline'));
 
     act(() => result.current.onPeriodsBuilt(buildInitialDayPeriods('2026-08-31', 1), 'right'));
@@ -211,7 +210,7 @@ describe('useDataBuffer', () => {
       .mockRejectedValueOnce(new Error('right still offline'))
       .mockResolvedValue([]);
     const { result } = renderHook(() => useDataBuffer<TestRecord>({ ...placement, load }));
-    act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 3)));
+    act(() => result.current.initialize!(buildInitialDayPeriods('2026-08-09', 3)));
     await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
 
     act(() => {
@@ -235,7 +234,7 @@ describe('useDataBuffer', () => {
       .mockRejectedValueOnce(new Error('December offline'))
       .mockResolvedValue([]);
     const { result } = renderHook(() => useDataBuffer<TestRecord>({ ...placement, load }));
-    act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
+    act(() => result.current.initialize!(buildInitialDayPeriods('2026-08-09', 1)));
     await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
 
     act(() => result.current.onPeriodsBuilt(buildInitialDayPeriods('2026-10-01', 1), 'right'));
@@ -256,7 +255,7 @@ describe('useDataBuffer', () => {
       .mockRejectedValueOnce(new Error('right offline'))
       .mockResolvedValue([]);
     const { result } = renderHook(() => useDataBuffer<TestRecord>({ ...placement, load }));
-    act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
+    act(() => result.current.initialize!(buildInitialDayPeriods('2026-08-09', 1)));
     await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
     act(() => result.current.onPeriodsBuilt(buildInitialDayPeriods('2026-07-18', 1), 'left'));
     await waitFor(() => expect(result.current.error).toBe('left offline'));
@@ -279,7 +278,7 @@ describe('useDataBuffer', () => {
       .mockImplementationOnce(() => new Promise((_, reject) => { rejectOctober = reject; }))
       .mockResolvedValue([]);
     const { result } = renderHook(() => useDataBuffer<TestRecord>({ ...placement, load }));
-    act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
+    act(() => result.current.initialize!(buildInitialDayPeriods('2026-08-09', 1)));
     await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
     act(() => result.current.onPeriodsBuilt(buildInitialDayPeriods('2026-10-01', 1), 'right'));
     await waitFor(() => expect(rejectOctober).toBeTypeOf('function'));
@@ -300,7 +299,7 @@ describe('useDataBuffer', () => {
   it('discards failed operations from the old window when resetting', async () => {
     const load = vi.fn<BufferOptions['load']>().mockRejectedValueOnce(new Error('old window offline')).mockResolvedValue([]);
     const { result } = renderHook(() => useDataBuffer<TestRecord>({ ...placement, load }));
-    act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
+    act(() => result.current.initialize!(buildInitialDayPeriods('2026-08-09', 1)));
     await waitFor(() => expect(result.current.error).toBe('old window offline'));
 
     act(() => result.current.reset(buildInitialDayPeriods('2027-08-09', 1)));
@@ -318,7 +317,7 @@ describe('useDataBuffer', () => {
     const periods = buildInitialDayPeriods('2026-08-09', 3);
     const { result } = renderHook(() => useDataBuffer<TestRecord>({ ...placement, load }));
 
-    act(() => result.current.initialize(periods));
+    act(() => result.current.initialize!(periods));
 
     await waitFor(() => expect(result.current.records.staff).toEqual([record]));
   });
@@ -327,7 +326,7 @@ describe('useDataBuffer', () => {
     const load = vi.fn<BufferOptions['load']>().mockResolvedValue([makeRecord('task-1')]);
     const { result, rerender } = renderHook(() => useDataBuffer<TestRecord>({ ...placement, load }));
 
-    act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
+    act(() => result.current.initialize!(buildInitialDayPeriods('2026-08-09', 1)));
     await waitFor(() => expect(result.current.records.staff).toEqual([makeRecord('task-1')]));
     const records = result.current.records;
 
@@ -344,7 +343,7 @@ describe('useDataBuffer', () => {
     ]);
     const { result } = renderHook(() => useDataBuffer<TestRecord>({ ...placement, load }));
 
-    act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
+    act(() => result.current.initialize!(buildInitialDayPeriods('2026-08-09', 1)));
     await waitFor(() => expect(result.current.records['staff-2']).toEqual([makeRecord('task-2', { rowId: 'staff-2' })]));
     const staffTwoRecords = result.current.records['staff-2'];
 
