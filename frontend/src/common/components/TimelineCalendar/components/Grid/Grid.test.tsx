@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { TimelineCalendarContext, useTimelineCalendarContext } from '../../calendarContext';
 import { makeCalendarContext } from '../../calendarTestUtils';
+import { PERIOD_WIDTH, ROW_HEIGHT } from '../../types';
 import { buildInitialDayPeriods } from '../../utils/periods';
 import Grid from './Grid';
 
@@ -21,9 +22,7 @@ describe('Grid', () => {
     const names: Record<string, string> = { 'staff-1': 'Alex', 'staff-2': 'Zoe' };
     const context = makeCalendarContext({
       periods,
-      leadingPeriodWidth: 145,
-      gridColumns: '125px 145px repeat(2, 145px)',
-      rowHeight: 92,
+      leadingPeriodWidth: PERIOD_WIDTH,
       rowHeader: 'Staff',
       renderRow: ({ row }) => names[row.id],
     });
@@ -35,8 +34,8 @@ describe('Grid', () => {
           records={{ 'staff-1': [{ id: 'entry-1' }], 'staff-2': [{ id: 'task-1' }] }}
           selectedRowId="staff-2"
           selectedItemId="task-1"
-          topSpacerHeight={184}
-          bottomSpacerHeight={276}
+          topSpacerHeight={2 * ROW_HEIGHT}
+          bottomSpacerHeight={3 * ROW_HEIGHT}
         />
       </TimelineCalendarContext.Provider>,
     );

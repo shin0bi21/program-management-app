@@ -1,7 +1,7 @@
 import { useRef, type ButtonHTMLAttributes, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import type { ItemEnvironment, ItemPlacement } from '../../../../calendarContext';
+import type { ItemPlacement } from '../../../../calendarContext';
 import type { DateRange } from '../../../../../../utils/dateRange';
-import type { CalendarPeriod } from '../../../../types';
+import { PERIOD_WIDTH, ROW_HEADER_WIDTH, type CalendarPeriod } from '../../../../types';
 import { getEdgeScrollDelta, getPeriodZoneBounds } from '../../utils/edgeAutoScroll';
 import { createItemPreview } from '../../utils/itemPreview';
 
@@ -106,13 +106,12 @@ export default function useItemResize(
    */
   function updateResize(event: PointerEvent) {
     const current = activeRef.current;
-    const environment = placement?.environment;
-    const viewport = environment?.viewportRef.current;
+    const viewport = placement?.environment.viewportRef.current;
 
-    if (!current?.resizing || !viewport || !environment || !placement) return;
+    if (!current?.resizing || !viewport || !placement) return;
 
     current.x = event.clientX;
-    updateResizePreview(current, placement.stateRef.current.periods, environment, viewport);
+    updateResizePreview(current, placement.stateRef.current.periods, viewport);
   }
 
   /**
@@ -121,18 +120,17 @@ export default function useItemResize(
    */
   function updateResizeAutoScroll() {
     const current = activeRef.current;
-    const environment = placement?.environment;
-    const viewport = environment?.viewportRef.current;
+    const viewport = placement?.environment.viewportRef.current;
 
-    if (!current?.resizing || !viewport || !environment || !placement || current.x === undefined) return;
+    if (!current?.resizing || !viewport || !placement || current.x === undefined) return;
 
-    const zone = getPeriodZoneBounds(viewport, environment.coveredLeftWidth);
-    const horizontal = getEdgeScrollDelta(current.x, zone.left, zone.right, environment.dragEdgeSize, environment.dragScrollSpeed);
+    const zone = getPeriodZoneBounds(viewport);
+    const horizontal = getEdgeScrollDelta(current.x, zone.left, zone.right);
 
     if (!horizontal) return;
 
     viewport.scrollLeft += horizontal;
-    updateResizePreview(current, placement.stateRef.current.periods, environment, viewport);
+    updateResizePreview(current, placement.stateRef.current.periods, viewport);
   }
 
   /**
@@ -218,13 +216,12 @@ export default function useItemResize(
 function updateResizePreview(
   current: ActiveResize,
   periods: readonly CalendarPeriod[],
-  environment: ItemEnvironment,
   viewport: HTMLElement,
 ) {
   if (current.x === undefined) return;
 
   const bounds = viewport.getBoundingClientRect();
-  const logicalIndex = Math.floor((current.x - bounds.left + viewport.scrollLeft - environment.coveredLeftWidth) / environment.periodWidth);
+  const logicalIndex = Math.floor((current.x - bounds.left + viewport.scrollLeft - ROW_HEADER_WIDTH) / PERIOD_WIDTH);
   const nextIndex = Math.max(0, Math.min(periods.length - 1, logicalIndex));
   const startIndex = periods.findIndex(period => period.key === current.originalRange.start);
   const endIndex = periods.findIndex(period => period.key === current.originalRange.end);

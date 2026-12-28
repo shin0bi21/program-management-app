@@ -3,12 +3,9 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ItemEnvironment, ItemInteractionState } from '../../../../calendarContext';
 import { makeItemPlacement } from '../../../../calendarTestUtils';
+import { PERIOD_WIDTH, ROW_HEADER_WIDTH } from '../../../../types';
 import type { StartPointerSession } from '../../../../hooks/usePointerSession/usePointerSession';
 import useItemResize from './useItemResize';
-
-const periods = [19, 20, 21, 22].map(day => ({
-  key: `2026-08-${day}`, start: `2026-08-${String(day).padStart(2, '0')}`, end: `2026-08-${String(day + 1).padStart(2, '0')}`,
-}));
 
 describe('item resize workflow', () => {
   afterEach(() => {
@@ -34,9 +31,9 @@ describe('item resize workflow', () => {
     const session = fixture.startPointerSession.mock.calls[0]![0];
 
     expect(session.captureElement).toBe(fixture.viewport);
-    act(() => { session.onActivate(pointer('pointermove', 250)); session.onMove(pointer('pointermove', 250)); });
+    act(() => { session.onActivate(pointer('pointermove', periodCenter(2))); session.onMove(pointer('pointermove', periodCenter(2))); });
     expect(document.querySelector('.item-resize-preview')).toHaveTextContent('Calendar item');
-    act(() => session.onEnd(pointer('pointerup', 250)));
+    act(() => session.onEnd(pointer('pointerup', periodCenter(2))));
 
     expect(fixture.onResize).toHaveBeenCalledWith(expect.objectContaining({ nextRange: { start: '2026-08-19', end: '2026-08-21' }, edge: 'end' }));
     expect(fixture.suppressNextClick).toHaveBeenCalledOnce();
@@ -51,11 +48,11 @@ describe('item resize workflow', () => {
     const handleProps = edge === 'start' ? result.current.startHandle : result.current.endHandle;
     handleProps?.onPointerDown?.({ ...fixture.event, currentTarget: handle } as unknown as ReactPointerEvent<HTMLButtonElement>);
     const session = fixture.startPointerSession.mock.calls[0]![0];
-    const originalX = edge === 'start' ? 30 : 130;
+    const originalX = edge === 'start' ? periodCenter(0) : periodCenter(1);
 
     act(() => {
-      session.onActivate(pointer('pointermove', 250));
-      session.onMove(pointer('pointermove', 250));
+      session.onActivate(pointer('pointermove', periodCenter(2)));
+      session.onMove(pointer('pointermove', periodCenter(2)));
       session.onMove(pointer('pointermove', originalX));
       session.onEnd(pointer('pointerup', originalX));
     });
@@ -88,6 +85,7 @@ describe('item resize workflow', () => {
     ['end', 'ArrowRight', '2026-08-17', '2026-08-21', { start: '2026-08-17', end: '2026-08-22' }],
   ] as const)('resizes the %s with %s', (edge, key, start, end, nextRange) => {
     const fixture = setup();
+    const { periods } = fixture.placement.stateRef.current;
     fixture.placement.layout = {
       ...fixture.placement.layout,
       startsInWindow: start >= periods[0].key,
@@ -135,7 +133,6 @@ describe('item resize workflow', () => {
 function setup() {
   const viewport = document.createElement('div');
   const row = document.createElement('div');
-  row.className = 'row';
   row.dataset.rowId = 'row-2';
   const source = document.createElement('div');
   source.textContent = 'Calendar item';
@@ -144,22 +141,27 @@ function setup() {
   document.body.appendChild(viewport);
   Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => row });
   vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 400));
-  vi.spyOn(source, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 50, 200, 30));
+  vi.spyOn(source, 'getBoundingClientRect').mockReturnValue(new DOMRect(ROW_HEADER_WIDTH, 50, 2 * PERIOD_WIDTH, 30));
   const startPointerSession = vi.fn<StartPointerSession>(() => true);
   const hideDetails = vi.fn<Parameters<typeof useItemResize>[2]>();
   const onResize = vi.fn<NonNullable<ItemInteractionState['onItemResize']>>();
   const suppressNextClick = vi.fn<ItemEnvironment['onClickSuppressionRequest']>();
   const rows = [{ id: 'row-1' }, { id: 'row-2' }];
   const placement = makeItemPlacement({ resizable: true });
-  Object.assign(placement.stateRef.current, { periods, rows, onItemResize: onResize });
+  Object.assign(placement.stateRef.current, { rows, onItemResize: onResize });
   placement.environment = { ...placement.environment, viewportRef: { current: viewport }, onPointerSessionRequest: startPointerSession, onClickSuppressionRequest: suppressNextClick };
   const event = {
-    button: 0, pointerType: 'mouse', pointerId: 7, clientX: 100, clientY: 60,
+    button: 0, pointerType: 'mouse', pointerId: 7, clientX: periodCenter(0), clientY: 60,
     currentTarget: source, stopPropagation: vi.fn(),
   } as unknown as ReactPointerEvent<HTMLDivElement>;
   return { placement, viewport, source, startPointerSession, hideDetails, onResize, suppressNextClick, event };
 }
 
-function pointer(type: string, x = 200, y = 60): PointerEvent {
+/** Finds the pointer position over the middle of a period. @example periodCenter(0) // middle of August 19 */
+function periodCenter(index: number) {
+  return ROW_HEADER_WIDTH + (index + 0.5) * PERIOD_WIDTH;
+}
+
+function pointer(type: string, x = periodCenter(0), y = 60): PointerEvent {
   return Object.assign(new Event(type), { clientX: x, clientY: y, pointerId: 7 }) as PointerEvent;
 }

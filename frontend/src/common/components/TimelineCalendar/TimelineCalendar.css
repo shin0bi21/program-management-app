@@ -97,12 +97,9 @@
   min-height: 0;
   overflow: auto;
   position: relative;
+  border-top: 1px solid var(--timeline-calendar-border);
   background: var(--color-white);
   overscroll-behavior: none;
-}
-
-.timeline-calendar > .header + .body {
-  border-top: 1px solid var(--timeline-calendar-border);
 }
 
 .timeline-calendar > .body .grid-header,

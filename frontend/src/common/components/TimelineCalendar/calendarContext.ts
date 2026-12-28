@@ -12,7 +12,7 @@ import type {
   RenderRowContext,
 } from './types';
 
-export interface ItemLayout {
+interface ItemLayout {
   rowId: string;
   style: CSSProperties;
   density: ItemDensity;
@@ -38,10 +38,6 @@ export interface ItemInteractionState {
 
 export interface ItemEnvironment {
   viewportRef: RefObject<HTMLElement | null>;
-  periodWidth: number;
-  coveredLeftWidth: number;
-  dragEdgeSize: number;
-  dragScrollSpeed: number;
   onPointerSessionRequest: StartPointerSession;
   onClickSuppressionRequest: () => void;
   isClickSuppressed: () => boolean;
@@ -60,10 +56,8 @@ export interface ItemPlacement {
 /** Shared render configuration; page callbacks use method syntax for the same reason as ItemInteractionState. */
 export interface TimelineCalendarContextValue {
   gridColumns: string;
-  rowHeight: number;
   leadingPeriodWidth: number;
   periods: readonly CalendarPeriod[];
-  formatPeriodLabel: (period: CalendarPeriod) => string;
   today: string;
 
   rowHeader: ReactNode;
