@@ -7,7 +7,7 @@
 .loading-spinner {
   display: inline-block;
   flex: 0 0 auto;
-  border: 2px solid var(--brand-orange-25);
+  border: 2px solid color-mix(in srgb, var(--color-brand-orange) 20%, transparent);
   border-top-color: var(--color-brand-orange);
   border-radius: 50%;
   animation: loading-spinner-rotate 700ms linear infinite;

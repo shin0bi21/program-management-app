@@ -1,12 +1,9 @@
 import type { ReactNode } from 'react';
 import { useAuth } from '../../../auth/authContext';
-import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Button from '../../../common/components/Button/Button';
 import ActionsMenu from '../../../common/components/ActionsMenu/ActionsMenu';
-import { accountSortKeySchema } from '../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 import UserTable from './components/UserTable/UserTable';
-import useUserTable from './components/UserTable/hooks/useUserTable';
 import useAccountActions from './hooks/actions/useAccountActions';
 import useUserPreferences from './hooks/preferences/useUserPreferences';
 
@@ -26,19 +23,11 @@ export default function Users() {
 
   // Page data and preferences.
   const preferences = useUserPreferences(isAdmin);
-  const tablePreferences = useTablePreferences({
-    key: 'account-filters',
-    tableKeys: accountSortKeySchema.options,
-    defaultSorting: [{ id: 'name', desc: false }],
-  });
 
   // Page-spanning account actions, dialogs, and cache reconciliation.
   const actions = useAccountActions({
     accountTableQueryKey: ACCOUNTS_TABLE_QUERY_KEY,
   });
-
-  // Table configuration.
-  const columns = useUserTable({ canWrite, isAdmin, actions });
 
   // Page messages.
   const pageMessages = [preferences.error];
@@ -48,8 +37,10 @@ export default function Users() {
     <UserTable
       queryKey={ACCOUNTS_TABLE_QUERY_KEY}
       filters={preferences.appliedFilters}
-      columns={columns}
-      preferences={tablePreferences}
+      canWrite={canWrite}
+      isAdmin={isAdmin}
+      actions={actions}
+      preferences={preferences.table}
       ready={preferences.ready}
     />
   );
@@ -79,8 +70,6 @@ export default function Users() {
         label: 'Search accounts',
         placeholder: 'Search by name or email',
       }}
-      columns={columns}
-      tablePreferences={tablePreferences}
       table={body}
       actions={addAction}
   />;

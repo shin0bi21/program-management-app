@@ -1,0 +1,4 @@
+interface:
+  display_name: "03 Review Changes"
+  short_description: "Review one isolated concern against repository standards"
+  default_prompt: "Use $03-review-changes to review one isolated concern on its branch against its recorded base. Follow owner guides and scaffolds; report pattern evidence, findings, global-file edits, and verification without changing branches or code."

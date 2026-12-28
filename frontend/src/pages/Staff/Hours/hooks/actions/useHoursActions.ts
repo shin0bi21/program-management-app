@@ -11,8 +11,6 @@ import {
 } from '../../api/hours.api';
 import type { Hours, SetHoursInput } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 
-import type { AddHoursFormContext, HoursCalendarCache } from '../../types';
-
 interface UseHoursActionsOptions {
   hoursQueryKey: readonly unknown[];
   hoursTableQueryKey: readonly unknown[];
@@ -21,7 +19,7 @@ interface UseHoursActionsOptions {
 /**
  * Coordinates Hours modal/confirmation workflows, mutations, and cache reconciliation.
  * @param options - Query prefixes for reconciling changed or deleted entries.
- * @example actions.move(item, date) // reports a preview followed by the saved or restored entry
+ * @example actions.move(item, date) // saves and reconciles the moved entry
  */
 export default function useHoursActions({
   hoursQueryKey,
@@ -29,7 +27,7 @@ export default function useHoursActions({
 }: UseHoursActionsOptions) {
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
-  const calendarCacheRef = useRef<HoursCalendarCache | null>(null);
+  const calendarCacheRef = useRef<{ upsert: (entry: Hours) => void; remove: (entry: Hours) => void } | null>(null);
 
   // Cache reconciliation.
   const refreshOverview = useCallback(() => {
@@ -53,7 +51,7 @@ export default function useHoursActions({
     syncHours(saved, reloadTable);
   }, [syncHours]);
 
-  const openAddHoursModal = useCallback((context: Partial<AddHoursFormContext>) => {
+  const openAddHoursModal = useCallback((context: Partial<Pick<Hours, 'staffId' | 'date'>>) => {
     openModal(HoursModal, { context, onSave: saveHours });
   }, [openModal, saveHours]);
 
@@ -65,16 +63,13 @@ export default function useHoursActions({
   const [actionError, setActionError] = useState<string | null>(null);
 
   const moveHours = useCallback(async (item: Hours, date: Hours['date']) => {
-    const previous = item;
     setActionError(null);
-    calendarCacheRef.current?.upsert({ ...previous, date });
 
     try {
       const updated = await setHours({ date }, item.id);
-      syncHours(updated, updated.date !== previous.date);
+      syncHours(updated, updated.date !== item.date);
     } catch {
-      calendarCacheRef.current?.upsert(previous);
-      setActionError('Unable to move logged hours. The hours were returned to their original day.');
+      setActionError('Unable to move logged hours.');
     }
   }, [syncHours]);
 
@@ -82,7 +77,7 @@ export default function useHoursActions({
   const deleteHoursAction = useCallback(async (target: Hours) => {
     await deleteHours(target.id);
     removeInfiniteListRow(queryClient, hoursTableQueryKey, target.id);
-    calendarCacheRef.current?.remove(target.id);
+    calendarCacheRef.current?.remove(target);
     refreshOverview();
   }, [hoursTableQueryKey, queryClient, refreshOverview]);
 

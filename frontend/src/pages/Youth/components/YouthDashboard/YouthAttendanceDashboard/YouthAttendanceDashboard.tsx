@@ -3,7 +3,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faEye, faPen } from '@fortawesome/free-solid-svg-icons';
 import Button from '../../../../../common/components/Button/Button';
 import { Dashboard } from '../../../../../common/components/Dashboard/Dashboard';
-import ViewAttendanceModal from '../../../../../common/features/Attendance/components/ViewAttendanceModal';
+import MessageOverlay from '../../../../../common/components/MessageOverlay/MessageOverlay';
+import ViewAttendanceModal from '../../../../../common/features/Attendance/components/ViewAttendanceModal/ViewAttendanceModal';
 import YouthAttendanceModal, { type YouthAttendanceModalProps } from '../../YouthAttendanceModal/YouthAttendanceModal';
 import type { YouthProfile } from '../../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 import useYouthAttendanceData from './hooks/useYouthAttendanceData';
@@ -32,10 +33,10 @@ export default function YouthAttendanceDashboard({ queryKey, youthId, youth, can
 
   let content: ReactNode = null;
   if (error) {
-    content = <div role="alert">
-      <p>{error}</p>
-      <Button size="sm" onClick={() => { void retry(); }}>Retry</Button>
-    </div>;
+    content = <MessageOverlay inline messages={[{
+      message: 'Attendance unavailable',
+      action: { label: 'Retry', onClick: () => { void retry(); } },
+    }]} />;
   } else if (attendance?.groups.length) {
     content = attendance.groups.map(group => {
       const { programCycle } = group;

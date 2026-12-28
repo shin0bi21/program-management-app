@@ -1,85 +1,98 @@
-import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { PreferenceKey } from '../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
 import { getUser } from '../../../../auth/storage';
-import {
-  normalizePreferences,
-  type InferPreferenceRules,
-  type PreferenceRules,
-} from '../preferences';
+import { normalizePreferences, type InferPreferenceRules, type PreferenceRules } from '../preferences.utils';
 
-interface UseDevicePreferencesOptions<F extends PreferenceRules> {
-  namespace: string;
-  key: string;
-  fields: F;
+type PreferenceUpdate<Preferences> = Partial<Preferences> | ((current: Preferences) => Partial<Preferences>);
+
+interface UseDevicePreferencesOptions<R extends PreferenceRules> {
+  /** Sub-record namespace (such as 'table' or 'view') so device consumers do not overwrite each other. */
+  scope: string;
+  key: PreferenceKey;
+  rules: R;
+}
+
+interface DevicePreferenceRecord {
+  recordId: string;
+  value: unknown;
+  shouldPersist: boolean;
 }
 
 /**
- * Restores browser-local preferences isolated by signed-in user, namespace, and key.
- * Malformed or unavailable storage falls back cleanly while keeping in-memory edits usable.
- * @param options - Storage namespace, record key, and field normalization rules.
- * @example useDevicePreferences({ namespace: 'table-preferences', key: 'task-preferences', fields })
+ * Stores one browser-local preference record per signed-in user, scope, and page key.
+ * Cleans records through normalizePreferences, persists repairs and edits to localStorage,
+ * and reloads on cross-tab changes; signed-out sessions and blocked storage keep edits in memory only.
+ * @param options - Storage scope, page preference key, and per-field repair rules.
+ * @example useDevicePreferences({ scope: 'view', key: 'session-preferences', rules: { view } })
  */
-export default function useDevicePreferences<F extends PreferenceRules>({
-  namespace,
+export default function useDevicePreferences<R extends PreferenceRules>({
+  scope,
   key,
-  fields,
-}: UseDevicePreferencesOptions<F>) {
-  type Values = InferPreferenceRules<F>;
-  const client = useQueryClient();
+  rules,
+}: UseDevicePreferencesOptions<R>) {
+  // Identity
   const userId = readUserId();
-  const storageKey = userId ? `${namespace}:v1:${userId}:${key}` : null;
-  const queryKey = useMemo(() => ['device-preference', namespace, userId, key] as const, [key, namespace, userId]);
+  const recordId = `${userId ?? ''}:${scope}:${key}`;
+  const storageKey = userId ? `device-preferences:v1:${recordId}` : null;
 
-  const { data } = useQuery<unknown>({
-    queryKey,
-    queryFn: skipToken,
-    initialData: () => {
-      try {
-        return getDevicePreferences(storageKey);
-      } catch {
-        return null;
-      }
-    },
+  // State
+  const [storedRecord, setStoredRecord] = useState<DevicePreferenceRecord>(() => ({
+    recordId,
+    value: readPreferences(storageKey) ?? null,
+    shouldPersist: false,
+  }));
+  const rawPreferences = storedRecord.recordId === recordId
+    ? storedRecord.value
+    : readPreferences(storageKey) ?? null;
+  const preferences = normalizePreferences(rules, rawPreferences);
+  const rulesRef = useRef(rules);
+
+  // Actions
+  const applyPreferences = useCallback((update: PreferenceUpdate<InferPreferenceRules<R>>) => {
+    setStoredRecord(previous => {
+      const base = previous.recordId === recordId ? previous.value : readPreferences(storageKey) ?? null;
+      const current = normalizePreferences(rulesRef.current, base);
+      const patch = typeof update === 'function' ? update(current) : update;
+      const updated = normalizePreferences(rulesRef.current, { ...current, ...patch });
+      return { recordId, value: updated, shouldPersist: true };
+    });
+  }, [recordId, storageKey]);
+
+  // Effects
+  useEffect(() => {
+    rulesRef.current = rules;
   });
-  const preferences = normalizePreferences(fields, data);
 
   useEffect(() => {
-    const restore = () => {
-      try {
-        client.setQueryData(queryKey, getDevicePreferences(storageKey));
-      } catch {
-        // Blocked storage must leave this session's in-memory preferences usable.
+    if (storedRecord.recordId !== recordId) {
+      setStoredRecord({ recordId, value: rawPreferences, shouldPersist: false });
+      return;
+    }
+
+    const needsRepair = rawPreferences !== null && rawPreferences !== undefined && preferences !== rawPreferences;
+    if (storedRecord.shouldPersist || needsRepair) {
+      writePreferences(storageKey, preferences);
+    }
+  }, [preferences, rawPreferences, recordId, storageKey, storedRecord.recordId, storedRecord.shouldPersist]);
+
+  useEffect(() => {
+    if (!storageKey) return;
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== storageKey && event.key !== null) return;
+      const updated = readPreferences(storageKey);
+      if (updated !== undefined) {
+        setStoredRecord({ recordId, value: updated, shouldPersist: false });
       }
     };
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === storageKey || event.key === null) restore();
-    };
-
-    restore();
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
-  }, [client, queryKey, storageKey]);
-
-  const applyPreferences = (patch: Partial<Values>) => {
-    const current = normalizePreferences(fields, client.getQueryData(queryKey));
-    const next = normalizePreferences(fields, { ...current, ...patch });
-    client.setQueryData(queryKey, next);
-
-    if (!storageKey) return;
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {
-      // Edits still work when persistence is unavailable or full.
-    }
-  };
+  }, [recordId, storageKey]);
 
   return { preferences, applyPreferences };
 }
 
-/**
- * Reads the signed-in user's storage scope, returning null for missing or invalid identity.
- * @example readUserId() // 'user-1' when that user is signed in.
- */
+// Reads the signed-in user ID for storage isolation, returning null when signed out or blocked.
 function readUserId() {
   try {
     const id = getUser()?.id;
@@ -89,20 +102,32 @@ function readUserId() {
   }
 }
 
-/**
- * Reads untrusted device preference JSON, returning null for missing or malformed data.
- * Storage access failures propagate to the caller's in-memory fallback.
- * @param storageKey - Scoped localStorage key, or null when signed out.
- * @example getDevicePreferences(null) // null
- */
-function getDevicePreferences(storageKey: string | null): unknown {
+// Returns parsed JSON, null when missing/malformed, or undefined when storage access is blocked.
+function readPreferences(storageKey: string | null): unknown {
   if (!storageKey) return null;
-  const stored = localStorage.getItem(storageKey);
-  if (!stored) return null;
+
+  let raw: string | null;
+  try {
+    raw = localStorage.getItem(storageKey);
+  } catch {
+    return undefined;
+  }
+  if (!raw) return null;
 
   try {
-    return JSON.parse(stored);
+    return JSON.parse(raw);
   } catch {
     return null;
+  }
+}
+
+// Persists JSON when signed in; full or blocked storage keeps edits in memory only.
+function writePreferences(storageKey: string | null, value: unknown) {
+  if (!storageKey) return;
+
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(value));
+  } catch {
+    // Edits still work when persistence is unavailable or full.
   }
 }

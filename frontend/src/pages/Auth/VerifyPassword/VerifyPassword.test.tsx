@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { resend2FA, verify2FA } from '../../../auth/auth.api';
+import { resend2FA, verify2FA } from '../../../auth/api/auth.api';
 import { renderWithQueryClient as render } from '../../../tests/queryClientTestUtils';
 import VerifyPassword from './VerifyPassword';
 
@@ -10,7 +10,7 @@ const userId = '00000000-0000-4000-8000-000000000001';
 
 const authLogin = vi.hoisted(() => vi.fn());
 
-vi.mock('../../../auth/auth.api', () => ({ resend2FA: vi.fn(), verify2FA: vi.fn() }));
+vi.mock('../../../auth/api/auth.api', () => ({ resend2FA: vi.fn(), verify2FA: vi.fn() }));
 vi.mock('../../../auth/authContext', () => ({
   useAuth: () => ({ login: authLogin }),
 }));
@@ -28,7 +28,7 @@ describe('VerifyPassword', () => {
   });
 
   it('wires the rendered resend action to its status message', async () => {
-    vi.mocked(resend2FA).mockResolvedValue({});
+    vi.mocked(resend2FA).mockResolvedValue({ message: 'Code sent' });
     renderPage();
 
     fireEvent.click(screen.getByRole('button', { name: 'Resend code' }));

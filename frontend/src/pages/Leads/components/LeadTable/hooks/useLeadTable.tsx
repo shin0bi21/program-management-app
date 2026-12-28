@@ -3,7 +3,7 @@ import type { CellContext } from '@tanstack/react-table';
 
 import Label, { type LabelTone } from '../../../../../common/components/Label/Label';
 import ActionsMenu, { type ActionItem } from '../../../../../common/components/ActionsMenu/ActionsMenu';
-import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
+import type { TableColumnDef } from '../../../../../common/components/Table/Table';
 import { formatShortDate } from '../../../../../common/utils/date';
 import { editableLeadStatusSchema, type LeadOrigin, type LeadStatus, type Lead } from '../../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import { formatLeadLabel } from '../../../utils/leadLabels';
@@ -19,7 +19,7 @@ const statusTones = {
   signed_up: 'success',
 } as const satisfies Record<LeadStatus, LabelTone>;
 
-interface UseLeadTableOptions {
+export interface UseLeadTableOptions {
   origin: LeadOrigin;
   canWrite: boolean;
   actions: Pick<ReturnType<typeof useLeadActions>, 'edit' | 'delete' | 'signUp' | 'setStatus'>;

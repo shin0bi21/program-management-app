@@ -37,6 +37,6 @@ export function setLeadNote(
  * @param noteId - Saved note ID to delete.
  * @example deleteLeadNote('lead-1', 'note-1')
  */
-export function deleteLeadNote(leadId: Lead['id'], noteId: LeadNote['id']) {
+export function deleteLeadNote(leadId: Lead['id'], noteId: LeadNote['id']): Promise<void> {
   return apiClient.delete<void>(`/leads/${leadId}/notes/${noteId}`);
 }

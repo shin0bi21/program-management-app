@@ -1,19 +1,17 @@
 import { useMemo } from 'react';
 import { useAuth } from '../../auth/authContext';
-import useTablePreferences from '../../common/features/Preferences/device/table/useTablePreferences';
 import Button from '../../common/components/Button/Button';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import ContactDashboard from '../../common/features/ContactDashboard/ContactDashboard';
-import IntakeInformationDashboard from './components/LeadDashboard/IntakeInformationDashboard';
+import IntakeInformationDashboard from './components/LeadDashboard/IntakeInformationDashboard/IntakeInformationDashboard';
 import LeadNotesDashboard from './components/LeadDashboard/LeadNotesDashboard/LeadNotesDashboard';
 import LeadTable from './components/LeadTable/LeadTable';
-import useLeadTable from './components/LeadTable/hooks/useLeadTable';
 import useLeadActions from './hooks/actions/useLeadActions';
 import { useProgramReferences } from '../../common/features/referenceData/hooks/useReferenceData';
 import { getErrorMessage } from '../../http/errors';
 import useLeadPreferences from './hooks/preferences/useLeadPreferences';
 import useLeadSelection from './hooks/selection/useLeadSelection';
-import { type LeadOrigin, leadSortKeySchema } from '../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+import type { LeadOrigin } from '../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 
 const LEADS_QUERY_KEY = ['leads'] as const;
 
@@ -32,18 +30,13 @@ export default function Leads({ origin }: LeadsProps) {
   const canWrite = permissions.includes('write:outreach');
 
   // Page data and preferences.
-  const preferenceKey = origin === 'external' ? 'outreach-external-leads-filters' : 'outreach-internal-leads-filters';
+  const preferenceKey = origin === 'external' ? 'external-leads-preferences' : 'internal-leads-preferences';
   const tableQueryKey = useMemo(() => [...LEADS_QUERY_KEY, 'table', origin] as const, [origin]);
   const programData = useProgramReferences();
   const preferences = useLeadPreferences({
     origin,
     preferenceKey,
     programData,
-  });
-  const tablePreferences = useTablePreferences({
-    key: preferenceKey,
-    tableKeys: leadSortKeySchema.options,
-    defaultSorting: [{ id: 'created', desc: true }],
   });
 
   // Selection and actions.
@@ -52,13 +45,6 @@ export default function Leads({ origin }: LeadsProps) {
     tableQueryKey,
     onLeadRemoved: selection.removeSelectedLead,
     onLeadSynced: selection.updateSelectedLead,
-  });
-
-  // Table configuration.
-  const columns = useLeadTable({
-    origin,
-    canWrite,
-    actions,
   });
 
   // Derived presentation.
@@ -97,9 +83,11 @@ export default function Leads({ origin }: LeadsProps) {
   const body = (
     <LeadTable
       queryKey={tableQueryKey}
-      columns={columns}
+      origin={origin}
+      canWrite={canWrite}
+      actions={actions}
       filters={preferences.appliedFilters}
-      preferences={tablePreferences}
+      preferences={preferences.table}
       selection={selection}
       ready={preferences.ready}
     />
@@ -116,8 +104,6 @@ export default function Leads({ origin }: LeadsProps) {
       preferences={preferences}
       search={{ label: 'Search leads', placeholder: 'Search youth or school' }}
       dashboardContainer={dashboardContainer}
-      columns={columns}
-      tablePreferences={tablePreferences}
       table={body}
       actions={addLeadAction}
   />;

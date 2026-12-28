@@ -51,9 +51,6 @@ vi.mock('./components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard'
     return null;
   },
 }));
-vi.mock('./components/TaskTable/hooks/useTaskTable', () => ({
-  default: () => [],
-}));
 vi.mock('./api/tasks.api', () => ({
   getTaskReferenceData: vi.fn(), setTask: vi.fn(),
   setTaskStatus: vi.fn(), deleteTask: vi.fn(),
@@ -81,7 +78,7 @@ describe('Tasks', () => {
     });
     preferenceState.value = null;
     localStorage.setItem('user', JSON.stringify({ id: staffMember.id }));
-    localStorage.setItem(`page-view:v1:${staffMember.id}:task-preferences`, JSON.stringify({ view: 'table' }));
+    localStorage.setItem(`device-preferences:v1:${staffMember.id}:view:task-preferences`, JSON.stringify({ view: 'table' }));
     vi.mocked(getPreference).mockImplementation(async () => preferenceState.value);
     vi.mocked(setPreference).mockImplementation(async (_key, value) => value);
     vi.mocked(getCycleReferences).mockResolvedValue([{
@@ -98,7 +95,7 @@ describe('Tasks', () => {
 
   // Entry and readiness.
   it('hides write controls for read-only task users', async () => {
-    localStorage.setItem(`page-view:v1:${staffMember.id}:task-preferences`, JSON.stringify({ view: 'calendar' }));
+    localStorage.setItem(`device-preferences:v1:${staffMember.id}:view:task-preferences`, JSON.stringify({ view: 'calendar' }));
     const restrictedAuth: AuthContextValue = { ...auth, permissions: ['read:tasks'] };
     renderTasks(restrictedAuth);
 
@@ -108,7 +105,7 @@ describe('Tasks', () => {
   });
 
   it.each(['empty', 'failed'])('keeps the table available and blocks the calendar when cycles are %s', async state => {
-    localStorage.setItem(`page-view:v1:${staffMember.id}:task-preferences`, JSON.stringify({ view: 'calendar' }));
+    localStorage.setItem(`device-preferences:v1:${staffMember.id}:view:task-preferences`, JSON.stringify({ view: 'calendar' }));
     if (state === 'empty') vi.mocked(getCycleReferences).mockResolvedValue([]);
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle request failed'));
     renderTasks();
@@ -160,7 +157,7 @@ describe('Tasks', () => {
   });
 
   it('opens the delete confirmation from the calendar', async () => {
-    localStorage.setItem(`page-view:v1:${staffMember.id}:task-preferences`, JSON.stringify({ view: 'calendar' }));
+    localStorage.setItem(`device-preferences:v1:${staffMember.id}:view:task-preferences`, JSON.stringify({ view: 'calendar' }));
     renderTasks();
     await screen.findByTestId('task-calendar');
     const calendar = children.calendar!;

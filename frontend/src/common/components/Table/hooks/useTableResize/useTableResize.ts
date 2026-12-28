@@ -32,11 +32,11 @@ interface ResizeSession {
 interface UseTableResizeOptions {
   /** Scroll container that positions the drag guide. */
   viewportRef: RefObject<HTMLDivElement>;
+  /** Viewport width in CSS pixels; resizing keeps visible columns at least this wide. */
+  viewportWidth?: number;
   /** Saved widths; a resize keeps them for every column it does not measure. */
   widths: ColumnSizingState;
   onCommit: ((widths: ColumnSizingState) => void) | undefined;
-  /** Smallest width that keeps the table filling the viewport, given the other columns' widths. */
-  getMinimumWidth?: (columnId: string, widths: ColumnSizingState) => number;
   enabled?: boolean;
 }
 
@@ -48,9 +48,9 @@ interface UseTableResizeOptions {
  */
 export default function useTableResize({
   viewportRef,
+  viewportWidth = 0,
   widths,
   onCommit,
-  getMinimumWidth,
   enabled = true,
 }: UseTableResizeOptions) {
   const session = useRef<ResizeSession | null>(null);
@@ -107,7 +107,14 @@ export default function useTableResize({
    */
   function clampFor<T>(header: Header<T, unknown>, locked: ColumnSizingState) {
     const { minSize = MIN_COLUMN_WIDTH, maxSize = MAX_COLUMN_WIDTH } = header.column.columnDef;
-    const minimum = Math.max(minSize, getMinimumWidth?.(header.column.id, locked) ?? minSize);
+    const siblingWidth = header.headerGroup.headers.reduce((sum, sibling) => {
+      if (sibling.column.id === header.column.id) return sum;
+      const width = sibling.column.getCanResize()
+        ? locked[sibling.column.id] ?? sibling.getSize()
+        : sibling.getSize();
+      return sum + width;
+    }, 0);
+    const minimum = Math.max(minSize, viewportWidth - siblingWidth);
     return (width: number) => clampColumnWidth(width, minimum, maxSize);
   }
 

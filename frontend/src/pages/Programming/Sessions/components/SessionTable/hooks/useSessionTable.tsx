@@ -3,14 +3,14 @@ import type { CellContext } from '@tanstack/react-table';
 
 import StatusLabel from '../../../../../../common/components/StatusLabel/StatusLabel';
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
-import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
+import type { TableColumnDef } from '../../../../../../common/components/Table/Table';
 import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import { formatSessionTime } from '../../../utils/sessionSchedule';
 import { formatShortDate } from '../../../../../../common/utils/date';
 import SessionTypeLabel from '../../SessionTypeLabel/SessionTypeLabel';
 import type useSessionActions from '../../../hooks/actions/useSessionActions';
 
-interface UseSessionTableOptions {
+export interface UseSessionTableOptions {
   canWrite: boolean;
   actions: Pick<ReturnType<typeof useSessionActions>, 'edit' | 'delete'>;
 }

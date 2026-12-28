@@ -1,0 +1,4 @@
+interface:
+  display_name: "01 Implement Changes"
+  short_description: "Build features using scaffolds and owner guides without shipping"
+  default_prompt: "Use $01-implement-changes to implement the requested change using owner guides and scaffolds, run lint and affected tests, keep changes unstaged, and stop before moving to the next phase."

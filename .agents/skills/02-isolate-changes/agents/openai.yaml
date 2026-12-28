@@ -1,0 +1,4 @@
+interface:
+  display_name: "02 Isolate Changes"
+  short_description: "Map concerns, isolate stashes, and prepare one issue branch"
+  default_prompt: "Use $02-isolate-changes to map changed files into standalone concerns, prepare the GitHub issue and branch off develop, isolate one concern unstaged, and stop before review or committing."

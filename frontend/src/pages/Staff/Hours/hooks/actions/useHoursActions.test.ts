@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,7 +12,6 @@ import {
   createTestQueryClient,
 } from '../../../../../tests/queryClientTestUtils';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
-import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
 import HoursModal, { type HoursModalData } from '../../components/HoursModal/HoursModal';
 import useHoursActions from './useHoursActions';
 
@@ -100,10 +100,10 @@ describe('useHoursActions', () => {
     });
     expect(openModal).toHaveBeenLastCalledWith(ConfirmModal, expect.objectContaining({ title: 'Delete logged hours' }));
 
-    await act(async () => (openModal.mock.lastCall?.[1] as ConfirmAction).onConfirm());
+    await act(async () => (openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>).onConfirm());
 
     expect(deleteHours).toHaveBeenCalledWith('entry-1');
-    expect(rendered.calendar.remove).toHaveBeenCalledWith('entry-1');
+    expect(rendered.calendar.remove).toHaveBeenCalledWith(entry);
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
       ['hours', 'dashboard'],
     ]);
@@ -118,29 +118,23 @@ describe('useHoursActions', () => {
     await act(async () => rendered.result.current.move(stale, entry.date));
 
     expect(setHours).toHaveBeenCalledWith({ date: entry.date }, stale.id);
-    expect(rendered.calendar.upsert.mock.calls).toEqual([
-      [{ ...stale, date: entry.date }],
-      [entry],
-    ]);
+    expect(rendered.calendar.upsert.mock.calls).toEqual([[entry]]);
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
       ['hours', 'table'], ['hours', 'dashboard'],
     ]);
   });
 
-  it('restores an optimistic move after placement fails', async () => {
+  it('does not update the calendar after placement fails', async () => {
     vi.mocked(setHours).mockRejectedValue(new Error('move failed'));
     const rendered = renderActions();
+    const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
     const item = makeHoursItem({ id: 'entry-1', date: '2026-08-18' });
 
     await act(async () => rendered.result.current.move(item, '2026-08-19'));
 
-    expect(rendered.calendar.upsert.mock.calls).toEqual([
-      [{ ...item, date: '2026-08-19' }],
-      [item],
-    ]);
-    expect(rendered.result.current.actionError).toBe(
-      'Unable to move logged hours. The hours were returned to their original day.',
-    );
+    expect(rendered.calendar.upsert).not.toHaveBeenCalled();
+    expect(invalidate).not.toHaveBeenCalled();
+    expect(rendered.result.current.actionError).toBe('Unable to move logged hours.');
   });
 
   it('does not reconcile failed save or delete actions', async () => {
@@ -165,7 +159,7 @@ describe('useHoursActions', () => {
     });
 
     act(() => rendered.result.current.delete(item));
-    const confirmation = openModal.mock.lastCall?.[1] as ConfirmAction;
+    const confirmation = openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>;
     await act(async () => {
       await expect(confirmation.onConfirm()).rejects.toThrow('delete failed');
     });

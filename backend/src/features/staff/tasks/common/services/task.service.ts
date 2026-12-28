@@ -1,12 +1,11 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import { ConflictError, type ConstraintErrors } from '../../../../../common/errors.ts';
-import { staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
+import { assertStaffActive, staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
 import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
-import { assertStaffActive } from '../../../staffChecks.ts';
 import {
   TASK_SCHEDULE_OPTIONS,
   TASK_STATUS_OPTIONS,

@@ -1,159 +1,157 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { PreferenceKey, PreferenceValue } from '../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
+import { isPreferenceObject } from '../preferences.utils';
 import { getPreference, setPreference } from './api/preferences.api';
-import type { PreferenceKey } from '../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
-import {
-  equalPreferenceValues,
-  isPreferenceObject,
-  normalizePreferences,
-  preferenceText,
-  type InferPreferenceRules,
-} from '../preferences';
 
-interface SaveQueue<T> {
+const SAVE_DELAY_MS = 100;
+
+type FieldUpdate<V> = V | ((current: V) => V);
+
+interface UseAccountPreferencesOptions<K extends keyof PreferenceValue, V extends NonNullable<PreferenceValue[K]>> {
   key: PreferenceKey;
-  timer: number | null;
-  latest: T | null;
-  pending: T | null;
-  saving: boolean;
-}
-
-/** Account filters are saved as lists, which is the shape the preference contract stores. */
-type AccountFilterRules = Record<string, (value: unknown) => string[]>;
-
-interface UseAccountPreferencesOptions<F extends AccountFilterRules> {
-  key: PreferenceKey;
-  filters: F;
+  /** Field owned by this consumer within the page's account preference record, such as 'search' or 'filters'. */
+  field: K;
+  /** Normalizes the untrusted stored field value into a clean value of type V. */
+  rule: (value: unknown) => V;
+  /** Delays restoration while the choices the rule depends on are still loading. */
   waiting?: boolean;
 }
 
-interface SavedAccountPreferences<Filters> {
-  search: string;
-  filters: Filters;
+interface PendingSave {
+  timer: ReturnType<typeof setTimeout>;
+  flush: () => void;
 }
 
-interface AccountPreferencePatch<Filters> {
-  search?: string;
-  filters?: Partial<Filters>;
-}
-
-const normalizeSearch = preferenceText();
-
-function normalizeAccountPreferences<F extends AccountFilterRules>(
-  filters: F,
-  stored: unknown,
-) {
-  const source = isPreferenceObject(stored) ? stored : {};
-  const record: SavedAccountPreferences<InferPreferenceRules<F>> = {
-    search: normalizeSearch(source.search),
-    filters: normalizePreferences(filters, source.filters),
-  };
-
-  return equalPreferenceValues(stored, record)
-    ? stored as SavedAccountPreferences<InferPreferenceRules<F>>
-    : record;
-}
+// Shared per-key debounce timers collapse simultaneous field repairs or edits on the same page into one PUT.
+const pendingSaves = new Map<PreferenceKey, PendingSave>();
 
 /**
- * Restores and persists account-scoped search and filter preferences for a page.
- * @param options - Preference key, filter normalization rules, and dependency readiness flag.
- * @example useAccountPreferences({ key: 'youth-profile-filters', filters: { programIds: preferenceIds(ids) } })
+ * Restores and persists one field slice of a user's account preference record via the preferences API.
+ * Sibling slices on the same key share one React Query cache entry (one GET) and one per-key mutation scope
+ * and 100ms debounce timer (one serialized PUT) without overwriting each other's fields.
+ * @param options - Preference key, owned field name, normalization rule, and dependency readiness flag.
+ * @example useAccountPreferences({ key: 'youth-preferences', field: 'search', rule: normalizeSearch })
  */
-export default function useAccountPreferences<F extends AccountFilterRules>({
+export default function useAccountPreferences<
+  K extends keyof PreferenceValue,
+  V extends NonNullable<PreferenceValue[K]>,
+>({
   key,
-  filters,
+  field,
+  rule,
   waiting = false,
-}: UseAccountPreferencesOptions<F>) {
-  type Filters = InferPreferenceRules<F>;
-  type Saved = SavedAccountPreferences<Filters>;
-  const queryClient = useQueryClient();
+}: UseAccountPreferencesOptions<K, V>) {
+  // Identity
+  const client = useQueryClient();
   const queryKey = useMemo(() => ['user-preference', key] as const, [key]);
-  const queue = useMemo<SaveQueue<Saved>>(() => ({ key, timer: null, latest: null, pending: null, saving: false }), [key]);
-  const [restoration, setRestoration] = useState<{ key: PreferenceKey; error: string | null } | null>(null);
-  const [saveErrors, setSaveErrors] = useState<Partial<Record<PreferenceKey, string | null>>>({});
-  const ready = restoration?.key === key;
 
-  const query = useQuery({
+  // State
+  const stored = useQuery<unknown>({
     queryKey,
     queryFn: ({ signal }) => getPreference(key, { signal }),
-    // The cache owns edits for this session; a background GET must not replace them.
+    // This session's edits own the cache; a background read must not replace them.
     staleTime: Infinity,
   });
-  const preferences = normalizeAccountPreferences(filters, query.data);
+  const storedRecord = isPreferenceObject(stored.data) ? stored.data : null;
+  const rawField = storedRecord?.[field];
+  const value = rule(rawField);
+  const loaded = !waiting && !stored.isLoading;
 
-  const flush = useCallback(async () => {
-    if (queue.saving) return;
-    queue.saving = true;
+  const [restored, setRestored] = useState<{ key: PreferenceKey; loadError: string | null } | null>(null);
+  const ready = restored?.key === key;
+  const ruleRef = useRef(rule);
 
-    while (queue.pending !== null) {
-      const value = queue.pending;
-      queue.pending = null;
+  const {
+    mutate: persistPreference,
+    reset: resetSaveError,
+    error: mutationError,
+    variables: savedVariables,
+  } = useMutation({
+    scope: { id: `user-preference:${key}` },
+    mutationFn: ({ targetKey, payload }: { targetKey: PreferenceKey; payload: PreferenceValue }) => (
+      setPreference(targetKey, payload)
+    ),
+  });
 
-      try {
-        await setPreference(queue.key, value);
-        if (queue.latest === value) setSaveErrors(current => ({ ...current, [key]: null }));
-      } catch (cause) {
-        if (queue.latest === value) {
-          const message = cause instanceof Error ? cause.message : 'Could not save preferences';
-          setSaveErrors(current => ({ ...current, [key]: message }));
-        }
-      }
-    }
+  // Actions
+  const saveField = useCallback((updated: V) => {
+    const cached = client.getQueryData(queryKey);
+    const latestRecord = isPreferenceObject(cached) ? cached : {};
+    const nextRecord = { ...latestRecord, [field]: updated } as PreferenceValue;
+    void client.cancelQueries({ queryKey, exact: true });
+    client.setQueryData(queryKey, nextRecord);
+    resetSaveError();
 
-    queue.saving = false;
-  }, [key, queue]);
-
-  const save = useCallback((value: Saved) => {
-    void queryClient.cancelQueries({ queryKey, exact: true });
-    queryClient.setQueryData(queryKey, value);
-    setSaveErrors(current => ({ ...current, [key]: null }));
-    queue.latest = value;
-
-    if (queue.timer !== null) window.clearTimeout(queue.timer);
-    queue.timer = window.setTimeout(() => {
-      queue.timer = null;
-      queue.pending = queue.latest;
-      void flush();
-    }, 250);
-  }, [flush, key, queryClient, queryKey, queue]);
-
-  const applyPreferences = useCallback((patch: AccountPreferencePatch<Filters>) => {
-    const current = normalizeAccountPreferences(filters, queryClient.getQueryData(queryKey));
-    const next = {
-      ...current,
-      ...patch,
-      filters: patch.filters ? { ...current.filters, ...patch.filters } : current.filters,
+    const flush = () => {
+      const latest = client.getQueryData<PreferenceValue>(queryKey);
+      if (latest) persistPreference({ targetKey: key, payload: latest });
     };
-    save(normalizeAccountPreferences(filters, next));
-  }, [filters, queryClient, queryKey, save]);
+    schedulePendingSave(key, flush);
+  }, [client, field, key, persistPreference, queryKey, resetSaveError]);
+
+  const apply = useCallback((update: FieldUpdate<V>) => {
+    const cached = client.getQueryData(queryKey);
+    const latestRecord = isPreferenceObject(cached) ? cached : null;
+    const current = ruleRef.current(latestRecord?.[field]);
+    const updated = typeof update === 'function' ? (update as (current: V) => V)(current) : update;
+    saveField(ruleRef.current(updated));
+  }, [client, field, queryKey, saveField]);
+
+  // Effects
+  useEffect(() => {
+    ruleRef.current = rule;
+  });
 
   useEffect(() => {
-    if (waiting || query.isLoading) return;
+    if (loaded && !ready) setRestored({ key, loadError: readErrorMessage(stored.error) });
+  }, [key, loaded, ready, stored.error]);
 
-    if (!ready) {
-      const error = query.error instanceof Error ? query.error.message : query.error ? 'Could not load saved preferences' : null;
-      setRestoration({ key, error });
-    }
+  useEffect(() => {
+    if (!loaded || rawField === undefined || value === rawField) return;
+    saveField(value);
+  }, [loaded, rawField, saveField, value]);
 
-    if (preferences === query.data) return;
-    if (query.data !== null && query.data !== undefined) {
-      save(preferences);
-    } else {
-      // Missing or unreadable preferences establish defaults locally; loading alone does not create a record.
-      void queryClient.cancelQueries({ queryKey, exact: true });
-      queryClient.setQueryData(queryKey, preferences);
-    }
-  }, [key, preferences, query.data, query.error, query.isLoading, queryClient, queryKey, ready, save, waiting]);
+  useEffect(() => () => flushPendingSave(key), [key]);
 
-  useEffect(() => () => {
-    if (queue.timer === null) return;
-    window.clearTimeout(queue.timer);
-    queue.timer = null;
-    queue.pending = queue.latest;
-    void flush();
-  }, [flush, queue]);
+  // Return
+  const loadError = restored?.key === key ? restored.loadError : null;
+  const saveError = savedVariables?.targetKey === key
+    && savedVariables.payload === client.getQueryData(queryKey)
+    && mutationError
+    ? saveErrorMessage(mutationError)
+    : null;
+  return { value, apply, ready, error: saveError ?? loadError, loadError, saveError };
+}
 
-  const loadError = ready ? restoration.error : null;
-  const saveError = saveErrors[key] ?? null;
-  return { preferences, applyPreferences, ready, error: saveError ?? loadError, loadError, saveError };
+// Replaces any pending debounce timer for a key with a fresh 100ms timer.
+function schedulePendingSave(key: PreferenceKey, flush: () => void) {
+  const existing = pendingSaves.get(key);
+  if (existing) clearTimeout(existing.timer);
+
+  const timer = setTimeout(() => {
+    pendingSaves.delete(key);
+    flush();
+  }, SAVE_DELAY_MS);
+  pendingSaves.set(key, { timer, flush });
+}
+
+// Flushes any waiting debounced edit for a key immediately on switch or unmount.
+function flushPendingSave(key: PreferenceKey) {
+  const pending = pendingSaves.get(key);
+  if (!pending) return;
+
+  clearTimeout(pending.timer);
+  pendingSaves.delete(key);
+  pending.flush();
+}
+
+function readErrorMessage(error: unknown): string | null {
+  if (error instanceof Error) return error.message;
+
+  return error ? 'Could not load saved preferences' : null;
+}
+
+function saveErrorMessage(cause: unknown): string {
+  return cause instanceof Error ? cause.message : 'Could not save preferences';
 }

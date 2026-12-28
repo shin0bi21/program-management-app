@@ -2,10 +2,10 @@
   position: relative;
   width: 100%;
   margin-top: var(--footer-wave-height);
-  background: var(--home-navy);
-  color: var(--color-dark-text);
+  background: var(--color-brand-navy);
+  color: var(--color-white);
   padding-block: 32px;
-  padding-inline: var(--home-pad-x, 32px);
+  padding-inline: var(--home-pad-x, 44px);
 
   --footer-wave-height: clamp(64px, 8vw, 120px);
 }
@@ -25,7 +25,7 @@
 }
 
 .footer-wave .cream {
-  fill: var(--home-cream);
+  fill: var(--color-brand-cream);
 }
 
 .footer-wave .orange {
@@ -34,7 +34,7 @@
 }
 
 .footer-wave .navy {
-  fill: var(--home-navy);
+  fill: var(--color-brand-navy);
   animation-duration: 12s;
 }
 
@@ -89,29 +89,29 @@
   gap: 12px;
   margin-bottom: 14px;
   font-size: clamp(1.2rem, 1.8vw, 1.5rem);
-  color: #f9fafc;
+  color: var(--color-white);
 }
 
 .footer-section-brand-icon {
   width: 30px;
   height: 30px;
-  border-radius: 50%;
+  border-radius: var(--radius-full);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--color-accent);
-  border: 1px solid rgba(243, 190, 78, 0.45);
-  background: rgba(243, 190, 78, 0.1);
+  border: 1px solid var(--accent-35);
+  background: var(--accent-10);
 }
 
 .footer-section-block h3 {
   margin-bottom: 12px;
-  font-size: var(--text-lg, 1.15rem);
+  font-size: var(--text-lg);
   color: var(--color-white);
 }
 
 .footer-section-block p {
-  color: rgba(240, 243, 249, 0.82);
+  color: var(--white-88);
 }
 
 .footer-section-brand p {
@@ -134,12 +134,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: rgba(241, 244, 250, 0.72);
+  color: color-mix(in srgb, var(--color-white) 72%, transparent);
   margin-top: 4px;
 }
 
 .footer-section-block a {
-  color: #f4f6fb;
+  color: var(--color-white);
   text-decoration: none;
   width: fit-content;
 }
@@ -181,13 +181,13 @@
 
 .footer-section-bottom {
   margin-top: 28px;
-  border-top: 1px solid var(--white-12);
+  border-top: 1px solid color-mix(in srgb, var(--color-white) 12%, transparent);
   padding-top: 18px;
 }
 
 .footer-section-bottom p {
-  color: rgba(240, 243, 249, 0.66);
-  font-size: var(--text-sm, 0.875rem);
+  color: color-mix(in srgb, var(--color-white) 72%, transparent);
+  font-size: var(--text-sm);
   text-align: center;
 }
 

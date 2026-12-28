@@ -1,7 +1,4 @@
-import type { VisibilityState } from '@tanstack/react-table';
 import type { ReactNode } from 'react';
-import type { TableColumnDef } from '../Table/Table.types';
-import ColumnVisibilityMenu from '../ColumnVisibilityMenu/ColumnVisibilityMenu';
 import FilterCard, { type FilterCardValues } from '../FilterCard/FilterCard';
 import type { FilterCardCategory } from '../FilterCard/types';
 import PageHeader from '../PageHeader/PageHeader';
@@ -38,7 +35,7 @@ type PageContent<Filters extends FilterCardValues> =
   | { children?: never; table: ReactNode; calendar?: never; preferences?: PagePreferences<Filters> & { view?: never; setView?: never } }
   | { children?: never; table: ReactNode; calendar: ReactNode; preferences: PagePreferences<Filters> & { view: PageView; setView: (view: PageView) => void } };
 
-type PageContainerProps<T, Filters extends FilterCardValues> = PageContent<Filters> & {
+type PageContainerProps<Filters extends FilterCardValues> = PageContent<Filters> & {
   title: string;
   ariaLabel: string;
   fillViewport?: boolean;
@@ -46,11 +43,6 @@ type PageContainerProps<T, Filters extends FilterCardValues> = PageContent<Filte
   messages?: readonly MessageValue[];
   dashboardContainer?: ReactNode;
   search?: PageSearch;
-  columns?: TableColumnDef<T>[];
-  tablePreferences?: {
-    columnVisibility: VisibilityState;
-    setColumnVisibility: (visibility: VisibilityState) => void;
-  };
 };
 
 const VIEW_OPTIONS = [
@@ -62,18 +54,17 @@ const VIEW_OPTIONS = [
  * Displays a page with its header, messages, dashboards, and content or collection views.
  * The header, messages, dashboards, tables, and calendars mount immediately; search and filter
  * menus wait until preferences are ready. Each view owns its own loading state.
- * @param props.preferences - Readiness, applied search, filters, column visibility, and the current view. Defaults to ready when omitted.
+ * @param props.preferences - Readiness, applied search, filters, and the current view. Defaults to ready when omitted.
  * @param props.ariaLabel - Name announced for the page's main content.
  * @param props.fillViewport - Lets the content fill the viewport from tablet widths.
  * @param props.dashboardContainer - Dashboards displayed above the table or calendar.
- * @param props.columns - Table columns offered in the visibility menu.
  * @param props.search - Search label and placeholder; shown only when search preferences are also supplied.
  * @param props.children - Page content outside a collection view.
  * @param props.table - The page's table.
  * @param props.calendar - The page's alternative calendar view, when available.
  * @example With preferences.view='calendar', the calendar mounts and the table stays unmounted.
  */
-export default function PageContainer<T, Filters extends FilterCardValues = FilterCardValues>({
+export default function PageContainer<Filters extends FilterCardValues = FilterCardValues>({
   title,
   ariaLabel,
   fillViewport = false,
@@ -82,12 +73,10 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
   preferences,
   dashboardContainer,
   search: searchConfig,
-  columns,
-  tablePreferences,
   children,
   table,
   calendar,
-}: PageContainerProps<T, Filters>) {
+}: PageContainerProps<Filters>) {
   const ready = preferences?.ready ?? true;
   const filters = preferences?.filters;
   const search = preferences?.search;
@@ -140,13 +129,6 @@ export default function PageContainer<T, Filters extends FilterCardValues = Filt
           onChange={preferences.setView}
           options={VIEW_OPTIONS}
         /> : undefined}
-        columns={activeView === 'table' && columns && tablePreferences
-          ? <ColumnVisibilityMenu
-            columns={columns}
-            columnVisibility={tablePreferences.columnVisibility}
-            onColumnVisibilityChange={tablePreferences.setColumnVisibility}
-          />
-          : undefined}
       />
       <div className="page-messages" data-page-messages>
         <MessageOverlay inline dismissLabel="Dismiss page messages" messages={messages} />

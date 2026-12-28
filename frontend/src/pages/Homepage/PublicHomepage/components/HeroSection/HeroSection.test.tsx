@@ -3,22 +3,28 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import HeroSection from './HeroSection';
-import type { HeroImage } from './types';
+import type { HomepageImage } from '../../../../../../../backend/src/features/homepage/common/contracts/homepage.schemas';
 
-const photos: HeroImage[] = [
+const photos: HomepageImage[] = [
   {
     id: 'image-1',
     imageUrl: '/programming/photo-1.png',
     mobileUrl: '/programming/photo-1-mobile.webp',
+    thumbnailUrl: '/programming/photo-1-thumb.webp',
     altText: 'First hero photo',
     caption: 'First caption.',
+    displayOrder: 0,
+    createdAt: '2026-01-01T00:00:00.000Z',
   },
   {
     id: 'image-2',
     imageUrl: '/programming/photo-2.png',
     mobileUrl: '/programming/photo-2-mobile.webp',
+    thumbnailUrl: '/programming/photo-2-thumb.webp',
     altText: 'Second hero photo',
     caption: 'Second caption.',
+    displayOrder: 1,
+    createdAt: '2026-01-01T00:00:00.000Z',
   },
 ];
 

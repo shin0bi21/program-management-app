@@ -140,31 +140,20 @@ async function fullyVisiblePeriodKeys(component: Locator) {
 }
 
 test('restores the exact left day and offset after scrolling through the right edge', async ({ page, mount }) => {
-  await mount(persistedPositionStoryId);
-  await page.evaluate(() => localStorage.removeItem('timeline-calendar:playwright-position'));
-  await page.evaluate(() => window.unmount());
   const component = await mount(persistedPositionStoryId);
   const viewport = component.getByLabel('Persisted-position row calendar');
 
   await viewport.evaluate((element, width) => { element.scrollLeft += 8 * width + 37; }, periodWidth);
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('timeline-calendar:playwright-position'))).not.toBeNull();
-  await expect.poll(async () => {
-    const stored = await page.evaluate(() => localStorage.getItem('timeline-calendar:playwright-position'));
-    return stored ? JSON.parse(stored).offset : null;
-  }).toBe(await viewport.evaluate((element, width) => element.scrollLeft % width, periodWidth));
+  const leftOffset = await viewport.evaluate((element, width) => element.scrollLeft % width, periodWidth);
+  await expect(component.getByTestId('saved-offset')).toHaveValue(String(leftOffset));
   const scrollLeftBeforeRemount = await viewport.evaluate(element => element.scrollLeft);
-  const storedPosition = await page.evaluate(() => localStorage.getItem('timeline-calendar:playwright-position'));
-  expect(JSON.parse(storedPosition!)).toEqual(expect.objectContaining({
-    offset: scrollLeftBeforeRemount % periodWidth,
-  }));
   const visibleBeforeRemount = await fullyVisiblePeriodKeys(component);
 
   await page.evaluate(() => window.unmount());
-  const remounted = await mount(persistedPositionStoryId);
-  const remountedViewport = remounted.getByLabel('Persisted-position row calendar');
-  await expect(remountedViewport).toBeVisible();
-  const visibleAfterRemount = await fullyVisiblePeriodKeys(remounted);
-  const scrollLeftAfterRemount = await remountedViewport.evaluate(element => element.scrollLeft);
+  await page.evaluate(story => window.mount({ story }), persistedPositionStoryId);
+  await expect(viewport).toBeVisible();
+  const visibleAfterRemount = await fullyVisiblePeriodKeys(component);
+  const scrollLeftAfterRemount = await viewport.evaluate(element => element.scrollLeft);
 
   expect(visibleAfterRemount).toEqual(visibleBeforeRemount);
   expect(scrollLeftAfterRemount % periodWidth).toBeCloseTo(scrollLeftBeforeRemount % periodWidth, 0);

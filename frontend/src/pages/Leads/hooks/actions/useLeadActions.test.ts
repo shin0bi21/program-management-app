@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
@@ -5,7 +6,7 @@ import { createQueryClientWrapper, createTestQueryClient } from '../../../../tes
 import { deleteLead, setLead, setLeadStatus, signUpLead } from '../../api/leads.api';
 import type { Lead } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import type { ProgramCycleAssignment } from '../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
-import type { ConfirmAction } from '../../../../common/components/ConfirmModal/types';
+import type ConfirmModal from '../../../../common/components/ConfirmModal/ConfirmModal';
 import type { LeadModalProps } from '../../components/LeadModal/LeadModal';
 import type { SignUpLeadModalProps } from '../../components/SignUpLeadModal/SignUpLeadModal';
 import useLeadActions from './useLeadActions';
@@ -73,7 +74,7 @@ it('removes the lead row and clears selected context after a confirmed delete', 
   const { result } = renderHook(() => useLeadActions({ tableQueryKey: tableKey, onLeadRemoved }), { wrapper });
 
   act(() => result.current.delete(lead));
-  const action = openModal.mock.lastCall?.[1] as ConfirmAction;
+  const action = openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>;
   await act(async () => action.onConfirm());
 
   expect(deleteLead).toHaveBeenCalledWith(lead.id);

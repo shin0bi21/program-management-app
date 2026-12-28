@@ -1,120 +1,105 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
+import type { PreferenceKey } from '../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
 import { clearAuthData, setAuthData } from '../../../../auth/storage';
-import { getPreference, setPreference } from '../account/api/preferences.api';
-import { preferenceIds, preferenceText } from '../preferences';
+import { preferenceOption } from '../preferences.utils';
 import useDevicePreferences from './useDevicePreferences';
-
-vi.mock('../account/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
-
-const defaults = { label: '', selectedIds: [] };
 
 describe('useDevicePreferences', () => {
   beforeEach(() => {
     localStorage.clear();
-    vi.clearAllMocks();
     login();
   });
   afterEach(() => {
     vi.restoreAllMocks();
     localStorage.clear();
+    clearAuthData();
   });
 
-  it('restores browser-local preferences after remount without calling the preference API', async () => {
-    const first = setup();
-    expect(first.result.current.preferences).toEqual(defaults);
+  it('restores synchronously, repairs invalid values back to localStorage, and leaves missing records unwritten', () => {
+    const empty = setup();
+    expect(empty.result.current.preferences).toEqual({ view: 'calendar' });
     expect(localStorage.getItem(storageKey())).toBeNull();
 
-    act(() => first.result.current.applyPreferences({ label: 'Pinned', selectedIds: ['a'] }));
-    await waitFor(() => expect(first.result.current.preferences).toEqual({ label: 'Pinned', selectedIds: ['a'] }));
-    first.unmount();
-
-    const restored = setup();
-    expect(restored.result.current.preferences).toEqual({ label: 'Pinned', selectedIds: ['a'] });
-    expect(getPreference).not.toHaveBeenCalled();
-    expect(setPreference).not.toHaveBeenCalled();
+    localStorage.setItem(storageKey(), JSON.stringify({ view: 'invalid', extra: true }));
+    const repaired = setup();
+    expect(repaired.result.current.preferences).toEqual({ view: 'calendar' });
+    expect(JSON.parse(localStorage.getItem(storageKey())!)).toEqual({ view: 'calendar' });
   });
 
-  it('keeps users, namespaces, and keys isolated when scope changes', async () => {
+  it('persists edits immediately, merges rapid patches, and keeps applyPreferences stable', () => {
     const { result, rerender } = setup();
-    act(() => result.current.applyPreferences({ label: 'First' }));
-    await waitFor(() => expect(result.current.preferences.label).toBe('First'));
+    const initialApply = result.current.applyPreferences;
 
-    rerender({ namespace: 'sidebar', key: 'secondary', allowedIds: ['a', 'b'] });
-    expect(result.current.preferences).toEqual(defaults);
-    act(() => result.current.applyPreferences({ selectedIds: ['b'] }));
-    await waitFor(() => expect(result.current.preferences.selectedIds).toEqual(['b']));
+    act(() => {
+      result.current.applyPreferences({ view: 'table' });
+      result.current.applyPreferences(current => ({ view: current.view === 'table' ? 'calendar' : 'table' }));
+    });
+    expect(result.current.preferences).toEqual({ view: 'calendar' });
+    expect(JSON.parse(localStorage.getItem(storageKey())!)).toEqual({ view: 'calendar' });
+
+    rerender({ key: 'task-preferences', scope: 'view' });
+    expect(result.current.applyPreferences).toBe(initialApply);
+  });
+
+  it('isolates records by user, scope, and key and keeps them through logout and login', () => {
+    const { result, rerender } = setup();
+    act(() => result.current.applyPreferences({ view: 'table' }));
+    expect(result.current.preferences.view).toBe('table');
+
+    rerender({ key: 'hours-preferences', scope: 'view' });
+    expect(result.current.preferences.view).toBe('calendar');
+
+    rerender({ key: 'task-preferences', scope: 'other' });
+    expect(result.current.preferences.view).toBe('calendar');
 
     login('user-2');
-    rerender({ namespace: 'sidebar', key: 'main', allowedIds: ['a', 'b'] });
-    expect(result.current.preferences).toEqual(defaults);
-    act(() => result.current.applyPreferences({ label: 'Other user' }));
-    await waitFor(() => expect(result.current.preferences.label).toBe('Other user'));
+    rerender({ key: 'task-preferences', scope: 'view' });
+    expect(result.current.preferences.view).toBe('calendar');
 
-    login();
-    rerender({ namespace: 'sidebar', key: 'main', allowedIds: ['a', 'b'] });
-    expect(result.current.preferences).toEqual({ label: 'First', selectedIds: [] });
-    expect(JSON.parse(localStorage.getItem(storageKey('user-1', 'sidebar', 'secondary'))!)).toEqual({
-      label: '', selectedIds: ['b'],
-    });
-    expect(JSON.parse(localStorage.getItem(storageKey('user-2'))!)).toEqual({
-      label: 'Other user', selectedIds: [],
-    });
-  });
-
-  it('preserves a user preference through logout and login', async () => {
-    const first = setup();
-    act(() => first.result.current.applyPreferences({ selectedIds: ['b'] }));
-    await waitFor(() => expect(first.result.current.preferences.selectedIds).toEqual(['b']));
-    first.unmount();
     clearAuthData();
-    first.client.clear();
-
-    login();
-    const restored = setup();
-    expect(restored.result.current.preferences.selectedIds).toEqual(['b']);
+    login('user-1');
+    rerender({ key: 'task-preferences', scope: 'view' });
+    expect(result.current.preferences.view).toBe('table');
   });
 
-  it.each(['not-json', 'null', '[]', '{"label":42,"selectedIds":"a"}'])(
-    'uses defaults for malformed stored JSON %s', stored => {
-      localStorage.setItem(storageKey(), stored);
-      const { result } = setup();
-      expect(result.current.preferences).toEqual(defaults);
-    },
-  );
+  it('keeps edits in memory while signed out or when storage is malformed or blocked', () => {
+    localStorage.setItem(storageKey(), 'not-json');
+    expect(setup().result.current.preferences.view).toBe('calendar');
 
-  it('keeps edits usable in memory when storage reads or writes fail', async () => {
+    clearAuthData();
+    localStorage.clear();
+    const signedOut = setup();
+    act(() => signedOut.result.current.applyPreferences({ view: 'table' }));
+    expect(signedOut.result.current.preferences.view).toBe('table');
+    expect(localStorage.length).toBe(0);
+
+    login();
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Quota exceeded'); });
-    const { result } = setup();
-
-    act(() => result.current.applyPreferences({ label: 'Memory only' }));
-    await waitFor(() => expect(result.current.preferences.label).toBe('Memory only'));
-    expect(localStorage.getItem(storageKey())).toBeNull();
-    expect(setPreference).not.toHaveBeenCalled();
-
-    vi.restoreAllMocks();
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('Storage blocked'); });
     const blocked = setup();
-    expect(blocked.result.current.preferences).toEqual(defaults);
-    act(() => blocked.result.current.applyPreferences({ selectedIds: ['a'] }));
-    await waitFor(() => expect(blocked.result.current.preferences.selectedIds).toEqual(['a']));
+    expect(() => act(() => blocked.result.current.applyPreferences({ view: 'table' }))).not.toThrow();
+    expect(blocked.result.current.preferences.view).toBe('table');
+
+    // A blocked storage reload leaves in-memory edits intact.
+    act(() => { window.dispatchEvent(new StorageEvent('storage', { key: storageKey() })); });
+    expect(blocked.result.current.preferences.view).toBe('table');
   });
 
-  it('updates from another tab and resets when that tab clears storage', async () => {
+  it('reloads when another tab changes this record or clears storage', () => {
     const { result } = setup();
-    const next = { label: 'Synced', selectedIds: ['b'] };
-    act(() => {
-      localStorage.setItem(storageKey(), JSON.stringify(next));
-      window.dispatchEvent(new StorageEvent('storage', { key: storageKey() }));
-    });
-    await waitFor(() => expect(result.current.preferences).toEqual(next));
+    expect(result.current.preferences.view).toBe('calendar');
 
-    act(() => {
-      localStorage.removeItem(storageKey());
-      window.dispatchEvent(new StorageEvent('storage', { key: null }));
-    });
-    await waitFor(() => expect(result.current.preferences).toEqual(defaults));
+    localStorage.setItem(storageKey(), JSON.stringify({ view: 'table' }));
+    act(() => { window.dispatchEvent(new StorageEvent('storage', { key: storageKey('hours-preferences') })); });
+    expect(result.current.preferences.view).toBe('calendar');
+
+    act(() => { window.dispatchEvent(new StorageEvent('storage', { key: storageKey() })); });
+    expect(result.current.preferences.view).toBe('table');
+
+    localStorage.removeItem(storageKey());
+    act(() => { window.dispatchEvent(new StorageEvent('storage', { key: null })); });
+    expect(result.current.preferences.view).toBe('calendar');
   });
 });
 
@@ -122,24 +107,17 @@ function login(id = 'user-1') {
   setAuthData('token', { id, firstName: 'Test', lastName: 'User', email: 'test@example.com' });
 }
 
-function setup(options: { namespace: string; key: string; allowedIds?: readonly string[] } = {
-  namespace: 'sidebar', key: 'main', allowedIds: ['a', 'b'],
-}) {
-  const client = createTestQueryClient();
-  const hook = renderHook(({ namespace, key, allowedIds }) => useDevicePreferences({
-    namespace,
-    key,
-    fields: {
-      label: preferenceText(),
-      selectedIds: preferenceIds(allowedIds),
-    },
-  }), {
-    initialProps: options,
-    wrapper: createQueryClientWrapper(client),
-  });
-  return { ...hook, client };
+function setup() {
+  return renderHook(
+    ({ key, scope }: { key: PreferenceKey; scope: string }) => useDevicePreferences({
+      scope,
+      key,
+      rules: { view: preferenceOption({ allowed: ['calendar', 'table'] as const }, 'calendar') },
+    }),
+    { initialProps: { key: 'task-preferences' as PreferenceKey, scope: 'view' } },
+  );
 }
 
-function storageKey(user = 'user-1', namespace = 'sidebar', key = 'main') {
-  return `${namespace}:v1:${user}:${key}`;
+function storageKey(key: PreferenceKey = 'task-preferences', scope = 'view', user = 'user-1') {
+  return `device-preferences:v1:${user}:${scope}:${key}`;
 }

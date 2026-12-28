@@ -1,32 +1,23 @@
 #!/usr/bin/env node
-
-// Plan and optionally create frontend scaffold files; see usage() for commands.
-// Flow: validate the request, check destinations, then preview or write files.
-
-import { lstatSync, mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, relative } from 'node:path';
+// Creates stub frontend pages, page hooks, widgets, components, and features that point at live reference files.
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
-import { createContext, toPosix, type ScaffoldContext, type ScaffoldPlan } from './context.ts';
-import { calendarPlan } from './components/calendar.ts';
-import { dashboardPlan } from './components/dashboard.ts';
-import { modalPlan } from './components/modal.ts';
-import { pagePlan } from './page/preset.ts';
-import { tablePlan } from './components/table.ts';
+import { frontendStructureViolation } from '../../architecture/frontend.ts';
+import { CliUsageError, publishPlan, type ScaffoldPlan } from '../shared/workspace.ts';
+import { componentPlan } from './components/component.ts';
+import { isWidgetKind, widgetPlan } from './components/widget.ts';
+import { createContext, type ScaffoldContext } from './context.ts';
+import { featurePlan } from './feature.ts';
+import { pageHooksPlan, pagePlan } from './page.ts';
 
-export type { ScaffoldContext, ScaffoldPlan } from './context.ts';
-
-class CliUsageError extends Error {}
-
-interface ScaffoldRequest {
+interface ParsedOptions {
   dryRun: boolean;
-  plan: ScaffoldPlan;
+  backend?: string;
+  withLayers: string[];
+  positional: string[];
 }
 
-/**
- * Prints help or generates the requested scaffold and reports its paths.
- * @example main() // with --help, prints usage without creating files.
- */
+/** Prints help or generates the requested frontend scaffold and reports created paths. @example main() */
 function main(): void {
   const argv = process.argv.slice(2);
   if (argv.includes('--help') || argv.includes('-h')) {
@@ -39,100 +30,113 @@ function main(): void {
 }
 
 /**
- * Supplies frontend preset commands and preview examples without creating files.
+ * Supplies frontend preset commands and preview examples.
  * @example usage().includes('--dry-run') // true
  */
 function usage(): string {
   return `Usage:
-  npm run scaffold:frontend -- page <PagePath> [Domain] [--dry-run]
-  npm run scaffold:frontend -- modal <owner-path> <NameModal> [--dry-run]
-  npm run scaffold:frontend -- table <owner-path> <NameTable> [--dry-run]
-  npm run scaffold:frontend -- calendar <owner-path> <NameCalendar> [--dry-run]
+  npm run scaffold:frontend -- page <PagePath> [Domain] [--with preferences,actions,selection,referenceData] [--backend <feature-path>] [--dry-run]
+  npm run scaffold:frontend -- hook <PagePath> <preferences|actions|selection|referenceData> [Domain] [--backend <feature-path>] [--dry-run]
+  npm run scaffold:frontend -- table <owner-path> <NameTable> [--backend <feature-path>] [--dry-run]
+  npm run scaffold:frontend -- calendar <owner-path> <NameCalendar> [--backend <feature-path>] [--dry-run]
+  npm run scaffold:frontend -- modal <owner-path> <NameModal> [--backend <feature-path>] [--dry-run]
   npm run scaffold:frontend -- dashboard <owner-path> <NameDashboard> [--dry-run]
+  npm run scaffold:frontend -- component <owner-path> <ComponentName> [--with hooks,css] [--dry-run]
+  npm run scaffold:frontend -- feature <FeatureName> [--with components,hooks] [--dry-run]
   npm run scaffold:frontend -- -h | --help
 
-Every preset generates implementation files and colocated test outlines together.
+Every preset creates new stub files in their canonical folders without editing existing files. Each stub's JSDoc
+names the live file to build it like and, for contract-linked presets, the backend contract it is typed from; the
+contract must already exist. Write the tests with the implementation.
 
 Examples:
-  npm run scaffold:frontend -- page Hours --dry-run
-  npm run scaffold:frontend -- page Staff/Schedules Schedule --dry-run
-  npm run scaffold:frontend -- modal frontend/src/pages/Staff/Schedules/components ScheduleModal
-  npm run scaffold:frontend -- table frontend/src/pages/Staff/Schedules/components ScheduleTable
-  npm run scaffold:frontend -- calendar frontend/src/pages/Staff/Schedules/components ScheduleCalendar
-  npm run scaffold:frontend -- dashboard frontend/src/pages/Programming/Programs/components ProgramEnrollmentDashboard --dry-run
-  npm run scaffold:frontend -- dashboard frontend/src/pages/Programming/Sessions/components/SessionDashboard SessionParticipationDashboard --dry-run`;
+  npm run scaffold:frontend -- page Admin/Budgets Budget --with preferences,actions,selection --dry-run
+  npm run scaffold:frontend -- hook Admin/Budgets referenceData Budget --dry-run
+  npm run scaffold:frontend -- table frontend/src/pages/Admin/Budgets/components BudgetTable --dry-run
+  npm run scaffold:frontend -- calendar frontend/src/pages/Admin/Budgets/components BudgetCalendar --dry-run
+  npm run scaffold:frontend -- modal frontend/src/pages/Admin/Budgets/components BudgetModal --dry-run
+  npm run scaffold:frontend -- dashboard frontend/src/pages/Admin/Budgets/components BudgetOverviewDashboard --dry-run
+  npm run scaffold:frontend -- component frontend/src/common/components StatusBadge --with hooks,css --dry-run
+  npm run scaffold:frontend -- feature BudgetAlerts --with components,hooks --dry-run`;
 }
 
 /**
- * Plans frontend implementation and test files, rejecting overwrites; dry-run returns paths without writing.
- * @example scaffoldFrontend(['page', 'Hours', '--dry-run']) // planned repository-relative paths
+ * Plans and creates frontend stub files; `--dry-run` previews paths only.
+ * @example scaffoldFrontend(['page', 'Admin/Budgets', 'Budget', '--dry-run'])
  */
 export function scaffoldFrontend(argv: string[]): string[] {
-  // 1. Validate the request and every planned destination before creating files.
   const context = createContext();
-  const { dryRun, plan } = parseRequest(context, argv);
-  plan.files.forEach((_contents, path) => {
-    context.assertInside(path, context.frontendRoot, 'Scaffold destination');
-  });
-
-  // 2. Reject existing destinations so scaffolding never overwrites an owner.
-  const conflicts = [...plan.files.keys()].filter(pathExists);
-  if (conflicts.length) {
-    throw new Error(`Refusing to overwrite existing files:\n${conflicts.map(toPosix).join('\n')}`);
-  }
-
-  // 3. Return repository-relative destinations immediately for a dry run.
-  const plannedFiles = [...plan.files.keys()].map(path => toPosix(relative(context.repoRoot, path)));
-  if (dryRun) return plannedFiles;
-
-  // 4. Create missing directories and publish each file exclusively.
-  plan.files.forEach((contents, path) => {
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, contents, { flag: 'wx' });
-  });
-  return plannedFiles;
+  const { dryRun, plan } = buildPlan(context, parseOptions(argv));
+  return publishPlan(context.workspace, context.frontendRoot, plan, dryRun, frontendStructureViolation);
 }
 
-/**
- * Builds a validated preset plan from CLI tokens, rejecting unknown presets or incorrect argument counts.
- * @example parseRequest(context, ['page', 'Hours', '--dry-run']).dryRun // true
- */
-function parseRequest(context: ScaffoldContext, argv: string[]): ScaffoldRequest {
-  // 1. Separate preview mode from the preset and positional arguments, rejecting unknown flags.
-  const dryRun = argv.includes('--dry-run');
-  const positional = argv.filter(argument => argument !== '--dry-run');
-  const unknownFlag = positional.find(argument => argument.startsWith('-'));
-  if (unknownFlag) throw new CliUsageError(`Unknown option: ${unknownFlag}\n\n${usage()}`);
+/** Parses `--dry-run`, `--backend <path>`, and `--with <a,b>` flags from CLI arguments. @example parseOptions(['page', 'Hours', '--dry-run']) */
+function parseOptions(argv: string[]): ParsedOptions {
+  let dryRun = false;
+  let backend: string | undefined;
+  let withLayers: string[] = [];
+  const positional: string[] = [];
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const token = argv[index]!;
+    if (token === '--dry-run') {
+      dryRun = true;
+    } else if (token === '--backend') {
+      const value = argv[index + 1];
+      if (!value || value.startsWith('-')) throw new CliUsageError(`Missing value for --backend\n\n${usage()}`);
+      backend = value;
+      index += 1;
+    } else if (token === '--with') {
+      const value = argv[index + 1];
+      if (!value || value.startsWith('-')) throw new CliUsageError(`Missing value for --with\n\n${usage()}`);
+      withLayers = value.split(',').map(item => item.trim()).filter(Boolean);
+      index += 1;
+    } else if (token.startsWith('-')) {
+      throw new CliUsageError(`Unknown option: ${token}\n\n${usage()}`);
+    } else {
+      positional.push(token);
+    }
+  }
+
+  return { dryRun, backend, withLayers, positional };
+}
+
+/** Dispatches validated CLI tokens to the matching preset planner. */
+function buildPlan(context: ScaffoldContext, options: ParsedOptions): { dryRun: boolean; plan: ScaffoldPlan } {
+  const { dryRun, backend, withLayers, positional } = options;
   const [kind, ...args] = positional;
 
-  // 2. Require the exact argument count for the selected preset.
-  if (kind === 'page' && (args.length === 1 || args.length === 2)) return { dryRun, plan: pagePlan(context, args[0], args[1]) };
-  if (kind === 'modal' && args.length === 2) return { dryRun, plan: modalPlan(context, args[0], args[1]) };
-  if (kind === 'table' && args.length === 2) return { dryRun, plan: tablePlan(context, args[0], args[1]) };
-  if (kind === 'calendar' && args.length === 2) return { dryRun, plan: calendarPlan(context, args[0], args[1]) };
-  if (kind === 'dashboard' && args.length === 2) return { dryRun, plan: dashboardPlan(context, args[0], args[1]) };
-  throw new CliUsageError(usage());
-}
-
-/**
- * Checks whether a destination exists, including symlinks; errors other than missing paths propagate.
- * @example pathExists('/missing/file.ts') // false
- */
-function pathExists(path: string): boolean {
-  try {
-    lstatSync(path);
-    return true;
-  } catch (cause) {
-    if (cause instanceof Error && 'code' in cause && cause.code === 'ENOENT') return false;
-    throw cause;
+  if (kind !== 'page' && kind !== 'component' && kind !== 'feature' && withLayers.length > 0) {
+    throw new CliUsageError(`--with is supported only for page, component, and feature presets.\n\n${usage()}`);
   }
+  if ((kind === 'component' || kind === 'feature') && backend !== undefined) {
+    throw new CliUsageError(`--backend is not used by the ${kind} preset.\n\n${usage()}`);
+  }
+
+  if (kind === 'page' && (args.length === 1 || args.length === 2)) {
+    return { dryRun, plan: pagePlan(context, args[0]!, args[1], withLayers, backend) };
+  }
+  if (kind === 'hook' && (args.length === 2 || args.length === 3)) {
+    const hookKinds = args[1]!.split(',').map(item => item.trim()).filter(Boolean);
+    return { dryRun, plan: pageHooksPlan(context, args[0]!, hookKinds, args[2], backend) };
+  }
+  if (kind && isWidgetKind(kind) && args.length === 2) {
+    return { dryRun, plan: widgetPlan(context, kind, args[0]!, args[1]!, backend) };
+  }
+  if (kind === 'component' && args.length === 2) {
+    return { dryRun, plan: componentPlan(context, args[0]!, args[1]!, withLayers) };
+  }
+  if (kind === 'feature' && args.length === 1) {
+    return { dryRun, plan: featurePlan(context, args[0]!, withLayers) };
+  }
+  throw new CliUsageError(usage());
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     main();
   } catch (error) {
-    console.error(error instanceof Error ? error.message : error);
+    console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = error instanceof CliUsageError ? 2 : 1;
   }
 }

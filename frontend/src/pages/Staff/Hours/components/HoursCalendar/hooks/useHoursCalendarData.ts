@@ -1,14 +1,10 @@
-import { useCallback, useEffect, type MutableRefObject } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useDataBuffer } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer';
-import type { PeriodRange } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import { getHoursCalendarData } from '../api/hoursCalendar.api';
-import type { HoursCalendarCache } from '../../../types';
-import type { HoursFilters, Hours } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
+import type useHoursActions from '../../../hooks/actions/useHoursActions';
+import type { Hours, HoursFilters } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import type { CycleReference } from '../../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
-
-/** Identifies an entry in the calendar buffer. @example getHoursItemId({ id: 'hours-1' }) // 'hours-1' */
-const getHoursItemId = (item: Hours) => item.id;
 
 /**
  * Loads complete Hours rows into the calendar range buffer.
@@ -24,33 +20,25 @@ export default function useHoursCalendarData(
   filters: HoursFilters,
   dateRange: DateRange | null | undefined,
   cycles: readonly CycleReference[],
-  calendarCacheRef: MutableRefObject<HoursCalendarCache | null>,
+  calendarCacheRef: ReturnType<typeof useHoursActions>['calendarCacheRef'],
   ready = true,
 ) {
-  const loadRange = useCallback(async ({ start, end }: PeriodRange, signal: AbortSignal) => {
-    if (!dateRange) return {};
+  const loadRange = useCallback(async (range: DateRange, signal: AbortSignal) => {
+    if (!dateRange) return [];
 
-    const rows = await getHoursCalendarData({ filters, dateRange }, { start: start.key, end: end.key }, { signal });
-    signal.throwIfAborted();
-    const index: Record<string, Record<string, Hours[]>> = {};
-
-    for (const entry of rows) {
-      const periods = index[entry.staffId] ??= {};
-      const items = periods[entry.date] ??= [];
-      items.push(entry);
-    }
-    return index;
+    return getHoursCalendarData({ filters, dateRange }, range, { signal });
   }, [filters, dateRange]);
 
   const calendar = useDataBuffer({
     load: loadRange,
-    getItemId: getHoursItemId,
+    getRowId: entry => entry.staffId,
+    getRange: getHoursRange,
     enabled: ready && Boolean(dateRange),
     rangeKey: dateRange ? `${dateRange.start}:${dateRange.end}` : '',
     resetKey: JSON.stringify(filters),
     errorMessage: 'Unable to load hours data',
   });
-  const { upsertItem, removeItem } = calendar;
+  const { upsertRecord, removeRecord } = calendar;
 
   useEffect(() => {
     const selectedCycles = cycles.filter(cycle => filters.cycleIds.includes(cycle.id));
@@ -60,19 +48,24 @@ export default function useHoursCalendarData(
           && !selectedCycles.some(cycle => cycle.startsOn <= entry.date && entry.date <= cycle.endsOn);
 
         if (outsideSelectedCycles) {
-          removeItem(entry.id);
+          removeRecord(entry);
           return;
         }
 
-        upsertItem(entry.staffId, entry.date, entry);
+        upsertRecord(entry);
       },
-      remove: removeItem,
+      remove: removeRecord,
     };
 
     return () => {
       calendarCacheRef.current = null;
     };
-  }, [calendarCacheRef, cycles, filters.cycleIds, removeItem, upsertItem]);
+  }, [calendarCacheRef, cycles, filters.cycleIds, removeRecord, upsertRecord]);
 
   return calendar;
+}
+
+/** Places an entry on its logged day. @example getHoursRange(entry) // { start: entry.date, end: entry.date } */
+export function getHoursRange(entry: Hours) {
+  return { start: entry.date, end: entry.date };
 }

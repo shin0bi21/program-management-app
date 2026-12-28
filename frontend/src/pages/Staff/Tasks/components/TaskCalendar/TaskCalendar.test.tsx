@@ -1,5 +1,4 @@
-import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
-import type { ComponentProps, MutableRefObject, ReactElement } from 'react';
+import type { ComponentProps } from 'react';
 import { act, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,10 +8,8 @@ import { getTasksCalendarData } from './api/taskCalendar.api';
 import type { StaffReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { makeTask } from '../../../../../tests/factories/task';
-import type { TaskCalendarCache } from '../../types';
 import type { Task } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import TaskCalendar from './TaskCalendar';
-import type TaskItem from './TaskItem/TaskItem';
 
 type CalendarProps = TimelineCalendarProps<StaffReference, Task>;
 type RenderCalendarOptions = Partial<Pick<ComponentProps<typeof TaskCalendar>,
@@ -50,7 +47,7 @@ describe('TaskCalendar', () => {
       { start: expect.any(String), end: expect.any(String) },
       { signal: expect.any(AbortSignal) },
     ));
-    await waitFor(() => expect(calendarState.props?.items['staff-1']).toEqual([task]));
+    await waitFor(() => expect(calendarState.props?.records['staff-1']).toEqual([task]));
     expect(calendarState.props?.rows).toEqual([staffMember]);
     expect(calendarState.props?.errorTitle).toBe('Task calendar unavailable');
   });
@@ -58,14 +55,14 @@ describe('TaskCalendar', () => {
   it('updates full buffered rows through mutation callbacks after saves and deletes', async () => {
     const { calendarCacheRef, unmount } = renderCalendar();
     act(() => calendarState.props!.onInitialPeriods!(buildInitialDayPeriods('2026-08-10', 3)));
-    await waitFor(() => expect(calendarState.props!.items['staff-1']).toEqual([task]));
+    await waitFor(() => expect(calendarState.props!.records['staff-1']).toEqual([task]));
 
     const saved = makeTask({ title: 'Saved by another consumer' });
     act(() => calendarCacheRef.current!.upsert(saved));
-    await waitFor(() => expect(calendarState.props!.items['staff-1']?.[0].title).toBe(saved.title));
+    await waitFor(() => expect(calendarState.props!.records['staff-1']?.[0].title).toBe(saved.title));
 
-    act(() => calendarCacheRef.current!.remove(task.id));
-    await waitFor(() => expect(calendarState.props!.items['staff-1'] ?? []).toEqual([]));
+    act(() => calendarCacheRef.current!.remove(saved));
+    await waitFor(() => expect(calendarState.props!.records['staff-1'] ?? []).toEqual([]));
 
     unmount();
     expect(calendarCacheRef.current).toBeNull();
@@ -74,11 +71,11 @@ describe('TaskCalendar', () => {
   it('removes a newly closed task from an open-only calendar', async () => {
     const { calendarCacheRef } = renderCalendar({ statuses: ['open'] });
     act(() => calendarState.props!.onInitialPeriods!(buildInitialDayPeriods('2026-08-10', 3)));
-    await waitFor(() => expect(calendarState.props!.items['staff-1']).toEqual([task]));
+    await waitFor(() => expect(calendarState.props!.records['staff-1']).toEqual([task]));
 
     act(() => calendarCacheRef.current!.upsert(makeTask({ status: 'closed' })));
 
-    await waitFor(() => expect(calendarState.props!.items['staff-1'] ?? []).toEqual([]));
+    await waitFor(() => expect(calendarState.props!.records['staff-1'] ?? []).toEqual([]));
   });
 
   it('emits narrow resize and cross-staff member move commands with selection changes', async () => {
@@ -94,7 +91,7 @@ describe('TaskCalendar', () => {
 
     await act(async () => calendarState.props?.onItemResize?.({
       row: staffMember,
-      item: task,
+      record: task,
       originalRange: { start: task.startDate, end: task.dueDate },
       nextRange: { start: '2026-08-11', end: '2026-08-13' },
       edge: 'end',
@@ -102,7 +99,7 @@ describe('TaskCalendar', () => {
     await act(async () => calendarState.props?.onItemMove?.({
       row: staffMember,
       destinationRow: coworker,
-      item: task,
+      record: task,
       originalRange: { start: task.startDate, end: task.dueDate },
       nextRange: { start: '2026-08-12', end: '2026-08-14' },
     }));
@@ -123,32 +120,17 @@ describe('TaskCalendar', () => {
 
     calendarState.props?.onItemActivate?.({
       row: staffMember,
-      data: task,
-      range: { start: task.startDate, end: task.dueDate },
+      record: task,
+      item: calendarState.props.getItem(task, staffMember),
     });
 
     expect(rendered.onTaskSelect).toHaveBeenCalledWith(task);
   });
 
-  it('marks only the task matching the selected ID as selected', () => {
-    const tasks = [task, { ...task, id: 'task-2' }];
+  it('forwards the selected task ID to TimelineCalendar', () => {
     renderCalendar({ selectedTaskId: task.id });
 
-    const selectedFlags = tasks.map(data => {
-      const range = { start: data.startDate, end: data.dueDate };
-      const element = calendarState.props!.buildItem({
-        row: staffMember,
-        data,
-        range,
-        calendar: makeItemCalendarProps<StaffReference, Task>({ row: staffMember, data, range }),
-        visibleStart: { key: data.startDate, start: data.startDate, end: data.startDate },
-        visibleEnd: { key: data.dueDate, start: data.dueDate, end: data.dueDate },
-      }) as ReactElement<ComponentProps<typeof TaskItem>>;
-
-      return element.props.selected;
-    });
-
-    expect(selectedFlags).toEqual([true, false]);
+    expect(calendarState.props?.selectedItemId).toBe(task.id);
   });
 
   it('keeps the current selection when a range mutation fails', async () => {
@@ -158,7 +140,7 @@ describe('TaskCalendar', () => {
     await act(async () => calendarState.props?.onItemMove?.({
       row: staffMember,
       destinationRow: coworker,
-      item: task,
+      record: task,
       originalRange: { start: task.startDate, end: task.dueDate },
       nextRange: { start: '2026-08-12', end: '2026-08-14' },
     }));
@@ -170,17 +152,10 @@ describe('TaskCalendar', () => {
   it('builds lifecycle actions from task status and write capability', () => {
     const rendered = renderCalendar();
     const openTask = task;
-    const element = calendarState.props?.buildItem({
-      row: staffMember,
-      data: openTask,
-      range: { start: openTask.startDate, end: openTask.dueDate },
-      calendar: makeItemCalendarProps<StaffReference, Task>({ row: staffMember, data: openTask, range: { start: openTask.startDate, end: openTask.dueDate } }),
-      visibleStart: { key: openTask.startDate, start: openTask.startDate, end: openTask.dueDate },
-      visibleEnd: { key: openTask.dueDate, start: openTask.startDate, end: openTask.dueDate },
-    }) as ReactElement<ComponentProps<typeof TaskItem>>;
+    const item = calendarState.props!.getItem(openTask, staffMember);
 
-    act(() => element.props.onCloseTask!());
-    act(() => element.props.onEdit!());
+    act(() => item.actions!.find(action => action.id === 'close')!.onClick());
+    act(() => item.onEdit!());
     expect(rendered.actions.setStatus).toHaveBeenCalledWith(openTask, 'closed');
     expect(rendered.actions.edit).toHaveBeenCalledWith(openTask);
   });
@@ -191,47 +166,39 @@ describe('TaskCalendar', () => {
     const closed = { ...task, status: 'closed' as const, schedule: null, scheduleLabel: null };
     const readOnlyRow = makeStaffReference({ id: 'staff-3', writable: false });
 
-    expect(calendarState.props?.getItemCapabilities?.({ row: staffMember, data: task, range })).toEqual({
+    expect(calendarState.props?.getItem(task, staffMember)).toEqual(expect.objectContaining({
       draggable: true,
       resizable: true,
-    });
-    expect(calendarState.props?.getItemCapabilities?.({ row: staffMember, data: closed, range })).toEqual({
+    }));
+    const closedItem = calendarState.props!.getItem(closed, staffMember);
+    expect(closedItem).toEqual(expect.objectContaining({
       draggable: true,
       resizable: true,
-    });
+    }));
     expect(calendarState.props?.canItemMove?.({
       row: staffMember,
       destinationRow: coworker,
-      item: task,
+      record: task,
       originalRange: range,
       nextRange: range,
     })).toBe(true);
     expect(calendarState.props?.canItemMove?.({
       row: staffMember,
       destinationRow: coworker,
-      item: closed,
+      record: closed,
       originalRange: range,
       nextRange: range,
     })).toBe(true);
     expect(calendarState.props?.canItemMove?.({
       row: staffMember,
       destinationRow: readOnlyRow,
-      item: closed,
+      record: closed,
       originalRange: range,
       nextRange: range,
     })).toBe(false);
 
-    const closedElement = calendarState.props?.buildItem({
-      row: staffMember,
-      data: closed,
-      range,
-      calendar: makeItemCalendarProps<StaffReference, Task>({ row: staffMember, data: closed, range }),
-      visibleStart: { key: closed.startDate, start: closed.startDate, end: closed.dueDate },
-      visibleEnd: { key: closed.dueDate, start: closed.startDate, end: closed.dueDate },
-    }) as ReactElement<ComponentProps<typeof TaskItem>>;
-
-    act(() => closedElement.props.onEdit!());
-    act(() => closedElement.props.onReopenTask!());
+    act(() => closedItem.onEdit!());
+    act(() => closedItem.actions!.find(action => action.id === 'reopen')!.onClick());
     expect(rendered.actions.edit).toHaveBeenCalledWith(closed);
     expect(rendered.actions.setStatus).toHaveBeenCalledWith(closed, 'open');
   });
@@ -240,20 +207,19 @@ describe('TaskCalendar', () => {
     const readOnlyStaff = { ...coworker, writable: false };
     const rendered = renderCalendar({ staff: [staffMember, readOnlyStaff] });
     const periods = buildInitialDayPeriods('2026-08-10', 3);
-    calendarState.props?.onCellActivate?.({ row: readOnlyStaff, rowIndex: 1, period: periods[1], items: [] });
-    expect(rendered.actions.add).not.toHaveBeenCalled();
+    expect(calendarState.props?.canActivateRowCells?.(staffMember)).toBe(true);
+    expect(calendarState.props?.canActivateRowCells?.(readOnlyStaff)).toBe(false);
 
-    calendarState.props?.onCellActivate?.({ row: staffMember, rowIndex: 0, period: periods[1], items: [] });
+    calendarState.props?.onCellActivate?.({ row: staffMember, period: periods[1] });
     expect(rendered.actions.add).toHaveBeenCalledWith({
       startDate: periods[1].key, dueDate: periods[1].key, staffId: 'staff-1',
     });
   });
 
-  it('removes mutation callbacks in read-only mode', () => {
+  it('disables dragging, resizing, and adding in read-only mode', () => {
     renderCalendar({ canWrite: false });
 
-    expect(calendarState.props?.onItemResize).toBeUndefined();
-    expect(calendarState.props?.onItemMove).toBeUndefined();
+    expect(calendarState.props?.getItem(task, staffMember)).toMatchObject({ draggable: false, resizable: false });
     expect(calendarState.props?.onCellActivate).toBeUndefined();
   });
 });
@@ -273,7 +239,7 @@ function renderCalendar({
     setStatus: vi.fn().mockResolvedValue(undefined),
     setTaskRange: vi.fn().mockResolvedValue(null),
   };
-  const calendarCacheRef: MutableRefObject<TaskCalendarCache | null> = { current: null };
+  const calendarCacheRef: ComponentProps<typeof TaskCalendar>['calendarCacheRef'] = { current: null };
   const onTaskSelect = vi.fn<ComponentProps<typeof TaskCalendar>['selection']['selectTask']>();
   const onStaffSelect = vi.fn<ComponentProps<typeof TaskCalendar>['selection']['selectStaff']>();
   const rendered = render(<TaskCalendar

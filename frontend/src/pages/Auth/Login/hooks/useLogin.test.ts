@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { login } from '../../../../auth/auth.api';
+import { login } from '../../../../auth/api/auth.api';
 import { getLastAuthPath, setAuthData } from '../../../../auth/storage';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import { useLogin } from './useLogin';
@@ -9,7 +9,7 @@ import { useLogin } from './useLogin';
 const authLogin = vi.hoisted(() => vi.fn());
 const navigate = vi.hoisted(() => vi.fn());
 
-vi.mock('../../../../auth/auth.api', () => ({ login: vi.fn() }));
+vi.mock('../../../../auth/api/auth.api', () => ({ login: vi.fn() }));
 vi.mock('../../../../auth/authContext', () => ({
   useAuth: () => ({ login: authLogin }),
 }));

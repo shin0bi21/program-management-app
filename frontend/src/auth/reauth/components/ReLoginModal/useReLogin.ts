@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { login, resend2FA, verify2FA } from '../../../auth.api';
+import { login, resend2FA, verify2FA } from '../../../api/auth.api';
 import { getDeviceFingerprint, getDeviceName } from '../../../deviceFingerprint';
 import { getErrorMessage } from '../../../../http/errors';
 import { getUser, setAuthData } from '../../../storage';

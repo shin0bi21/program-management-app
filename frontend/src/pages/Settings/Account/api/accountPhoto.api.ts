@@ -1,4 +1,5 @@
 import { apiClient } from '../../../../http/client';
+import { uploadFormData } from '../../../../http/upload';
 import type { AccountPhoto } from '../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 
 /** Loads the signed-in user's profile photo URL. @example await getAccountPhoto() */
@@ -8,9 +9,7 @@ export function getAccountPhoto(): Promise<AccountPhoto> {
 
 /** Uploads or replaces the signed-in user's profile photo. @example await uploadAccountPhoto(file) */
 export function uploadAccountPhoto(file: File): Promise<AccountPhoto> {
-  const form = new FormData();
-  form.append('file', file);
-  return apiClient.put<AccountPhoto>('/accounts/me/photo', form);
+  return apiClient.put<AccountPhoto>('/accounts/me/photo', uploadFormData(file));
 }
 
 /** Removes the signed-in user's profile photo. @example await deleteAccountPhoto() */

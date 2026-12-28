@@ -1,76 +1,100 @@
-import type { ColumnSizingState, SortingState, VisibilityState } from '@tanstack/react-table';
+import { functionalUpdate, type ColumnSizingState, type OnChangeFn, type SortingState, type VisibilityState } from '@tanstack/react-table';
 import type { PreferenceKey } from '../../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
-import { isPreferenceObject } from '../../preferences';
+import { isPreferenceObject, preferenceOption } from '../../preferences.utils';
 import useDevicePreferences from '../useDevicePreferences';
 
 export type TableSortState<SortKey extends string> = [{ id: SortKey; desc: boolean }];
 
-/**
- * Normalizes a saved TanStack sorting state against the current supported column keys.
- * @example tableSorting(['name', 'status'], [{ id: 'name', desc: false }])([{ id: 'status', desc: true }])
- */
-function tableSorting<T extends string>(keys: readonly T[], fallback: TableSortState<T>) {
-  return (value: unknown): TableSortState<T> => {
-    if (!Array.isArray(value) || value.length === 0 || !isPreferenceObject(value[0])) return fallback;
-    const { id, desc } = value[0];
-    if (typeof id !== 'string' || !keys.includes(id as T) || typeof desc !== 'boolean') return fallback;
-    return [{ id: id as T, desc }];
-  };
-}
-
-/**
- * Normalizes saved TanStack column widths, keeping only finite positive numbers for supported keys.
- * @example tableColumnSizing(['name', 'status'])({ name: 180, status: -1 }) // { name: 180 }
- */
-function tableColumnSizing(keys: readonly string[]) {
-  return (value: unknown): ColumnSizingState => {
-    if (!isPreferenceObject(value)) return {};
-    return Object.fromEntries(Object.entries(value).filter(
-      (entry): entry is [string, number] => keys.includes(entry[0])
-        && typeof entry[1] === 'number' && Number.isFinite(entry[1]) && entry[1] > 0,
-    ));
-  };
-}
-
-/**
- * Normalizes saved TanStack column visibility, keeping only hidden (false) entries for supported keys.
- * @example tableColumnVisibility(['name', 'status'])({ status: false, removed: false }) // { status: false }
- */
-function tableColumnVisibility(keys: readonly string[]) {
-  return (value: unknown): VisibilityState => {
-    if (!isPreferenceObject(value)) return {};
-    return Object.fromEntries(Object.entries(value).filter(
-      (entry): entry is [string, boolean] => keys.includes(entry[0]) && entry[1] === false,
-    ));
-  };
-}
-
-/**
- * Restores browser-local TanStack sorting, column sizing, and visibility for one user's table.
- * Unsupported column keys are ignored while valid settings remain usable.
- * @param options - Stable preference key, current supported column keys, and default sort order.
- * @example useTablePreferences({ key: 'session-filters', tableKeys: ['cycle', 'title'], defaultSorting: [{ id: 'cycle', desc: false }] })
- */
-export default function useTablePreferences<SortKey extends string>({ key, tableKeys, defaultSorting }: {
+interface UseTablePreferencesOptions<SortKey extends string> {
   key: PreferenceKey;
-  tableKeys: readonly SortKey[];
+  /** The contract's server sort keys. */
+  sortKeys: readonly SortKey[];
   defaultSorting: TableSortState<SortKey>;
-}) {
-  const normalizeSorting = tableSorting(tableKeys, defaultSorting);
+}
+
+/**
+ * Owns browser-local table state for a page: sorting, column widths, and hidden columns, plus the
+ * sort keys Table uses to mark sortable headers. Delegates localStorage persistence to useDevicePreferences.
+ * @param options - Page preference key, contract sort keys, and default sort order.
+ * @example useTablePreferences({ key: 'session-preferences', sortKeys: sessionSortKeySchema.options, defaultSorting: [{ id: 'date', desc: true }] })
+ */
+export default function useTablePreferences<SortKey extends string>({
+  key,
+  sortKeys,
+  defaultSorting,
+}: UseTablePreferencesOptions<SortKey>) {
+  const normalizeSorting = tableSorting(sortKeys, defaultSorting);
   const { preferences, applyPreferences } = useDevicePreferences({
-    namespace: 'table-preferences',
+    scope: 'table',
     key,
-    fields: {
+    rules: {
       sorting: normalizeSorting,
-      columnSizing: tableColumnSizing(tableKeys),
-      columnVisibility: tableColumnVisibility(tableKeys),
+      columnSizing: tableColumnEntries(isColumnWidth),
+      // Typed as TanStack's VisibilityState so onColumnVisibilityChange can pass its maps back unchanged.
+      columnVisibility: tableColumnEntries<boolean>(isHiddenColumn),
     },
   });
 
   return {
-    ...preferences,
-    setSorting: (sorting: SortingState) => applyPreferences({ sorting: normalizeSorting(sorting) }),
-    setColumnSizing: (columnSizing: ColumnSizingState) => applyPreferences({ columnSizing }),
-    setColumnVisibility: (columnVisibility: VisibilityState) => applyPreferences({ columnVisibility }),
+    sortKeys,
+    sorting: preferences.sorting,
+    onSortingChange: (updater => applyPreferences(current => ({
+      sorting: normalizeSorting(functionalUpdate(updater, current.sorting)),
+    }))) satisfies OnChangeFn<SortingState>,
+    columnSizing: preferences.columnSizing,
+    onColumnSizingChange: (updater => applyPreferences(current => ({
+      columnSizing: functionalUpdate(updater, current.columnSizing),
+    }))) satisfies OnChangeFn<ColumnSizingState>,
+    columnVisibility: preferences.columnVisibility,
+    onColumnVisibilityChange: (updater => applyPreferences(current => ({
+      columnVisibility: functionalUpdate(updater, current.columnVisibility),
+    }))) satisfies OnChangeFn<VisibilityState>,
   };
+}
+
+/**
+ * Normalizes a saved TanStack sorting state against the sort keys the server accepts.
+ * @example tableSorting(['name', 'status'], [{ id: 'name', desc: false }])([{ id: 'status', desc: true }])
+ */
+function tableSorting<T extends string>(sortKeys: readonly T[], fallback: TableSortState<T>) {
+  const readId = preferenceOption({ allowed: sortKeys }, null);
+
+  return (value: unknown): TableSortState<T> => {
+    const first: unknown = Array.isArray(value) ? value[0] : undefined;
+    if (!isPreferenceObject(first)) return fallback;
+
+    const id = readId(first.id);
+    if (id === null || typeof first.desc !== 'boolean') return fallback;
+    return [{ id, desc: first.desc }];
+  };
+}
+
+/**
+ * Builds a rule that keeps saved per-column entries whose values pass `keep`.
+ * Entries are not checked against the current columns: TanStack ignores IDs it does not render, and a column
+ * absent for one render (such as while permissions load) keeps its saved state instead of being cleaned away.
+ * @example tableColumnEntries(isColumnWidth)({ name: 180, status: -1 }) // { name: 180 }
+ */
+function tableColumnEntries<V>(keep: (value: unknown) => value is V) {
+  return (value: unknown): Record<string, V> => {
+    if (!isPreferenceObject(value)) return {};
+
+    return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, V] => keep(entry[1])));
+  };
+}
+
+/**
+ * Accepts a usable saved column width: a finite positive number of CSS pixels.
+ * @example isColumnWidth(180) // true
+ */
+function isColumnWidth(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
+/**
+ * Accepts a saved hidden-column entry; visible columns are stored by omission.
+ * @example isHiddenColumn(false) // true
+ */
+function isHiddenColumn(value: unknown): value is false {
+  return value === false;
 }

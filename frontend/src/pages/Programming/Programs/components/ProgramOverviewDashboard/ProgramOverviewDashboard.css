@@ -27,7 +27,7 @@
 }
 
 .program-overview .metrics dt {
-  color: var(--color-muted);
+  color: var(--color-body);
   font-size: 0.75rem;
   font-weight: 700;
   text-transform: none;

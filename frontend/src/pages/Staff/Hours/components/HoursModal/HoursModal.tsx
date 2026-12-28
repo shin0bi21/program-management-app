@@ -2,12 +2,11 @@ import FloatingSelect from '../../../../../common/components/FloatingSelect/Floa
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import type { Hours, SetHoursInput } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
-import type { HoursFormData } from '../../types';
 import { useProgramCategoryReferences, useProgramReferences, useStaffReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
-import useHoursModal from './hooks/useHoursModal';
+import useHoursModal, { type UseHoursModalOptions } from './hooks/useHoursModal';
 import './HoursModal.css';
 
-export interface HoursModalData extends HoursFormData {
+export interface HoursModalData extends UseHoursModalOptions {
   onSave: (input: SetHoursInput, item?: Hours) => Promise<void>;
 }
 
