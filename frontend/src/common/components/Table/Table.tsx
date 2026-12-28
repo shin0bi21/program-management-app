@@ -1,15 +1,13 @@
 import {
-  getCoreRowModel,
-  useReactTable,
+  useTable,
   type ColumnDef,
   type ColumnSizingState,
+  type ColumnVisibilityState,
+  type OnChangeFn,
+  type RowData,
   type SortingState,
-  type TableOptions,
-  type TableState,
-  type Updater,
-  type VisibilityState,
 } from '@tanstack/react-table';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type useInfiniteListQuery from '../../../query/hooks/useInfiniteListQuery';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
@@ -20,9 +18,9 @@ import TableToolbar from './components/TableToolbar/TableToolbar';
 import useTableResize from './hooks/useTableResize/useTableResize';
 import {
   DEFAULT_COLUMN,
-  getEffectiveColumnVisibility,
-  normalizeTableColumns,
+  TABLE_FEATURES,
   resolveColumnWidths,
+  type AppTableFeatures,
 } from './table.utils';
 import './Table.css';
 
@@ -31,13 +29,11 @@ import './Table.css';
  * A column sorts when its ID is one of the state's sort keys; headers also label visibility and resize controls.
  * Column size/minSize/maxSize values are CSS pixels.
  */
-export type TableColumnDef<T, TValue = unknown> = ColumnDef<T, TValue> & {
-  columns?: never;
+export type TableColumnDef<T extends RowData, TValue = unknown> = ColumnDef<AppTableFeatures, T, TValue> & {
+  id: string;
   header: string;
-} & (
-  | { id: string }
-  | { accessorKey: string; id?: string }
-);
+  columns?: never;
+};
 
 interface TableProps<T extends { id: string }> {
   /** Plural record name, such as "Hours"; names the table and its empty and unavailable messages. */
@@ -62,29 +58,29 @@ interface TableProps<T extends { id: string }> {
 
   // Sorting, column sizing, and visibility
   /** Caller-owned table state; omit for a fixed table that does not sort or resize. */
-  state?: Pick<TableState, 'sorting' | 'columnSizing' | 'columnVisibility'>
-    & Required<Pick<TableOptions<unknown>, 'onSortingChange' | 'onColumnSizingChange' | 'onColumnVisibilityChange'>>
-    & {
-      /** Column IDs the server can sort by; only these columns' headers request sorting. */
-      sortKeys: readonly string[];
-    };
-
-  // Layout
-  /** Optional height cap when the parent does not constrain the table. */
-  maxHeight?: string;
+  state?: {
+    /** Column IDs the server can sort by; only these columns' headers request sorting. */
+    sortKeys: readonly string[];
+    sorting: SortingState;
+    onSortingChange: OnChangeFn<SortingState>;
+    columnSizing: ColumnSizingState;
+    onColumnSizingChange: OnChangeFn<ColumnSizingState>;
+    columnVisibility: ColumnVisibilityState;
+    onColumnVisibilityChange: OnChangeFn<ColumnVisibilityState>;
+  };
 }
 
 const EMPTY_SORT_KEYS: readonly string[] = [];
 const EMPTY_SORTING: SortingState = [];
 const EMPTY_SIZING: ColumnSizingState = {};
-const EMPTY_VISIBILITY: VisibilityState = {};
+const EMPTY_VISIBILITY: ColumnVisibilityState = {};
 
 /**
  * Displays a cursor list using TanStack Table directly for sorting, visibility, and column sizing.
  * Displays load failures and keeps refresh warnings alongside the affected rows.
  * Sorting requests go to the state's owner; this component does not fetch or sort records.
  * @param props.label - Plural record name; "Hours" names the table, "Hours unavailable", and "No hours found".
- * @param props.columns - Flat columns with stable IDs and string headers; grouped columns are rejected.
+ * @param props.columns - Flat columns with unique IDs and string headers.
  * @param props.query - Loaded rows and paging state from useInfiniteListQuery; row IDs identify rows.
  * @param props.state - Caller-owned sorting, widths, and visibility; omitted for a fixed table.
  * @example Two task records and Name/Status columns produce two rows with each task's name and status.
@@ -94,7 +90,6 @@ export default function Table<T extends { id: string }>({
   columns,
   query,
   filtered = false,
-  maxHeight,
   selectedKey,
   scrollToSelected = false,
   onRowSelect,
@@ -104,7 +99,6 @@ export default function Table<T extends { id: string }>({
   const sorting = state?.sorting ?? EMPTY_SORTING;
   const columnSizing = state?.columnSizing ?? EMPTY_SIZING;
   const columnVisibility = state?.columnVisibility ?? EMPTY_VISIBILITY;
-  const onColumnSizingChange = state?.onColumnSizingChange;
   const { rows: data, loading, refreshing, loadingNextPage, nextPageError, refreshNotice } = query;
   const updating = refreshing || loadingNextPage;
   const unavailable = Boolean(query.error && data.length === 0);
@@ -136,37 +130,25 @@ export default function Table<T extends { id: string }>({
   }, []);
 
   const tanstackColumns = useMemo(
-    () => normalizeTableColumns(columns, sortKeys),
+    () => columns.map(column => ({ ...column, enableSorting: sortKeys.includes(column.id) })),
     [columns, sortKeys],
   );
-  const effectiveVisibility = useMemo(
-    () => getEffectiveColumnVisibility(columns, columnVisibility),
-    [columns, columnVisibility],
-  );
-  const canResize = Boolean(onColumnSizingChange);
   const resize = useTableResize({
     viewportRef: wrapperRef,
     viewportWidth,
     widths: columnSizing,
-    onCommit: onColumnSizingChange,
-    enabled: canResize,
+    onCommit: state?.onColumnSizingChange,
   });
 
-  // A drag release commits its previewed width; otherwise TanStack is resetting a column's size.
-  const handleColumnSizingChange = useCallback((updater: Updater<ColumnSizingState>) => {
-    if (!canResize || resize.commitResize()) return;
-    onColumnSizingChange?.(updater);
-  }, [canResize, onColumnSizingChange, resize]);
-
-  const table = useReactTable({
+  const table = useTable({
+    features: TABLE_FEATURES,
     data,
     columns: tanstackColumns,
     defaultColumn: DEFAULT_COLUMN,
     state: {
       sorting,
       columnSizing,
-      columnVisibility: effectiveVisibility,
-      columnSizingInfo: resize.info,
+      columnVisibility,
     },
     manualSorting: true,
     enableMultiSort: false,
@@ -176,24 +158,15 @@ export default function Table<T extends { id: string }>({
     // Header sort requests go straight to the caller, which validates them and reloads ordered rows.
     onSortingChange: state?.onSortingChange,
     onColumnVisibilityChange: state?.onColumnVisibilityChange,
-    columnResizeMode: 'onEnd',
-    enableColumnResizing: canResize,
-    onColumnSizingInfoChange: resize.onSizingInfoChange,
-    onColumnSizingChange: handleColumnSizingChange,
-    getCoreRowModel: getCoreRowModel(),
+    enableColumnResizing: Boolean(state),
+    onColumnSizingChange: state?.onColumnSizingChange,
     getRowId: row => row.id,
   });
 
   const leafColumns = table.getAllLeafColumns();
-  const { widths: resolvedColumnWidths, totalWidth } = useMemo(
-    () => resolveColumnWidths(leafColumns, viewportWidth),
-    // TanStack columns retain identity while their controlled sizing and visibility change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [leafColumns, columnSizing, effectiveVisibility, viewportWidth],
-  );
+  const { widths: resolvedColumnWidths, totalWidth } = resolveColumnWidths(leafColumns, viewportWidth);
   const headers = table.getHeaderGroups()[0].headers;
   const rows = table.getRowModel().rows;
-  const isResizing = Boolean(table.getState().columnSizingInfo.isResizingColumn);
 
   const messages = <MessageOverlay inline messages={[
     query.error && {
@@ -214,7 +187,7 @@ export default function Table<T extends { id: string }>({
   ]} />;
 
   return (
-    <div className="table-container" style={{ maxHeight }}>
+    <div className="table-container">
       <TableToolbar
         columns={state ? leafColumns : undefined}
         hasPreviousPage={query.hasPreviousPage}
@@ -225,7 +198,7 @@ export default function Table<T extends { id: string }>({
       />
       <div
         ref={wrapperRef}
-        className={`table-wrapper${isResizing ? ' resizing' : ''}`}
+        className={`table-wrapper${resize.isResizing ? ' resizing' : ''}`}
       >
         {messageArea ? createPortal(messages, messageArea) : messages}
         <table

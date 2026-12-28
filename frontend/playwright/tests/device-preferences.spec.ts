@@ -56,8 +56,8 @@ test('keeps mobile and desktop layouts independent and restores each after reloa
     if (!bounds) throw new Error('Mobile resize handle is missing');
     const x = bounds.x + bounds.width / 2;
     const y = bounds.y + bounds.height / 2;
-    await handle.dispatchEvent('touchstart', { touches: [{ identifier: 1, clientX: x, clientY: y }] });
-    await handle.dispatchEvent('touchend', { touches: [], changedTouches: [{ identifier: 1, clientX: x - 60, clientY: y }] });
+    await handle.dispatchEvent('pointerdown', { pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY: y });
+    await handle.dispatchEvent('pointerup', { pointerId: 1, pointerType: 'touch', isPrimary: true, clientX: x - 60, clientY: y });
     await expect.poll(() => nameWidth(mobile)).toBeLessThan(mobileInitialWidth);
     const mobileSaved = await savedResize(mobile);
     const mobileWidth = await nameWidth(mobile);

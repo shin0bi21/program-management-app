@@ -1,14 +1,15 @@
 import { useRef } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck, faChevronLeft, faChevronRight, faColumns } from '@fortawesome/free-solid-svg-icons';
-import type { Column } from '@tanstack/react-table';
+import type { Column, RowData } from '@tanstack/react-table';
 import Button from '../../../Button/Button';
 import FloatingMenuPanel from '../../../FloatingMenu/FloatingMenuPanel';
 import { useFloatingMenu } from '../../../FloatingMenu/hooks/useFloatingMenu';
+import type { AppTableFeatures } from '../../table.utils';
 
-interface TableToolbarProps<T> {
+interface TableToolbarProps<T extends RowData> {
   /** Leaf columns from TanStack Table; omit to hide the column visibility menu. */
-  columns?: Column<T, unknown>[];
+  columns?: Column<AppTableFeatures, T, unknown>[];
   hasPreviousPage?: boolean;
   hasNextPage?: boolean;
   pagingDisabled?: boolean;
@@ -23,7 +24,7 @@ interface TableToolbarProps<T> {
  * @param props.columns - Leaf columns from TanStack Table; enableHiding=false excludes a column, and omitting hides the menu.
  * @example Disabling Next when hasNextPage is false prevents navigating past the final cursor page.
  */
-export default function TableToolbar<T>({
+export default function TableToolbar<T extends RowData>({
   columns,
   hasPreviousPage = false,
   hasNextPage = false,
@@ -53,7 +54,7 @@ export default function TableToolbar<T>({
    * @param column - Hideable TanStack leaf column.
    * @example Toggling a hidden Notes column restores its visibility.
    */
-  const toggleColumn = (column: Column<T, unknown>) => {
+  const toggleColumn = (column: Column<AppTableFeatures, T, unknown>) => {
     if (column.getIsVisible() && visibleCount === 1) return;
     column.toggleVisibility();
   };

@@ -1,4 +1,4 @@
-import { functionalUpdate, type ColumnSizingState, type OnChangeFn, type SortingState, type VisibilityState } from '@tanstack/react-table';
+import { functionalUpdate, type ColumnSizingState, type OnChangeFn, type SortingState, type ColumnVisibilityState } from '@tanstack/react-table';
 import type { PreferenceKey } from '../../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
 import { isPreferenceObject, preferenceOption } from '../../preferences.utils';
 import useDevicePreferences from '../useDevicePreferences';
@@ -30,7 +30,7 @@ export default function useTablePreferences<SortKey extends string>({
     rules: {
       sorting: normalizeSorting,
       columnSizing: tableColumnEntries(isColumnWidth),
-      // Typed as TanStack's VisibilityState so onColumnVisibilityChange can pass its maps back unchanged.
+      // Typed as TanStack's ColumnVisibilityState so onColumnVisibilityChange can pass its maps back unchanged.
       columnVisibility: tableColumnEntries<boolean>(isHiddenColumn),
     },
   });
@@ -48,7 +48,7 @@ export default function useTablePreferences<SortKey extends string>({
     columnVisibility: preferences.columnVisibility,
     onColumnVisibilityChange: (updater => applyPreferences(current => ({
       columnVisibility: functionalUpdate(updater, current.columnVisibility),
-    }))) satisfies OnChangeFn<VisibilityState>,
+    }))) satisfies OnChangeFn<ColumnVisibilityState>,
   };
 }
 

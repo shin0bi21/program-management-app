@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import type { CellContext } from '@tanstack/react-table';
 
 import ActionsMenu from '../../../../../common/components/ActionsMenu/ActionsMenu';
 import { formatShortDate } from '../../../../../common/utils/date';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table';
+import { ACTIONS_COLUMN } from '../../../../../common/components/Table/table.utils';
 import type { YouthProfile } from '../../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 
 export interface UseYouthTableOptions {
@@ -31,18 +31,14 @@ export default function useYouthTable({ canWrite, onEdit, onAddNote }: UseYouthT
       accessorFn: profile => profile.activeProgram?.program ?? '—',
     },
     ...(canWrite ? [{
-      id: 'actions' as const,
-      size: 40,
-      enableResizing: false,
-      enableHiding: false,
-      header: '',
-      cell: ({ row: { original: profile } }: CellContext<YouthProfile, unknown>) => <ActionsMenu
+      ...ACTIONS_COLUMN,
+      cell: ({ row: { original: profile } }) => <ActionsMenu
         ariaLabel={`More actions for ${profile.firstName} ${profile.lastName}`}
         items={[
           { id: 'edit', label: 'Edit Profile', onClick: () => onEdit(profile) },
           { id: 'add-note', label: 'Add Note', onClick: () => onAddNote(profile.id) },
         ]}
       />,
-    }] : []),
+    } satisfies TableColumnDef<YouthProfile>] : []),
   ], [canWrite, onAddNote, onEdit]);
 }
