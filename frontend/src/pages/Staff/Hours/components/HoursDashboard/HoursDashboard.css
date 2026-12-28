@@ -11,6 +11,8 @@
 .dashboard.hours-summary > .content {
   flex: 1 1 200px;
   min-width: 0;
+  /* One row of metrics, so a card with a wrapped action keeps its height while loading. */
+  min-height: 37px;
   overflow-y: visible;
 }
 

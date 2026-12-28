@@ -8,7 +8,6 @@ for (const width of [1280, 390]) {
     for (const { story, height } of [
       { story: 'Dashboard/LoadingAndOverflow', height: '125px' },
       { story: 'pages/Programming/Programs/components/ProgramOverviewDashboard/ProgramOverviewDashboard/ProgramDashboard', height: '125px' },
-      { story: 'HoursBreakdownAction/HoursSummary', height: '75px' },
     ]) {
       test(`${story} retains the standard height while loading`, async ({ page, mount }) => {
         const component = await mount(story);
@@ -21,6 +20,20 @@ for (const width of [1280, 390]) {
         await expect(dashboard).toHaveCSS('height', height);
       });
     }
+
+    test('keeps the height of a narrow Hours summary while loading', async ({ page, mount }) => {
+      const story = 'HoursBreakdownAction/HoursSummary';
+      const component = await mount(story);
+      const dashboard = component.locator('.dashboard');
+
+      // The story is narrow enough to wrap its action below the metrics, past the 75px standard height.
+      const height = await dashboard.evaluate(element => getComputedStyle(element).height);
+      expect(parseFloat(height)).toBeGreaterThan(75);
+
+      await page.evaluate(story => window.mount({ story, props: { loading: true } }), story);
+      await expect(component.getByRole('status').first()).toBeVisible();
+      await expect(dashboard).toHaveCSS('height', height);
+    });
 
     test('scrolls overflowing notes inside the dashboard and preserves its header when loading', async ({ mount }) => {
       const component = await mount('Dashboard/LoadingAndOverflow');
