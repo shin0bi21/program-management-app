@@ -75,7 +75,6 @@ export default function TimelineCalendar<TRow, TItemData>({
   getItemId,
   getItemRange,
   getItem,
-  getItemCapabilities,
   selectedItemId,
 
   // Item interactions
@@ -162,12 +161,12 @@ export default function TimelineCalendar<TRow, TItemData>({
     gridColumns, rowHeight, leadingPeriodWidth, periods, today,
     formatPeriodLabel: periodDefinition.formatLabel,
     rowHeader, getRowId, renderRow, rowSelectable, canActivateRowCells, cellsActivatable,
-    getItemId, getItemRange, getItem, getItemCapabilities, itemsMovable, itemsResizable,
+    getItemId, getItemRange, getItem, itemsMovable, itemsResizable,
     itemEnvironment, itemState: interactionState,
   }), [
     gridColumns, rowHeight, leadingPeriodWidth, periods, today, periodDefinition.formatLabel,
     rowHeader, getRowId, renderRow, rowSelectable, canActivateRowCells, cellsActivatable,
-    getItemId, getItemRange, getItem, getItemCapabilities, itemsMovable, itemsResizable, itemEnvironment,
+    getItemId, getItemRange, getItem, itemsMovable, itemsResizable, itemEnvironment,
   ]);
 
   const navigationHandler = navigateDate ?? periodDefinition.navigate;

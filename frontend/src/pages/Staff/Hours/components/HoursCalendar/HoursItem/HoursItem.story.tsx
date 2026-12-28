@@ -70,11 +70,13 @@ export function InteractiveHoursItems() {
           setSelectedStaffId(row.id);
           setSelectionCount(count => count + 1);
         }}
-        getItem={({ data }) => buildHoursItem(data, {
-          onEdit: () => setActionRecord(`edit:${data.id}`),
-          onDelete: () => setActionRecord(`delete:${data.id}`),
+        getItem={({ data }) => ({
+          ...buildHoursItem(data, {
+            onEdit: () => setActionRecord(`edit:${data.id}`),
+            onDelete: () => setActionRecord(`delete:${data.id}`),
+          }),
+          draggable: true,
         })}
-        getItemCapabilities={() => ({ draggable: true })}
         onItemMove={() => undefined}
       />
       <input hidden readOnly data-testid="hours-item-action" value={actionRecord} />

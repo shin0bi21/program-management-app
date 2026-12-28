@@ -14,9 +14,11 @@ export function InteractiveSessionItem() {
       initialDate={'2026-08-09'} ariaLabel="Browser-tested session calendar"
       getRowId={row => row.id} getItemId={item => item.id}
       getItemRange={() => ({ start: '2026-08-09', end: '2026-08-09' })}
-      getItemCapabilities={() => ({ draggable: true, resizable: false })}
       renderRow={({ row }) => row.title}
-      getItem={() => buildSessionItem(session, { selected: true, onEdit: () => setAction('edit'), onDelete: () => setAction('delete') })} />
+      getItem={() => ({
+        ...buildSessionItem(session, { selected: true, onEdit: () => setAction('edit'), onDelete: () => setAction('delete') }),
+        draggable: true,
+      })} />
     <input hidden readOnly data-testid="session-action" value={action} />
   </div>;
 }

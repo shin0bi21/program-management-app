@@ -88,8 +88,7 @@ describe('Row', () => {
       getItemId: value => value.id,
       getItemRange: value => ({ start: value.start, end: value.end }),
       renderRow: () => 'Staff member',
-      getItem: () => ({ ariaLabel: 'Task item', summary: 'Task item', details: [] }),
-      getItemCapabilities: () => ({ draggable: true }),
+      getItem: () => ({ ariaLabel: 'Task item', summary: 'Task item', details: [], draggable: true }),
       itemsMovable: true,
     });
 

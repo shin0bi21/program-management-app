@@ -77,11 +77,11 @@ describe('HoursCalendar', () => {
 
     expect(props.rows).toEqual([staffMember]);
     expect(props.selectedRowId).toBe('staff-1');
-    expect(props.getItemCapabilities?.({
+    expect(props.getItem({
       row: staffMember,
       data: sessionHours,
       range: { start: periods[1].key, end: periods[1].key },
-    })).toEqual({ draggable: true });
+    }).draggable).toBe(true);
     expect(props.canActivateRowCells?.(staffMember)).toBe(true);
     expect(props.canActivateRowCells?.(coworker)).toBe(false);
     props.onCellActivate?.({
@@ -153,8 +153,8 @@ describe('HoursCalendar', () => {
     expect(props.onCellActivate).toBeUndefined();
     const data = buildItem();
     const range = { start: periods[1].key, end: periods[1].key };
-    expect(props.getItemCapabilities?.({ row: staffMember, data, range })).toEqual({ draggable: false });
     const item = props.getItem({ row: staffMember, data, range });
+    expect(item.draggable).toBe(false);
     expect(item.onEdit).toBeUndefined();
     expect(item.onDelete).toBeUndefined();
   });

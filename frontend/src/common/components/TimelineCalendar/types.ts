@@ -31,6 +31,8 @@ export interface CalendarItemAction {
 export interface CalendarItem {
   ariaLabel: string;
   selected?: boolean;
+  draggable?: boolean;
+  resizable?: boolean;
   className?: string;
   leading?: ReactNode;
   summary: ReactNode;
@@ -62,11 +64,6 @@ export interface ItemMoveContext<TRow, TItemData> {
   originalRange: ItemRange;
   destinationRow: TRow;
   nextRange: ItemRange;
-}
-
-export interface ItemCapabilities {
-  draggable?: boolean;
-  resizable?: boolean;
 }
 
 export interface PeriodDefinition {
@@ -117,7 +114,6 @@ export interface TimelineCalendarProps<TRow, TItemData> {
   getItemId: (item: TItemData) => string;
   getItemRange: (item: TItemData) => ItemRange;
   getItem: (context: CalendarItemContext<TRow, TItemData>) => CalendarItem;
-  getItemCapabilities?: (context: CalendarItemContext<TRow, TItemData>) => ItemCapabilities;
   selectedItemId?: string | null;
 
   onItemActivate?: (context: CalendarItemContext<TRow, TItemData>) => void;

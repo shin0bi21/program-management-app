@@ -94,10 +94,9 @@ describe('SessionCalendar', () => {
     renderCalendar({}, { canWrite: false });
     const item = buildSessionItem();
     const calendar = calendarState.props!;
-    const context = { row: programs[0], data: session, range: calendar.getItemRange(session) };
     expect(calendar.onCellActivate).toBeUndefined();
     expect(calendar.onItemMove).toBeUndefined();
-    expect(calendar.getItemCapabilities!(context).draggable).toBe(false);
+    expect(item.draggable).toBe(false);
     expect(item.onEdit).toBeUndefined();
     expect(item.onDelete).toBeUndefined();
   });
@@ -110,7 +109,9 @@ describe('SessionCalendar', () => {
     await waitFor(() => expect(calendarState.props!.items['program-1']).toEqual([cancelled]));
     const calendar = calendarState.props!;
     const context = { row: programs[0], data: cancelled, range: calendar.getItemRange(cancelled) };
-    expect(calendar.getItemCapabilities!(context)).toEqual({ draggable: true, resizable: false });
+    const item = calendar.getItem(context);
+    expect(item.draggable).toBe(true);
+    expect(item.resizable).toBeUndefined();
     const drop = { row: programs[0], destinationRow: programs[0], item: cancelled,
       originalRange: context.range, nextRange: { start: '2026-08-09', end: '2026-08-09' } };
     expect(calendar.canItemMove!(drop)).toBe(true);

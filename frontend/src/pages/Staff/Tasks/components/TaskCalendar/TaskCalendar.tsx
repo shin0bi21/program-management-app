@@ -55,21 +55,19 @@ export default function TaskCalendar({
   }, [staffIds, staff]);
 
   const getItem = useCallback(({ data: task }: CalendarItemContext<StaffReference, Task>) => {
-    const actionsAvailable = canWrite && task.writable;
+    const writable = canWrite && task.writable;
 
-    return buildTaskItem(task, {
-      onCloseTask: actionsAvailable && task.status === 'open' ? () => void setStatus(task, 'closed') : undefined,
-      onReopenTask: actionsAvailable && task.status === 'closed' ? () => void setStatus(task, 'open') : undefined,
-      onEdit: actionsAvailable ? () => edit(task) : undefined,
-      onDelete: actionsAvailable ? () => deleteTask(task) : undefined,
-    });
+    return {
+      ...buildTaskItem(task, {
+        onCloseTask: writable && task.status === 'open' ? () => void setStatus(task, 'closed') : undefined,
+        onReopenTask: writable && task.status === 'closed' ? () => void setStatus(task, 'open') : undefined,
+        onEdit: writable ? () => edit(task) : undefined,
+        onDelete: writable ? () => deleteTask(task) : undefined,
+      }),
+      draggable: writable,
+      resizable: writable,
+    };
   }, [canWrite, deleteTask, edit, setStatus]);
-
-  const getItemCapabilities = useCallback(({ data: task }: CalendarItemContext<StaffReference, Task>) => {
-    const canAdjustDates = canWrite && task.writable;
-
-    return { draggable: canAdjustDates, resizable: canAdjustDates };
-  }, [canWrite]);
 
   /**
    * Checks destination write access and task reassignment eligibility.
@@ -135,7 +133,6 @@ export default function TaskCalendar({
       getItem={getItem}
       selectedItemId={selection.selectedTaskId}
 
-      getItemCapabilities={getItemCapabilities}
       onItemActivate={({ data: task }) => selection.selectTask(task)}
       onItemMove={canWrite ? moveTask : undefined}
       canItemMove={canMoveTask}
