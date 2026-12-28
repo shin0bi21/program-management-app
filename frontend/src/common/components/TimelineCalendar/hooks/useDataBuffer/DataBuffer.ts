@@ -1,5 +1,5 @@
 import { Temporal } from 'temporal-polyfill';
-import type { CalendarPeriod } from '../../types';
+import type { CalendarPeriod, CalendarRecord } from '../../types';
 import { addDays, buildDayPeriod } from '../../utils/periods';
 
 /** Row ID → period key → buffered records; repeated records are deduplicated by item ID within each row. */
@@ -67,14 +67,13 @@ export interface PeriodRange {
   direction: BufferDirection;
 }
 
-export interface DataBufferOptions<TItemData> {
+export interface DataBufferOptions<TItemData extends CalendarRecord> {
   // Data loading
   initialData?: RowPeriodData<TItemData>;
   load: (range: PeriodRange, signal: AbortSignal) => Promise<RowPeriodData<TItemData>>;
   onData: (data: RowPeriodData<TItemData>) => void;
 
-  // Item identity and ranges
-  getItemId?: (item: TItemData) => string;
+  // Item ranges
   getItemRange?: (item: TItemData) => { start: string; end: string };
 
   // Period buffering
@@ -109,14 +108,13 @@ interface ItemLocation {
  * 250 periods by default and reapplies pending local item edits/deletes after loads.
  * @example Three rendered days initially request 87 days; scrolling right fetches more future days.
  */
-export class DataBuffer<TItemData> {
+export class DataBuffer<TItemData extends CalendarRecord> {
   private readonly load: DataBufferOptions<TItemData>['load'];
   private readonly onData: DataBufferOptions<TItemData>['onData'];
   private readonly targetSize: number;
   private readonly threshold: number;
   private readonly replenishSize: number;
   private readonly maxRetainedPeriods: number;
-  private readonly getItemId?: (item: TItemData) => string;
   private readonly getItemRange?: (item: TItemData) => { start: string; end: string };
   private readonly adapter: PeriodBufferAdapter;
   private readonly itemOverrides = new Map<string, ItemOverride<TItemData>>();
@@ -141,20 +139,19 @@ export class DataBuffer<TItemData> {
   /**
    * Creates a calendar data cache; loading starts with initialize, not construction.
    * Period counts must be finite non-negative integers, with positive replenishSize and retention.
-   * Item IDs must be globally unique; ranged retention also requires getItemId.
+   * Item IDs must be globally unique and stable across loads and edits.
    * @param options.initialData - Seed items grouped by resource row and period; not published on construction.
    * @param options.load - Supplies authoritative range contents, including empty results for omissions;
    * receives a lifetime cancellation signal. Rejections propagate to the load caller.
    * @param options.onData - Receives cache snapshots synchronously after merges and mutations,
    * and again after pruning; callbacks must not mutate them or throw.
-   * @param options.getItemId - Identifies an item across loads/edits, such as task.id; needed for mutations.
    * @param options.getItemRange - Ordered first and last keys an item occupies, both included.
    * @param options.adapter - Consistent period shifting, distance, membership, and overlap rules; defaults to days.
    * @param options.targetSize - Extra periods initially loaded on each side (42).
    * @param options.threshold - Remaining extra periods that trigger another load (21).
    * @param options.replenishSize - Extra periods fetched by each normal edge load (21).
    * @param options.maxRetainedPeriods - Memory limit in periods (250); must fit the initial load.
-   * @example new DataBuffer({ load, onData, getItemId: task => task.id }) starts with no requests.
+   * @example new DataBuffer({ load, onData }) starts with no requests.
    */
   constructor(options: DataBufferOptions<TItemData>) {
     this.load = options.load;
@@ -164,7 +161,6 @@ export class DataBuffer<TItemData> {
     this.threshold = options.threshold ?? DEFAULT_REFILL_THRESHOLD_PERIODS;
     this.replenishSize = options.replenishSize ?? DEFAULT_REFILL_PERIODS;
     this.maxRetainedPeriods = options.maxRetainedPeriods ?? 250;
-    this.getItemId = options.getItemId;
     this.getItemRange = options.getItemRange;
     this.adapter = options.adapter ?? dayPeriodBufferAdapter;
     this.rebuildItemIndex();
@@ -267,17 +263,13 @@ export class DataBuffer<TItemData> {
    * Adds or replaces an item immediately and records an override for pending reads.
    * @param rowId - Resource row receiving the item, such as its assigned staff ID.
    * @param periodKey - Date bucket holding the item, usually its first day.
-   * @param item - Updated record; getItemId must be configured or this throws.
+   * @param item - Updated record with the same ID as any previous placement.
    * @example Moving task-1 to another staff row removes its old placement and publishes the new one.
    */
   upsertItem(rowId: string, periodKey: string, item: TItemData) {
     if (this.controller.signal.aborted) return;
 
-    const getItemId = this.getItemId;
-
-    if (!getItemId) throw new Error('getItemId is required for item mutations');
-
-    const itemId = getItemId(item);
+    const itemId = item.id;
     const previousOverride = this.itemOverrides.get(itemId);
     const previousLocation = this.itemLocations.get(itemId);
 
@@ -305,13 +297,11 @@ export class DataBuffer<TItemData> {
 
   /**
    * Removes an item immediately and records a deletion override for pending reads.
-   * @param itemId - ID of the removed record; getItemId must be configured or this throws.
+   * @param itemId - ID of the removed record, including one absent from the cache.
    * @example Removing task-1 during a load keeps task-1 absent when that response arrives.
    */
   removeItem(itemId: string) {
     if (this.controller.signal.aborted) return;
-
-    if (!this.getItemId) throw new Error('getItemId is required for item mutations');
 
     const previousOverride = this.itemOverrides.get(itemId);
     const previousLocation = this.itemLocations.get(itemId);
@@ -496,8 +486,6 @@ export class DataBuffer<TItemData> {
    * @example An empty response removes previously cached items in that range, not disjoint dates.
    */
   private mergeData(incoming: RowPeriodData<TItemData>, range: PeriodRange) {
-    const getItemId = this.getItemId;
-
     Object.entries(this.data).forEach(([rowId, periods]) => {
       Object.entries(periods).forEach(([periodKey, items]) => {
         const retained = items.filter(item => {
@@ -521,9 +509,7 @@ export class DataBuffer<TItemData> {
     Object.entries(incoming).forEach(([rowId, periods]) => {
       Object.entries(periods).forEach(([periodKey, items]) => {
         // An incoming item may already be indexed under another row or anchor period.
-        if (getItemId) {
-          items.forEach(item => this.removeIndexedItem(getItemId(item)));
-        }
+        items.forEach(item => this.removeIndexedItem(item.id));
 
         const row = this.data[rowId] ?? {};
 
@@ -532,15 +518,13 @@ export class DataBuffer<TItemData> {
           [rowId]: { ...row, [periodKey]: [...(row[periodKey] ?? []), ...items] },
         };
 
-        if (getItemId) {
-          items.forEach(item => {
-            this.itemLocations.set(getItemId(item), {
-              rowId,
-              periodKey,
-              range: this.getItemRange?.(item),
-            });
+        items.forEach(item => {
+          this.itemLocations.set(item.id, {
+            rowId,
+            periodKey,
+            range: this.getItemRange?.(item),
           });
-        }
+        });
       });
     });
 
@@ -554,8 +538,6 @@ export class DataBuffer<TItemData> {
    * @example A saved two-hour entry wins over a one-hour value from an older response.
    */
   private applyItemOverrides() {
-    if (!this.getItemId) return;
-
     this.itemOverrides.forEach((override, itemId) => {
       if (override.item && override.rowId && override.periodKey) {
         this.placeIndexedItem(override.rowId, override.periodKey, override.item);
@@ -569,15 +551,11 @@ export class DataBuffer<TItemData> {
    * Stores an item in its resource/date bucket after removing its previous placement.
    * @param rowId - Resource row receiving the record.
    * @param periodKey - Bucket chosen by the caller, already anchored when range-aware.
-   * @param item - Record with a stable globally unique ID; no-op without getItemId.
+   * @param item - Record with a stable globally unique ID.
    * @example Assigning task-1 to staff-2 moves it out of staff-1's cached items.
    */
   private placeIndexedItem(rowId: string, periodKey: string, item: TItemData) {
-    const getItemId = this.getItemId;
-
-    if (!getItemId) return;
-
-    const itemId = getItemId(item);
+    const itemId = item.id;
 
     this.removeIndexedItem(itemId);
 
@@ -596,14 +574,10 @@ export class DataBuffer<TItemData> {
 
   /**
    * Removes an item from the resource/date bucket recorded in its lookup index.
-   * @param itemId - Stable record ID; unknown IDs or absent getItemId leave data unchanged.
+   * @param itemId - Stable record ID; unknown IDs leave data unchanged.
    * @example Removing an unknown item ID leaves cached rows unchanged.
    */
   private removeIndexedItem(itemId: string) {
-    const getItemId = this.getItemId;
-
-    if (!getItemId) return;
-
     const location = this.itemLocations.get(itemId);
 
     if (!location) return;
@@ -614,7 +588,7 @@ export class DataBuffer<TItemData> {
       ...this.data,
       [location.rowId]: {
         ...row,
-        [location.periodKey]: (row[location.periodKey] ?? []).filter(item => getItemId(item) !== itemId),
+        [location.periodKey]: (row[location.periodKey] ?? []).filter(item => item.id !== itemId),
       },
     };
 
@@ -628,13 +602,9 @@ export class DataBuffer<TItemData> {
   private rebuildItemIndex() {
     this.itemLocations.clear();
 
-    const getItemId = this.getItemId;
-
-    if (!getItemId) return;
-
     Object.entries(this.data).forEach(([rowId, periods]) => {
       Object.entries(periods).forEach(([periodKey, items]) => {
-        items.forEach(item => this.itemLocations.set(getItemId(item), {
+        items.forEach(item => this.itemLocations.set(item.id, {
           rowId,
           periodKey,
           range: this.getItemRange?.(item),
@@ -749,17 +719,16 @@ export class DataBuffer<TItemData> {
   }
 
   /**
-   * Retains buckets within the interval; with item IDs and ranges, deduplicates each row and reanchors overlaps.
+   * Retains buckets within the interval; with item ranges, deduplicates each row and reanchors overlaps.
    * @param start - First retained period.
    * @param end - Last retained period, included.
-   * @param retainedKeys - Exact retained bucket keys when IDs or item ranges are unavailable.
+   * @param retainedKeys - Exact retained bucket keys when item ranges are unavailable.
    * @example An Aug 1–10 task survives trimming Aug 1–4 and is stored under Aug 5.
    */
   private retainData(start: CalendarPeriod, end: CalendarPeriod, retainedKeys?: ReadonlySet<string>) {
     const getItemRange = this.getItemRange;
-    const getItemId = this.getItemId;
 
-    if (!getItemRange || !getItemId) {
+    if (!getItemRange) {
       /**
        * Tests bucket retention using exact keys when supplied, otherwise the inclusive interval.
        * @param periodKey - Bucket key to keep or discard.
@@ -786,11 +755,9 @@ export class DataBuffer<TItemData> {
 
         if (periodKey === undefined) return;
 
-        const itemId = getItemId(item);
+        if (seen.has(item.id)) return;
 
-        if (seen.has(itemId)) return;
-
-        seen.add(itemId);
+        seen.add(item.id);
 
         const items = anchoredItems.get(periodKey) ?? [];
         items.push(item);

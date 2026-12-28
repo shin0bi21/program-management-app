@@ -3,7 +3,6 @@ import type { DateRange } from '../../../../../common/utils/dateRange';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type {
   CalendarCellContext,
-  CalendarItemContext,
   ItemMoveContext,
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
@@ -55,13 +54,13 @@ export default function HoursCalendar({
     return staff.filter(staffMember => staffIds.includes(staffMember.id));
   }, [staffIds, staff]);
 
-  const getItem = useCallback(({ row, data }: CalendarItemContext<StaffReference, Hours>) => {
+  const getItem = useCallback((entry: Hours, row: StaffReference) => {
     const canModifyEntry = canWrite && row.writable;
 
     return {
-      ...buildHoursItem(data, {
-        onEdit: canModifyEntry ? () => edit(data) : undefined,
-        onDelete: canModifyEntry ? () => deleteHours(data) : undefined,
+      ...buildHoursItem(entry, {
+        onEdit: canModifyEntry ? () => edit(entry) : undefined,
+        onDelete: canModifyEntry ? () => deleteHours(entry) : undefined,
       }),
       draggable: canModifyEntry,
     };
@@ -71,15 +70,15 @@ export default function HoursCalendar({
    * Sends the destination day to page-owned placement actions.
    * @example moveHours(context) // saves context.nextRange.start
    */
-  function moveHours({ item, nextRange }: ItemMoveContext<StaffReference, Hours>) {
-    return move(item, nextRange.start);
+  function moveHours({ record: entry, nextRange }: ItemMoveContext<StaffReference, Hours>) {
+    return move(entry, nextRange.start);
   }
 
   /**
    * Opens the Hours form with the selected staff member and day.
    * @example addHours(context) // opens the prefilled form
    */
-  function addHours({ row, period }: CalendarCellContext<StaffReference, Hours>) {
+  function addHours({ row, period }: CalendarCellContext<StaffReference>) {
     add({ staffId: row.id, date: period.key });
   }
 
@@ -102,11 +101,10 @@ export default function HoursCalendar({
       selectedRowId={selection.selectedStaff?.id}
       onRowSelect={row => selection.selectStaff(row.id)}
 
-      items={calendar.items}
-      getItemRange={getHoursItemRange}
+      records={calendar.records}
       getItem={getItem}
 
-      onItemMove={canWrite ? moveHours : undefined}
+      onItemMove={moveHours}
       canItemMove={canMoveWithinStaff}
 
       onCellActivate={canWrite ? addHours : undefined}
@@ -127,19 +125,15 @@ function renderStaffRow({ row }: RenderRowContext<StaffReference>) {
   );
 }
 
-/** Places an entry on its logged day. @example getHoursItemRange(entry) // { start: entry.date, end: entry.date } */
-function getHoursItemRange(data: Hours) {
-  return { start: data.date, end: data.date };
-}
-
 /**
- * Allows a move only within the same writable staff row.
+ * Allows a move only within the same staff row.
  * @example canMoveWithinStaff(context) // false when destination staff differs
  */
 function canMoveWithinStaff({ row, destinationRow }: ItemMoveContext<StaffReference, Hours>) {
-  return row.writable && row.id === destinationRow.id;
+  return row.id === destinationRow.id;
 }
 
+/** Reports whether hours can be logged in a staff row. @example isWritableStaff(staffMember) // staffMember.writable */
 function isWritableStaff(staffMember: StaffReference) {
   return staffMember.writable;
 }

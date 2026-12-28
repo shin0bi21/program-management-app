@@ -1,11 +1,14 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getErrorMessage } from '../../../../../http/errors';
 import { DataBuffer, type PeriodRange, type RowPeriodData } from './DataBuffer';
-import type { CalendarPeriod } from '../../types';
+import type { CalendarPeriod, CalendarRecord } from '../../types';
 
 type BufferLoadKey = 'initial' | 'left' | 'right' | 'reset';
 
-interface UseDataBufferOptions<TItem extends { id: string }> {
+/** Flattened row records keyed by the row's immutable period buckets. */
+type RowRecordsCache<TItem> = WeakMap<RowPeriodData<TItem>[string], readonly TItem[]>;
+
+interface UseDataBufferOptions<TItem extends CalendarRecord> {
   load: (range: PeriodRange, signal: AbortSignal) => Promise<RowPeriodData<TItem>>;
   errorMessage?: string;
   enabled?: boolean;
@@ -22,21 +25,20 @@ interface UseDataBufferOptions<TItem extends { id: string }> {
  * Call initialize with ordered, contiguous rendered periods. Loading callbacks return
  * immediately; failures become error/retry state, and unmount aborts pending loads.
  * @param options.load - Latest committed loader for authoritative inclusive ranges,
- * grouped by row and period; omitted items are removed from the requested range.
+ * grouped by row and period; item IDs are globally unique, and omitted items are removed from the requested range.
  * Forward its signal to the request and treat supplied snapshots as immutable.
  * @param options.errorMessage - Fallback when a failure supplies no message.
  * @param options.enabled - Gates requests until true; ignored periods are not replayed on enable.
  * @param options.rangeKey - Identifies the calendar's date bounds; changing it waits for fresh periods.
  * @param options.resetKey - Changing this value within the same rangeKey clears data and reloads the window.
- * @param options.getItemId - Stable, globally unique identity across loads and edits, e.g. task.id.
  * @param options.getItemRange - Ordered first and last period keys occupied by an item,
  * both included. Keep its presence and range semantics unchanged while mounted.
  * The buffer keeps at most 250 days, so the rendered range plus its 84 extra days must fit.
- * @returns Immutable buffered data by row/period, ID-deduplicated items by row,
+ * @returns Immutable ID-deduplicated records by row,
  * the first outstanding failure message (or null), and loading/retry/update/delete callbacks.
  * @example A 10-day rendered range initially requests 94 days of data.
  */
-export function useDataBuffer<TItem extends { id: string }>({
+export function useDataBuffer<TItem extends CalendarRecord>({
   load,
   errorMessage = 'Unable to load calendar data',
   enabled = true,
@@ -45,12 +47,12 @@ export function useDataBuffer<TItem extends { id: string }>({
   getItemRange,
 }: UseDataBufferOptions<TItem>) {
   // 1. State and refs.
-  const [snapshot, setSnapshot] = useState<{
-    data: RowPeriodData<TItem>;
-    items: Record<string, readonly TItem[] | undefined>;
-  }>({ data: {}, items: {} });
+  const [data, setData] = useState<RowPeriodData<TItem>>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const rowRecordsCacheRef = useRef<RowRecordsCache<TItem>>(new WeakMap());
+  const records = useMemo(() => getRowRecords(data, rowRecordsCacheRef.current), [data]);
 
   const bufferRef = useRef<DataBuffer<TItem>>();
   const activeRef = useRef(true);
@@ -90,11 +92,7 @@ export function useDataBuffer<TItem extends { id: string }>({
     if (!bufferRef.current) {
       bufferRef.current = new DataBuffer({
         load: (range, signal) => loadRef.current(range, signal),
-        onData: nextData => setSnapshot(prev => ({
-          data: nextData,
-          items: mergeRowItems(nextData, prev.data, prev.items),
-        })),
-        getItemId: item => item.id,
+        onData: setData,
         getItemRange: getItemRangeRef.current ? item => getItemRangeRef.current!(item) : undefined,
       });
     }
@@ -188,7 +186,7 @@ export function useDataBuffer<TItem extends { id: string }>({
     if (!enabled) {
       initialPeriodsRef.current = [];
     } else if (rangeChanged || resetChanged) {
-      setSnapshot({ data: {}, items: {} });
+      setData({});
       setError(null);
       setLoading(true);
       if (rangeChanged) initialPeriodsRef.current = [];
@@ -278,8 +276,7 @@ export function useDataBuffer<TItem extends { id: string }>({
   }, [getBuffer]);
 
   return {
-    data: snapshot.data,
-    items: snapshot.items,
+    records,
     loading,
     error,
     initialize,
@@ -292,32 +289,24 @@ export function useDataBuffer<TItem extends { id: string }>({
 }
 
 /**
- * Flattens each row's buffered periods by stable ID while reusing untouched row arrays.
+ * Flattens each row's buffered periods by stable ID; later occurrences win within a row.
+ * Rows whose period buckets are unchanged keep their cached array.
  * @example Updating staff-1 preserves the flattened array reference for staff-2.
  */
-function mergeRowItems<TItem extends { id: string }>(
-  nextData: RowPeriodData<TItem>,
-  previousData: RowPeriodData<TItem>,
-  previousItems: Record<string, readonly TItem[] | undefined>,
-) {
-  const itemsByRow: Record<string, readonly TItem[] | undefined> = {};
+function getRowRecords<TItem extends CalendarRecord>(data: RowPeriodData<TItem>, cache: RowRecordsCache<TItem>) {
+  const recordsByRow: Record<string, readonly TItem[] | undefined> = {};
 
-  for (const [rowId, periods] of Object.entries(nextData)) {
-    if (previousData[rowId] === periods && rowId in previousItems) {
-      itemsByRow[rowId] = previousItems[rowId];
-      continue;
+  for (const [rowId, periods] of Object.entries(data)) {
+    let rowRecords = cache.get(periods);
+
+    if (!rowRecords) {
+      const recordsById = new Map(Object.values(periods).flat().map(record => [record.id, record]));
+      rowRecords = [...recordsById.values()];
+      cache.set(periods, rowRecords);
     }
 
-    const itemsById = new Map<string, TItem>();
-
-    for (const periodItems of Object.values(periods)) {
-      for (const item of periodItems) {
-        itemsById.set(item.id, item);
-      }
-    }
-
-    itemsByRow[rowId] = [...itemsById.values()];
+    recordsByRow[rowId] = rowRecords;
   }
 
-  return itemsByRow;
+  return recordsByRow;
 }

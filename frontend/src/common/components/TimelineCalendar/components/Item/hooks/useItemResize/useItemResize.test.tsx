@@ -93,7 +93,7 @@ describe('item resize workflow', () => {
       startsInWindow: start >= periods[0].key,
       endsInWindow: end <= periods[periods.length - 1].key,
     };
-    fixture.placement.target.range = { start, end };
+    Object.assign(fixture.placement.target.item, { start, end });
     const { result } = renderHook(() => useItemResize('item-1', fixture.placement, fixture.hideDetails));
     const handle = edge === 'start' ? result.current.startHandle : result.current.endHandle;
     const preventDefault = vi.fn<Event['preventDefault']>();
@@ -111,7 +111,7 @@ describe('item resize workflow', () => {
     ['end', 'ArrowRight', '2026-08-17', '2026-08-22'],
   ] as const)('keeps %s inside valid bounds for %s', (edge, key, start, end) => {
     const fixture = setup();
-    fixture.placement.target.range = { start, end };
+    Object.assign(fixture.placement.target.item, { start, end });
     const { result } = renderHook(() => useItemResize('item-1', fixture.placement, fixture.hideDetails));
     const handle = edge === 'start' ? result.current.startHandle : result.current.endHandle;
     handle?.onKeyDown?.({ key, preventDefault: vi.fn() } as unknown as React.KeyboardEvent<HTMLButtonElement>);
@@ -124,7 +124,7 @@ describe('item resize workflow', () => {
     const { result, rerender } = renderHook(({ value }) => useItemResize('item-1', value, fixture.hideDetails), { initialProps: { value: fixture.placement as typeof fixture.placement | undefined } });
     expect(result.current.startHandle).toBeUndefined();
     expect(result.current.endHandle).toBeDefined();
-    rerender({ value: { ...fixture.placement, resizable: false } });
+    rerender({ value: makeItemPlacement({ resizable: false }) });
     expect(result.current.endHandle).toBeUndefined();
     rerender({ value: undefined });
     expect(result.current.startHandle).toBeUndefined();
@@ -150,7 +150,7 @@ function setup() {
   const onResize = vi.fn<NonNullable<ItemInteractionState['onItemResize']>>();
   const suppressNextClick = vi.fn<ItemEnvironment['onClickSuppressionRequest']>();
   const rows = [{ id: 'row-1' }, { id: 'row-2' }];
-  const placement = makeItemPlacement({ row: rows[0], data: { id: 'item-1' }, range: { start: '2026-08-19', end: '2026-08-20' } }, { resizable: true });
+  const placement = makeItemPlacement({ resizable: true });
   Object.assign(placement.stateRef.current, { periods, rows, onItemResize: onResize });
   placement.environment = { ...placement.environment, viewportRef: { current: viewport }, onPointerSessionRequest: startPointerSession, onClickSuppressionRequest: suppressNextClick };
   const event = {

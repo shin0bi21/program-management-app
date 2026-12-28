@@ -31,7 +31,7 @@ interface ActiveMove {
  * Moves an item by mouse or pen drag: a preview copy follows the pointer, the viewport scrolls near
  * its edges, and release reports the snapped range and destination row when they changed and are allowed.
  * A cancelled pointer session drops the move without reporting it.
- * @param placement - The item's calendar placement and interaction wiring; without it, or when it is not movable, presses do nothing.
+ * @param placement - The item's calendar placement and interaction wiring; without it, or when it is not draggable, presses do nothing.
  * @param hideDetails - Closes the item's details when a press starts a move.
  * @example const move = useItemMove(placement, hideDetails) // dragging a two-day item one period keeps it two days long
  */
@@ -43,10 +43,10 @@ export default function useItemMove(
 
   /**
    * Validates pointer input and claims a pending session without starting the preview.
-   * @example A left-button mouse press on a movable item claims the pointer; touch presses are ignored.
+   * @example A left-button mouse press on a draggable item claims the pointer; touch presses are ignored.
    */
   function startMove(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!placement?.movable || event.pointerType === 'touch' || event.button !== 0) return;
+    if (!placement?.target.item.draggable || event.pointerType === 'touch' || event.button !== 0) return;
 
     const { environment, target } = placement;
     const viewport = environment.viewportRef.current;
@@ -55,7 +55,7 @@ export default function useItemMove(
 
     hideDetails();
 
-    const range = { start: target.range.start, end: target.range.end };
+    const range = { start: target.item.start, end: target.item.end };
     const pending: ActiveMove = {
       source: event.currentTarget,
       startX: event.clientX,
@@ -161,15 +161,15 @@ export default function useItemMove(
     placement.environment.onClickSuppressionRequest();
 
     const state = placement.stateRef.current;
-    const destinationRow = state.rows.find(row => row.id === current.destinationRowId);
+    const destinationRow = state.rows.find(candidate => candidate.id === current.destinationRowId);
 
     if (!destinationRow || !state.onItemMove) return;
 
-    const target = placement.target;
+    const { row, record } = placement.target;
     const context = {
-      row: target.row,
-      item: target.data,
-      originalRange: target.range,
+      row,
+      record,
+      originalRange: current.originalRange,
       nextRange: current.nextRange,
       destinationRow,
     };

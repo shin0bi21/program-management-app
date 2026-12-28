@@ -30,7 +30,7 @@ describe('useDataBuffer', () => {
     expect(load).not.toHaveBeenCalled();
 
     act(() => result.current.initialize(boundedPeriods));
-    await waitFor(() => expect(result.current.items.staff).toEqual([{ id: 'task-1' }]));
+    await waitFor(() => expect(result.current.records.staff).toEqual([{ id: 'task-1' }]));
     expect(result.current.loading).toBe(false);
     expect(load).toHaveBeenCalledOnce();
     expect(load.mock.calls[0][0].start.key).toBe('2026-06-28');
@@ -57,7 +57,7 @@ describe('useDataBuffer', () => {
       return buffer;
     }, { wrapper: ({ children }) => createElement(StrictMode, null, children) });
 
-    await waitFor(() => expect(result.current.items.staff).toEqual([{ id: 'current' }]));
+    await waitFor(() => expect(result.current.records.staff).toEqual([{ id: 'current' }]));
     expect(load).toHaveBeenCalledTimes(2);
     expect(load.mock.calls[0][1].aborted).toBe(true);
     expect(load.mock.calls[1][1].aborted).toBe(false);
@@ -75,18 +75,18 @@ describe('useDataBuffer', () => {
     );
 
     act(() => result.current.initialize(periods));
-    await waitFor(() => expect(result.current.items.staff).toEqual([{ id: 'old' }]));
+    await waitFor(() => expect(result.current.records.staff).toEqual([{ id: 'old' }]));
     expect(result.current.loading).toBe(false);
 
     rerender({ load: secondLoad, resetKey: 'v2' });
 
     expect(result.current.loading).toBe(true);
-    expect(result.current.items).toEqual({});
+    expect(result.current.records).toEqual({});
     await waitFor(() => expect(secondLoad).toHaveBeenCalledOnce());
 
     await act(async () => resolveNext({ staff: { '2026-08-09': [{ id: 'new' }] } }));
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.items.staff).toEqual([{ id: 'new' }]);
+    expect(result.current.records.staff).toEqual([{ id: 'new' }]);
   });
 
   it('clears stale periods and waits for fresh initialize when rangeKey changes', async () => {
@@ -100,17 +100,17 @@ describe('useDataBuffer', () => {
     );
 
     act(() => result.current.initialize(cycle1Periods));
-    await waitFor(() => expect(result.current.items.staff).toEqual([{ id: 'cycle-1' }]));
+    await waitFor(() => expect(result.current.records.staff).toEqual([{ id: 'cycle-1' }]));
     expect(result.current.loading).toBe(false);
 
     rerender({ load: secondLoad, rangeKey: '2027-01-01:2027-03-01' });
 
     expect(result.current.loading).toBe(true);
-    expect(result.current.items).toEqual({});
+    expect(result.current.records).toEqual({});
     expect(secondLoad).not.toHaveBeenCalled();
 
     act(() => result.current.initialize(cycle2Periods));
-    await waitFor(() => expect(result.current.items.staff).toEqual([{ id: 'cycle-2' }]));
+    await waitFor(() => expect(result.current.records.staff).toEqual([{ id: 'cycle-2' }]));
     expect(result.current.loading).toBe(false);
     expect(secondLoad).toHaveBeenCalledOnce();
   });
@@ -313,7 +313,7 @@ describe('useDataBuffer', () => {
 
     act(() => result.current.initialize(periods));
 
-    await waitFor(() => expect(result.current.items.staff).toEqual([item]));
+    await waitFor(() => expect(result.current.records.staff).toEqual([item]));
   });
 
   it('preserves flattened item references when buffered data is unchanged', async () => {
@@ -321,13 +321,13 @@ describe('useDataBuffer', () => {
     const { result, rerender } = renderHook(() => useDataBuffer<Item>({ load }));
 
     act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
-    await waitFor(() => expect(result.current.items.staff).toEqual([{ id: 'task-1' }]));
-    const items = result.current.items;
+    await waitFor(() => expect(result.current.records.staff).toEqual([{ id: 'task-1' }]));
+    const items = result.current.records;
 
     rerender();
 
-    expect(result.current.items).toBe(items);
-    expect(result.current.items.staff).toBe(items.staff);
+    expect(result.current.records).toBe(items);
+    expect(result.current.records.staff).toBe(items.staff);
   });
 
   it('reuses untouched row arrays when another row is upserted or removed', async () => {
@@ -338,17 +338,17 @@ describe('useDataBuffer', () => {
     const { result } = renderHook(() => useDataBuffer<Item>({ load }));
 
     act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
-    await waitFor(() => expect(result.current.items['staff-2']).toEqual([{ id: 'task-2' }]));
-    const staffTwoItems = result.current.items['staff-2'];
+    await waitFor(() => expect(result.current.records['staff-2']).toEqual([{ id: 'task-2' }]));
+    const staffTwoItems = result.current.records['staff-2'];
 
     const updated = { id: 'task-1' };
     act(() => result.current.upsertItem('staff-1', '2026-08-09', updated));
-    expect(result.current.items['staff-1']).toEqual([updated]);
-    expect(result.current.items['staff-1']?.[0]).toBe(updated);
-    expect(result.current.items['staff-2']).toBe(staffTwoItems);
+    expect(result.current.records['staff-1']).toEqual([updated]);
+    expect(result.current.records['staff-1']?.[0]).toBe(updated);
+    expect(result.current.records['staff-2']).toBe(staffTwoItems);
 
     act(() => result.current.removeItem('task-1'));
-    expect(result.current.items['staff-1']).toEqual([]);
-    expect(result.current.items['staff-2']).toBe(staffTwoItems);
+    expect(result.current.records['staff-1']).toEqual([]);
+    expect(result.current.records['staff-2']).toBe(staffTwoItems);
   });
 });

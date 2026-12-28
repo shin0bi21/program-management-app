@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getDate } from '../../utils/date';
 import TimelineCalendar from './TimelineCalendar';
-import type { TimelineCalendarProps } from './types';
+import type { CalendarItem, TimelineCalendarProps } from './types';
 import { addDays } from './utils/periods';
 
 interface TestRow { id: string; name: string }
@@ -80,7 +80,7 @@ describe('TimelineCalendar', () => {
     const onItemClick = vi.fn<NonNullable<CalendarProps['onItemActivate']>>();
     renderCalendar({
       rows,
-      items: { 'staff-1': [pointItem('entry-1', '2026-08-09')] },
+      records: { 'staff-1': [pointItem('entry-1', '2026-08-09')] },
       selectedRowId: 'staff-2',
       onRowSelect,
       onItemActivate: onItemClick,
@@ -99,11 +99,9 @@ describe('TimelineCalendar', () => {
   });
 
   it('positions one-period and multi-period items through one item layer and getItem contract', () => {
-    const getItem = vi.fn<CalendarProps['getItem']>(({ data }) => ({
-      ariaLabel: data.id, summary: data.id, detailTitle: data.id, details: [],
-    }));
+    const getItem = vi.fn<CalendarProps['getItem']>(buildItem);
     const { container } = renderCalendar({
-      items: {
+      records: {
         'staff-1': [
           pointItem('hours-1', '2026-08-09'),
           { id: 'task-1', start: '2026-08-10', end: '2026-08-12' },
@@ -119,9 +117,7 @@ describe('TimelineCalendar', () => {
     expect(range).toHaveAttribute('data-item-start', '2026-08-10');
     expect(range).toHaveAttribute('data-item-end', '2026-08-12');
     expect(container.querySelector('.item-layer')).toContainElement(point);
-    expect(getItem).toHaveBeenCalledWith(expect.objectContaining({
-      range: { start: '2026-08-09', end: '2026-08-09' },
-    }));
+    expect(getItem).toHaveBeenCalledWith(pointItem('hours-1', '2026-08-09'), rows[0]);
   });
   it.each([
     [0, 7, false], [-7, 0, false], [-7, -1, true], [1, 7, true],
@@ -199,19 +195,16 @@ describe('TimelineCalendar', () => {
     const rowTwo = [pointItem('task-2', '2026-08-09')];
     const rowThree = [pointItem('task-3', '2026-08-09')];
     const renderRow = vi.fn(({ row }: { row: TestRow }) => row.name);
-    const getItem = vi.fn(({ data }: { data: TestItem }) => ({
-      ariaLabel: data.id, summary: data.id, detailTitle: data.id, details: [],
-    }));
+    const getItem = vi.fn(buildItem);
     const onRowSelectFirst = vi.fn<NonNullable<CalendarProps['onRowSelect']>>();
     const onRowSelectLatest = vi.fn<NonNullable<CalendarProps['onRowSelect']>>();
     const base: Partial<CalendarProps> = {
       rows: allRows, renderRow, getItem,
-      getItemRange: item => ({ start: item.start, end: item.end }),
     };
 
     const { rerender } = renderCalendar({
       ...base, selectedRowId: 'staff-1', selectedItemId: null,
-      items: { 'staff-1': [pointItem('task-1', '2026-08-09')], 'staff-2': rowTwo, 'staff-3': rowThree },
+      records: { 'staff-1': [pointItem('task-1', '2026-08-09')], 'staff-2': rowTwo, 'staff-3': rowThree },
       onRowSelect: (row, source) => onRowSelectFirst(row, source),
     });
 
@@ -221,20 +214,22 @@ describe('TimelineCalendar', () => {
     const updatedRowOne = [pointItem('task-1', '2026-08-10')];
     rerender(buildCalendar({
       ...base, selectedRowId: 'staff-1', selectedItemId: null,
-      items: { 'staff-1': updatedRowOne, 'staff-2': rowTwo, 'staff-3': rowThree },
+      records: { 'staff-1': updatedRowOne, 'staff-2': rowTwo, 'staff-3': rowThree },
       onRowSelect: (row, source) => onRowSelectLatest(row, source),
     }));
     expect(renderRow.mock.calls.map(([ctx]) => ctx.row.id)).toEqual(['staff-1']);
-    expect(getItem.mock.calls.map(([ctx]) => ctx.data.id)).toEqual(['task-1']);
+    expect(getItem.mock.calls.map(([record]) => record.id)).toEqual(['task-1']);
 
-    // Selecting an item in staff-2 only re-renders staff-2.
+    // Selecting an item in staff-2 only re-renders staff-2 and rebuilds no items.
     renderRow.mockClear();
+    getItem.mockClear();
     rerender(buildCalendar({
       ...base, selectedRowId: 'staff-1', selectedItemId: 'task-2',
-      items: { 'staff-1': updatedRowOne, 'staff-2': rowTwo, 'staff-3': rowThree },
+      records: { 'staff-1': updatedRowOne, 'staff-2': rowTwo, 'staff-3': rowThree },
       onRowSelect: (row, source) => onRowSelectLatest(row, source),
     }));
     expect(renderRow.mock.calls.map(([ctx]) => ctx.row.id)).toEqual(['staff-2']);
+    expect(getItem).not.toHaveBeenCalled();
     expect(screen.getByRole('button', { name: 'task-2' })).toHaveClass('selected');
     expect(screen.getByRole('button', { name: 'task-1' })).not.toHaveClass('selected');
 
@@ -242,7 +237,7 @@ describe('TimelineCalendar', () => {
     renderRow.mockClear();
     rerender(buildCalendar({
       ...base, selectedRowId: 'staff-2', selectedItemId: 'task-2',
-      items: { 'staff-1': updatedRowOne, 'staff-2': rowTwo, 'staff-3': rowThree },
+      records: { 'staff-1': updatedRowOne, 'staff-2': rowTwo, 'staff-3': rowThree },
       onRowSelect: (row, source) => onRowSelectLatest(row, source),
     }));
     expect(renderRow.mock.calls.map(([ctx]) => ctx.row.id)).toEqual(['staff-1', 'staff-2']);
@@ -261,16 +256,17 @@ function buildCalendar(overrides: Partial<CalendarProps> = {}) {
   return (
     <TimelineCalendar
       rows={[rows[0]]}
-      items={{}}
+      records={{}}
       initialDate="2026-08-09"
-      getItemRange={item => ({ start: item.start, end: item.end })}
       renderRow={({ row }) => row.name}
-      getItem={({ data }) => ({
-        ariaLabel: data.id, summary: data.id, detailTitle: data.id, details: [],
-      })}
+      getItem={buildItem}
       {...overrides}
     />
   );
+}
+
+function buildItem(record: TestItem): CalendarItem {
+  return { ...record, ariaLabel: record.id, summary: record.id, detailTitle: record.id, details: [] };
 }
 
 function pointItem(id: string, date: string): TestItem {

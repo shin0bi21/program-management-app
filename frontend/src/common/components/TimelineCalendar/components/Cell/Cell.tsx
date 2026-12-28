@@ -1,21 +1,18 @@
 import type { KeyboardEvent } from 'react';
-import type { CalendarRecord } from '../../calendarContext';
-import type { CalendarCellContext } from '../../types';
+import type { CalendarCellContext, CalendarRecord } from '../../types';
 
 interface CellProps {
-  context: CalendarCellContext<CalendarRecord, CalendarRecord>;
-  rowId: string;
-  onCellActivate?: (context: CalendarCellContext<CalendarRecord, CalendarRecord>) => void;
+  context: CalendarCellContext<CalendarRecord>;
+  onCellActivate?: (context: CalendarCellContext<CalendarRecord>) => void;
 }
 
 /**
  * Displays a resource/period cell with pointer and Enter/Space activation when an action is available.
- * @param props.context - The resource, period, and items occupying that period.
+ * @param props.context - The resource and period this cell represents.
  * @example Pressing Enter on a writable day invokes its add action.
  */
 export default function Cell({
   context,
-  rowId,
   onCellActivate,
 }: CellProps) {
   /**
@@ -34,7 +31,7 @@ export default function Cell({
     <div
       className={`cell${onCellActivate ? ' interactive' : ''}`}
       data-period={context.period.key}
-      data-row-id={rowId}
+      data-row-id={context.row.id}
       role="gridcell"
       tabIndex={onCellActivate ? 0 : undefined}
       onClick={onCellActivate ? () => onCellActivate(context) : undefined}

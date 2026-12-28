@@ -55,11 +55,10 @@ export function InteractiveHoursItems() {
     <div style={{ height: '420px', padding: '16px' }}>
       <TimelineCalendar<StoryStaff, Hours>
         rows={staff}
-        items={{
+        records={{
           'staff-1': items.filter(item => item.staffId === 'staff-1'),
           'staff-2': items.filter(item => item.staffId === 'staff-2'),
         }}
-        getItemRange={data => ({ start: data.date, end: data.date })}
         initialDate={'2026-08-09'}
         ariaLabel="Browser-tested hours calendar"
         renderRow={({ row }) => row.name}
@@ -68,10 +67,10 @@ export function InteractiveHoursItems() {
           setSelectedStaffId(row.id);
           setSelectionCount(count => count + 1);
         }}
-        getItem={({ data }) => ({
-          ...buildHoursItem(data, {
-            onEdit: () => setActionRecord(`edit:${data.id}`),
-            onDelete: () => setActionRecord(`delete:${data.id}`),
+        getItem={record => ({
+          ...buildHoursItem(record, {
+            onEdit: () => setActionRecord(`edit:${record.id}`),
+            onDelete: () => setActionRecord(`delete:${record.id}`),
           }),
           draggable: true,
         })}

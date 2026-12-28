@@ -26,7 +26,7 @@ describe('item move workflow', () => {
 
   it.each(['2026-08-19', '2026-08-20'])('moves an item ending %s through preview and commit', end => {
     const fixture = setup();
-    fixture.placement.target.range = { ...fixture.placement.target.range, end };
+    fixture.placement.target.item.end = end;
     const { result } = renderHook(() => useItemMove(fixture.placement, fixture.hideDetails));
     result.current.onPointerDown(fixture.event);
     const session = fixture.startPointerSession.mock.calls[0]![0];
@@ -104,7 +104,7 @@ function setup() {
   const onMove = vi.fn<NonNullable<ItemInteractionState['onItemMove']>>();
   const suppressNextClick = vi.fn<ItemEnvironment['onClickSuppressionRequest']>();
   const rows = [{ id: 'row-1' }, { id: 'row-2' }];
-  const placement = makeItemPlacement({ row: rows[0], data: { id: 'item-1' }, range: { start: '2026-08-19', end: '2026-08-20' } }, { movable: true });
+  const placement = makeItemPlacement({ draggable: true });
   Object.assign(placement.stateRef.current, { periods, rows, onItemMove: onMove });
   placement.environment = { ...placement.environment, viewportRef: { current: viewport }, onPointerSessionRequest: startPointerSession, onClickSuppressionRequest: suppressNextClick };
   const event = {

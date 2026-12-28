@@ -5,7 +5,6 @@ import type { Task } from '../../../../../../../../backend/src/features/staff/ta
 import './TaskItem.css';
 
 interface TaskItemOptions {
-  selected?: boolean;
   onCloseTask?: () => void;
   onReopenTask?: () => void;
   onEdit?: () => void;
@@ -14,17 +13,19 @@ interface TaskItemOptions {
 
 /**
  * Builds the shared calendar item display and actions for a task.
- * @example buildTaskItem(task, { selected: true, onEdit: openEditor })
+ * @example buildTaskItem(task, { onEdit: openEditor })
  */
 export default function buildTaskItem(
   task: Task,
-  { selected = false, onCloseTask, onReopenTask, onEdit, onDelete }: TaskItemOptions = {},
+  { onCloseTask, onReopenTask, onEdit, onDelete }: TaskItemOptions = {},
 ): CalendarItem {
   const startDate = formatShortDate(task.startDate);
   const dueDate = formatShortDate(task.dueDate);
 
   return {
-    selected,
+    id: task.id,
+    start: task.startDate,
+    end: task.dueDate,
     className: `task-item ${task.schedule ?? task.status}`,
     ariaLabel: `${task.title}, ${task.statusLabel}, ${startDate} to ${dueDate}`,
     summary: <>{task.title} · {task.categoryLabel}</>,

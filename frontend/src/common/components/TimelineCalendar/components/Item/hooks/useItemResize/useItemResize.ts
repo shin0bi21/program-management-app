@@ -44,11 +44,11 @@ export default function useItemResize(
    */
   function startResize(event: ReactPointerEvent<HTMLButtonElement>, edge: ResizeEdge) {
     event.stopPropagation();
-    if (!placement?.resizable || event.pointerType === 'touch' || event.button !== 0) return;
+    if (!placement?.target.item.resizable || event.pointerType === 'touch' || event.button !== 0) return;
 
     const { target, environment, stateRef } = placement;
     const viewport = environment.viewportRef.current;
-    const initialPeriodKey = target.range[edge];
+    const initialPeriodKey = target.item[edge];
     const initialPeriod = stateRef.current.periods.find(period => period.key === initialPeriodKey);
     const item = event.currentTarget.parentElement;
 
@@ -59,7 +59,7 @@ export default function useItemResize(
     const pending: ActiveResize = {
       edge,
       item,
-      originalRange: { start: target.range.start, end: target.range.end },
+      originalRange: { start: target.item.start, end: target.item.end },
       nextPeriodKey: initialPeriod.key,
       resizing: false,
     };
@@ -155,8 +155,8 @@ export default function useItemResize(
       ? { ...current.originalRange, start: current.nextPeriodKey }
       : { ...current.originalRange, end: current.nextPeriodKey };
 
-    const { row, data: item, range: originalRange } = placement.target;
-    void onItemResize({ row, item, originalRange, nextRange, edge: current.edge });
+    const { row, record } = placement.target;
+    void onItemResize({ row, record, originalRange: current.originalRange, nextRange, edge: current.edge });
   }
 
   /**
@@ -175,13 +175,13 @@ export default function useItemResize(
    * @example ArrowRight on the end handle of a Mon–Tue item calls onItemResize with Mon–Wed.
    */
   function resizeByKeyboard(event: KeyboardEvent<HTMLButtonElement>, edge: ResizeEdge) {
-    if (!placement?.resizable || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+    if (!placement?.target.item.resizable || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
     const { periods, onItemResize } = placement.stateRef.current;
     if (!onItemResize) return;
 
     event.preventDefault();
 
-    const { start, end } = placement.target.range;
+    const { row, record, item: { start, end } } = placement.target;
     const startIndex = periods.findIndex(period => period.key === start);
     const endIndex = periods.findIndex(period => period.key === end);
 
@@ -199,13 +199,12 @@ export default function useItemResize(
     const nextRange = edge === 'start'
       ? { start: periods[nextIndex].key, end }
       : { start, end: periods[nextIndex].key };
-    const { row, data: item, range: originalRange } = placement.target;
-    void onItemResize({ row, item, originalRange, nextRange, edge });
+    void onItemResize({ row, record, originalRange: { start, end }, nextRange, edge });
   }
 
-  const startHandle = placement?.resizable && placement.layout.startsInWindow
+  const startHandle = placement?.target.item.resizable && placement.layout.startsInWindow
     ? buildResizeHandleProps('start', id, startResize, resizeByKeyboard) : undefined;
-  const endHandle = placement?.resizable && placement.layout.endsInWindow
+  const endHandle = placement?.target.item.resizable && placement.layout.endsInWindow
     ? buildResizeHandleProps('end', id, startResize, resizeByKeyboard) : undefined;
 
   return { startHandle, endHandle };

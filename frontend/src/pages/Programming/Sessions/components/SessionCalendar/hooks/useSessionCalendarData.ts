@@ -12,7 +12,7 @@ import { getSessionsCalendarData } from '../api/sessionCalendar.api';
  * @param session - Canonical session with a validated date.
  * @example getSessionRange(session) // { start: session.date, end: session.date }
  */
-export function getSessionRange(session: Session) {
+function getSessionRange(session: Session) {
   return { start: session.date, end: session.date };
 }
 

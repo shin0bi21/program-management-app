@@ -14,7 +14,7 @@ describe('DataBuffer', () => {
       new Promise<RowPeriodData<{ id: string }>>(resolve => { resolveLoad = resolve; })
     ));
     const onData = vi.fn<DataBufferOptions<Item>['onData']>();
-    const buffer = new DataBuffer({ load, onData, getItemId: item => item.id });
+    const buffer = new DataBuffer({ load, onData });
     const pending = buffer.initialize(buildInitialDayPeriods('2026-08-09', 1));
     const queued = buffer.periodsBuilt(buildInitialDayPeriods('2026-12-01', 1), 'right');
 
@@ -150,7 +150,7 @@ describe('DataBuffer', () => {
       .mockResolvedValueOnce({ staff: { '2026-08-08': [disjoint, deleted, moved] }, untouched })
       .mockResolvedValueOnce({ other: { '2026-08-12': [updated] } });
     const buffer = new DataBuffer<Task>({
-      load, onData, getItemId: item => item.id, getItemRange: item => item,
+      load, onData, getItemRange: item => item,
       targetSize: 2, threshold: 0, replenishSize: 2,
     });
     await buffer.initialize(buildInitialDayPeriods('2026-08-09', 1));
@@ -175,7 +175,7 @@ describe('DataBuffer', () => {
     const load = vi.fn<DataBufferOptions<Task>['load']>().mockResolvedValueOnce({ staff: { '2026-08-07': [deleted] } })
       .mockImplementationOnce(() => new Promise<RowPeriodData<Task>>(resolve => { resolveReset = resolve; }));
     const buffer = new DataBuffer<Task>({
-      load, onData, getItemId: item => item.id, getItemRange: item => item,
+      load, onData, getItemRange: item => item,
       targetSize: 2,
     });
     const periods = buildInitialDayPeriods('2026-08-09', 1);
@@ -196,7 +196,7 @@ describe('DataBuffer', () => {
     const load = vi.fn<DataBufferOptions<Item>['load']>()
       .mockResolvedValueOnce({ staff: { '2026-08-09': [{ id: 'deleted' }] } })
       .mockResolvedValueOnce({});
-    const buffer = new DataBuffer({ load, onData, getItemId: (item: { id: string }) => item.id });
+    const buffer = new DataBuffer({ load, onData });
     const periods = buildInitialDayPeriods('2026-08-09', 1);
     await buffer.initialize(periods);
 
@@ -295,13 +295,13 @@ describe('DataBuffer', () => {
   });
 
   it('evicts data beyond a configurable retained-period limit', async () => {
-    type PeriodMarker = { key: string };
+    type PeriodMarker = { id: string };
     const snapshots: Array<Record<string, Record<string, readonly unknown[]>>> = [];
     const load = vi.fn<DataBufferOptions<PeriodMarker>['load']>(async ({ start, end }) => {
       const periods: Record<string, readonly PeriodMarker[]> = {};
       let current = start;
       while (current.key <= end.key) {
-        periods[current.key] = [{ key: current.key }];
+        periods[current.key] = [{ id: current.key }];
         current = buildDayPeriod(addDays(current.start, 1));
       }
       return { row: periods };
@@ -332,7 +332,6 @@ describe('DataBuffer', () => {
       load,
       onData,
       initialData: { staff: { '2026-08-09': [{ id: 'entry-1', hours: 1 }] } },
-      getItemId: item => item.id,
     });
     const initializing = buffer.initialize(buildInitialDayPeriods('2026-08-09', 3));
     buffer.upsertItem('staff', '2026-08-09', { id: 'entry-1', hours: 2 });
@@ -360,7 +359,6 @@ describe('DataBuffer', () => {
     const buffer = new DataBuffer({
       load,
       onData: data => snapshots.push(data),
-      getItemId: item => item.id,
       getItemRange: item => ({ start: item.startDate, end: item.dueDate }),
       targetSize: 2,
       threshold: 0,
@@ -383,7 +381,6 @@ describe('DataBuffer', () => {
     const buffer = new DataBuffer({
       load,
       onData,
-      getItemId: item => item.id,
       getItemRange: item => ({ start: item.startDate, end: item.dueDate }),
       targetSize: 2,
       maxRetainedPeriods: 5,
@@ -408,7 +405,6 @@ describe('DataBuffer', () => {
       load: vi.fn(() => new Promise<RowPeriodData<Task>>(resolve => { resolveLoad = resolve; })),
       onData,
       initialData: { staff: { '2026-08-07': [task] } },
-      getItemId: item => item.id,
       getItemRange: item => ({ start: item.startDate, end: item.dueDate }),
       targetSize: 2,
       maxRetainedPeriods: 5,
@@ -435,7 +431,6 @@ describe('DataBuffer', () => {
     const buffer = new DataBuffer({
       load,
       onData,
-      getItemId: (item: { id: string }) => item.id,
     });
     await buffer.initialize(buildInitialDayPeriods('2026-08-09', 3));
 
@@ -466,7 +461,7 @@ describe('DataBuffer', () => {
     });
     const onData = vi.fn<DataBufferOptions<Task>['onData']>();
     const buffer = new DataBuffer<Task>({
-      load, onData, getItemId: item => item.id, getItemRange: item => item,
+      load, onData, getItemRange: item => item,
       targetSize: 2, threshold: 0, replenishSize: 2,
     });
     await buffer.initialize(buildInitialDayPeriods('2026-08-09', 1));
@@ -517,7 +512,6 @@ describe('DataBuffer', () => {
         changed: { '2026-08-09': [{ id: 'entry-1' }] },
         untouched: untouchedPeriods,
       },
-      getItemId: item => item.id,
     });
 
     buffer.upsertItem('changed', '2026-08-10', { id: 'entry-1' });

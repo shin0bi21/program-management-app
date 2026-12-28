@@ -18,6 +18,9 @@ export default function buildHoursItem(
   { onEdit, onDelete }: HoursItemOptions = {},
 ): CalendarItem {
   return {
+    id: item.id,
+    start: item.date,
+    end: item.date,
     className: 'hours-item',
     ariaLabel: `${item.categoryLabel}, ${formatHours(item.hours)}`,
     leading: `${item.hours}h`,

@@ -11,7 +11,7 @@ describe('SessionItem', () => {
       sessionType: 'Guest Speaker', status: 'cancelled', statusLabel: 'Cancelled',
       cancelledAt: '2026-08-09T12:00:00Z', description: 'Meet a local employer.',
     });
-    render(<Item id={session.id} {...buildSessionItem(session, { selected: true })} />);
+    render(<Item {...buildSessionItem(session)} />);
 
     const item = screen.getByRole('button', { name: /Communication, Future Ready, Summer 2026, Guest Speaker/ });
     expect(item).toHaveTextContent(/^Communication$/);

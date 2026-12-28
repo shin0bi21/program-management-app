@@ -18,19 +18,19 @@ const item = makeHoursItem({
 
 describe('HoursItem', () => {
   it('shows the saved category and duration on the calendar', () => {
-    render(<Item id={item.id} {...buildHoursItem({ ...item, category: 'marketing', categoryLabel: 'Marketing' })} />);
+    render(<Item {...buildHoursItem({ ...item, category: 'marketing', categoryLabel: 'Marketing' })} />);
     const entry = screen.getByRole('button', { name: 'Marketing, 2 hours' });
     expect(entry).toHaveTextContent('2h');
     expect(entry).toHaveTextContent('Marketing');
   });
 
   it('names a one-hour entry in the singular', () => {
-    render(<Item id={item.id} {...buildHoursItem({ ...item, hours: 1 })} />);
+    render(<Item {...buildHoursItem({ ...item, hours: 1 })} />);
     expect(screen.getByRole('button', { name: 'Session, 1 hour' })).toBeInTheDocument();
   });
 
   it('shows complete entry details on hover', async () => {
-    render(<Item id={item.id} {...buildHoursItem(item)} />);
+    render(<Item {...buildHoursItem(item)} />);
 
     fireEvent.mouseEnter(screen.getByRole('button', { name: /session, 2 hours/i }));
 
@@ -42,7 +42,7 @@ describe('HoursItem', () => {
   });
 
   it('shows Operations as the program for an internal entry', async () => {
-    render(<Item id={item.id} {...buildHoursItem({ ...item, programId: 'operations', program: 'Operations' })} />);
+    render(<Item {...buildHoursItem({ ...item, programId: 'operations', program: 'Operations' })} />);
 
     fireEvent.mouseEnter(screen.getByRole('button', { name: /session, 2 hours/i }));
 

@@ -10,8 +10,8 @@ import useItemResize from './hooks/useItemResize/useItemResize';
 import './Item.css';
 
 interface ItemProps extends CalendarItem {
-  id: string;
   placement?: ItemPlacement;
+  selected?: boolean;
 }
 
 /**
@@ -172,8 +172,8 @@ export default function Item({
       className={getPositionedItemClassName(placement)}
       data-item-density={layout.density}
       data-item-row-id={layout.rowId}
-      data-item-start={target.range.start}
-      data-item-end={target.range.end}
+      data-item-start={target.item.start}
+      data-item-end={target.item.end}
       style={layout.style}
       onPointerDown={move.onPointerDown}
       onClickCapture={handleClickCapture}
@@ -191,13 +191,13 @@ export default function Item({
  * @returns Space-separated CSS classes for placement, clipping, and enabled interactions.
  * @example A compact item clipped at its start includes "compact continues-before".
  */
-function getPositionedItemClassName({ layout, movable, resizable }: ItemPlacement) {
+function getPositionedItemClassName({ layout, target }: ItemPlacement) {
   return [
     'item', 'positioned-item', layout.density,
     !layout.startsInWindow ? 'continues-before' : '',
     !layout.endsInWindow ? 'continues-after' : '',
     layout.hideSummary ? 'summaries-hidden' : '',
-    movable ? 'draggable' : '',
-    resizable ? 'resizable' : '',
+    target.item.draggable ? 'draggable' : '',
+    target.item.resizable ? 'resizable' : '',
   ].filter(Boolean).join(' ');
 }
