@@ -14,7 +14,6 @@ describe('ResourceCard', () => {
       school="University of Windsor"
       imageSrc="/jamie.webp"
       imageMobileSrc="/jamie-mobile.webp"
-      imageAlt="Jamie at a youth event"
     />);
 
     expect(screen.getByText('Social Work, University of Windsor')).toBeInTheDocument();
