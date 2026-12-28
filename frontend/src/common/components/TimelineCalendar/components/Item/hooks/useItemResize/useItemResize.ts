@@ -1,6 +1,7 @@
 import { useRef, type ButtonHTMLAttributes, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { ItemEnvironment, ItemPlacement } from '../../../../calendarContext';
-import type { CalendarPeriod, ItemRange } from '../../../../types';
+import type { DateRange } from '../../../../../../utils/dateRange';
+import type { CalendarPeriod } from '../../../../types';
 import { getEdgeScrollDelta, getPeriodZoneBounds } from '../../utils/edgeAutoScroll';
 import { createItemPreview } from '../../utils/itemPreview';
 
@@ -10,7 +11,7 @@ interface ActiveResize {
   // Resize target
   edge: ResizeEdge;
   item: HTMLElement;
-  originalRange: ItemRange;
+  originalRange: DateRange;
 
   // Pending resize result
   nextPeriodKey: string;

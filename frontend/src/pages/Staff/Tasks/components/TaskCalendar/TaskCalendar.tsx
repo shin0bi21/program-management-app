@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
+import useCalendarPreference from '../../../../../common/features/Preferences/device/calendar/useCalendarPreference';
 import type {
   CalendarCellContext,
   ItemMoveContext,
@@ -14,8 +15,6 @@ import useTaskCalendarData from './hooks/useTaskCalendarData';
 import type { Task, TaskFilters } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import type useTaskActions from '../../hooks/actions/useTaskActions';
 import type useTaskSelection from '../../hooks/selection/useTaskSelection';
-
-const TASK_CALENDAR_POSITION_KEY = 'resource-calendar:tasks:position';
 
 interface TaskCalendarProps {
   ready?: boolean;
@@ -44,6 +43,7 @@ export default function TaskCalendar({
 }: TaskCalendarProps) {
   const { add, edit, delete: deleteTask, setStatus, setTaskRange } = actions;
   const { staffIds } = filters;
+  const { position, setPosition } = useCalendarPreference('task-preferences');
   const calendar = useTaskCalendarData(filters, calendarCacheRef, ready, dateRange);
 
   const visibleStaff = useMemo(() => {
@@ -99,7 +99,8 @@ export default function TaskCalendar({
     <TimelineCalendar
       ariaLabel="Task calendar"
       dateRange={dateRange ?? undefined}
-      positionStorageKey={TASK_CALENDAR_POSITION_KEY}
+      position={position}
+      onPositionChange={setPosition}
       onPeriodsBuilt={calendar.onPeriodsBuilt}
       onInitialPeriods={calendar.initialize}
       onPeriodsReset={calendar.reset}

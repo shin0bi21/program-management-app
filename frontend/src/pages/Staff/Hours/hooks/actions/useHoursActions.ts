@@ -27,7 +27,7 @@ export default function useHoursActions({
 }: UseHoursActionsOptions) {
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
-  const calendarCacheRef = useRef<{ upsert: (item: Hours) => void; remove: (itemId: Hours['id']) => void } | null>(null);
+  const calendarCacheRef = useRef<{ upsert: (entry: Hours) => void; remove: (entry: Hours) => void } | null>(null);
 
   // Cache reconciliation.
   const refreshOverview = useCallback(() => {
@@ -77,7 +77,7 @@ export default function useHoursActions({
   const deleteHoursAction = useCallback(async (target: Hours) => {
     await deleteHours(target.id);
     removeInfiniteListRow(queryClient, hoursTableQueryKey, target.id);
-    calendarCacheRef.current?.remove(target.id);
+    calendarCacheRef.current?.remove(target);
     refreshOverview();
   }, [hoursTableQueryKey, queryClient, refreshOverview]);
 

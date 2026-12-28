@@ -61,7 +61,7 @@ describe('TaskCalendar', () => {
     act(() => calendarCacheRef.current!.upsert(saved));
     await waitFor(() => expect(calendarState.props!.records['staff-1']?.[0].title).toBe(saved.title));
 
-    act(() => calendarCacheRef.current!.remove(task.id));
+    act(() => calendarCacheRef.current!.remove(saved));
     await waitFor(() => expect(calendarState.props!.records['staff-1'] ?? []).toEqual([]));
 
     unmount();

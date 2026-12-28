@@ -29,7 +29,7 @@ export default function useTaskActions({
 }: UseTaskActionsOptions) {
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
-  const calendarCacheRef = useRef<{ upsert: (task: Task) => void; remove: (taskId: Task['id']) => void } | null>(null);
+  const calendarCacheRef = useRef<{ upsert: (task: Task) => void; remove: (task: Task) => void } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   // Cache synchronization.
@@ -107,7 +107,7 @@ export default function useTaskActions({
     await deleteTask(task.id);
 
     removeInfiniteListRow(queryClient, taskTableQueryKey, task.id);
-    calendarCacheRef.current?.remove(task.id);
+    calendarCacheRef.current?.remove(task);
     onTaskRemoved(task.id);
     refreshTaskOverview();
   }, [onTaskRemoved, queryClient, refreshTaskOverview, taskTableQueryKey]);

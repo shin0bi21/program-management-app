@@ -18,7 +18,6 @@ const rows: TestRow[] = [
 
 describe('TimelineCalendar', () => {
   beforeEach(() => {
-    localStorage.clear();
     vi.stubGlobal('ResizeObserver', class {
       constructor(private readonly callback: ResizeObserverCallback) {}
       observe(element: Element) {
@@ -137,8 +136,9 @@ describe('TimelineCalendar', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 7, 9, 23, 59, 59));
     const onPeriodsReset = vi.fn<NonNullable<CalendarProps['onPeriodsReset']>>();
+    const onPositionChange = vi.fn<NonNullable<CalendarProps['onPositionChange']>>();
     const { container } = renderCalendar({
-      dateRange: { start, end }, onPeriodsReset, positionStorageKey: 'calendar-today-test',
+      dateRange: { start, end }, onPeriodsReset, onPositionChange,
     });
     const button = screen.getByRole('button', { name: 'Today' });
     expect(button).toHaveProperty('disabled', initiallyDisabled);
@@ -156,7 +156,7 @@ describe('TimelineCalendar', () => {
 
     if (!finallyDisabled) {
       fireEvent.click(button);
-      expect(JSON.parse(localStorage.getItem('calendar-today-test')!)).toMatchObject({ date: '2026-08-10' });
+      expect(onPositionChange).toHaveBeenLastCalledWith({ date: '2026-08-10', offset: 0 });
     }
   });
 

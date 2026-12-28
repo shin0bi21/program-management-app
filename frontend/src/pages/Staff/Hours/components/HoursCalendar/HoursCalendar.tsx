@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
+import useCalendarPreference from '../../../../../common/features/Preferences/device/calendar/useCalendarPreference';
 import type {
   CalendarCellContext,
   ItemMoveContext,
@@ -14,8 +15,6 @@ import useHoursCalendarData from './hooks/useHoursCalendarData';
 import type useHoursActions from '../../hooks/actions/useHoursActions';
 import type useHoursSelection from '../../hooks/selection/useHoursSelection';
 import './HoursCalendar.css';
-
-const HOURS_CALENDAR_POSITION_KEY = 'resource-calendar:hours:position';
 
 interface HoursCalendarProps {
   ready?: boolean;
@@ -46,6 +45,7 @@ export default function HoursCalendar({
 }: HoursCalendarProps) {
   const { add, edit, move, delete: deleteHours } = actions;
   const { staffIds } = filters;
+  const { position, setPosition } = useCalendarPreference('hours-preferences');
   const calendar = useHoursCalendarData(filters, dateRange, cycles, calendarCacheRef, ready);
 
   const visibleStaff = useMemo(() => {
@@ -86,7 +86,8 @@ export default function HoursCalendar({
     <TimelineCalendar<StaffReference, Hours>
       ariaLabel="Staff hours calendar"
       dateRange={dateRange ?? undefined}
-      positionStorageKey={HOURS_CALENDAR_POSITION_KEY}
+      position={position}
+      onPositionChange={setPosition}
       onPeriodsBuilt={calendar.onPeriodsBuilt}
       onInitialPeriods={calendar.initialize}
       onPeriodsReset={calendar.reset}

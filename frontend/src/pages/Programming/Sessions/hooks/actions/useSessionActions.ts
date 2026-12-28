@@ -42,7 +42,7 @@ export default function useSessionActions({
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
   const [calendarRevision, setCalendarRevision] = useState(0);
-  const calendarCacheRef = useRef<{ upsert: (session: Session) => void; remove: (sessionId: string) => void } | null>(null);
+  const calendarCacheRef = useRef<{ upsert: (session: Session) => void; remove: (session: Session) => void } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const syncSession = useCallback((
@@ -141,7 +141,7 @@ export default function useSessionActions({
       await deleteSession(session.id);
 
       removeInfiniteListRow(queryClient, sessionTableQueryKey, session.id);
-      calendarCacheRef.current?.remove(session.id);
+      calendarCacheRef.current?.remove(session);
       onSessionRemoved(session.id);
     },
   }), [onSessionRemoved, openModal, queryClient, sessionTableQueryKey]);

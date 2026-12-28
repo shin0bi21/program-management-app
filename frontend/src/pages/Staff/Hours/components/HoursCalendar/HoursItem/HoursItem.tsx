@@ -2,6 +2,7 @@ import type { CalendarItem } from '../../../../../../common/components/TimelineC
 import { formatHours } from '../../../../../../common/utils/date';
 import type { Hours } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import HoursCategoryLabel from '../../HoursCategoryLabel/HoursCategoryLabel';
+import { getHoursRange } from '../hooks/useHoursCalendarData';
 import './HoursItem.css';
 
 interface HoursItemOptions {
@@ -19,8 +20,7 @@ export default function buildHoursItem(
 ): CalendarItem {
   return {
     id: item.id,
-    start: item.date,
-    end: item.date,
+    ...getHoursRange(item),
     className: 'hours-item',
     ariaLabel: `${item.categoryLabel}, ${formatHours(item.hours)}`,
     leading: `${item.hours}h`,

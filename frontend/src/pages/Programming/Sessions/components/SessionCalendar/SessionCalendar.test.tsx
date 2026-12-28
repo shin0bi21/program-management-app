@@ -130,7 +130,7 @@ describe('SessionCalendar', () => {
     act(() => calendarCacheRef.current!.upsert(saved));
     await waitFor(() => expect(calendarState.props!.records['program-1']).toEqual([saved]));
 
-    act(() => calendarCacheRef.current!.remove(saved.id));
+    act(() => calendarCacheRef.current!.remove(saved));
     await waitFor(() => expect(calendarState.props!.records['program-1'] ?? []).toEqual([]));
 
     unmount();
