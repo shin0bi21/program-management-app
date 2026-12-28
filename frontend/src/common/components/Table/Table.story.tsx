@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import useInfiniteListQuery from '../../../query/hooks/useInfiniteListQuery';
 import { useCallback, useRef, useState, type ComponentProps } from 'react';
-import type { ColumnSizingState, VisibilityState } from '@tanstack/react-table';
+import type { ColumnSizingState, ColumnVisibilityState } from '@tanstack/react-table';
 import Table, { type TableColumnDef } from './Table';
 import { ACTIONS_COLUMN } from './table.utils';
 import '../PageContainer/PageContainer.css';
@@ -148,7 +148,7 @@ export function ResizePreview() {
  */
 function useStoryTableState(initialSizing: ColumnSizingState = {}, onResize?: () => void) {
   const [columnSizing, setColumnSizing] = useState(initialSizing);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
   const state: NonNullable<ComponentProps<typeof Table<StoryRow>>['state']> = {
     sortKeys: [],
     sorting: [],

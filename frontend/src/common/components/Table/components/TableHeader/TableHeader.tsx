@@ -1,16 +1,17 @@
-import { flexRender, type Header } from '@tanstack/react-table';
+import { flexRender, type Header, type RowData } from '@tanstack/react-table';
 import type { KeyboardEvent, PointerEvent } from 'react';
+import type { AppTableFeatures } from '../../table.utils';
 
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
 
-interface TableHeaderProps<T> {
-  headers: Header<T, unknown>[];
-  onResizeDrag: (header: Header<T, unknown>, event: PointerEvent<HTMLButtonElement>) => void;
-  onResizeKeyDown: (header: Header<T, unknown>, event: KeyboardEvent<HTMLButtonElement>) => void;
+interface TableHeaderProps<T extends RowData> {
+  headers: Header<AppTableFeatures, T, unknown>[];
+  onResizeDrag: (header: Header<AppTableFeatures, T, unknown>, event: PointerEvent<HTMLButtonElement>) => void;
+  onResizeKeyDown: (header: Header<AppTableFeatures, T, unknown>, event: KeyboardEvent<HTMLButtonElement>) => void;
 }
 
-interface TableHeaderCellProps<T> extends Omit<TableHeaderProps<T>, 'headers'> {
-  header: Header<T, unknown>;
+interface TableHeaderCellProps<T extends RowData> extends Omit<TableHeaderProps<T>, 'headers'> {
+  header: Header<AppTableFeatures, T, unknown>;
 }
 
 /**
@@ -18,7 +19,7 @@ interface TableHeaderCellProps<T> extends Omit<TableHeaderProps<T>, 'headers'> {
  * Sort buttons use the table's sorting handler; resize handles forward drags and key presses.
  * @example Hiding Notes removes its header along with its matching body cells.
  */
-export default function TableHeader<T>({
+export default function TableHeader<T extends RowData>({
   headers,
   onResizeDrag,
   onResizeKeyDown,
@@ -44,7 +45,7 @@ export default function TableHeader<T>({
  * Resize drags and key presses go to the caller; double-clicking restores the column's default size.
  * @example A fixed Actions column has neither a resize handle nor server sort control.
  */
-function TableHeaderCell<T>({
+function TableHeaderCell<T extends RowData>({
   header,
   onResizeDrag,
   onResizeKeyDown,

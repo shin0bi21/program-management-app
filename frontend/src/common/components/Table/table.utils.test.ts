@@ -1,10 +1,11 @@
-import { getCoreRowModel, useReactTable } from '@tanstack/react-table';
+import { useTable } from '@tanstack/react-table';
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { TableColumnDef } from './Table';
 import {
   ACTIONS_COLUMN,
   DEFAULT_COLUMN,
+  TABLE_FEATURES,
   resolveColumnWidths,
 } from './table.utils';
 
@@ -21,11 +22,11 @@ describe('table.utils', () => {
       ACTIONS_COLUMN,
     ];
     const { result, rerender } = renderHook(({ viewportWidth }) => {
-      const table = useReactTable({
+      const table = useTable({
+        features: TABLE_FEATURES,
         data: [],
         columns,
         defaultColumn: DEFAULT_COLUMN,
-        getCoreRowModel: getCoreRowModel(),
       });
       return resolveColumnWidths(table.getAllLeafColumns(), viewportWidth);
     }, { initialProps: { viewportWidth: 640 } });

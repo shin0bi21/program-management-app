@@ -1,14 +1,13 @@
 import { useState } from 'react';
 import {
-  getCoreRowModel,
-  useReactTable,
+  useTable,
   type OnChangeFn,
-  type VisibilityState,
+  type ColumnVisibilityState,
 } from '@tanstack/react-table';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { TableColumnDef } from '../../Table';
-import { ACTIONS_COLUMN } from '../../table.utils';
+import { ACTIONS_COLUMN, TABLE_FEATURES } from '../../table.utils';
 import TableToolbar from './TableToolbar';
 
 interface Row {
@@ -33,9 +32,9 @@ function ToolbarHarness({
   onPreviousPage,
   onNextPage,
 }: {
-  initialVisibility?: VisibilityState;
+  initialVisibility?: ColumnVisibilityState;
   harnessColumns?: TableColumnDef<Row>[];
-  onVisibilityChange?: OnChangeFn<VisibilityState>;
+  onVisibilityChange?: OnChangeFn<ColumnVisibilityState>;
   showColumns?: boolean;
   hasPreviousPage?: boolean;
   hasNextPage?: boolean;
@@ -43,13 +42,13 @@ function ToolbarHarness({
   onPreviousPage?: () => void;
   onNextPage?: () => void;
 }) {
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(initialVisibility);
-  const table = useReactTable({
+  const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>(initialVisibility);
+  const table = useTable({
+    features: TABLE_FEATURES,
     data: [],
     columns: harnessColumns,
     state: { columnVisibility },
     onColumnVisibilityChange: onVisibilityChange ?? setColumnVisibility,
-    getCoreRowModel: getCoreRowModel(),
   });
 
   return (
@@ -77,7 +76,7 @@ describe('TableToolbar', () => {
   });
 
   it('does not allow the final visible hideable column to be hidden', () => {
-    const onVisibilityChange = vi.fn<OnChangeFn<VisibilityState>>();
+    const onVisibilityChange = vi.fn<OnChangeFn<ColumnVisibilityState>>();
     render(<ToolbarHarness initialVisibility={{ status: false }} onVisibilityChange={onVisibilityChange} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Columns' }));

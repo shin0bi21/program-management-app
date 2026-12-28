@@ -1,7 +1,22 @@
-import type {
-  Column,
-  ColumnDef,
+import {
+  columnResizingFeature,
+  columnSizingFeature,
+  columnVisibilityFeature,
+  rowSortingFeature,
+  tableFeatures,
+  type Column,
+  type ColumnDef,
+  type RowData,
 } from '@tanstack/react-table';
+
+/** TanStack features Table uses; a feature left out has no API and stays out of the bundle. */
+export const TABLE_FEATURES = tableFeatures({
+  columnSizingFeature,
+  columnResizingFeature,
+  columnVisibilityFeature,
+  rowSortingFeature,
+});
+export type AppTableFeatures = typeof TABLE_FEATURES;
 
 export const MIN_COLUMN_WIDTH = 100;
 export const MAX_COLUMN_WIDTH = 500;
@@ -13,7 +28,7 @@ export const DEFAULT_COLUMN = {
   size: DEFAULT_COLUMN_WIDTH,
   minSize: MIN_COLUMN_WIDTH,
   maxSize: MAX_COLUMN_WIDTH,
-} satisfies Partial<ColumnDef<unknown>>;
+} satisfies Partial<ColumnDef<AppTableFeatures, RowData>>;
 
 /** Settings every row-actions column shares: untitled, always visible, and fixed at the menu button's width. */
 export const ACTIONS_COLUMN = {
@@ -35,8 +50,8 @@ export function clampColumnWidth(width: number, min = MIN_COLUMN_WIDTH, max = MA
  * so fixed action columns do not stretch under table-layout: fixed.
  * @example resolveColumnWidths(table.getAllLeafColumns(), 640)
  */
-export function resolveColumnWidths<T>(
-  leafColumns: Column<T, unknown>[],
+export function resolveColumnWidths<T extends RowData>(
+  leafColumns: Column<AppTableFeatures, T, unknown>[],
   viewportWidth: number,
 ): { widths: Record<string, number>; totalWidth: number } {
   const widths = Object.fromEntries(leafColumns.map(column => [column.id, column.getSize()]));

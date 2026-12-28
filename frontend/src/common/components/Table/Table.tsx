@@ -1,12 +1,11 @@
 import {
-  getCoreRowModel,
-  useReactTable,
+  useTable,
   type ColumnDef,
   type ColumnSizingState,
+  type ColumnVisibilityState,
+  type OnChangeFn,
+  type RowData,
   type SortingState,
-  type TableOptions,
-  type TableState,
-  type VisibilityState,
 } from '@tanstack/react-table';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -19,7 +18,9 @@ import TableToolbar from './components/TableToolbar/TableToolbar';
 import useTableResize from './hooks/useTableResize/useTableResize';
 import {
   DEFAULT_COLUMN,
+  TABLE_FEATURES,
   resolveColumnWidths,
+  type AppTableFeatures,
 } from './table.utils';
 import './Table.css';
 
@@ -28,7 +29,7 @@ import './Table.css';
  * A column sorts when its ID is one of the state's sort keys; headers also label visibility and resize controls.
  * Column size/minSize/maxSize values are CSS pixels.
  */
-export type TableColumnDef<T, TValue = unknown> = ColumnDef<T, TValue> & {
+export type TableColumnDef<T extends RowData, TValue = unknown> = ColumnDef<AppTableFeatures, T, TValue> & {
   id: string;
   header: string;
   columns?: never;
@@ -57,18 +58,22 @@ interface TableProps<T extends { id: string }> {
 
   // Sorting, column sizing, and visibility
   /** Caller-owned table state; omit for a fixed table that does not sort or resize. */
-  state?: Pick<TableState, 'sorting' | 'columnSizing' | 'columnVisibility'>
-    & Required<Pick<TableOptions<unknown>, 'onSortingChange' | 'onColumnSizingChange' | 'onColumnVisibilityChange'>>
-    & {
-      /** Column IDs the server can sort by; only these columns' headers request sorting. */
-      sortKeys: readonly string[];
-    };
+  state?: {
+    /** Column IDs the server can sort by; only these columns' headers request sorting. */
+    sortKeys: readonly string[];
+    sorting: SortingState;
+    onSortingChange: OnChangeFn<SortingState>;
+    columnSizing: ColumnSizingState;
+    onColumnSizingChange: OnChangeFn<ColumnSizingState>;
+    columnVisibility: ColumnVisibilityState;
+    onColumnVisibilityChange: OnChangeFn<ColumnVisibilityState>;
+  };
 }
 
 const EMPTY_SORT_KEYS: readonly string[] = [];
 const EMPTY_SORTING: SortingState = [];
 const EMPTY_SIZING: ColumnSizingState = {};
-const EMPTY_VISIBILITY: VisibilityState = {};
+const EMPTY_VISIBILITY: ColumnVisibilityState = {};
 
 /**
  * Displays a cursor list using TanStack Table directly for sorting, visibility, and column sizing.
@@ -135,7 +140,8 @@ export default function Table<T extends { id: string }>({
     onCommit: state?.onColumnSizingChange,
   });
 
-  const table = useReactTable({
+  const table = useTable({
+    features: TABLE_FEATURES,
     data,
     columns: tanstackColumns,
     defaultColumn: DEFAULT_COLUMN,
@@ -154,7 +160,6 @@ export default function Table<T extends { id: string }>({
     onColumnVisibilityChange: state?.onColumnVisibilityChange,
     enableColumnResizing: Boolean(state),
     onColumnSizingChange: state?.onColumnSizingChange,
-    getCoreRowModel: getCoreRowModel(),
     getRowId: row => row.id,
   });
 
