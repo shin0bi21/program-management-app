@@ -14,7 +14,7 @@ export const mutationPresets = new Map<string, (table: string) => string>([
 
 /** Returns the shared constants and lock helper outline. @example renderSetup('schools') */
 function renderSetup(table: string): string {
-  return `// After all imports, define table, not-found message, and 409 constraint messages.
+  return `// After all imports, define table, not-found message, and 409 constraint messages; rename RECORD_ to the <DOMAIN>_ prefix.
 const RECORD_TABLE = '${table}';
 const RECORD_NOT_FOUND = 'Record not found';
 const RECORD_CONSTRAINTS: ConstraintErrors = {
@@ -47,11 +47,11 @@ return transaction(user.userId, async trx => {
 `;
 }
 
-/** Returns the targeted sub-route update outline (PATCH /:id/<part>) for status transitions or side effects. @example renderUpdate('schools') */
+/** Returns the targeted sub-route update outline (PATCH /:id/<change>) for status transitions or side effects. @example renderUpdate('schools') */
 function renderUpdate(table: string): string {
   return `${renderSetup(table)}
 
-// PATCH /:id/<part> -> setRecord<Part>(id, input, user)
+// PATCH /:id/<change> -> setRecord<Change>(id, input, user)
 return transaction(user.userId, async trx => {
   const previous = await lockRecord(trx, id);
 

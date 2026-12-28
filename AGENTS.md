@@ -12,7 +12,7 @@
 
 - Use this file as the single automatic agent entry point.
 - Follow [Documentation Maintenance](docs/README.md#write-and-maintain-a-guide) when writing or editing guides.
-- During implementation and review, follow the affected backend owner guides and applicable scaffolds; use [Script Structure](docs/coding-standards/scripts.md) for scripts.
+- Use [Script Structure](docs/coding-standards/scripts.md) for scripts.
 - Review every changed file in full against current standards, including unchanged functions and helpers. Bring the whole file into alignment when fixes are authorized, preserving behavior; do not limit the pass to diff hunks.
 - Follow [Code Readability](docs/coding-standards/readability.md) for names, expressions, control flow, and spacing, and [Code Documentation](docs/coding-standards/documentation.md) for function design recipes and comments.
 - Follow [TypeScript Contracts](docs/coding-standards/typescript-contracts.md) for boundary types and inference. Follow [Data Shapes and Boundaries](docs/coding-standards/typescript-contracts.md#data-shapes-and-boundaries) for consistent contracts across layers and for raising concerns before adding conversion or compatibility layers.
@@ -22,7 +22,7 @@
 - Never commit, push, open/merge a PR, or deploy without explicit approval; stop at the requested phase.
 - Start application work at the routing overview in `README.md`.
 - Before developing or changing a frontend feature, follow [scripts/architecture/frontend.ts](scripts/architecture/frontend.ts), `npm run scaffold:frontend -- --help`, ESLint rules, coding standards, and the affected components' source contracts and colocated tests.
-- Read `docs/backend/README.md` before changing backend behavior, then follow its numbered development flow: database, access (authentication, roles, permissions, and policies), services, routes, errors, and testing, plus the reference-data and integrations guides.
+- Read `docs/backend/README.md` before changing backend behavior, then follow its development flow and scaffold.
 - Choose the workflow category from `README.md`; use `docs/local-development/setup/04-containers.md` for Docker, dependency, and restart procedures; use `docs/backend/01-database.md` for migrations and `docs/local-development/setup/06-troubleshooting.md` for local diagnostics.
 - Read `docs/local-development/workflows/ci.md` for pull-request checks, fixing a failed check, and changing CI.
 
