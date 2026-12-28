@@ -3,7 +3,7 @@ import { programAccessScope } from '../../../../../common/policies/program.polic
 import { paginateQuery } from '../../../../../common/services/cursorPagination.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { getProgramRows } from '../../common/services/program.service.ts';
-import type { ProgramListQuery } from '../contracts/programTable.schemas.ts';
+import type { ProgramTableQuery } from '../contracts/programTable.schemas.ts';
 
 /**
  * Lists programs matching the selected scope.
@@ -12,7 +12,7 @@ import type { ProgramListQuery } from '../contracts/programTable.schemas.ts';
  * @returns A page of matching programs.
  * @example getProgramTableData(user, filterValues) // { rows, nextCursor }
  */
-export function getProgramTableData(user: AccessTokenPayload, filterValues: ProgramListQuery) {
+export function getProgramTableData(user: AccessTokenPayload, filterValues: ProgramTableQuery) {
   // 1. Find matching programs.
   const appliedFilters = filterValues.scope === 'assigned'
     ? programAccessScope(user, sql`p.id`)

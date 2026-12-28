@@ -1,8 +1,7 @@
 import { sql } from '../../../../../common/db/client.ts';
-import type { LeadQuery } from '../../common/contracts/lead.schemas.ts';
 import { paginateQuery } from '../../../../../common/services/cursorPagination.ts';
-import { getLeadRows } from '../../common/services/lead.service.ts';
-import { buildLeadFilters } from '../../common/services/lead.service.ts';
+import { buildLeadFilters, getLeadRows } from '../../common/services/lead.service.ts';
+import type { LeadTableQuery } from '../contracts/leadTable.schemas.ts';
 
 /**
  * Lists one page of matching leads.
@@ -10,7 +9,7 @@ import { buildLeadFilters } from '../../common/services/lead.service.ts';
  * @returns A page of up to 50 canonical lead rows and the cursor for the next page.
  * @example getLeadTableData(filterValues) // { rows, nextCursor }
  */
-export function getLeadTableData(filterValues: LeadQuery) {
+export function getLeadTableData(filterValues: LeadTableQuery) {
   // 1. Find matching leads.
   const appliedFilters = buildLeadFilters(filterValues);
   const rowsQuery = getLeadRows(appliedFilters);

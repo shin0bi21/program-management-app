@@ -4,13 +4,12 @@ import { authenticate, requirePermission } from '../../../../../common/http/auth
 import { readUpload } from '../../../../../common/http/fileUpload.ts';
 import { revokeAccountInvite, setAccount, setAccountStatus } from '../services/account.service.ts';
 import { deleteUserPhoto, getUserPhoto, setUserPhoto } from '../services/accountPhoto.service.ts';
-import { getAccountTableData } from '../../table/services/accountTable.service.ts';
+import accountTableRoutes from '../../table/routes/accountTable.routes.ts';
 import {
   ACCOUNT_ROLE_OPTIONS,
   ACCOUNT_STATUS_OPTIONS,
   accountParamsSchema,
   accountPhotoSchema,
-  accountQuerySchema,
   accountReferenceDataSchema,
   setAccountSchema,
   setAccountStatusSchema,
@@ -22,8 +21,9 @@ import {
  */
 const accountRoutes: FastifyPluginAsyncZod = async app => {
   const self = [authenticate, app.limits.general];
-  const read = [authenticate, requirePermission('read:accounts'), app.limits.general];
   const write = [authenticate, requirePermission('write:accounts'), app.limits.general];
+
+  app.register(accountTableRoutes);
 
   app.get('/reference-data', { preValidation: self, schema: accountReferenceDataSchema }, () => ({
     roles: ACCOUNT_ROLE_OPTIONS,
@@ -41,7 +41,6 @@ const accountRoutes: FastifyPluginAsyncZod = async app => {
     return reply.code(204).send();
   });
 
-  app.get('/', { preValidation: read, schema: accountQuerySchema }, request => getAccountTableData(request.user, request.query));
   app.post('/', { preValidation: write, schema: setAccountSchema }, async (request, reply) => (
     reply.code(201).send(await setAccount(request.body, request.user))
   ));

@@ -10,7 +10,7 @@ import {
   ACCOUNT_STATUS_OPTIONS,
   staffRoleSchema,
   type Account,
-  type AccountQuery,
+  type AccountFilters,
   type SetAccountInput,
   type SetAccountStatusInput,
 } from '../contracts/account.schemas.ts';
@@ -363,7 +363,7 @@ export function getAccountRows(appliedFilters = sql`TRUE`, query: QuerySql = sql
  * @param filterValues - Validated role, status, and search selections.
  * @example buildAccountFilters(user, filterValues) // scoped account filters
  */
-export function buildAccountFilters(user: AccessTokenPayload, filterValues: AccountQuery) {
+export function buildAccountFilters(user: AccessTokenPayload, filterValues: AccountFilters) {
   // 1. Collect the selected filters.
   const filters = [];
   if (filterValues.roles.length) {

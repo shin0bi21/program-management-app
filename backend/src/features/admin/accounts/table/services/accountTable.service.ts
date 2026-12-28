@@ -1,9 +1,8 @@
 import { sql } from '../../../../../common/db/client.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { AccountQuery } from '../../common/contracts/account.schemas.ts';
 import { paginateQuery } from '../../../../../common/services/cursorPagination.ts';
-import { buildAccountFilters } from '../../common/services/account.service.ts';
-import { getAccountRows } from '../../common/services/account.service.ts';
+import { buildAccountFilters, getAccountRows } from '../../common/services/account.service.ts';
+import type { AccountTableQuery } from '../contracts/accountTable.schemas.ts';
 
 /**
  * Lists one page of matching accounts.
@@ -12,7 +11,7 @@ import { getAccountRows } from '../../common/services/account.service.ts';
  * @returns A page of up to 50 rows in the requested order and the cursor for the next page.
  * @example getAccountTableData(user, filterValues) // { rows, nextCursor }
  */
-export function getAccountTableData(user: AccessTokenPayload, filterValues: AccountQuery) {
+export function getAccountTableData(user: AccessTokenPayload, filterValues: AccountTableQuery) {
   // 1. Load the matching accounts.
   const appliedFilters = buildAccountFilters(user, filterValues);
   const rowsQuery = getAccountRows(appliedFilters);

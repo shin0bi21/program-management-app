@@ -2,9 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import PageContainer from '../../../../../common/components/PageContainer/PageContainer';
+import useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
-import type { ProgramTableRow } from '../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
+import { programSortKeySchema, type ProgramTableRow } from '../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
 import ProgramTable from './ProgramTable';
 
 const PROGRAM_TABLE_QUERY_KEY = ['programs', 'table'] as const;
@@ -28,10 +29,15 @@ const activeCycle: ProgramCycleAssignment = {
  * @example <ProgramManagementTable />
  */
 export function ProgramManagementTable() {
+  const preferences = useTablePreferences({
+    key: 'program-preferences',
+    sortKeys: programSortKeySchema.options,
+    defaultSorting: [{ id: 'title', desc: false }],
+  });
   const [selectedProgram, setSelectedProgram] = useState<ProgramTableRow>();
   const [client] = useState(() => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-    queryClient.setQueryData([...PROGRAM_TABLE_QUERY_KEY, scope], {
+    queryClient.setQueryData([...PROGRAM_TABLE_QUERY_KEY, scope, preferences.sorting], {
       pages: [{ rows: [program, operations], nextCursor: null }],
       pageParams: [null],
     });
@@ -48,6 +54,7 @@ export function ProgramManagementTable() {
         }}
         queryKey={PROGRAM_TABLE_QUERY_KEY}
         scope={scope}
+        preferences={preferences}
         selectedProgramId={selectedProgram?.id}
         onProgramSelect={setSelectedProgram}
         canWrite actions={{ editProgram: () => {}, manageProgramCycles: () => {} }}
