@@ -35,8 +35,8 @@ interface ActiveMove {
  * @param hideDetails - Closes the item's details when a press starts a move.
  * @example const move = useItemMove(placement, hideDetails) // dragging a two-day item one period keeps it two days long
  */
-export default function useItemMove<TRow, TItemData>(
-  placement: ItemPlacement<TRow, TItemData> | null | undefined,
+export default function useItemMove(
+  placement: ItemPlacement | null | undefined,
   hideDetails: () => void,
 ) {
   const activeRef = useRef<ActiveMove | null>(null);
@@ -161,7 +161,7 @@ export default function useItemMove<TRow, TItemData>(
     placement.environment.onClickSuppressionRequest();
 
     const state = placement.stateRef.current;
-    const destinationRow = state.rows.find(row => state.getRowId(row) === current.destinationRowId);
+    const destinationRow = state.rows.find(row => row.id === current.destinationRowId);
 
     if (!destinationRow || !state.onItemMove) return;
 

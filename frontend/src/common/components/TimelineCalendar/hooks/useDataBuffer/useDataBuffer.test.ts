@@ -17,7 +17,7 @@ describe('useDataBuffer', () => {
     const stalePeriods = buildInitialDayPeriods('2025-01-01', 1);
     const boundedPeriods = buildInitialDayPeriods('2026-08-09', 1);
     const { result, rerender } = renderHook(
-      ({ enabled, resetKey }) => useDataBuffer<Item>({ load, getItemId: item => item.id, enabled, resetKey }),
+      ({ enabled, resetKey }) => useDataBuffer<Item>({ load, enabled, resetKey }),
       { initialProps: { enabled: false, resetKey: 'pending' } },
     );
 
@@ -46,7 +46,7 @@ describe('useDataBuffer', () => {
       return Promise.resolve({ staff: { '2026-08-09': [{ id: 'current' }] } });
     });
     const { result } = renderHook(() => {
-      const buffer = useDataBuffer<Item>({ load, getItemId: item => item.id });
+      const buffer = useDataBuffer<Item>({ load });
       const { initialize } = buffer;
       const initialized = useRef(false);
       useEffect(() => {
@@ -70,7 +70,7 @@ describe('useDataBuffer', () => {
     const secondLoad = vi.fn<BufferOptions['load']>(() => new Promise(resolve => { resolveNext = resolve; }));
     const periods = buildInitialDayPeriods('2026-08-09', 1);
     const { result, rerender } = renderHook(
-      ({ load, resetKey }) => useDataBuffer<Item>({ load, getItemId: item => item.id, resetKey }),
+      ({ load, resetKey }) => useDataBuffer<Item>({ load, resetKey }),
       { initialProps: { load: firstLoad, resetKey: 'v1' } },
     );
 
@@ -95,7 +95,7 @@ describe('useDataBuffer', () => {
     const cycle1Periods = buildInitialDayPeriods('2026-08-09', 1);
     const cycle2Periods = buildInitialDayPeriods('2027-01-10', 1);
     const { result, rerender } = renderHook(
-      ({ load, rangeKey }) => useDataBuffer<Item>({ load, getItemId: item => item.id, rangeKey, resetKey: 'same' }),
+      ({ load, rangeKey }) => useDataBuffer<Item>({ load, rangeKey, resetKey: 'same' }),
       { initialProps: { load: firstLoad, rangeKey: '2026-07-01:2026-09-01' } },
     );
 
@@ -118,7 +118,7 @@ describe('useDataBuffer', () => {
   it('aborts pending loads and skips queued edges after unmount', async () => {
     let resolveLoad!: (data: RowPeriodData<Item>) => void;
     const load = vi.fn<BufferOptions['load']>((_range, _signal: AbortSignal) => new Promise<RowPeriodData<Item>>(resolve => { resolveLoad = resolve; }));
-    const { result, unmount } = renderHook(() => useDataBuffer<Item>({ load, getItemId: item => item.id }));
+    const { result, unmount } = renderHook(() => useDataBuffer<Item>({ load }));
 
     act(() => {
       result.current.initialize(buildInitialDayPeriods('2026-08-09', 1));
@@ -136,9 +136,8 @@ describe('useDataBuffer', () => {
   it('uses the latest committed loader when resetting the retained buffer', async () => {
     const initialLoad = vi.fn<BufferOptions['load']>().mockResolvedValue({});
     const nextLoad = vi.fn<BufferOptions['load']>().mockResolvedValue({});
-    const getItemId = (item: Item) => item.id;
     const periods = buildInitialDayPeriods('2026-08-09', 3);
-    const { result, rerender } = renderHook(({ load }) => useDataBuffer<Item>({ load, getItemId }), {
+    const { result, rerender } = renderHook(({ load }) => useDataBuffer<Item>({ load }), {
       initialProps: { load: initialLoad },
     });
 
@@ -155,7 +154,7 @@ describe('useDataBuffer', () => {
   it('preserves a backend account error instead of replacing it with a generic load error', async () => {
     const load = vi.fn<BufferOptions['load']>().mockRejectedValue(new ApiError(403, 'Account is inactive'));
     const periods = buildInitialDayPeriods('2026-08-09', 3);
-    const { result } = renderHook(() => useDataBuffer<Item>({ load, getItemId: item => item.id }));
+    const { result } = renderHook(() => useDataBuffer<Item>({ load }));
 
     act(() => result.current.initialize(periods));
 
@@ -168,7 +167,7 @@ describe('useDataBuffer', () => {
     const load = vi.fn<BufferOptions['load']>()
       .mockImplementationOnce(() => new Promise((_, reject) => { rejectInitial = reject; }))
       .mockResolvedValue({});
-    const { result } = renderHook(() => useDataBuffer<Item>({ load, getItemId: item => item.id }));
+    const { result } = renderHook(() => useDataBuffer<Item>({ load }));
 
     act(() => {
       result.current.initialize(buildInitialDayPeriods('2026-08-09', 1));
@@ -185,7 +184,7 @@ describe('useDataBuffer', () => {
 
   it('clears an initial failure when later scrolling successfully initializes the buffer', async () => {
     const load = vi.fn<BufferOptions['load']>().mockRejectedValueOnce(new Error('initial offline')).mockResolvedValue({});
-    const { result } = renderHook(() => useDataBuffer<Item>({ load, getItemId: item => item.id }));
+    const { result } = renderHook(() => useDataBuffer<Item>({ load }));
     act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
     await waitFor(() => expect(result.current.error).toBe('initial offline'));
 
@@ -202,7 +201,7 @@ describe('useDataBuffer', () => {
       .mockResolvedValueOnce({})
       .mockRejectedValueOnce(new Error('right still offline'))
       .mockResolvedValue({});
-    const { result } = renderHook(() => useDataBuffer<Item>({ load, getItemId: item => item.id }));
+    const { result } = renderHook(() => useDataBuffer<Item>({ load }));
     act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 3)));
     await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
 
@@ -226,7 +225,7 @@ describe('useDataBuffer', () => {
       .mockRejectedValueOnce(new Error('October offline'))
       .mockRejectedValueOnce(new Error('December offline'))
       .mockResolvedValue({});
-    const { result } = renderHook(() => useDataBuffer<Item>({ load, getItemId: item => item.id }));
+    const { result } = renderHook(() => useDataBuffer<Item>({ load }));
     act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
     await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
 
@@ -247,7 +246,7 @@ describe('useDataBuffer', () => {
       .mockRejectedValueOnce(new Error('left offline'))
       .mockRejectedValueOnce(new Error('right offline'))
       .mockResolvedValue({});
-    const { result } = renderHook(() => useDataBuffer<Item>({ load, getItemId: item => item.id }));
+    const { result } = renderHook(() => useDataBuffer<Item>({ load }));
     act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
     await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
     act(() => result.current.onPeriodsBuilt(buildInitialDayPeriods('2026-07-18', 1), 'left'));
@@ -270,7 +269,7 @@ describe('useDataBuffer', () => {
     const load = vi.fn<BufferOptions['load']>().mockResolvedValueOnce({})
       .mockImplementationOnce(() => new Promise((_, reject) => { rejectOctober = reject; }))
       .mockResolvedValue({});
-    const { result } = renderHook(() => useDataBuffer<Item>({ load, getItemId: item => item.id }));
+    const { result } = renderHook(() => useDataBuffer<Item>({ load }));
     act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
     await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
     act(() => result.current.onPeriodsBuilt(buildInitialDayPeriods('2026-10-01', 1), 'right'));
@@ -291,7 +290,7 @@ describe('useDataBuffer', () => {
 
   it('discards failed operations from the old window when resetting', async () => {
     const load = vi.fn<BufferOptions['load']>().mockRejectedValueOnce(new Error('old window offline')).mockResolvedValue({});
-    const { result } = renderHook(() => useDataBuffer<Item>({ load, getItemId: item => item.id }));
+    const { result } = renderHook(() => useDataBuffer<Item>({ load }));
     act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
     await waitFor(() => expect(result.current.error).toBe('old window offline'));
 
@@ -310,7 +309,7 @@ describe('useDataBuffer', () => {
       staff: { '2026-08-09': [item], '2026-08-10': [item] },
     });
     const periods = buildInitialDayPeriods('2026-08-09', 3);
-    const { result } = renderHook(() => useDataBuffer<Item>({ load, getItemId: value => value.id }));
+    const { result } = renderHook(() => useDataBuffer<Item>({ load }));
 
     act(() => result.current.initialize(periods));
 
@@ -319,8 +318,7 @@ describe('useDataBuffer', () => {
 
   it('preserves flattened item references when buffered data is unchanged', async () => {
     const load = vi.fn<BufferOptions['load']>().mockResolvedValue({ staff: { '2026-08-09': [{ id: 'task-1' }] } });
-    const getItemId = (value: Item) => value.id;
-    const { result, rerender } = renderHook(() => useDataBuffer<Item>({ load, getItemId }));
+    const { result, rerender } = renderHook(() => useDataBuffer<Item>({ load }));
 
     act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
     await waitFor(() => expect(result.current.items.staff).toEqual([{ id: 'task-1' }]));
@@ -337,7 +335,7 @@ describe('useDataBuffer', () => {
       'staff-1': { '2026-08-09': [{ id: 'task-1' }] },
       'staff-2': { '2026-08-09': [{ id: 'task-2' }] },
     });
-    const { result } = renderHook(() => useDataBuffer<Item>({ load, getItemId: value => value.id }));
+    const { result } = renderHook(() => useDataBuffer<Item>({ load }));
 
     act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
     await waitFor(() => expect(result.current.items['staff-2']).toEqual([{ id: 'task-2' }]));

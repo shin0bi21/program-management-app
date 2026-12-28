@@ -12,6 +12,10 @@ import type {
   RenderRowContext,
 } from './types';
 
+export interface CalendarRecord {
+  id: string;
+}
+
 export interface ItemLayout {
   rowId: string;
   style: CSSProperties;
@@ -21,16 +25,15 @@ export interface ItemLayout {
   endsInWindow: boolean;
 }
 
-export interface ItemInteractionState<TRow = unknown, TItemData = unknown> {
+export interface ItemInteractionState {
   readonly periods: readonly CalendarPeriod[];
-  readonly rows: readonly TRow[];
-  readonly getRowId: (row: TRow) => string;
-  readonly onRowSelect?: (row: TRow, source?: 'row' | 'item') => void;
-  readonly onItemActivate?: (context: CalendarItemContext<TRow, TItemData>) => void;
-  readonly onCellActivate?: (context: CalendarCellContext<TRow, TItemData>) => void;
-  readonly canItemMove?: (context: ItemMoveContext<TRow, TItemData>) => boolean;
-  readonly onItemMove?: (context: ItemMoveContext<TRow, TItemData>) => void | Promise<void>;
-  readonly onItemResize?: (context: ItemResizeContext<TRow, TItemData>) => void | Promise<void>;
+  readonly rows: readonly CalendarRecord[];
+  readonly onRowSelect?: (row: CalendarRecord, source?: 'row' | 'item') => void;
+  readonly onItemActivate?: (context: CalendarItemContext<CalendarRecord, CalendarRecord>) => void;
+  readonly onCellActivate?: (context: CalendarCellContext<CalendarRecord, CalendarRecord>) => void;
+  readonly canItemMove?: (context: ItemMoveContext<CalendarRecord, CalendarRecord>) => boolean;
+  readonly onItemMove?: (context: ItemMoveContext<CalendarRecord, CalendarRecord>) => void | Promise<void>;
+  readonly onItemResize?: (context: ItemResizeContext<CalendarRecord, CalendarRecord>) => void | Promise<void>;
 }
 
 export interface ItemEnvironment {
@@ -45,10 +48,10 @@ export interface ItemEnvironment {
 }
 
 /** Placement and interaction wiring passed directly from Row to Item. */
-export interface ItemPlacement<TRow = unknown, TItemData = unknown> {
+export interface ItemPlacement {
   layout: ItemLayout;
-  target: CalendarItemContext<TRow, TItemData>;
-  stateRef: Readonly<MutableRefObject<ItemInteractionState<TRow, TItemData>>>;
+  target: CalendarItemContext<CalendarRecord, CalendarRecord>;
+  stateRef: Readonly<MutableRefObject<ItemInteractionState>>;
   movable: boolean;
   resizable: boolean;
   environment: ItemEnvironment;
@@ -56,7 +59,7 @@ export interface ItemPlacement<TRow = unknown, TItemData = unknown> {
   onActivate: () => void;
 }
 
-export interface TimelineCalendarContextValue<TRow = unknown, TItemData = unknown> {
+export interface TimelineCalendarContextValue {
   gridColumns: string;
   rowHeight: number;
   leadingPeriodWidth: number;
@@ -65,27 +68,25 @@ export interface TimelineCalendarContextValue<TRow = unknown, TItemData = unknow
   today: string;
 
   rowHeader: ReactNode;
-  getRowId: (row: TRow) => string;
-  renderRow: (context: RenderRowContext<TRow>) => ReactNode;
+  renderRow: (context: RenderRowContext<CalendarRecord>) => ReactNode;
   rowSelectable: boolean;
-  canActivateRowCells?: (row: TRow) => boolean;
+  canActivateRowCells?: (row: CalendarRecord) => boolean;
   cellsActivatable: boolean;
 
-  getItemId: (item: TItemData) => string;
-  getItemRange: (item: TItemData) => ItemRange;
-  getItem: (context: CalendarItemContext<TRow, TItemData>) => CalendarItem;
+  getItemRange: (item: CalendarRecord) => ItemRange;
+  getItem: (context: CalendarItemContext<CalendarRecord, CalendarRecord>) => CalendarItem;
   itemsMovable: boolean;
   itemsResizable: boolean;
 
   itemEnvironment: ItemEnvironment;
-  itemState: Readonly<MutableRefObject<ItemInteractionState<TRow, TItemData>>>;
+  itemState: Readonly<MutableRefObject<ItemInteractionState>>;
 }
 
 export const TimelineCalendarContext = createContext<TimelineCalendarContextValue | null>(null);
 
 /** Reads shared TimelineCalendar configuration inside Grid and Row. */
-export function useTimelineCalendarContext<TRow, TItemData>(): TimelineCalendarContextValue<TRow, TItemData> {
+export function useTimelineCalendarContext(): TimelineCalendarContextValue {
   const context = useContext(TimelineCalendarContext);
   if (!context) throw new Error('TimelineCalendar subcomponents must render inside TimelineCalendar.');
-  return context as TimelineCalendarContextValue<TRow, TItemData>;
+  return context;
 }

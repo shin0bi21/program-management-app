@@ -20,7 +20,7 @@ const context: CalendarCellContext<TestRow, TestItem> = {
 
 describe('Cell', () => {
   it('keeps a non-interactive body cell in the grid without adding it to the tab order', () => {
-    render(<Cell<TestRow, TestItem> context={context} rowId={row.id} />);
+    render(<Cell context={context} rowId={row.id} />);
 
     const cell = screen.getByRole('gridcell');
     expect(cell).not.toHaveAttribute('tabindex');
@@ -28,7 +28,7 @@ describe('Cell', () => {
 
   it('activates an interactive cell with pointer and keyboard input', () => {
     const onCellActivate = vi.fn<NonNullable<ComponentProps<typeof Cell>['onCellActivate']>>();
-    render(<Cell<TestRow, TestItem>
+    render(<Cell
       context={{ ...context, items: [] }}
       rowId={row.id}
       onCellActivate={onCellActivate}

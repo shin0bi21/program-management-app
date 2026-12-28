@@ -28,7 +28,7 @@ describe('Item', () => {
       onSelect: () => calls.push('select'),
       onActivate: () => calls.push('activate'),
     });
-    render(<Item {...itemProps} placement={placement as ItemPlacement} />);
+    render(<Item {...itemProps} placement={placement} />);
     const trigger = screen.getByRole('button', { name: 'Prepare workshop' });
 
     fireEvent.click(trigger);
@@ -43,7 +43,7 @@ describe('Item', () => {
     const placement = makeItemPlacement(target, {
       environment: { ...makeItemPlacement(target).environment, isClickSuppressed: () => suppressed }, onSelect, onActivate,
     });
-    render(<Item {...itemProps} placement={placement as ItemPlacement} onEdit={vi.fn()} />);
+    render(<Item {...itemProps} placement={placement} onEdit={vi.fn()} />);
     const trigger = screen.getByRole('button', { name: /Prepare workshop.*Open actions/ });
 
     fireEvent.click(trigger);
@@ -62,7 +62,7 @@ describe('Item', () => {
     const onSelect = vi.fn<ItemPlacement['onSelect']>();
     const onActivate = vi.fn<ItemPlacement['onActivate']>();
     const placement = makeItemPlacement(target, { resizable: true, onSelect, onActivate });
-    render(<Item {...itemProps} placement={placement as ItemPlacement} />);
+    render(<Item {...itemProps} placement={placement} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Resize start of item-1' }));
 

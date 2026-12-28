@@ -7,11 +7,6 @@ import type { DateRange } from '../../../../../../common/utils/dateRange';
 import type useSessionActions from '../../../hooks/actions/useSessionActions';
 import { getSessionsCalendarData } from '../api/sessionCalendar.api';
 
-/** Returns a session's stable calendar key. @example getSessionId(session) // session.id */
-export function getSessionId(session: Pick<Session, 'id'>) {
-  return session.id;
-}
-
 /**
  * Places a single-day session directly on its saved business date.
  * @param session - Canonical session with a validated date.
@@ -61,7 +56,6 @@ export default function useSessionCalendarData(
 
   const calendar = useDataBuffer({
     load: loadRange,
-    getItemId: getSessionId,
     getItemRange: getSessionRange,
     enabled: ready && Boolean(dateRange),
     rangeKey: dateRange ? `${dateRange.start}:${dateRange.end}` : '',

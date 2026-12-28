@@ -9,7 +9,7 @@ import type { Program } from '../../../../../../../backend/src/features/programm
 import type { CycleReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Session, SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import useSessionCalendarData, { getSessionId, getSessionRange } from './hooks/useSessionCalendarData';
+import useSessionCalendarData, { getSessionRange } from './hooks/useSessionCalendarData';
 import buildSessionItem from './SessionItem/SessionItem';
 import type useSessionActions from '../../hooks/actions/useSessionActions';
 import type useSessionSelection from '../../hooks/selection/useSessionSelection';
@@ -88,13 +88,11 @@ export default function SessionCalendar({
 
       rows={visiblePrograms}
       rowHeader="Program"
-      getRowId={getProgramId}
       renderRow={renderProgramRow}
       selectedRowId={selectedProgramId}
       onRowSelect={selectProgram}
 
       items={calendar.items}
-      getItemId={getSessionId}
       getItemRange={getSessionRange}
       getItem={getItem}
       selectedItemId={selectedSessionId}
@@ -106,11 +104,6 @@ export default function SessionCalendar({
       onCellActivate={canWrite ? ({ row, period }) => add({ programId: row.id, date: period.key }) : undefined}
     />
   );
-}
-
-/** Returns a program's stable resource key. @example getProgramId(program) // program.id */
-function getProgramId(program: Program) {
-  return program.id;
 }
 
 /**

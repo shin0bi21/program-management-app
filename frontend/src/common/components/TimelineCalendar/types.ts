@@ -84,7 +84,7 @@ export interface CalendarCellContext<TRow, TItemData> {
   items: readonly TItemData[];
 }
 
-export interface TimelineCalendarProps<TRow, TItemData> {
+export interface TimelineCalendarProps<TRow extends { id: string }, TItemData extends { id: string }> {
   ariaLabel?: string;
   rowHeight?: number;
   overscanRows?: number;
@@ -105,13 +105,11 @@ export interface TimelineCalendarProps<TRow, TItemData> {
 
   rows: readonly TRow[];
   rowHeader?: ReactNode;
-  getRowId: (row: TRow) => string;
   renderRow: (context: RenderRowContext<TRow>) => ReactNode;
   selectedRowId?: string | null;
   onRowSelect?: (row: TRow, source?: 'row' | 'item') => void;
 
   items: Record<string, readonly TItemData[] | undefined>;
-  getItemId: (item: TItemData) => string;
   getItemRange: (item: TItemData) => ItemRange;
   getItem: (context: CalendarItemContext<TRow, TItemData>) => CalendarItem;
   selectedItemId?: string | null;

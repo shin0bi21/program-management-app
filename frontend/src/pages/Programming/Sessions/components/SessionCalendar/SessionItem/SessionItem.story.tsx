@@ -12,7 +12,6 @@ export function InteractiveSessionItem() {
   return <div style={{ height: 300, padding: 16 }}>
     <TimelineCalendar rows={[program]} items={{ [program.id]: [session] }}
       initialDate={'2026-08-09'} ariaLabel="Browser-tested session calendar"
-      getRowId={row => row.id} getItemId={item => item.id}
       getItemRange={() => ({ start: '2026-08-09', end: '2026-08-09' })}
       renderRow={({ row }) => row.title}
       getItem={() => ({
