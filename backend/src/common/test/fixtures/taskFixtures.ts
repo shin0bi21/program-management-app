@@ -104,9 +104,9 @@ export async function seedTask(
   const { title, details, category, programId, staffId, startDate, dueDate } = taskInput(fixture, overrides);
   const status = overrides.status ?? 'open';
   const [task] = await sql<Array<{ id: string }>>`
-    INSERT INTO tasks (title, details, category, program_id, staff_id, start_date, due_date, status, completed_at, created_by)
+    INSERT INTO tasks (title, details, category, program_id, staff_id, start_date, due_date, status, created_by)
     VALUES (${title}, ${details}, ${category}, ${programId}, ${staffId}, ${startDate}, ${dueDate}, ${status},
-      CASE WHEN ${status} = 'closed' THEN NOW() ELSE NULL END, ${fixture.admin.userId})
+      ${fixture.admin.userId})
     RETURNING id
   `;
 

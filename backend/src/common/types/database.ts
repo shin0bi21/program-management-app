@@ -291,7 +291,6 @@ export interface SystemRevokedTokens {
 
 export interface Tasks {
   category: string;
-  completed_at: Timestamp | null;
   created_at: Generated<Timestamp>;
   created_by: string | null;
   details: string | null;
