@@ -98,13 +98,11 @@ export default function HoursCalendar({
 
       rows={visibleStaff}
       rowHeader="Name"
-      getRowId={getStaffId}
       renderRow={renderStaffRow}
       selectedRowId={selection.selectedStaff?.id}
       onRowSelect={row => selection.selectStaff(row.id)}
 
       items={calendar.items}
-      getItemId={getHoursItemId}
       getItemRange={getHoursItemRange}
       getItem={getItem}
 
@@ -117,11 +115,6 @@ export default function HoursCalendar({
   );
 }
 
-/** Identifies a staff calendar row. @example getStaffId(staff) // staff.id */
-function getStaffId(staffMember: StaffReference) {
-  return staffMember.id;
-}
-
 /**
  * Displays the staff member for a calendar row.
  * @example renderStaffRow(context) // compact staff name
@@ -132,11 +125,6 @@ function renderStaffRow({ row }: RenderRowContext<StaffReference>) {
       {formatCompactPersonName(row.firstName, row.lastName)}
     </span>
   );
-}
-
-/** Identifies a saved entry in a calendar membership index. @example getHoursItemId(entry) // entry.id */
-function getHoursItemId(item: Hours) {
-  return item.id;
 }
 
 /** Places an entry on its logged day. @example getHoursItemRange(entry) // { start: entry.date, end: entry.date } */

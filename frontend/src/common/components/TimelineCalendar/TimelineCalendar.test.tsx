@@ -206,7 +206,7 @@ describe('TimelineCalendar', () => {
     const onRowSelectLatest = vi.fn<NonNullable<CalendarProps['onRowSelect']>>();
     const base: Partial<CalendarProps> = {
       rows: allRows, renderRow, getItem,
-      getRowId: row => row.id, getItemId: item => item.id, getItemRange: item => ({ start: item.start, end: item.end }),
+      getItemRange: item => ({ start: item.start, end: item.end }),
     };
 
     const { rerender } = renderCalendar({
@@ -263,8 +263,6 @@ function buildCalendar(overrides: Partial<CalendarProps> = {}) {
       rows={[rows[0]]}
       items={{}}
       initialDate="2026-08-09"
-      getRowId={row => row.id}
-      getItemId={item => item.id}
       getItemRange={item => ({ start: item.start, end: item.end })}
       renderRow={({ row }) => row.name}
       getItem={({ data }) => ({

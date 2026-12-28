@@ -151,7 +151,7 @@ function setup() {
   const suppressNextClick = vi.fn<ItemEnvironment['onClickSuppressionRequest']>();
   const rows = [{ id: 'row-1' }, { id: 'row-2' }];
   const placement = makeItemPlacement({ row: rows[0], data: { id: 'item-1' }, range: { start: '2026-08-19', end: '2026-08-20' } }, { resizable: true });
-  Object.assign(placement.stateRef.current, { periods, rows, getRowId: (value: { id: string }) => value.id, onItemResize: onResize });
+  Object.assign(placement.stateRef.current, { periods, rows, onItemResize: onResize });
   placement.environment = { ...placement.environment, viewportRef: { current: viewport }, onPointerSessionRequest: startPointerSession, onClickSuppressionRequest: suppressNextClick };
   const event = {
     button: 0, pointerType: 'mouse', pointerId: 7, clientX: 100, clientY: 60,

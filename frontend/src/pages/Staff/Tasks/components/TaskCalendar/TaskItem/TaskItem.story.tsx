@@ -29,8 +29,6 @@ export function InteractiveTaskItem() {
       items={{ [staffMember.id]: [task] }}
       initialDate={'2026-08-09'}
       ariaLabel="Browser-tested task calendar"
-      getRowId={item => item.id}
-      getItemId={item => item.id}
       getItemRange={item => ({ start: item.startDate, end: item.dueDate })}
       renderRow={({ row: item }) => item.name}
       getItem={({ data: item }) => ({

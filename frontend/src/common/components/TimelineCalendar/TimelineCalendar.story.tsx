@@ -89,8 +89,6 @@ export function Interactive({ withItemShell = false }: { withItemShell?: boolean
         initialDate={'2026-08-08'}
         ariaLabel="Browser-tested row calendar"
         rowHeader="Staff member"
-        getRowId={row => row.id}
-        getItemId={item => item.id}
         renderRow={({ row }) => <span>{row.name}</span>}
         getItem={({ data: item }) => ({
           ariaLabel: item.label,
@@ -142,8 +140,6 @@ export function RangeLaneSizing() {
       getItemRange={item => ({ start: item.start, end: item.end })}
       initialDate={'2026-08-09'}
       ariaLabel="Range lane sizing calendar"
-      getRowId={row => row.id}
-      getItemId={item => item.id}
       renderRow={({ row }) => <span>{row.name}</span>}
       getItem={({ data: item }) => ({ ariaLabel: item.label, summary: item.label, detailTitle: item.label, details: [] })}
     />
@@ -172,8 +168,6 @@ export function ItemDensity() {
       getItemRange={item => ({ start: item.start, end: item.end })}
       initialDate={'2026-08-09'}
       ariaLabel="Item density calendar"
-      getRowId={row => row.id}
-      getItemId={item => item.id}
       renderRow={({ row }) => <span>{row.name}</span>}
       getItem={({ data: item }) => ({
         ariaLabel: item.label,
@@ -195,8 +189,6 @@ export function PersistedPosition() {
       positionStorageKey="timeline-calendar:playwright-position"
       ariaLabel="Persisted-position row calendar"
       rowHeader="Staff member"
-      getRowId={row => row.id}
-      getItemId={item => item.id}
       renderRow={({ row }) => <span>{row.name}</span>}
       getItem={({ data: item }) => ({ ariaLabel: item.label, summary: item.label, details: [] })}
     />

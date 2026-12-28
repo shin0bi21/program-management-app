@@ -1,10 +1,11 @@
 import type { KeyboardEvent } from 'react';
+import type { CalendarRecord } from '../../calendarContext';
 import type { CalendarCellContext } from '../../types';
 
-interface CellProps<TRow, TItemData> {
-  context: CalendarCellContext<TRow, TItemData>;
+interface CellProps {
+  context: CalendarCellContext<CalendarRecord, CalendarRecord>;
   rowId: string;
-  onCellActivate?: (context: CalendarCellContext<TRow, TItemData>) => void;
+  onCellActivate?: (context: CalendarCellContext<CalendarRecord, CalendarRecord>) => void;
 }
 
 /**
@@ -12,11 +13,11 @@ interface CellProps<TRow, TItemData> {
  * @param props.context - The resource, period, and items occupying that period.
  * @example Pressing Enter on a writable day invokes its add action.
  */
-export default function Cell<TRow, TItemData>({
+export default function Cell({
   context,
   rowId,
   onCellActivate,
-}: CellProps<TRow, TItemData>) {
+}: CellProps) {
   /**
    * Activates the focused cell for Enter or Space.
    * @example Pressing ArrowRight leaves the add action untouched.

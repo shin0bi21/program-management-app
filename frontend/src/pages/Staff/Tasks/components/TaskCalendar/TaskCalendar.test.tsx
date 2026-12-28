@@ -211,6 +211,8 @@ describe('TaskCalendar', () => {
     const readOnlyStaff = { ...coworker, writable: false };
     const rendered = renderCalendar({ staff: [staffMember, readOnlyStaff] });
     const periods = buildInitialDayPeriods('2026-08-10', 3);
+    expect(calendarState.props?.canActivateRowCells?.(staffMember)).toBe(true);
+    expect(calendarState.props?.canActivateRowCells?.(readOnlyStaff)).toBe(false);
     calendarState.props?.onCellActivate?.({ row: readOnlyStaff, rowIndex: 1, period: periods[1], items: [] });
     expect(rendered.actions.add).not.toHaveBeenCalled();
 

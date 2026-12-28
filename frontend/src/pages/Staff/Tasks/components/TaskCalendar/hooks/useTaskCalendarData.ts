@@ -3,9 +3,13 @@ import { useDataBuffer } from '../../../../../../common/components/TimelineCalen
 import type { PeriodRange } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import { getTasksCalendarData } from '../api/taskCalendar.api';
-import { getTaskId, getTaskRange } from '../taskCalendarRecords';
 import type useTaskActions from '../../../hooks/actions/useTaskActions';
 import type { Task, TaskFilters } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
+
+/** Gets the inclusive dates occupied by a task. @example getTaskRange(task) // { start: task.startDate, end: task.dueDate } */
+export function getTaskRange(task: Task) {
+  return { start: task.startDate, end: task.dueDate };
+}
 
 /**
  * Loads complete task rows into the calendar range buffer.
@@ -39,7 +43,6 @@ export default function useTaskCalendarData(
 
   const calendar = useDataBuffer({
     load: loadRange,
-    getItemId: getTaskId,
     getItemRange: getTaskRange,
     enabled: ready && Boolean(dateRange),
     rangeKey: dateRange ? `${dateRange.start}:${dateRange.end}` : '',

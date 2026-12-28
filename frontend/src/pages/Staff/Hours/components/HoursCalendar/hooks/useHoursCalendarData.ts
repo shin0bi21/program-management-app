@@ -7,9 +7,6 @@ import type useHoursActions from '../../../hooks/actions/useHoursActions';
 import type { HoursFilters, Hours } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import type { CycleReference } from '../../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 
-/** Identifies an entry in the calendar buffer. @example getHoursItemId({ id: 'hours-1' }) // 'hours-1' */
-const getHoursItemId = (item: Hours) => item.id;
-
 /**
  * Loads complete Hours rows into the calendar range buffer.
  * Registers mutation callbacks for the mounted view and removes them on teardown.
@@ -44,7 +41,6 @@ export default function useHoursCalendarData(
 
   const calendar = useDataBuffer({
     load: loadRange,
-    getItemId: getHoursItemId,
     enabled: ready && Boolean(dateRange),
     rangeKey: dateRange ? `${dateRange.start}:${dateRange.end}` : '',
     resetKey: JSON.stringify(filters),

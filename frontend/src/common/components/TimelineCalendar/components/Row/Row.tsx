@@ -1,6 +1,7 @@
-import { memo, type ReactNode } from 'react';
+import { memo } from 'react';
 import {
   useTimelineCalendarContext,
+  type CalendarRecord,
   type ItemPlacement,
   type TimelineCalendarContextValue,
 } from '../../calendarContext';
@@ -16,11 +17,10 @@ const ITEM_SPACING = {
   dense: { padding: 4, gap: 4 },
 };
 
-interface RowProps<TRow, TItemData> {
-  row: TRow;
-  rowId: string;
+interface RowProps {
+  row: CalendarRecord;
   rowIndex: number;
-  items: readonly TItemData[];
+  items: readonly CalendarRecord[];
   selected?: boolean;
   selectedItemId?: string | null;
 }
@@ -29,22 +29,22 @@ interface RowProps<TRow, TItemData> {
  * Displays one resource's date cells and items, stacking overlapping items in separate lanes.
  * @example A two-day item renders once across two columns and appears in both cell contexts.
  */
-const Row = memo(function Row<TRow, TItemData>({
+const Row = memo(function Row({
   row,
-  rowId,
   rowIndex,
   items,
   selected = false,
   selectedItemId = null,
-}: RowProps<TRow, TItemData>) {
-  const calendar = useTimelineCalendarContext<TRow, TItemData>();
+}: RowProps) {
+  const calendar = useTimelineCalendarContext();
   const {
     periods, leadingPeriodWidth, gridColumns, rowHeight,
     renderRow, rowSelectable, canActivateRowCells, cellsActivatable,
     getItemRange, itemState,
   } = calendar;
+  const rowId = row.id;
   const cellActivate = cellsActivatable && canActivateRowCells?.(row) !== false
-    ? (context: CalendarCellContext<TRow, TItemData>) => itemState.current.onCellActivate?.(context)
+    ? (context: CalendarCellContext<CalendarRecord, CalendarRecord>) => itemState.current.onCellActivate?.(context)
     : undefined;
 
   const selectRow = () => {
@@ -92,7 +92,7 @@ const Row = memo(function Row<TRow, TItemData>({
             <Item
               key={id}
               id={id}
-              placement={placement as ItemPlacement}
+              placement={placement}
               {...item}
               selected={item.selected || id === selectedItemId}
             />
@@ -101,15 +101,15 @@ const Row = memo(function Row<TRow, TItemData>({
       )}
     </div>
   );
-}) as <TRow, TItemData>(props: RowProps<TRow, TItemData>) => ReactNode;
+});
 
 export default Row;
 
-function buildCellContexts<TRow, TItemData>(
-  row: TRow,
+function buildCellContexts(
+  row: CalendarRecord,
   rowIndex: number,
   periods: readonly CalendarPeriod[],
-  positionedItems: readonly PositionedItem<TItemData>[],
+  positionedItems: readonly PositionedItem<CalendarRecord>[],
 ) {
   return periods.map((period, periodIndex) => ({
     row,
@@ -121,29 +121,27 @@ function buildCellContexts<TRow, TItemData>(
   }));
 }
 
-function buildRowItems<TRow, TItemData>(
-  positionedItems: readonly PositionedItem<TItemData>[],
-  row: TRow,
+function buildRowItems(
+  positionedItems: readonly PositionedItem<CalendarRecord>[],
+  row: CalendarRecord,
   rowId: string,
-  calendar: TimelineCalendarContextValue<TRow, TItemData>,
+  calendar: TimelineCalendarContextValue,
   onSelect: () => void,
 ) {
   const {
-    periods, rowHeight,
-    getItemId, getItem,
+    periods, rowHeight, getItem,
     itemsMovable, itemsResizable, itemEnvironment, itemState,
   } = calendar;
 
   return positionedItems.map(positionedItem => {
     const { item, range, startIndex, endIndex, laneCount } = positionedItem;
-    const id = getItemId(item);
-    const context: CalendarItemContext<TRow, TItemData> = { row, data: item, range };
+    const context: CalendarItemContext<CalendarRecord, CalendarRecord> = { row, data: item, range };
     const itemContent = getItem(context);
     const startsInWindow = range.start === periods[startIndex].key;
     const endsInWindow = range.end === periods[endIndex].key;
     const density = getItemDensity(laneCount);
 
-    const placement: ItemPlacement<TRow, TItemData> = {
+    const placement: ItemPlacement = {
       target: context,
       stateRef: itemState,
       layout: {
@@ -161,12 +159,12 @@ function buildRowItems<TRow, TItemData>(
       onActivate: () => itemState.current.onItemActivate?.(context),
     };
 
-    return { id, item: itemContent, placement };
+    return { id: item.id, item: itemContent, placement };
   });
 }
 
-function getItemStyle<TItemData>(
-  { startIndex, endIndex, lane, laneCount }: PositionedItem<TItemData>,
+function getItemStyle(
+  { startIndex, endIndex, lane, laneCount }: PositionedItem<CalendarRecord>,
   density: ItemDensity,
   rowHeight: number,
 ) {

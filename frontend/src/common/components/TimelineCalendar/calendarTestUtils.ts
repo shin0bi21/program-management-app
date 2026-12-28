@@ -1,4 +1,4 @@
-import type { ItemPlacement, TimelineCalendarContextValue } from './calendarContext';
+import type { CalendarRecord, ItemPlacement, TimelineCalendarContextValue } from './calendarContext';
 import type { CalendarItemContext } from './types';
 import { buildInitialDayPeriods } from './utils/periods';
 
@@ -9,17 +9,16 @@ const defaultPeriods = [19, 20, 21, 22].map(day => ({
 }));
 
 /** Builds an internal ItemPlacement fixture for TimelineCalendar unit tests. */
-export function makeItemPlacement<TRow, TItemData>(
-  target: CalendarItemContext<TRow, TItemData>,
-  overrides: Partial<ItemPlacement<TRow, TItemData>> = {},
-): ItemPlacement<TRow, TItemData> {
+export function makeItemPlacement(
+  target: CalendarItemContext<CalendarRecord, CalendarRecord>,
+  overrides: Partial<ItemPlacement> = {},
+): ItemPlacement {
   return {
     target,
     stateRef: {
       current: {
         periods: defaultPeriods,
         rows: [target.row],
-        getRowId: () => 'row-1',
       },
     },
     layout: {
@@ -43,13 +42,13 @@ export function makeItemPlacement<TRow, TItemData>(
 }
 
 /** Builds a TimelineCalendarContextValue fixture for Grid and Row unit tests. */
-export function makeCalendarContext<TRow, TItemData>(
-  overrides: Partial<TimelineCalendarContextValue<TRow, TItemData>> = {},
-): TimelineCalendarContextValue<TRow, TItemData> {
+export function makeCalendarContext(
+  overrides: Partial<TimelineCalendarContextValue> = {},
+): TimelineCalendarContextValue {
   const periods = overrides.periods ?? buildInitialDayPeriods('2026-08-19', 1);
-  const placement = makeItemPlacement<TRow, TItemData>({
-    row: undefined as TRow,
-    data: undefined as TItemData,
+  const placement = makeItemPlacement({
+    row: { id: 'row-1' },
+    data: { id: 'item-1' },
     range: { start: periods[0].key, end: periods[0].key },
   });
   return {
@@ -60,11 +59,9 @@ export function makeCalendarContext<TRow, TItemData>(
     formatPeriodLabel: period => period.key,
     today: periods[0].start,
     rowHeader: 'Row',
-    getRowId: () => 'row-1',
     renderRow: () => 'Row',
     rowSelectable: false,
     cellsActivatable: false,
-    getItemId: () => 'item-1',
     getItemRange: () => ({ start: periods[0].key, end: periods[0].key }),
     getItem: () => ({ ariaLabel: 'Item', summary: 'Item', details: [] }),
     itemsMovable: false,

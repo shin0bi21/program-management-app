@@ -11,8 +11,7 @@ import type {
 import { formatCompactPersonName } from '../../../../../common/utils/name';
 import type { StaffReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import buildTaskItem from './TaskItem/TaskItem';
-import useTaskCalendarData from './hooks/useTaskCalendarData';
-import { getTaskId, getTaskRange } from './taskCalendarRecords';
+import useTaskCalendarData, { getTaskRange } from './hooks/useTaskCalendarData';
 import type { Task, TaskFilters } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import type useTaskActions from '../../hooks/actions/useTaskActions';
 import type useTaskSelection from '../../hooks/selection/useTaskSelection';
@@ -122,13 +121,11 @@ export default function TaskCalendar({
 
       rows={visibleStaff}
       rowHeader="Staff"
-      getRowId={getStaffId}
       renderRow={renderStaffRow}
       selectedRowId={selection.selectedStaffId}
       onRowSelect={row => selection.selectStaff(row.id)}
 
       items={calendar.items}
-      getItemId={getTaskId}
       getItemRange={getTaskRange}
       getItem={getItem}
       selectedItemId={selection.selectedTaskId}
@@ -139,13 +136,9 @@ export default function TaskCalendar({
       onItemResize={canWrite ? resizeTask : undefined}
 
       onCellActivate={canWrite ? addTask : undefined}
+      canActivateRowCells={isWritableStaff}
     />
   );
-}
-
-/** Identifies a staff row. @example getStaffId(staffMember) // staffMember.id */
-function getStaffId(staffMember: StaffReference) {
-  return staffMember.id;
 }
 
 /**
@@ -154,4 +147,8 @@ function getStaffId(staffMember: StaffReference) {
  */
 function renderStaffRow({ row }: RenderRowContext<StaffReference>) {
   return <span aria-label={`${row.firstName} ${row.lastName}`}>{formatCompactPersonName(row.firstName, row.lastName)}</span>;
+}
+
+function isWritableStaff(staffMember: StaffReference) {
+  return staffMember.writable;
 }

@@ -62,8 +62,6 @@ export function InteractiveHoursItems() {
         getItemRange={data => ({ start: data.date, end: data.date })}
         initialDate={'2026-08-09'}
         ariaLabel="Browser-tested hours calendar"
-        getRowId={row => row.id}
-        getItemId={data => data.id}
         renderRow={({ row }) => row.name}
         selectedRowId={selectedStaffId}
         onRowSelect={row => {

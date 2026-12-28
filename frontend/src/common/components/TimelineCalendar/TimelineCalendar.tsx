@@ -16,7 +16,14 @@ import {
   type ItemInteractionState,
   type TimelineCalendarContextValue,
 } from './calendarContext';
-import type { TimelineCalendarProps } from './types';
+import type {
+  CalendarCellContext,
+  CalendarItemContext,
+  ItemMoveContext,
+  ItemResizeContext,
+  RenderRowContext,
+  TimelineCalendarProps,
+} from './types';
 import { loadCalendarPosition } from './utils/calendarPosition';
 import './TimelineCalendar.css';
 
@@ -40,7 +47,7 @@ const HEADER_HEIGHT = 40;
  * @param props.loading - Covers the calendar with one centered loading overlay while initial data loads.
  * @example With staff rows and task items, a May 1–3 task spans three day columns in its assignee's row.
  */
-export default function TimelineCalendar<TRow, TItemData>({
+export default function TimelineCalendar<TRow extends { id: string }, TItemData extends { id: string }>({
   // Grid layout and accessibility
   ariaLabel = 'Timeline calendar',
   rowHeight = 150,
@@ -65,14 +72,12 @@ export default function TimelineCalendar<TRow, TItemData>({
   // Rows and selection
   rows,
   rowHeader = 'Row',
-  getRowId,
   renderRow,
   selectedRowId,
   onRowSelect,
 
   // Item data and rendering
   items,
-  getItemId,
   getItemRange,
   getItem,
   selectedItemId,
@@ -127,19 +132,20 @@ export default function TimelineCalendar<TRow, TItemData>({
   const todayIsInRange = today >= allPeriods[0].start && today < allPeriods[allPeriods.length - 1].end;
 
   const pointer = usePointerSession();
-  const interactionState = useRef<ItemInteractionState<TRow, TItemData>>({
-    periods: allPeriods, rows, getRowId,
-    onRowSelect, onItemActivate, onCellActivate,
-    canItemMove, onItemMove, onItemResize,
-  });
+  const interactionState = useRef<ItemInteractionState>({ periods: allPeriods, rows });
   useLayoutEffect(() => {
     // Active sessions and event handlers always read committed props without re-rendering rows.
     interactionState.current = {
-      periods: allPeriods, rows, getRowId,
-      onRowSelect, onItemActivate, onCellActivate,
-      canItemMove, onItemMove, onItemResize,
+      periods: allPeriods,
+      rows,
+      onRowSelect: onRowSelect ? (row, source) => onRowSelect(row as TRow, source) : undefined,
+      onItemActivate: onItemActivate ? context => onItemActivate(context as CalendarItemContext<TRow, TItemData>) : undefined,
+      onCellActivate: onCellActivate ? context => onCellActivate(context as CalendarCellContext<TRow, TItemData>) : undefined,
+      canItemMove: canItemMove ? context => canItemMove(context as ItemMoveContext<TRow, TItemData>) : undefined,
+      onItemMove: onItemMove ? context => onItemMove(context as ItemMoveContext<TRow, TItemData>) : undefined,
+      onItemResize: onItemResize ? context => onItemResize(context as ItemResizeContext<TRow, TItemData>) : undefined,
     };
-  }, [allPeriods, rows, getRowId, onRowSelect, onItemActivate, onCellActivate, canItemMove, onItemMove, onItemResize]);
+  }, [allPeriods, rows, onRowSelect, onItemActivate, onCellActivate, canItemMove, onItemMove, onItemResize]);
 
   const itemEnvironment = useMemo<ItemEnvironment>(() => ({
     viewportRef,
@@ -157,16 +163,24 @@ export default function TimelineCalendar<TRow, TItemData>({
   const itemsMovable = Boolean(onItemMove);
   const itemsResizable = Boolean(onItemResize);
 
-  const calendarContext = useMemo<TimelineCalendarContextValue<TRow, TItemData>>(() => ({
+  const calendarContext = useMemo<TimelineCalendarContextValue>(() => ({
     gridColumns, rowHeight, leadingPeriodWidth, periods, today,
     formatPeriodLabel: periodDefinition.formatLabel,
-    rowHeader, getRowId, renderRow, rowSelectable, canActivateRowCells, cellsActivatable,
-    getItemId, getItemRange, getItem, itemsMovable, itemsResizable,
-    itemEnvironment, itemState: interactionState,
+    rowHeader,
+    renderRow: context => renderRow(context as RenderRowContext<TRow>),
+    rowSelectable,
+    canActivateRowCells: canActivateRowCells ? row => canActivateRowCells(row as TRow) : undefined,
+    cellsActivatable,
+    getItemRange: item => getItemRange(item as TItemData),
+    getItem: context => getItem(context as CalendarItemContext<TRow, TItemData>),
+    itemsMovable,
+    itemsResizable,
+    itemEnvironment,
+    itemState: interactionState,
   }), [
     gridColumns, rowHeight, leadingPeriodWidth, periods, today, periodDefinition.formatLabel,
-    rowHeader, getRowId, renderRow, rowSelectable, canActivateRowCells, cellsActivatable,
-    getItemId, getItemRange, getItem, itemsMovable, itemsResizable, itemEnvironment,
+    rowHeader, renderRow, rowSelectable, canActivateRowCells, cellsActivatable,
+    getItemRange, getItem, itemsMovable, itemsResizable, itemEnvironment,
   ]);
 
   const navigationHandler = navigateDate ?? periodDefinition.navigate;
@@ -228,7 +242,7 @@ export default function TimelineCalendar<TRow, TItemData>({
         role="grid"
         aria-label={ariaLabel}
       >
-        <TimelineCalendarContext.Provider value={calendarContext as TimelineCalendarContextValue}>
+        <TimelineCalendarContext.Provider value={calendarContext}>
           <Grid
             rows={visibleRows.rows}
             firstRowIndex={visibleRows.first}

@@ -31,9 +31,9 @@ interface ActiveResize {
  * @returns Props for the start and end handles; a handle is undefined while that edge is outside the rendered periods.
  * @example const { endHandle } = useItemResize(id, placement, hideDetails) // dragging the end handle changes only the end
  */
-export default function useItemResize<TRow, TItemData>(
+export default function useItemResize(
   id: string,
-  placement: ItemPlacement<TRow, TItemData> | null | undefined,
+  placement: ItemPlacement | null | undefined,
   hideDetails: () => void,
 ) {
   const activeRef = useRef<ActiveResize | null>(null);

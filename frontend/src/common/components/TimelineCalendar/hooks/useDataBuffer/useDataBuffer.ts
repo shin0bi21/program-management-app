@@ -5,15 +5,14 @@ import type { CalendarPeriod } from '../../types';
 
 type BufferLoadKey = 'initial' | 'left' | 'right' | 'reset';
 
-interface UseDataBufferOptions<TItem> {
+interface UseDataBufferOptions<TItem extends { id: string }> {
   load: (range: PeriodRange, signal: AbortSignal) => Promise<RowPeriodData<TItem>>;
   errorMessage?: string;
   enabled?: boolean;
   rangeKey?: string;
   resetKey?: string;
 
-  // Item identity and ranges
-  getItemId: (item: TItem) => string;
+  // Item ranges
   getItemRange?: (item: TItem) => { start: string; end: string };
 }
 
@@ -37,13 +36,12 @@ interface UseDataBufferOptions<TItem> {
  * the first outstanding failure message (or null), and loading/retry/update/delete callbacks.
  * @example A 10-day rendered range initially requests 94 days of data.
  */
-export function useDataBuffer<TItem>({
+export function useDataBuffer<TItem extends { id: string }>({
   load,
   errorMessage = 'Unable to load calendar data',
   enabled = true,
   rangeKey,
   resetKey,
-  getItemId,
   getItemRange,
 }: UseDataBufferOptions<TItem>) {
   // 1. State and refs.
@@ -69,7 +67,6 @@ export function useDataBuffer<TItem>({
   }>());
 
   const loadRef = useRef(load);
-  const getItemIdRef = useRef(getItemId);
   const getItemRangeRef = useRef(getItemRange);
 
   // 2. Sync committed callbacks and fallback error text.
@@ -80,9 +77,8 @@ export function useDataBuffer<TItem>({
   useLayoutEffect(function updateCallbacks() {
     errorMessageRef.current = errorMessage;
     loadRef.current = load;
-    getItemIdRef.current = getItemId;
     getItemRangeRef.current = getItemRange;
-  }, [load, getItemId, getItemRange, errorMessage]);
+  }, [load, getItemRange, errorMessage]);
 
   // 3. Buffer creation and request execution.
   /**
@@ -96,9 +92,9 @@ export function useDataBuffer<TItem>({
         load: (range, signal) => loadRef.current(range, signal),
         onData: nextData => setSnapshot(prev => ({
           data: nextData,
-          items: mergeRowItems(nextData, prev.data, prev.items, item => getItemIdRef.current(item)),
+          items: mergeRowItems(nextData, prev.data, prev.items),
         })),
-        getItemId: item => getItemIdRef.current(item),
+        getItemId: item => item.id,
         getItemRange: getItemRangeRef.current ? item => getItemRangeRef.current!(item) : undefined,
       });
     }
@@ -299,11 +295,10 @@ export function useDataBuffer<TItem>({
  * Flattens each row's buffered periods by stable ID while reusing untouched row arrays.
  * @example Updating staff-1 preserves the flattened array reference for staff-2.
  */
-function mergeRowItems<TItem>(
+function mergeRowItems<TItem extends { id: string }>(
   nextData: RowPeriodData<TItem>,
   previousData: RowPeriodData<TItem>,
   previousItems: Record<string, readonly TItem[] | undefined>,
-  getItemId: (item: TItem) => string,
 ) {
   const itemsByRow: Record<string, readonly TItem[] | undefined> = {};
 
@@ -317,7 +312,7 @@ function mergeRowItems<TItem>(
 
     for (const periodItems of Object.values(periods)) {
       for (const item of periodItems) {
-        itemsById.set(getItemId(item), item);
+        itemsById.set(item.id, item);
       }
     }
 
