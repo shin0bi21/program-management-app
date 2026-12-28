@@ -1,11 +1,11 @@
 import type { ComponentProps } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { login, resend2FA, verify2FA } from '../../../auth.api';
+import { login, resend2FA, verify2FA } from '../../../api/auth.api';
 import { getUser } from '../../../storage';
 import ReLoginModal from './ReLoginModal';
 
-vi.mock('../../../auth.api', () => ({
+vi.mock('../../../api/auth.api', () => ({
   login: vi.fn(),
   verify2FA: vi.fn(),
   resend2FA: vi.fn(),
@@ -40,7 +40,7 @@ describe('ReLoginModal', () => {
       requiresVerification: true,
       userId: 'verification-user-1',
     });
-    vi.mocked(resend2FA).mockResolvedValue({});
+    vi.mocked(resend2FA).mockResolvedValue({ message: 'Code sent' });
     vi.mocked(verify2FA).mockResolvedValue({
       message: 'Login successful', token: 'verified-token', user: storedUser,
     });

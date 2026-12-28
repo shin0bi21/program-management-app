@@ -1,7 +1,15 @@
-// Shared path and AST helpers for local ESLint rules.
+// Shared path and AST helpers for local ESLint rules; all architecture patterns live in scripts/architecture/.
 import type { TSESTree } from '@typescript-eslint/utils';
 import { relative, resolve, sep } from 'node:path';
-import { FRONTEND_PAGES_ROOT } from '../scaffold/frontend/structure.ts';
+import { FRONTEND_PAGES_ROOT } from '../architecture/frontend.ts';
+
+export {
+  FORM_MODAL_HOOK_FILE,
+  FORM_MODAL_VIEW_FILE,
+  FRONTEND_API_ADAPTER,
+  FRONTEND_API_FILE,
+  MODAL_SCAFFOLD_COMMAND,
+} from '../architecture/frontend.ts';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
 

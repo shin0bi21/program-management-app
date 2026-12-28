@@ -8,7 +8,7 @@ import {
 import type { YouthProfileNote } from '../../../../../../backend/src/features/youth/notes/contracts/youthProfileNotes.schemas';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import type { ConfirmAction } from '../../../../common/components/ConfirmModal/types';
-import type { ProfileNoteModalProps } from './ProfileNoteModal';
+import type { ProfileNoteModalProps } from './ProfileNoteModal/ProfileNoteModal';
 import useProfileNotes, { profileNotesQueryKey } from './useProfileNotes';
 
 vi.mock('../../api/youth.api', () => ({

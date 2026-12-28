@@ -85,31 +85,30 @@ in `common/`. The `calendar/`, `table/`, and `dashboard/` folders own their rout
 contracts, and services. The table, calendar, and entry writes reuse the scoped
 row query in `common/services/hours.service.ts`.
 
-ESLint checks this layout in `npm run lint` and CI. Only
-`backend/src/features/staff/staffChecks.ts` is currently ignored.
+ESLint and the backend scaffold share this layout rule through
+[scripts/architecture/backend.ts](../../scripts/architecture/backend.ts).
 
 ## Scaffold a Feature Owner
 
-Preview a feature's shared and capability paths from the repository root:
-
-```bash
-npm run --silent scaffold:backend -- feature staff/schedules calendar table
-```
-
-The preview uses the same folder and suffix rules as ESLint. Use `--help` to list
-the other read-only presets:
+Create new feature/capability skeletons or print mutation and reference-value
+outlines from the repository root (scaffolds never edit existing files):
 
 ```bash
 npm run --silent scaffold:backend -- --help
+npm run --silent scaffold:backend -- feature admin/budgets budget table calendar --dry-run
 ```
 
-| Command | Prints |
+| Command | Does |
 |---|---|
-| `test <service\|query\|policy\|route>` | Colocated Vitest cases for a write service, read service, policy, or route suite |
-| `mutation <save\|update\|delete> <table>` | A data-service full save, existing-only command, or deletion |
-| `reference <domain> <field>` | A labeled [reference value](reference-data.md#label-reference-values): options, contract fields, row label, and service return |
+| `feature <feature-path> <domain> [capability...]` | Creates `common/` contracts, policies, services, and routes, plus any capability folders |
+| `capability <feature-path> <domain> <capability>` | Creates one capability's contracts, services, and routes in an existing feature |
+| `mutation <save\|update\|delete> <table>` | Prints a data-service full save, existing-only command, or deletion |
+| `reference <domain> <field>` | Prints a labeled [reference value](reference-data.md): options, contract fields, row label, and service return |
 
-Each preset prints an outline to adapt in the owning feature. Replace its
-placeholder imports, fixtures, row query, fields, values, and constraint names with the
-feature's own, and keep the cases the owner needs. Mutation outlines assume a
-signed-in actor and a UUID primary key.
+`feature` and `capability` accept `--dry-run` to list paths without writing. They
+create a starting contract, policy, and routes, and service stubs that throw until
+built; each stub names the Tasks service to build it like. After generating, register
+its `<Domain>Permission` in `common/types/auth.ts` (the generated policy does not
+typecheck until you do), mount its routes, replace the contract's placeholder fields,
+then build the services and their tests. Printed outlines assume a signed-in actor
+and a UUID primary key.

@@ -1,11 +1,11 @@
 // Scope: verifies the re-login hook's authentication and error lifecycle.
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { login, resend2FA, verify2FA } from '../../../auth.api';
+import { login, resend2FA, verify2FA } from '../../../api/auth.api';
 import { getUser, setAuthData } from '../../../storage';
 import { useReLogin } from './useReLogin';
 
-vi.mock('../../../auth.api', () => ({
+vi.mock('../../../api/auth.api', () => ({
   login: vi.fn(),
   verify2FA: vi.fn(),
   resend2FA: vi.fn(),
@@ -54,7 +54,7 @@ describe('useReLogin', () => {
     vi.mocked(login).mockResolvedValue({
       message: 'Verification required', requiresVerification: true, userId: 'verification-user-1',
     });
-    vi.mocked(resend2FA).mockResolvedValue({});
+    vi.mocked(resend2FA).mockResolvedValue({ message: 'Code sent' });
     vi.mocked(verify2FA).mockResolvedValue({ message: 'Login successful', token: 'verified-token', user: storedUser });
     const onReAuthenticated = vi.fn<Parameters<typeof useReLogin>[0]['onReAuthenticated']>();
     const { result } = renderHook(() => useReLogin({ onReAuthenticated }));

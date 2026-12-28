@@ -6,9 +6,9 @@ import queryClient from '../query/queryClient';
 import { AuthProvider } from './AuthProvider';
 import { useAuth } from './authContext';
 import { STORAGE_KEYS, setAuthData } from './storage';
-import { logout } from './auth.api';
+import { logout } from './api/auth.api';
 
-vi.mock('./auth.api', () => ({ logout: vi.fn() }));
+vi.mock('./api/auth.api', () => ({ logout: vi.fn() }));
 
 describe('AuthProvider', () => {
   beforeEach(() => {
@@ -43,7 +43,7 @@ describe('AuthProvider', () => {
       id: 'user-1', firstName: 'Test', lastName: 'User', email: 'test@example.com',
     });
     if (rejects) vi.mocked(logout).mockRejectedValue(new Error('network error'));
-    else vi.mocked(logout).mockResolvedValue({});
+    else vi.mocked(logout).mockResolvedValue({ message: 'Logged out' });
     queryClient.setQueryData(['private', 'user-1'], 'private data');
 
     render(
