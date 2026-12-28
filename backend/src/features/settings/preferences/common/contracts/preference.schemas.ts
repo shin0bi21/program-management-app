@@ -1,25 +1,25 @@
 import { z } from 'zod';
 
 const preferenceKeys = [
-  'account-filters',
-  'youth-profile-filters',
-  'session-filters',
-  'hours-filters',
-  'program-filters',
+  'account-preferences',
+  'youth-preferences',
+  'session-preferences',
+  'hours-preferences',
   'task-preferences',
-  'outreach-external-leads-filters',
-  'outreach-internal-leads-filters',
+  'external-leads-preferences',
+  'internal-leads-preferences',
 ] as const;
 
 export type PreferenceKey = (typeof preferenceKeys)[number];
 
 export const preferenceKeySchema = z.enum(preferenceKeys);
 
+const preferenceSearchSchema = z.string();
 const preferenceFiltersSchema = z.record(z.string().min(1), z.array(z.string()));
 
 const preferenceValueSchema = z.strictObject({
-  search: z.string(),
-  filters: preferenceFiltersSchema,
+  search: preferenceSearchSchema.optional(),
+  filters: preferenceFiltersSchema.optional(),
 });
 
 export type PreferenceValue = z.infer<typeof preferenceValueSchema>;

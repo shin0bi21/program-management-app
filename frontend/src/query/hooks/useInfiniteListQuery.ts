@@ -2,12 +2,11 @@ import {
   hashKey,
   useInfiniteQuery,
   useQueryClient,
-  type InfiniteData,
   type QueryClient,
   type QueryFunctionContext,
   type QueryKey,
 } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useSyncExternalStore, useRef, useLayoutEffect } from 'react';
+import { useCallback, useEffect, useMemo, useSyncExternalStore, useRef, useLayoutEffect, useState } from 'react';
 import type { CursorPage } from '../../../../backend/src/common/contracts/validation/queryParams';
 import type { ListOrdering } from '../listOrdering';
 import {
@@ -29,17 +28,17 @@ interface InfiniteListQueryOptions<T> {
 }
 
 /**
- * Supplies a table's loaded rows, fetching another page as the user scrolls.
- * Changing the query key starts without previous rows; unused lists are discarded immediately.
+ * Supplies one page of a table's cursor list at a time, caching visited pages for instant back/forward navigation.
+ * Changing the query key starts on page 0 without previous rows; unused lists are discarded immediately.
  * @param options.queryKey - Identifies the list and its search, filters, and sorting,
  * e.g. ['tasks', 'table', filters, sorting].
  * @param options.queryFn - Fetches one page using its cursor and cancellation signal;
  * returns { rows, nextCursor }. Forward the signal to the API adapter.
  * @param options.errorMessage - Fallback text when a page cannot load.
  * @param options.ordering - How to read and compare each row's sort value after an edit.
- * @returns Loaded rows, loading/error states, and load/retry actions. refreshNotice offers
+ * @returns Current page rows, loading/error states, and previous/next/retry actions. refreshNotice offers
  * a first-page refresh when an edited row no longer fits its position; edits stay in place.
- * @example Loading 50 rows then calling loadNextPage adds the next 50, producing 100 rows.
+ * @example Loading 50 rows then calling nextPage advances to the next 50 rows; previousPage returns to the first 50.
  */
 export default function useInfiniteListQuery<T extends { id: string }>({
   queryKey,
@@ -50,6 +49,7 @@ export default function useInfiniteListQuery<T extends { id: string }>({
 }: InfiniteListQueryOptions<T>) {
   const queryClient = useQueryClient();
   const queryIdentity = hashKey(queryKey);
+  const [pageState, setPageState] = useState({ queryIdentity, index: 0 });
   const refreshOptionsRef = useRef({ queryKey, queryFn, queryIdentity });
 
   useLayoutEffect(() => {
@@ -89,7 +89,7 @@ export default function useInfiniteListQuery<T extends { id: string }>({
     const options = refreshOptionsRef.current;
     if (options.queryIdentity !== queryIdentity) return;
 
-    const { queryKey: refreshKey, queryFn: loadPage } = options;
+    const { queryKey: refreshKey, queryFn: loadPage, queryIdentity: refreshKeyIdentity } = options;
     void refreshInfiniteListView(queryClient, refreshKey, async () => {
       await queryClient.cancelQueries({ queryKey: refreshKey, exact: true });
       await queryClient.fetchInfiniteQuery({
@@ -97,34 +97,80 @@ export default function useInfiniteListQuery<T extends { id: string }>({
         pages: 1,
         staleTime: 0,
       });
+      if (refreshOptionsRef.current.queryIdentity === refreshKeyIdentity) {
+        setPageState({ queryIdentity: refreshKeyIdentity, index: 0 });
+      }
     }).catch(() => undefined);
   }, [queryClient, queryIdentity]);
   const refreshNotice = useMemo(() => viewState === 'current'
     ? undefined
     : { refreshing: viewState === 'refreshing', onRefresh: refreshView }, [refreshView, viewState]);
-  const rows = useMemo(() => getLoadedRows(query.data), [query.data]);
+  const loadedPageCount = query.data?.pages.length ?? 0;
+  const rawPageIndex = pageState.queryIdentity === queryIdentity ? pageState.index : 0;
+  const pageIndex = loadedPageCount === 0 ? 0 : Math.min(rawPageIndex, loadedPageCount - 1);
+  const rows = useMemo(
+    () => query.data?.pages[pageIndex]?.rows ?? [],
+    [query.data, pageIndex],
+  );
   const { refetch, fetchNextPage } = query;
   const nextPageError = query.isFetchNextPageError && query.error
     ? getErrorMessage(query.error, errorMessage)
     : '';
+  const hasPreviousPage = pageIndex > 0;
+  const hasNextPage = (pageIndex + 1 < loadedPageCount)
+    || (Boolean(query.hasNextPage) && !query.isError);
 
   /**
-   * Fetches the next page when no request or failure blocks it.
-   * @example A sentinel event while isFetching is true skips loading another page.
+   * Fetches the next cursor page and advances the active page index only if this query is still current.
+   * @example Fetching page 2 advances pageIndex from 0 to 1 once the response succeeds.
    */
-  const loadNextPage = useCallback(() => {
-    if (!query.hasNextPage || query.isFetching || query.isError) return;
-    void fetchNextPage();
-  }, [fetchNextPage, query.hasNextPage, query.isFetching, query.isError]);
+  const fetchAndAdvance = useCallback(() => {
+    const targetIndex = pageIndex + 1;
+    void fetchNextPage().then(result => {
+      if (
+        refreshOptionsRef.current.queryIdentity === queryIdentity
+        && !result.isError
+        && (result.data?.pages.length ?? 0) > targetIndex
+      ) {
+        setPageState({ queryIdentity, index: targetIndex });
+      }
+    });
+  }, [fetchNextPage, pageIndex, queryIdentity]);
 
   /**
-   * Retries a failed next page while keeping already loaded rows visible.
-   * @example Retry after a failed second page keeps the already loaded first page visible.
+   * Moves back to the previous cached cursor page.
+   * @example Calling previousPage on page 2 displays page 1 immediately without refetching.
+   */
+  const previousPage = useCallback(() => {
+    if (query.isFetching) return;
+    setPageState(current => {
+      const index = current.queryIdentity === queryIdentity ? current.index : 0;
+      return { queryIdentity, index: Math.max(0, index - 1) };
+    });
+  }, [query.isFetching, queryIdentity]);
+
+  /**
+   * Advances to the next cursor page, reusing it from cache when already visited or fetching it once.
+   * @example Calling nextPage on page 1 fetches page 2 and advances once it loads.
+   */
+  const nextPage = useCallback(() => {
+    if (query.isFetching) return;
+    if (pageIndex + 1 < loadedPageCount) {
+      setPageState({ queryIdentity, index: pageIndex + 1 });
+      return;
+    }
+    if (!query.hasNextPage || query.isError) return;
+    fetchAndAdvance();
+  }, [fetchAndAdvance, loadedPageCount, pageIndex, query.hasNextPage, query.isError, query.isFetching, queryIdentity]);
+
+  /**
+   * Retries a failed next-page request while keeping the current page visible, advancing on success.
+   * @example Retry after a failed second page keeps page 1 visible and moves to page 2 once recovered.
    */
   const retryNextPage = useCallback(() => {
     if (!query.hasNextPage || query.isFetching) return;
-    void fetchNextPage();
-  }, [fetchNextPage, query.hasNextPage, query.isFetching]);
+    fetchAndAdvance();
+  }, [fetchAndAdvance, query.hasNextPage, query.isFetching]);
 
   /**
    * Reloads the collection and exposes its result through the returned data/error state.
@@ -136,12 +182,15 @@ export default function useInfiniteListQuery<T extends { id: string }>({
 
   return {
     rows,
+    pageIndex,
     refreshNotice,
     loading: !enabled || query.isLoading,
     refreshing: query.isFetching && !query.isFetchingNextPage && !query.isLoading,
     loadingNextPage: query.isFetchingNextPage,
-    hasNextPage: Boolean(query.hasNextPage) && !query.isError,
-    loadNextPage,
+    hasPreviousPage,
+    hasNextPage,
+    previousPage,
+    nextPage,
     retryNextPage,
     nextPageError,
     retry,
@@ -193,14 +242,4 @@ function createInfiniteListQueryOptions<T extends { id: string }>(
       reconcileInfiniteListData<T>(queryClient, queryKey, previous, incoming)
     ),
   };
-}
-
-/**
- * Combines loaded pages into one row per ID, keeping its first position and last received value.
- * @param data - Loaded cursor pages, or undefined before data is available.
- * @example Pages [A, B] and [updated A, C] produce [updated A, B, C].
- */
-function getLoadedRows<T extends { id: string }>(data: InfiniteData<CursorPage<T>> | undefined) {
-  const rows = data?.pages.flatMap(page => page.rows) ?? [];
-  return [...new Map(rows.map(row => [row.id, row])).values()];
 }

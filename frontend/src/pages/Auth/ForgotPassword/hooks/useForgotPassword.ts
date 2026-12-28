@@ -4,7 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import type { z } from 'zod';
 
 import { forgotPasswordSchema } from '../../../../../../backend/src/features/auth/common/contracts/auth.schemas';
-import { forgotPassword } from '../../../../auth/auth.api';
+import { forgotPassword } from '../../../../auth/api/auth.api';
 
 /**
  * Submits one mounted reset-request form, preserving its email after a failed request.

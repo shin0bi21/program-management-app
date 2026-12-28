@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
-import type { TableNavigationKey } from '../../../../Table.types';
+
+export type TableNavigationKey = 'ArrowUp' | 'ArrowDown' | 'Home' | 'End';
 
 interface UseTableNavigationOptions<T> {
   data: T[];

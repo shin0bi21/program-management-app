@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { resend2FA, verify2FA } from '../../../../auth/auth.api';
+import { resend2FA, verify2FA } from '../../../../auth/api/auth.api';
 import { getLastAuthPath, setAuthData } from '../../../../auth/storage';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import { useVerifyPassword } from './useVerifyPassword';
@@ -11,7 +11,7 @@ import { useVerifyPassword } from './useVerifyPassword';
 const authLogin = vi.hoisted(() => vi.fn());
 const navigate = vi.hoisted(() => vi.fn());
 
-vi.mock('../../../../auth/auth.api', () => ({ resend2FA: vi.fn(), verify2FA: vi.fn() }));
+vi.mock('../../../../auth/api/auth.api', () => ({ resend2FA: vi.fn(), verify2FA: vi.fn() }));
 vi.mock('../../../../auth/authContext', () => ({
   useAuth: () => ({ login: authLogin }),
 }));
@@ -68,7 +68,7 @@ describe('useVerifyPassword', () => {
   });
 
   it('resends the code and starts a new cooldown window', async () => {
-    vi.mocked(resend2FA).mockResolvedValue({});
+    vi.mocked(resend2FA).mockResolvedValue({ message: 'Code sent' });
     const { result } = renderVerification({ userId });
 
     act(() => result.current.resendCode());

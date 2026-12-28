@@ -1,15 +1,12 @@
 import { useAuth } from '../../../auth/authContext';
-import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import type { MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
 import Button from '../../../common/components/Button/Button';
-import { sessionSortKeySchema } from '../../../../../backend/src/features/programming/sessions/table/contracts/sessionTable.schemas';
 import SessionAttendanceDashboard from './components/SessionDashboard/SessionAttendanceDashboard/SessionAttendanceDashboard';
 import SessionNotesDashboard from './components/SessionDashboard/SessionNotesDashboard/SessionNotesDashboard';
 import SessionAttachmentsDashboard from './components/SessionDashboard/SessionAttachmentsDashboard/SessionAttachmentsDashboard';
 import SessionCalendar from './components/SessionCalendar/SessionCalendar';
 import SessionTable from './components/SessionTable/SessionTable';
-import useSessionTable from './components/SessionTable/hooks/useSessionTable';
 import useSessionActions from './hooks/actions/useSessionActions';
 import useSessionReferenceData from './hooks/data/useSessionReferenceData';
 import useSessionPreferences from './hooks/preferences/useSessionPreferences';
@@ -33,11 +30,6 @@ export default function Sessions() {
   const { sessionData, cycleData } = useSessionReferenceData();
   const programs = sessionData.data?.programs ?? [];
   const preferences = useSessionPreferences({ sessionData, cycleData });
-  const tablePreferences = useTablePreferences({
-    key: 'session-filters',
-    tableKeys: sessionSortKeySchema.options,
-    defaultSorting: [{ id: 'date', desc: true }],
-  });
 
   // Selection and actions.
   const selection = useSessionSelection({
@@ -50,7 +42,6 @@ export default function Sessions() {
     onSessionRemoved: selection.removeSelectedSession,
     onSessionSynced: selection.syncSelectedSession,
   });
-  const columns = useSessionTable({ canWrite: canWriteSessions, actions });
 
   // Page messages.
   const pageMessages: MessageValue[] = [
@@ -89,9 +80,10 @@ export default function Sessions() {
   const table = (
     <SessionTable
       queryKey={SESSION_TABLE_QUERY_KEY}
-      columns={columns}
+      canWrite={canWriteSessions}
+      actions={actions}
       filters={preferences.appliedFilters}
-      preferences={tablePreferences}
+      preferences={preferences.table}
       selection={selection}
       ready={preferences.ready}
     />
@@ -130,8 +122,6 @@ export default function Sessions() {
       placeholder: 'Search titles, descriptions, or program cycles',
     }}
     dashboardContainer={dashboardContainer}
-    columns={columns}
-    tablePreferences={tablePreferences}
     table={table}
     calendar={calendar}
     actions={addSessionAction}

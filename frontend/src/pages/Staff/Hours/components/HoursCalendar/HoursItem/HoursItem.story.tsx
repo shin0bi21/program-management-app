@@ -2,7 +2,7 @@ import { makeHoursItem } from '../../../../../../tests/factories/hours';
 import { useState } from 'react';
 import TimelineCalendar from '../../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type { Hours } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
-import HoursCalendarItem from './HoursItem';
+import buildHoursItem from './HoursItem';
 
 interface StoryStaff {
   id: string;
@@ -55,30 +55,25 @@ export function InteractiveHoursItems() {
     <div style={{ height: '420px', padding: '16px' }}>
       <TimelineCalendar<StoryStaff, Hours>
         rows={staff}
-        items={{
+        records={{
           'staff-1': items.filter(item => item.staffId === 'staff-1'),
           'staff-2': items.filter(item => item.staffId === 'staff-2'),
         }}
-        getItemRange={data => ({ start: data.date, end: data.date })}
         initialDate={'2026-08-09'}
         ariaLabel="Browser-tested hours calendar"
-        getRowId={row => row.id}
-        getItemId={data => data.id}
         renderRow={({ row }) => row.name}
         selectedRowId={selectedStaffId}
         onRowSelect={row => {
           setSelectedStaffId(row.id);
           setSelectionCount(count => count + 1);
         }}
-        buildItem={({ data, calendar }) => (
-          <HoursCalendarItem
-            calendar={calendar}
-            item={data}
-            onEdit={() => setActionRecord(`edit:${data.id}`)}
-            onDelete={() => setActionRecord(`delete:${data.id}`)}
-          />
-        )}
-        getItemCapabilities={() => ({ draggable: true })}
+        getItem={record => ({
+          ...buildHoursItem(record, {
+            onEdit: () => setActionRecord(`edit:${record.id}`),
+            onDelete: () => setActionRecord(`delete:${record.id}`),
+          }),
+          draggable: true,
+        })}
         onItemMove={() => undefined}
       />
       <input hidden readOnly data-testid="hours-item-action" value={actionRecord} />

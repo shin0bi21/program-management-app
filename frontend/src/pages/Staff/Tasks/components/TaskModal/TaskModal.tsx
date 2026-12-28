@@ -3,10 +3,9 @@ import FormField from '../../../../../common/components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import type { SetTaskInput, Task } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import { useProgramCategoryReferences, useProgramReferences, useStaffReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
-import type { TaskFormData } from '../../types';
-import useTaskModal from './hooks/useTaskModal';
+import useTaskModal, { type UseTaskModalOptions } from './hooks/useTaskModal';
 
-export interface TaskModalData extends TaskFormData {
+export interface TaskModalData extends UseTaskModalOptions {
   onSave: (input: SetTaskInput, task?: Task) => Promise<void>;
 }
 

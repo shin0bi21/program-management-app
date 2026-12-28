@@ -3,8 +3,7 @@ import { isDateRange, type DateRange } from '../../../../utils/dateRange';
 import { buildDayPeriod, addDays } from '../../utils/periods';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import type { CalendarPeriod, PeriodDefinition } from '../../types';
-import { saveCalendarPosition } from '../../utils/calendarPosition';
+import type { CalendarPeriod, CalendarPosition, PeriodDefinition } from '../../types';
 
 interface UsePeriodVirtualizationOptions {
   // Period construction
@@ -18,7 +17,7 @@ interface UsePeriodVirtualizationOptions {
   overscan: number;
   periodWidth: number;
   coveredLeftWidth: number;
-  positionStorageKey?: string;
+  onPositionChange?: (position: CalendarPosition) => void;
 
   // Range loading callbacks
   onInitialPeriods?: (periods: readonly CalendarPeriod[]) => void;
@@ -27,13 +26,13 @@ interface UsePeriodVirtualizationOptions {
 }
 
 /**
- * Builds the calendar's periods, mounts only the window around the viewport, and restores and saves
+ * Builds the calendar's periods, mounts only the window around the viewport, and restores and reports
  * the horizontal position. Reports the first window once, then the new edge period whenever the window moves.
  * @param options.periodDefinition - Builds chronological periods for the initial window when there is no dateRange.
  * @param options.dateRange - Applied range of valid, ordered dates; its days replace the initial window.
  * @param options.initialOffset - Saved pixel offset into the initial period; ignored when initialDate is out of range.
  * @param options.coveredLeftWidth - Width of the sticky row header covering the start of the viewport, in pixels.
- * @param options.positionStorageKey - localStorage key for the saved position; omit to skip saving.
+ * @param options.onPositionChange - Receives the position after navigation, or 100 ms after horizontal scrolling stops.
  * @example usePeriodVirtualization({ ...options, dateRange: { start: '2026-08-01', end: '2026-08-31' } }) // 31 day periods; scrolling right reports the newly mounted last day
  */
 export function usePeriodVirtualization({
@@ -46,7 +45,7 @@ export function usePeriodVirtualization({
   overscan: requestedOverscan,
   periodWidth,
   coveredLeftWidth,
-  positionStorageKey,
+  onPositionChange,
 
   onInitialPeriods,
   onPeriodsBuilt,
@@ -112,7 +111,7 @@ export function usePeriodVirtualization({
   const previousRange = useRef<{ first: number; last: number } | null>(null);
 
   /**
-   * Scrolls to a date, saves it as the position, and reports the replacement window around it.
+   * Scrolls to a date, reports it as the position, and reports the replacement window around it.
    * Within an applied range, a date outside it goes to the nearest end.
    * @example goToDate('2026-08-19') // scrolls to Aug 19 and reports the periods around it
    */
@@ -125,13 +124,13 @@ export function usePeriodVirtualization({
     if (targetIndex < 0) throw new Error('Calendar target date is outside its virtual period range');
 
     virtualizer.scrollToOffset(targetIndex * periodWidth, { align: 'start' });
-    saveCalendarPosition(positionStorageKey, allPeriods[targetIndex].key, 0);
+    onPositionChange?.({ date: allPeriods[targetIndex].key, offset: 0 });
 
     const resetStart = Math.max(0, targetIndex - overscan);
     const resetEnd = Math.min(allPeriods.length, targetIndex + overscan + 1);
 
     onPeriodsReset?.(allPeriods.slice(resetStart, resetEnd));
-  }, [allPeriods, dateRange, onPeriodsReset, overscan, periodWidth, positionStorageKey, virtualizer]);
+  }, [allPeriods, dateRange, onPeriodsReset, onPositionChange, overscan, periodWidth, virtualizer]);
 
   const rangeKey = dateRange ? `${dateRange.start}:${dateRange.end}` : '';
   const previousRangeKey = useRef(rangeKey);
@@ -168,17 +167,17 @@ export function usePeriodVirtualization({
   useEffect(function observeCalendarPosition() {
     const viewport = viewportRef.current;
 
-    if (!viewport || !positionStorageKey) return;
+    if (!viewport || !onPositionChange) return;
 
     const observedViewport = viewport;
-    let saveTimer: ReturnType<typeof setTimeout> | undefined;
+    let reportTimer: ReturnType<typeof setTimeout> | undefined;
     let lastScrollLeft = observedViewport.scrollLeft;
 
     /**
-     * Persists the first visible period and the offset within it.
-     * @example At scrollLeft 350 with 100-pixel periods, saves the fourth period with offset 50.
+     * Reports the first visible period and the offset within it.
+     * @example At scrollLeft 350 with 100-pixel periods, reports the fourth period with offset 50.
      */
-    function savePosition() {
+    function reportPosition() {
       const periodIndex = Math.min(
         allPeriods.length - 1,
         Math.max(0, Math.floor(observedViewport.scrollLeft / periodWidth)),
@@ -187,28 +186,28 @@ export function usePeriodVirtualization({
 
       if (!period) return;
 
-      saveCalendarPosition(positionStorageKey, period.key, observedViewport.scrollLeft - periodIndex * periodWidth);
+      onPositionChange?.({ date: period.key, offset: observedViewport.scrollLeft - periodIndex * periodWidth });
     }
 
     /**
      * Debounces horizontal changes while ignoring vertical-only scrolling.
-     * @example Horizontal scrolling saves 100 ms after it stops; vertical scrolling saves nothing.
+     * @example Horizontal scrolling reports 100 ms after it stops; vertical scrolling reports nothing.
      */
-    function schedulePositionSave() {
+    function schedulePositionReport() {
       if (observedViewport.scrollLeft === lastScrollLeft) return;
 
       lastScrollLeft = observedViewport.scrollLeft;
-      if (saveTimer) clearTimeout(saveTimer);
-      saveTimer = setTimeout(savePosition, 100);
+      if (reportTimer) clearTimeout(reportTimer);
+      reportTimer = setTimeout(reportPosition, 100);
     }
 
-    observedViewport.addEventListener('scroll', schedulePositionSave, { passive: true });
+    observedViewport.addEventListener('scroll', schedulePositionReport, { passive: true });
 
     return function stopObservingCalendarPosition() {
-      if (saveTimer) clearTimeout(saveTimer);
-      observedViewport.removeEventListener('scroll', schedulePositionSave);
+      if (reportTimer) clearTimeout(reportTimer);
+      observedViewport.removeEventListener('scroll', schedulePositionReport);
     };
-  }, [allPeriods, periodWidth, positionStorageKey]);
+  }, [allPeriods, onPositionChange, periodWidth]);
 
   return {
     periods,

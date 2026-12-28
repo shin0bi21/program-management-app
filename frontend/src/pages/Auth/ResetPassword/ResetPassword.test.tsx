@@ -3,11 +3,11 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { resetPassword } from '../../../auth/auth.api';
+import { resetPassword } from '../../../auth/api/auth.api';
 import { renderWithQueryClient as render } from '../../../tests/queryClientTestUtils';
 import ResetPassword from './ResetPassword';
 
-vi.mock('../../../auth/auth.api', () => ({ resetPassword: vi.fn() }));
+vi.mock('../../../auth/api/auth.api', () => ({ resetPassword: vi.fn() }));
 const navigate = vi.hoisted(() => vi.fn());
 vi.mock('react-router-dom', async () => ({
   ...await vi.importActual<typeof import('react-router-dom')>('react-router-dom'),
@@ -27,7 +27,7 @@ describe('ResetPassword', () => {
 
   it('submits matching passwords and returns to login after the existing success delay', async () => {
     vi.useFakeTimers();
-    vi.mocked(resetPassword).mockResolvedValue({});
+    vi.mocked(resetPassword).mockResolvedValue({ message: 'Password reset' });
     renderPage();
     fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'new-password' } });
     fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'new-password' } });
@@ -45,7 +45,7 @@ describe('ResetPassword', () => {
 
   it('cancels the delayed redirect when the reset flow unmounts', async () => {
     vi.useFakeTimers();
-    vi.mocked(resetPassword).mockResolvedValue({});
+    vi.mocked(resetPassword).mockResolvedValue({ message: 'Password reset' });
     const view = renderPage();
     fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'new-password' } });
     fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'new-password' } });
@@ -58,7 +58,7 @@ describe('ResetPassword', () => {
 
   it('does not redirect when a pending reset finishes after unmount', async () => {
     vi.useFakeTimers();
-    let resolveReset!: (value: object) => void;
+    let resolveReset!: (value: { message: string }) => void;
     vi.mocked(resetPassword).mockReturnValue(new Promise(resolve => { resolveReset = resolve; }));
     const view = renderPage();
     fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'new-password' } });
@@ -66,7 +66,7 @@ describe('ResetPassword', () => {
     await act(async () => fireEvent.submit(screen.getByRole('button', { name: 'Reset password' }).closest('form')!));
 
     view.unmount();
-    await act(async () => resolveReset({}));
+    await act(async () => resolveReset({ message: 'Password reset' }));
     act(() => vi.runAllTimers());
     expect(navigate).not.toHaveBeenCalled();
   });

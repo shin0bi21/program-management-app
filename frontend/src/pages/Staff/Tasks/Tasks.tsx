@@ -6,15 +6,12 @@ import TaskOverviewDashboard from './components/TaskDashboard/TaskOverviewDashbo
 import TaskTable from './components/TaskTable/TaskTable';
 
 import { useAuth } from '../../../auth/authContext';
-import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
-import useTaskTable from './components/TaskTable/hooks/useTaskTable';
 import useTaskActions from './hooks/actions/useTaskActions';
 import useTaskReferenceData from './hooks/data/useTaskReferenceData';
 import useTaskPreferences from './hooks/preferences/useTaskPreferences';
 import useTaskSelection from './hooks/selection/useTaskSelection';
 
 import { getDate } from '../../../common/utils/date';
-import { taskSortKeySchema } from '../../../../../backend/src/features/staff/tasks/table/contracts/taskTable.schemas';
 
 // Page-owned cache contracts.
 const TASK_QUERY_KEY = ['tasks'] as const;
@@ -34,11 +31,6 @@ export default function Tasks() {
   const { taskData, staffData, programData, cycleData } = useTaskReferenceData();
   const staffRows = staffData.data ?? [];
   const preferences = useTaskPreferences({ taskData, staffData, programData, cycleData });
-  const tablePreferences = useTablePreferences({
-    key: 'task-preferences',
-    tableKeys: taskSortKeySchema.options,
-    defaultSorting: [{ id: 'startDate', desc: false }],
-  });
 
   // Selection and actions.
   const selection = useTaskSelection({
@@ -52,7 +44,6 @@ export default function Tasks() {
     onTaskRemoved: selection.removeSelectedTask,
     onTaskSynced: selection.onTaskSynced,
   });
-  const columns = useTaskTable({ canWrite, actions });
 
   // Page messages.
   const hasReferenceDataError = Boolean(taskData.error || staffData.error || programData.error);
@@ -80,10 +71,11 @@ export default function Tasks() {
   const table = (
     <TaskTable
       queryKey={TASK_TABLE_QUERY_KEY}
-      columns={columns}
+      canWrite={canWrite}
+      actions={actions}
       filters={preferences.appliedFilters}
       today={today}
-      preferences={tablePreferences}
+      preferences={preferences.table}
       selection={selection}
       ready={preferences.ready}
     />
@@ -116,8 +108,6 @@ export default function Tasks() {
     preferences={preferences}
     search={{ label: 'Search tasks', placeholder: 'Search tasks' }}
     dashboardContainer={dashboardContainer}
-    tablePreferences={tablePreferences}
-    columns={columns}
     table={table}
     calendar={calendar}
     actions={addTaskAction}

@@ -1,80 +1,98 @@
 #!/usr/bin/env node
-// Print backend feature paths or a test, mutation, or reference-value outline.
+// Plan and generate new backend features/capabilities with ts-morph, or print mutation/reference outlines.
+import { join } from 'node:path';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
-import { camelCase, renderFeatureStructure } from './structure.ts';
-import { mutationPresets } from './mutation/presets.ts';
-import { renderReference } from './reference/preset.ts';
-import { testPresets } from './test/presets.ts';
+import { BACKEND_FEATURE_ROOT, featureStructureViolation, isCamelCase } from '../../architecture/backend.ts';
+import { CliUsageError, createWorkspace, publishPlan } from '../shared/workspace.ts';
+import { planBackendCapability } from './capabilities.ts';
+import { planBackendFeature } from './feature.ts';
+import { mutationPresets } from './mutation.ts';
+import { renderReference } from './reference.ts';
 
-/** Prints the requested outline or CLI help. @example main() */
+/** Prints help, generates new backend feature/capability files, or prints a mutation/reference outline. @example main() */
 function main(): void {
-  const args = process.argv.slice(2);
-  const help = args.at(-1);
-  if (help === '--help' || help === '-h') {
-    const group = args.length === 2 ? args[0] : undefined;
-    if (args.length === 1 || group === 'feature' || group === 'test' || group === 'mutation' || group === 'reference') {
-      console.log(usage(group));
-      return;
-    }
-  }
-
-  const outline = scaffoldBackend(args);
-  if (outline === undefined) {
-    console.error(usage());
-    process.exitCode = 2;
+  const argv = process.argv.slice(2);
+  if (argv.includes('--help') || argv.includes('-h')) {
+    const group = argv.length === 2 ? argv.find(arg => !arg.startsWith('-')) : undefined;
+    console.log(usage(group));
     return;
   }
-  process.stdout.write(outline);
+
+  const output = scaffoldBackend(argv);
+  console.log(Array.isArray(output) ? output.join('\n') : output.trimEnd());
 }
 
-/** Lists commands and examples for a backend scaffold group. @example usage('test') */
+/**
+ * Supplies backend scaffold commands and examples without writing files.
+ * @example usage('feature').includes('--dry-run') // true
+ */
 function usage(group?: string): string {
-  const feature = `Preview paths for a backend feature:
-  npm run --silent scaffold:backend -- feature <feature-path> [capability...]
-  Use a path relative to backend/src/features. The preview includes common and the requested capabilities.
-  Example: npm run --silent scaffold:backend -- feature staff/schedules calendar table`;
-  const tests = `Test an existing backend owner:
-  npm run --silent scaffold:backend -- test <${[...testPresets.keys()].join('|')}>
-  Example: npm run --silent scaffold:backend -- test policy
-  Save the outline beside its owner as <name>.<layer>.test.ts. The query preset tests a read service.`;
-  const mutations = `Implement an audited mutation:
+  const feature = `Create a backend feature (contract, policy, and routes, with service stubs to build like Tasks):
+  npm run --silent scaffold:backend -- feature <feature-path> <domain> [capability...] [--dry-run]
+  Example: npm run --silent scaffold:backend -- feature admin/budgets budget table calendar --dry-run`;
+  const capability = `Create a capability folder (contract and routes, with a service stub) under a backend feature:
+  npm run --silent scaffold:backend -- capability <feature-path> <domain> <capability> [--dry-run]
+  Example: npm run --silent scaffold:backend -- capability admin/budgets budget dashboard --dry-run`;
+  const mutations = `Print an audited data-service mutation outline:
   npm run --silent scaffold:backend -- mutation <${[...mutationPresets.keys()].join('|')}> <table>
-  Example: npm run --silent scaffold:backend -- mutation save schools`;
-  const references = `Add a labeled reference value:
+  Example: npm run --silent scaffold:backend -- mutation save budgets`;
+  const references = `Print a labeled reference-value outline:
   npm run --silent scaffold:backend -- reference <domain> <field>
-  Example: npm run --silent scaffold:backend -- reference task priority`;
+  Example: npm run --silent scaffold:backend -- reference budget status`;
 
   if (group === 'feature') return feature;
-  if (group === 'test') return tests;
+  if (group === 'capability') return capability;
   if (group === 'mutation') return mutations;
   if (group === 'reference') return references;
-  return `Backend scaffolds print file paths and TypeScript outlines.
-
+  return `Usage:
 ${feature}
 
-${tests}
+${capability}
 
 ${mutations}
 
 ${references}
 
-Feature layout and development flow: docs/backend/README.md`;
+  npm run --silent scaffold:backend -- -h | --help`;
 }
 
-/** Returns the selected outline, or undefined for invalid input. @example scaffoldBackend(['test', 'service']) */
-export function scaffoldBackend(args: string[]): string | undefined {
-  const [group, preset, table] = args;
-  if (group === 'feature' && args.length >= 2) return renderFeatureStructure(preset, args.slice(2));
-  if (group === 'test' && args.length === 2) return testPresets.get(preset);
-  if (group === 'mutation' && args.length === 3 && /^[a-z][a-z0-9_]*$/.test(table)) {
-    return mutationPresets.get(preset)?.(table);
+/**
+ * Executes a backend scaffold request: creates new feature files (returning relative paths) or returns a snippet.
+ * @example scaffoldBackend(['feature', 'admin/budgets', 'budget', 'table', '--dry-run'])
+ */
+export function scaffoldBackend(argv: string[]): string[] | string {
+  const dryRun = argv.includes('--dry-run');
+  const positional = argv.filter(arg => arg !== '--dry-run');
+  const unknownFlag = positional.find(arg => arg.startsWith('-'));
+  if (unknownFlag) throw new CliUsageError(`Unknown option: ${unknownFlag}\n\n${usage()}`);
+
+  const [group, ...args] = positional;
+  if (group === 'feature' && args.length >= 2) {
+    const [featurePath, domain, ...capabilities] = args;
+    const workspace = createWorkspace();
+    const plan = planBackendFeature(workspace, featurePath!, domain!, capabilities);
+    return publishPlan(workspace, join(workspace.repoRoot, BACKEND_FEATURE_ROOT), plan, dryRun, featureStructureViolation);
   }
-  if (group === 'reference' && args.length === 3) {
-    const [, domain, field] = args;
-    if (camelCase.test(domain) && camelCase.test(field)) return renderReference(domain, field);
+
+  if (group === 'capability' && args.length === 3) {
+    const [featurePath, domain, capability] = args;
+    const workspace = createWorkspace();
+    const plan = planBackendCapability(workspace, featurePath!, domain!, capability!);
+    return publishPlan(workspace, join(workspace.repoRoot, BACKEND_FEATURE_ROOT), plan, dryRun, featureStructureViolation);
   }
-  return undefined;
+
+  if (!dryRun && group === 'mutation' && args.length === 2 && /^[a-z][a-z0-9_]*$/.test(args[1]!)) {
+    const render = mutationPresets.get(args[0]!);
+    if (render) return render(args[1]!);
+  }
+
+  if (!dryRun && group === 'reference' && args.length === 2) {
+    const [domain, field] = args;
+    if (isCamelCase(domain!) && isCamelCase(field!)) return renderReference(domain!, field!);
+  }
+
+  throw new CliUsageError(usage());
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -82,6 +100,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     main();
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
-    process.exitCode = 1;
+    process.exitCode = error instanceof CliUsageError ? 2 : 1;
   }
 }

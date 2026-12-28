@@ -68,11 +68,7 @@ export default function VerifyPassword() {
             onClick={form.resendCode}
             disabled={form.resend.isPending || form.resendCooldown > 0}
           >
-            {form.resendCooldown > 0
-              ? `Resend in ${form.resendCooldown}s`
-              : form.resend.isPending
-              ? 'Resending…'
-              : 'Resend code'}
+            {resendLabel(form.resendCooldown, form.resend.isPending)}
           </button>
           <button
             type="button"
@@ -87,4 +83,10 @@ export default function VerifyPassword() {
   );
 
   return <AuthLayout>{body}</AuthLayout>;
+}
+
+function resendLabel(cooldown: number, pending: boolean): string {
+  if (cooldown > 0) return `Resend in ${cooldown}s`;
+  if (pending) return 'Resending…';
+  return 'Resend code';
 }

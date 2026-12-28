@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,7 +12,6 @@ import {
   createTestQueryClient,
 } from '../../../../../tests/queryClientTestUtils';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
-import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
 import HoursModal, { type HoursModalData } from '../../components/HoursModal/HoursModal';
 import useHoursActions from './useHoursActions';
 
@@ -100,10 +100,10 @@ describe('useHoursActions', () => {
     });
     expect(openModal).toHaveBeenLastCalledWith(ConfirmModal, expect.objectContaining({ title: 'Delete logged hours' }));
 
-    await act(async () => (openModal.mock.lastCall?.[1] as ConfirmAction).onConfirm());
+    await act(async () => (openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>).onConfirm());
 
     expect(deleteHours).toHaveBeenCalledWith('entry-1');
-    expect(rendered.calendar.remove).toHaveBeenCalledWith('entry-1');
+    expect(rendered.calendar.remove).toHaveBeenCalledWith(entry);
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
       ['hours', 'dashboard'],
     ]);
@@ -159,7 +159,7 @@ describe('useHoursActions', () => {
     });
 
     act(() => rendered.result.current.delete(item));
-    const confirmation = openModal.mock.lastCall?.[1] as ConfirmAction;
+    const confirmation = openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>;
     await act(async () => {
       await expect(confirmation.onConfirm()).rejects.toThrow('delete failed');
     });

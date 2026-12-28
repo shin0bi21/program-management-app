@@ -1,6 +1,6 @@
 import { getBoundedDate } from '../../utils/dateRange';
 import { getDate } from '../../utils/date';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import MessageOverlay from '../MessageOverlay/MessageOverlay';
 import { usePeriodVirtualization } from './hooks/usePeriodVirtualization/usePeriodVirtualization';
@@ -10,42 +10,36 @@ import { useToday } from './hooks/useToday/useToday';
 import Toolbar from './components/Toolbar/Toolbar';
 import Grid from './components/Grid/Grid';
 import { dayPeriodDefinition } from './utils/periods';
-import type {
-  CalendarPeriod,
-  ItemMoveContext,
-  ItemResizeContext,
-  TimelineCalendarProps,
-  ItemInteractionState,
-  ItemEnvironment,
-} from './types';
-import { loadCalendarPosition } from './utils/calendarPosition';
+import {
+  TimelineCalendarContext,
+  type ItemEnvironment,
+  type ItemInteractionState,
+  type TimelineCalendarContextValue,
+} from './calendarContext';
+import type { CalendarRecord, TimelineCalendarProps } from './types';
 import './TimelineCalendar.css';
 
 const PERIOD_WIDTH = 150;
 const ROW_WIDTH = 150;
 const HEADER_HEIGHT = 40;
 
-type CalendarInteractionState<TRow, TItemData> = ItemInteractionState<TRow, TItemData>
-  & Pick<TimelineCalendarProps<TRow, TItemData>, 'onItemMove' | 'onItemResize'>
-  & { periods: readonly CalendarPeriod[] };
-
 /**
  * Displays items across date columns and resource rows, rendering only the nearby rows/columns.
- * Initial position is read once on mount; callers own item updates and handle rejected save requests.
+ * The position is read once on mount; callers own item updates and handle rejected save requests.
  * @param props.rows - Resources shown down the calendar, such as staff members or programs.
- * @param props.items - Calendar records grouped by resource row ID, such as each staff member's tasks.
- * @param props.getItemRange - First and last periods occupied by a record, both included.
- * @param props.buildItem - Renders a record; pass its calendar argument to the shared Item component.
+ * @param props.records - Source records grouped by resource row ID, such as each staff member's tasks.
+ * @param props.getItem - Converts a record into the item the calendar shows; keep it stable so unchanged rows are not rebuilt.
  * @param props.dateRange - Earliest/latest dates the user may navigate to; both included.
  * @param props.periodDefinition - Builds a nonempty chronological window containing the restored or initial anchor; dateRange always builds days.
- * @param props.positionStorageKey - Browser storage key for remembering scroll position.
+ * @param props.position - Saved position to open at instead of initialDate.
+ * @param props.onPositionChange - Reports the position to save after horizontal scrolling or navigation; keep it stable.
  * @param props.onRowSelect - Reports the selected resource and whether a row header or item selected it.
  * @param props.onItemMove - Saves an item's new date range and destination resource.
  * @param props.onItemResize - Saves an item's changed start or end date.
  * @param props.loading - Covers the calendar with one centered loading overlay while initial data loads.
  * @example With staff rows and task items, a May 1–3 task spans three day columns in its assignee's row.
  */
-export default function TimelineCalendar<TRow, TItemData>({
+export default function TimelineCalendar<TRow extends CalendarRecord, TRecord extends CalendarRecord>({
   // Grid layout and accessibility
   ariaLabel = 'Timeline calendar',
   rowHeight = 150,
@@ -54,10 +48,11 @@ export default function TimelineCalendar<TRow, TItemData>({
   // Periods and range loading
   periodDefinition = dayPeriodDefinition,
   initialDate = getDate(),
-  positionStorageKey,
+  position,
+  onPositionChange,
   periodCount = 2500,
   dateRange,
-  overscanPeriods,
+  overscanPeriods = 14,
   onInitialPeriods,
   onPeriodsBuilt,
   onPeriodsReset,
@@ -70,17 +65,14 @@ export default function TimelineCalendar<TRow, TItemData>({
   // Rows and selection
   rows,
   rowHeader = 'Row',
-  getRowId,
   renderRow,
   selectedRowId,
   onRowSelect,
 
   // Item data and rendering
-  items,
-  getItemId,
-  getItemRange,
-  buildItem,
-  getItemCapabilities,
+  records,
+  getItem,
+  selectedItemId,
 
   // Item interactions
   onItemActivate,
@@ -99,19 +91,18 @@ export default function TimelineCalendar<TRow, TItemData>({
   error = null,
   errorTitle = 'Calendar unavailable',
   onRetry,
-}: TimelineCalendarProps<TRow, TItemData>) {
-  const [initialPosition] = useState(() => loadCalendarPosition(positionStorageKey, initialDate));
+}: TimelineCalendarProps<TRow, TRecord>) {
+  const [initialPosition] = useState(() => position ?? { date: initialDate, offset: 0 });
   const [navigationAnchor, setNavigationAnchor] = useState(() => initialPosition.date);
 
-  const effectiveOverscan = overscanPeriods ?? 14;
   const { periods, allPeriods, viewportRef, goToDate, visibleYear, leadingPeriodWidth, trailingPeriodWidth } = usePeriodVirtualization({
     periodDefinition,
     initialDate: initialPosition.date,
     initialOffset: initialPosition.offset,
-    positionStorageKey,
+    onPositionChange,
     periodCount,
     dateRange,
-    overscan: effectiveOverscan,
+    overscan: overscanPeriods,
     periodWidth: PERIOD_WIDTH,
     coveredLeftWidth: ROW_WIDTH,
     onPeriodsBuilt,
@@ -132,21 +123,19 @@ export default function TimelineCalendar<TRow, TItemData>({
   const todayIsInRange = today >= allPeriods[0].start && today < allPeriods[allPeriods.length - 1].end;
 
   const pointer = usePointerSession();
-  const interactionState = useRef<CalendarInteractionState<TRow, TItemData>>({
-    periods: allPeriods, rows, getRowId, canItemMove, onItemMove, onItemResize,
-    moveEnabled: Boolean(onItemMove), resizeEnabled: Boolean(onItemResize),
-  });
+  const latestState: ItemInteractionState = {
+    periods: allPeriods, rows,
+    onRowSelect, onItemActivate, onCellActivate,
+    canItemMove, onItemMove, onItemResize,
+  };
+  const stateRef = useRef(latestState);
   useLayoutEffect(() => {
-    // Active sessions can outlive a virtualized Item; publish only committed calendar props.
-    interactionState.current = {
-      periods: allPeriods, rows, getRowId, canItemMove, onItemMove, onItemResize,
-      moveEnabled: Boolean(onItemMove), resizeEnabled: Boolean(onItemResize),
-    };
-  }, [allPeriods, rows, getRowId, canItemMove, onItemMove, onItemResize]);
+    // Active sessions and event handlers always read committed props without re-rendering rows.
+    stateRef.current = latestState;
+  });
 
-  const itemEnvironment: ItemEnvironment = {
+  const itemEnvironment = useMemo<ItemEnvironment>(() => ({
     viewportRef,
-    getPeriods: () => interactionState.current.periods,
     periodWidth: PERIOD_WIDTH,
     coveredLeftWidth: ROW_WIDTH,
     dragEdgeSize,
@@ -154,25 +143,21 @@ export default function TimelineCalendar<TRow, TItemData>({
     onPointerSessionRequest: pointer.startPointerSession,
     onClickSuppressionRequest: pointer.suppressNextClick,
     isClickSuppressed: pointer.isClickSuppressed,
-  };
+  }), [viewportRef, dragEdgeSize, dragScrollSpeed, pointer.startPointerSession, pointer.suppressNextClick, pointer.isClickSuppressed]);
 
-  /**
-   * Sends a completed move to the latest committed save callback without awaiting completion.
-   * @param context - Original item and range, destination row, and requested inclusive range; the callback handles failures.
-   * @example A session surviving Item unmount still invokes the current page move action.
-   */
-  function reportItemMove(context: ItemMoveContext<TRow, TItemData>) {
-    void interactionState.current.onItemMove?.(context);
-  }
+  const rowSelectable = Boolean(onRowSelect);
+  const cellsActivatable = Boolean(onCellActivate);
 
-  /**
-   * Sends a completed resize to the latest committed save callback without awaiting completion.
-   * @param context - Original item and range, changed edge, and requested inclusive range; the callback handles failures.
-   * @example Resizing a task reports its changed range to the latest task action owner.
-   */
-  function reportItemResize(context: ItemResizeContext<TRow, TItemData>) {
-    void interactionState.current.onItemResize?.(context);
-  }
+  const calendarContext = useMemo<TimelineCalendarContextValue>(() => ({
+    gridColumns, rowHeight, leadingPeriodWidth, periods, today,
+    formatPeriodLabel: periodDefinition.formatLabel,
+    rowHeader, renderRow, rowSelectable, canActivateRowCells, cellsActivatable,
+    getItem, itemEnvironment, stateRef,
+  }), [
+    gridColumns, rowHeight, leadingPeriodWidth, periods, today, periodDefinition.formatLabel,
+    rowHeader, renderRow, rowSelectable, canActivateRowCells, cellsActivatable,
+    getItem, itemEnvironment,
+  ]);
 
   const navigationHandler = navigateDate ?? periodDefinition.navigate;
   /**
@@ -233,42 +218,16 @@ export default function TimelineCalendar<TRow, TItemData>({
         role="grid"
         aria-label={ariaLabel}
       >
-        <Grid
-          gridColumns={gridColumns}
-          rowHeight={rowHeight}
-          leadingPeriodWidth={leadingPeriodWidth}
-          topSpacerHeight={visibleRows.first * rowHeight}
-          bottomSpacerHeight={(rows.length - visibleRows.last) * rowHeight}
-
-          periods={periods}
-          formatPeriodLabel={periodDefinition.formatLabel}
-          today={today}
-
-          rows={visibleRows.rows}
-          firstRowIndex={visibleRows.first}
-          rowHeader={rowHeader}
-          getRowId={getRowId}
-          renderRow={renderRow}
-          selectedRowId={selectedRowId}
-          onRowSelect={onRowSelect}
-
-          items={items}
-          getItemId={getItemId}
-          getItemRange={getItemRange}
-          buildItem={buildItem}
-          getItemCapabilities={getItemCapabilities}
-
-          itemMoveEnabled={!!onItemMove}
-          itemResizeEnabled={!!onItemResize}
-          itemEnvironment={itemEnvironment}
-          itemState={interactionState}
-          onItemActivate={onItemActivate}
-          onItemMove={reportItemMove}
-          onItemResize={reportItemResize}
-
-          onCellClick={onCellActivate}
-          canActivateRowCells={canActivateRowCells}
-        />
+        <TimelineCalendarContext.Provider value={calendarContext}>
+          <Grid
+            rows={visibleRows.rows}
+            records={records}
+            selectedRowId={selectedRowId}
+            selectedItemId={selectedItemId}
+            topSpacerHeight={visibleRows.first * rowHeight}
+            bottomSpacerHeight={(rows.length - visibleRows.last) * rowHeight}
+          />
+        </TimelineCalendarContext.Provider>
       </div>
     </div>
   );

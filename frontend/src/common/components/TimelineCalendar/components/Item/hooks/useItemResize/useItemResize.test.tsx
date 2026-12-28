@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { makeItemCalendarProps } from '../../../../../../../tests/factories/calendarItem';
+import type { ItemEnvironment, ItemInteractionState } from '../../../../calendarContext';
+import { makeItemPlacement } from '../../../../calendarTestUtils';
 import type { StartPointerSession } from '../../../../hooks/usePointerSession/usePointerSession';
-import type { ItemCalendarProps, ItemEnvironment } from '../../../../types';
 import useItemResize from './useItemResize';
 
 const periods = [19, 20, 21, 22].map(day => ({
@@ -18,7 +18,7 @@ describe('item resize workflow', () => {
 
   it.each([['touch', 0], ['mouse', 2]] as const)('ignores %s button %s while preventing move propagation', (pointerType, button) => {
     const fixture = setup();
-    const { result } = renderHook(() => useItemResize(fixture.calendar, fixture.hideDetails));
+    const { result } = renderHook(() => useItemResize('item-1', fixture.placement, fixture.hideDetails));
     const stopPropagation = vi.fn<Event['stopPropagation']>();
     result.current.endHandle?.onPointerDown?.({ ...fixture.event, pointerType, button, stopPropagation } as unknown as ReactPointerEvent<HTMLButtonElement>);
     expect(stopPropagation).toHaveBeenCalledOnce();
@@ -29,7 +29,7 @@ describe('item resize workflow', () => {
     const fixture = setup();
     const handle = document.createElement('button');
     fixture.source.appendChild(handle);
-    const { result } = renderHook(() => useItemResize(fixture.calendar, fixture.hideDetails));
+    const { result } = renderHook(() => useItemResize('item-1', fixture.placement, fixture.hideDetails));
     result.current.endHandle?.onPointerDown?.({ ...fixture.event, currentTarget: handle } as unknown as ReactPointerEvent<HTMLButtonElement>);
     const session = fixture.startPointerSession.mock.calls[0]![0];
 
@@ -47,7 +47,7 @@ describe('item resize workflow', () => {
     const fixture = setup();
     const handle = document.createElement('button');
     fixture.source.appendChild(handle);
-    const { result } = renderHook(() => useItemResize(fixture.calendar, fixture.hideDetails));
+    const { result } = renderHook(() => useItemResize('item-1', fixture.placement, fixture.hideDetails));
     const handleProps = edge === 'start' ? result.current.startHandle : result.current.endHandle;
     handleProps?.onPointerDown?.({ ...fixture.event, currentTarget: handle } as unknown as ReactPointerEvent<HTMLButtonElement>);
     const session = fixture.startPointerSession.mock.calls[0]![0];
@@ -69,7 +69,7 @@ describe('item resize workflow', () => {
     const fixture = setup();
     const handle = document.createElement('button');
     fixture.source.appendChild(handle);
-    const { result } = renderHook(() => useItemResize(fixture.calendar, fixture.hideDetails));
+    const { result } = renderHook(() => useItemResize('item-1', fixture.placement, fixture.hideDetails));
     result.current.endHandle?.onPointerDown?.({ ...fixture.event, currentTarget: handle } as unknown as ReactPointerEvent<HTMLButtonElement>);
     const session = fixture.startPointerSession.mock.calls[0]![0];
     act(() => { session.onActivate(pointer('pointermove')); session.onCancel('pointer-cancel'); });
@@ -88,13 +88,13 @@ describe('item resize workflow', () => {
     ['end', 'ArrowRight', '2026-08-17', '2026-08-21', { start: '2026-08-17', end: '2026-08-22' }],
   ] as const)('resizes the %s with %s', (edge, key, start, end, nextRange) => {
     const fixture = setup();
-    fixture.calendar.layout = {
-      ...fixture.calendar.layout, start, end,
+    fixture.placement.layout = {
+      ...fixture.placement.layout,
       startsInWindow: start >= periods[0].key,
       endsInWindow: end <= periods[periods.length - 1].key,
     };
-    fixture.calendar.target.range = { start, end };
-    const { result } = renderHook(() => useItemResize(fixture.calendar, fixture.hideDetails));
+    Object.assign(fixture.placement.target.item, { start, end });
+    const { result } = renderHook(() => useItemResize('item-1', fixture.placement, fixture.hideDetails));
     const handle = edge === 'start' ? result.current.startHandle : result.current.endHandle;
     const preventDefault = vi.fn<Event['preventDefault']>();
     handle?.onKeyDown?.({ key, preventDefault } as unknown as React.KeyboardEvent<HTMLButtonElement>);
@@ -111,8 +111,8 @@ describe('item resize workflow', () => {
     ['end', 'ArrowRight', '2026-08-17', '2026-08-22'],
   ] as const)('keeps %s inside valid bounds for %s', (edge, key, start, end) => {
     const fixture = setup();
-    fixture.calendar.layout = { ...fixture.calendar.layout, start, end };
-    const { result } = renderHook(() => useItemResize(fixture.calendar, fixture.hideDetails));
+    Object.assign(fixture.placement.target.item, { start, end });
+    const { result } = renderHook(() => useItemResize('item-1', fixture.placement, fixture.hideDetails));
     const handle = edge === 'start' ? result.current.startHandle : result.current.endHandle;
     handle?.onKeyDown?.({ key, preventDefault: vi.fn() } as unknown as React.KeyboardEvent<HTMLButtonElement>);
     expect(fixture.onResize).not.toHaveBeenCalled();
@@ -120,11 +120,11 @@ describe('item resize workflow', () => {
 
   it('omits clipped, disabled, and standalone handles', () => {
     const fixture = setup();
-    fixture.calendar.layout.startsInWindow = false;
-    const { result, rerender } = renderHook(({ value }) => useItemResize(value, fixture.hideDetails), { initialProps: { value: fixture.calendar as typeof fixture.calendar | undefined } });
+    fixture.placement.layout.startsInWindow = false;
+    const { result, rerender } = renderHook(({ value }) => useItemResize('item-1', value, fixture.hideDetails), { initialProps: { value: fixture.placement as typeof fixture.placement | undefined } });
     expect(result.current.startHandle).toBeUndefined();
     expect(result.current.endHandle).toBeDefined();
-    rerender({ value: { ...fixture.calendar, resizable: false } });
+    rerender({ value: makeItemPlacement({ resizable: false }) });
     expect(result.current.endHandle).toBeUndefined();
     rerender({ value: undefined });
     expect(result.current.startHandle).toBeUndefined();
@@ -146,18 +146,18 @@ function setup() {
   vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 400));
   vi.spyOn(source, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 50, 200, 30));
   const startPointerSession = vi.fn<StartPointerSession>(() => true);
-  const hideDetails = vi.fn<Parameters<typeof useItemResize>[1]>();
-  const onResize = vi.fn<ItemCalendarProps['onResize']>();
+  const hideDetails = vi.fn<Parameters<typeof useItemResize>[2]>();
+  const onResize = vi.fn<NonNullable<ItemInteractionState['onItemResize']>>();
   const suppressNextClick = vi.fn<ItemEnvironment['onClickSuppressionRequest']>();
   const rows = [{ id: 'row-1' }, { id: 'row-2' }];
-  const calendar = makeItemCalendarProps({ row: rows[0], data: { id: 'item-1' }, range: { start: '2026-08-19', end: '2026-08-20' } }, { resizable: true, onResize });
-  Object.assign(calendar.stateRef.current, { rows, getRowId: (value: { id: string }) => value.id, resizeEnabled: true });
-  calendar.environment = { ...calendar.environment, viewportRef: { current: viewport }, getPeriods: () => periods, onPointerSessionRequest: startPointerSession, onClickSuppressionRequest: suppressNextClick };
+  const placement = makeItemPlacement({ resizable: true });
+  Object.assign(placement.stateRef.current, { periods, rows, onItemResize: onResize });
+  placement.environment = { ...placement.environment, viewportRef: { current: viewport }, onPointerSessionRequest: startPointerSession, onClickSuppressionRequest: suppressNextClick };
   const event = {
     button: 0, pointerType: 'mouse', pointerId: 7, clientX: 100, clientY: 60,
     currentTarget: source, stopPropagation: vi.fn(),
   } as unknown as ReactPointerEvent<HTMLDivElement>;
-  return { calendar, viewport, source, startPointerSession, hideDetails, onResize, suppressNextClick, event };
+  return { placement, viewport, source, startPointerSession, hideDetails, onResize, suppressNextClick, event };
 }
 
 function pointer(type: string, x = 200, y = 60): PointerEvent {

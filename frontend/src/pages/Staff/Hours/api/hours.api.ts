@@ -1,11 +1,5 @@
-import type { DateRange } from '../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../http/client';
 import type { Hours, HoursFilters, HoursReferenceData, SetHoursInput } from '../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
-
-export interface HoursQueryInput {
-  filters: HoursFilters;
-  dateRange: DateRange;
-}
 
 /**
  * Loads supported Hours categories.
@@ -45,7 +39,7 @@ export function deleteHours(id: Hours['id']): Promise<void> {
  * @param filters - Applied restrictions; empty selections leave that field unrestricted.
  * @example applyHoursFilters(params, filters) // empty selections add no restriction
  */
-export function applyHoursFilters(params: URLSearchParams, filters: HoursFilters) {
+export function applyHoursFilters(params: URLSearchParams, filters: HoursFilters): void {
   if (filters.staffIds.length) params.set('staffIds', filters.staffIds.join(','));
   if (filters.categories.length) params.set('categories', filters.categories.join(','));
   if (filters.programIds.length) params.set('programIds', filters.programIds.join(','));

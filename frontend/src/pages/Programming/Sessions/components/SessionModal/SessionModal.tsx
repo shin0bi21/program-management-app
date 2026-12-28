@@ -4,15 +4,14 @@ import FormField from '../../../../../common/components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import MessageOverlay from '../../../../../common/components/MessageOverlay/MessageOverlay';
 import { useSessionSchedulingReferences } from '../../hooks/data/useSessionReferenceData';
-import type { AddSessionFormContext } from '../../types';
 import useSessionModal from './hooks/useSessionModal';
 
 export type SessionModalTarget =
-  | { mode: 'add'; context: AddSessionFormContext }
+  | { mode: 'add'; context: Partial<Pick<Session, 'programId' | 'date'>> }
   | { mode: 'edit'; session: Session };
 
 export type SessionModalProps =
-  | { target: { mode: 'add'; context: AddSessionFormContext }; onSave: (input: CreateSessionInput) => Promise<void> }
+  | { target: { mode: 'add'; context: Partial<Pick<Session, 'programId' | 'date'>> }; onSave: (input: CreateSessionInput) => Promise<void> }
   | { target: { mode: 'edit'; session: Session }; onSave: (input: SetSessionInput, id: Session['id']) => Promise<void> };
 
 /** Narrows SessionModalProps to the edit branch so TypeScript correlates `target` and `onSave`. */

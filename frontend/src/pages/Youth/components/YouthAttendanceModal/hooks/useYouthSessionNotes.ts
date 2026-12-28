@@ -9,7 +9,7 @@ import type { YouthProfile } from '../../../../../../../backend/src/features/you
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
 import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
 import SessionNoteModal from '../../../../Programming/Sessions/components/SessionNotes/SessionNoteModal/SessionNoteModal';
-import YouthSessionNoteDetailsModal from '../YouthSessionNoteDetailsModal';
+import YouthSessionNoteDetailsModal from '../YouthSessionNoteDetailsModal/YouthSessionNoteDetailsModal';
 
 /**
  * Coordinates note actions and expansion within one mounted attendance interaction.

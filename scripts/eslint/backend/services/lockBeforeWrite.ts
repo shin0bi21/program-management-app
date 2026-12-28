@@ -2,12 +2,19 @@
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
 import { isFunctionNode, type FunctionNode } from '../../helpers.ts';
 import {
-  LOCK_DOMAIN_NAME,
-  LOCK_HELPER_NAME,
-  LOCK_TARGET_ARG,
-  MUTATION_CALLS,
-  MUTATION_SCAFFOLD_COMMAND,
-} from '../../../scaffold/backend/mutation/presets.ts';
+  DELETE_ROW_HELPER,
+  LOCK_ROW_HELPER,
+  SET_ROW_HELPER,
+} from '../../../architecture/backend.ts';
+
+const LOCK_DOMAIN_NAME = /^lock[A-Z]\w*$/;
+const LOCK_HELPER_NAME = new RegExp(`^(?:${LOCK_ROW_HELPER}|lock[A-Z]\\w*)$`);
+const LOCK_TARGET_ARG = { lockRow: 2, lockDomain: 1 } as const;
+const MUTATION_CALLS = {
+  [SET_ROW_HELPER]: { minArgs: 4, targetArg: 3 },
+  [DELETE_ROW_HELPER]: { minArgs: 3, targetArg: 2 },
+} as const;
+const MUTATION_SCAFFOLD_COMMAND = 'npm run scaffold:backend -- mutation <save|update|delete> <table>';
 
 type LockMap = Map<string, 'any' | 'setRow'>;
 
@@ -36,7 +43,7 @@ function getLockHelperParam(fn: FunctionNode): { idParam: string | null } | unde
     name = fn.parent.id.name;
   }
 
-  if (!name || name === 'lockRow' || !LOCK_DOMAIN_NAME.test(name)) return undefined;
+  if (!name || name === LOCK_ROW_HELPER || !LOCK_DOMAIN_NAME.test(name)) return undefined;
   return { idParam: fn.params[1]?.type === 'Identifier' ? fn.params[1].name : null };
 }
 
@@ -76,7 +83,7 @@ function getLockTarget(expr: TSESTree.Expression | null | undefined): string | n
   if (call.type !== 'CallExpression' || call.callee.type !== 'Identifier') return null;
   if (!LOCK_HELPER_NAME.test(call.callee.name)) return null;
 
-  return call.callee.name === 'lockRow'
+  return call.callee.name === LOCK_ROW_HELPER
     ? getTargetKey(call.arguments[LOCK_TARGET_ARG.lockRow])
     : getTargetKey(call.arguments[LOCK_TARGET_ARG.lockDomain]);
 }
@@ -137,7 +144,7 @@ export const lockBeforeWrite: TSESLint.RuleModule<'lockBeforeWrite' | 'lockParam
       const fn = context.sourceCode.getAncestors(call).findLast(isFunctionNode);
       const helper = fn ? getLockHelperParam(fn) : undefined;
       if (!helper) return;
-      const arg = call.arguments[call.callee.name === 'lockRow' ? LOCK_TARGET_ARG.lockRow : LOCK_TARGET_ARG.lockDomain];
+      const arg = call.arguments[call.callee.name === LOCK_ROW_HELPER ? LOCK_TARGET_ARG.lockRow : LOCK_TARGET_ARG.lockDomain];
       if (!helper.idParam || arg?.type !== 'Identifier' || arg.name !== helper.idParam) {
         context.report({ node: call, messageId: 'lockParamOrder' });
       }
@@ -180,12 +187,12 @@ export const lockBeforeWrite: TSESLint.RuleModule<'lockBeforeWrite' | 'lockParam
           }
         }
       },
-      'CallExpression[callee.name=/^(?:setRow|deleteRow)$/]'(node: TSESTree.CallExpression) {
+      [`CallExpression[callee.name=/^(?:${SET_ROW_HELPER}|${DELETE_ROW_HELPER})$/]`](node: TSESTree.CallExpression) {
         const frame = activeTx(node);
         if (!frame || node.callee.type !== 'Identifier') return;
 
-        const isDelete = node.callee.name === 'deleteRow';
-        const spec = isDelete ? MUTATION_CALLS.deleteRow : MUTATION_CALLS.setRow;
+        const isDelete = node.callee.name === DELETE_ROW_HELPER;
+        const spec = isDelete ? MUTATION_CALLS[DELETE_ROW_HELPER] : MUTATION_CALLS[SET_ROW_HELPER];
         const targetArg = node.arguments.length >= spec.minArgs ? node.arguments[spec.targetArg] : undefined;
         if (!targetArg) return;
 
@@ -215,7 +222,7 @@ export const lockBeforeWrite: TSESLint.RuleModule<'lockBeforeWrite' | 'lockParam
         const target = getTargetKey(node.argument);
         if (target) dropTarget(target, frame.locked);
       },
-      'CallExpression[callee.name="lockRow"]': checkHelperIdArg,
+      [`CallExpression[callee.name="${LOCK_ROW_HELPER}"]`]: checkHelperIdArg,
       'ReturnStatement > CallExpression[callee.name=/^lock[A-Z]\\w*$/]:not([callee.name="lockRow"])': checkHelperIdArg,
       'ReturnStatement > AwaitExpression > CallExpression[callee.name=/^lock[A-Z]\\w*$/]:not([callee.name="lockRow"])': checkHelperIdArg,
       'ArrowFunctionExpression > CallExpression[callee.name=/^lock[A-Z]\\w*$/]:not([callee.name="lockRow"])': checkHelperIdArg,

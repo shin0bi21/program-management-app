@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { makeProgramSession } from '../../../../../../tests/factories/session';
-import SessionItem from './SessionItem';
+import Item from '../../../../../../common/components/TimelineCalendar/components/Item/Item';
+import buildSessionItem from './SessionItem';
 
 describe('SessionItem', () => {
   it('shows only the title on the bar and gives type, saved times, cycle, status and description in its details', async () => {
@@ -10,7 +11,7 @@ describe('SessionItem', () => {
       sessionType: 'Guest Speaker', status: 'cancelled', statusLabel: 'Cancelled',
       cancelledAt: '2026-08-09T12:00:00Z', description: 'Meet a local employer.',
     });
-    render(<SessionItem session={session} selected />);
+    render(<Item {...buildSessionItem(session)} />);
 
     const item = screen.getByRole('button', { name: /Communication, Future Ready, Summer 2026, Guest Speaker/ });
     expect(item).toHaveTextContent(/^Communication$/);

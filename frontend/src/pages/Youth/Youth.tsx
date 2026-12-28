@@ -1,16 +1,13 @@
 import { useCallback } from 'react';
 import { useAuth } from '../../auth/authContext';
-import useTablePreferences from '../../common/features/Preferences/device/table/useTablePreferences';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import Button from '../../common/components/Button/Button';
 import { type MessageValue } from '../../common/components/MessageOverlay/MessageOverlay';
-import { youthSortKeySchema } from '../../../../backend/src/features/youth/common/contracts/youth.schemas';
 import useProfileNotes from './components/ProfileNotes/useProfileNotes';
 import ContactDashboard from '../../common/features/ContactDashboard/ContactDashboard';
 import YouthAttendanceDashboard from './components/YouthDashboard/YouthAttendanceDashboard/YouthAttendanceDashboard';
 import YouthNotesDashboard from './components/YouthDashboard/YouthNotesDashboard/YouthNotesDashboard';
 import YouthTable from './components/YouthTable/YouthTable';
-import useYouthTable from './components/YouthTable/hooks/useYouthTable';
 import { useYouthActions } from './hooks/actions/useYouthActions';
 import { useYouthSelection } from './hooks/selection/useYouthSelection';
 import useYouthPreferences from './hooks/preferences/useYouthPreferences';
@@ -38,11 +35,6 @@ export default function Youth() {
   // Reference data and preferences.
   const { programData, cycleData, schoolData } = useYouthReferenceData();
   const preferences = useYouthPreferences({ programData, cycleData, schoolData });
-  const tablePreferences = useTablePreferences({
-    key: 'youth-profile-filters',
-    tableKeys: youthSortKeySchema.options,
-    defaultSorting: [{ id: 'firstName', desc: false }],
-  });
 
   // Selection and selection-dependent workflow synchronization.
   const { selectedProfile, selectedProfileId, selectProfile, updateSelectedProfile } = useYouthSelection();
@@ -57,16 +49,9 @@ export default function Youth() {
   // Profile-note actions.
   const profileNotes = useProfileNotes(selectedProfileId);
   const openProfileNoteEditor = profileNotes.openEditor;
-
-  // Table configuration.
   const addProfileNote = useCallback((youthId: string) => {
     openProfileNoteEditor('new', youthId);
   }, [openProfileNoteEditor]);
-  const youthColumns = useYouthTable({
-    canWrite,
-    onEdit: actions.editYouth,
-    onAddNote: addProfileNote,
-  });
 
   // Page messages.
   const pageMessages: MessageValue[] = [
@@ -117,9 +102,11 @@ export default function Youth() {
   const body = (
     <YouthTable
       queryKey={YOUTH_TABLE_QUERY_KEY}
-      columns={youthColumns}
+      canWrite={canWrite}
+      onEdit={actions.editYouth}
+      onAddNote={addProfileNote}
       filters={preferences.appliedFilters}
-      preferences={tablePreferences}
+      preferences={preferences.table}
       selectedProfileId={selectedProfileId}
       onRowSelect={selectProfile}
       ready={preferences.ready}
@@ -135,8 +122,6 @@ export default function Youth() {
     preferences={preferences}
     search={{ label: 'Search youth', placeholder: 'Search youth, school, or program' }}
     dashboardContainer={dashboardContainer}
-    columns={youthColumns}
-    tablePreferences={tablePreferences}
     table={body}
     actions={addYouthAction}
   />;

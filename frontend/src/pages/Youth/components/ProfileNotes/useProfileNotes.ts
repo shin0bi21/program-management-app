@@ -7,8 +7,8 @@ import {
 } from '../../api/youth.api';
 import ConfirmModal from '../../../../common/components/ConfirmModal/ConfirmModal';
 import useOpenModal from '../../../../common/components/Modal/hooks/useOpenModal';
-import ProfileNoteModal, { type ProfileNoteModalProps } from './ProfileNoteModal';
-import ProfileNoteDetailsModal from './ProfileNoteDetailsModal';
+import ProfileNoteModal, { type ProfileNoteModalProps } from './ProfileNoteModal/ProfileNoteModal';
+import ProfileNoteDetailsModal from './ProfileNoteDetailsModal/ProfileNoteDetailsModal';
 
 /**
  * Identifies the saved profile notes for one youth.
@@ -34,8 +34,10 @@ export default function useProfileNotes(selectedYouthId: string | null) {
 
       queryClient.setQueryData<YouthProfileNote[]>(profileNotesQueryKey(youthId), current => {
         const notes = current ?? [];
-        const exists = notes.some(item => item.id === saved.id);
-        return exists ? notes.map(item => item.id === saved.id ? saved : item) : [saved, ...notes];
+        if (notes.some(item => item.id === saved.id)) {
+          return notes.map(item => (item.id === saved.id ? saved : item));
+        }
+        return [saved, ...notes];
       });
     },
   }), [queryClient]);
