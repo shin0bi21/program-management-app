@@ -76,6 +76,7 @@ describe('SessionCalendar', () => {
     const item = buildSessionItem();
 
     expect(calendar.rows).toEqual([programs[0]]);
+    expect(calendar.selectedItemId).toBe(session.id);
     calendar.onCellActivate!({ row: programs[0], rowIndex: 0, period, items: [] });
     expect(rendered.actions.add).toHaveBeenCalledWith({ programId: programs[0].id, date: period.key });
     calendar.onRowSelect!(programs[0]);

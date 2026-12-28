@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type {
   CalendarItemContext,
@@ -50,10 +50,6 @@ export default function SessionCalendar({
   const { selectedProgramId, selectedSessionId, selectProgram, selectSession, syncSelectedSession } = selection;
 
   const calendar = useSessionCalendarData(filters, dateRange, cycles, calendarCacheRef, ready, revision);
-  const loadedSelection = Object.values(calendar.items).flatMap(items => items ?? []).find(session => session.id === selectedSessionId);
-  useEffect(() => {
-    if (loadedSelection) syncSelectedSession(loadedSelection);
-  }, [loadedSelection, syncSelectedSession]);
 
   const visiblePrograms = useMemo(() => {
     if (!programIds.length) return programs;
@@ -61,17 +57,21 @@ export default function SessionCalendar({
     return programs.filter(program => programIds.includes(program.id));
   }, [programIds, programs]);
 
-  /**
-   * Displays a shared session with selection and permitted edit/delete actions.
-   * @example getItem(context) // session item for its program row
-   */
-  function getItem({ data: session }: CalendarItemContext<Program, Session>) {
-    return buildSessionItem(session, {
-      selected: session.id === selectedSessionId,
+  const loadedSelection = Object.values(calendar.items).flatMap(items => items ?? []).find(session => session.id === selectedSessionId);
+  useEffect(() => {
+    if (loadedSelection) syncSelectedSession(loadedSelection);
+  }, [loadedSelection, syncSelectedSession]);
+
+  const getItem = useCallback(({ data: session }: CalendarItemContext<Program, Session>) => (
+    buildSessionItem(session, {
       onEdit: canWrite ? () => edit(session) : undefined,
       onDelete: canWrite ? () => remove(session) : undefined,
-    });
-  }
+    })
+  ), [canWrite, edit, remove]);
+
+  const getItemCapabilities = useCallback(() => (
+    { draggable: canWrite, resizable: false }
+  ), [canWrite]);
 
   /**
    * Reports the requested date to the session mutation owner.
@@ -105,8 +105,9 @@ export default function SessionCalendar({
       getItemId={getSessionId}
       getItemRange={getSessionRange}
       getItem={getItem}
+      selectedItemId={selectedSessionId}
 
-      getItemCapabilities={() => ({ draggable: canWrite, resizable: false })}
+      getItemCapabilities={getItemCapabilities}
       onItemActivate={({ data: session }) => selectSession(session)}
       onItemMove={canWrite ? moveSession : undefined}
       canItemMove={canMoveWithinProgram}

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type {
@@ -54,31 +54,22 @@ export default function TaskCalendar({
     return staff.filter(staffMember => staffIds.includes(staffMember.id));
   }, [staffIds, staff]);
 
-  /**
-   * Displays a buffered task with actions allowed by its permissions and status.
-   * @example getItem(context) // task item with permitted actions
-   */
-  function getItem({ data: task }: CalendarItemContext<StaffReference, Task>) {
+  const getItem = useCallback(({ data: task }: CalendarItemContext<StaffReference, Task>) => {
     const actionsAvailable = canWrite && task.writable;
 
     return buildTaskItem(task, {
-      selected: task.id === selection.selectedTaskId,
       onCloseTask: actionsAvailable && task.status === 'open' ? () => void setStatus(task, 'closed') : undefined,
       onReopenTask: actionsAvailable && task.status === 'closed' ? () => void setStatus(task, 'open') : undefined,
       onEdit: actionsAvailable ? () => edit(task) : undefined,
       onDelete: actionsAvailable ? () => deleteTask(task) : undefined,
     });
-  }
+  }, [canWrite, deleteTask, edit, setStatus]);
 
-  /**
-   * Enables date interactions according to task write permissions.
-   * @example getItemCapabilities(context) // draggable and resizable flags
-   */
-  function getItemCapabilities({ data: task }: CalendarItemContext<StaffReference, Task>) {
+  const getItemCapabilities = useCallback(({ data: task }: CalendarItemContext<StaffReference, Task>) => {
     const canAdjustDates = canWrite && task.writable;
 
     return { draggable: canAdjustDates, resizable: canAdjustDates };
-  }
+  }, [canWrite]);
 
   /**
    * Checks destination write access and task reassignment eligibility.
@@ -142,6 +133,7 @@ export default function TaskCalendar({
       getItemId={getTaskId}
       getItemRange={getTaskRange}
       getItem={getItem}
+      selectedItemId={selection.selectedTaskId}
 
       getItemCapabilities={getItemCapabilities}
       onItemActivate={({ data: task }) => selection.selectTask(task)}
@@ -158,6 +150,7 @@ export default function TaskCalendar({
 function getStaffId(staffMember: StaffReference) {
   return staffMember.id;
 }
+
 /**
  * Displays a compact staff name in the staff member header.
  * @example renderStaffRow(context) // staff display name

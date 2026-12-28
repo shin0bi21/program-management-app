@@ -1,6 +1,6 @@
 import { getBoundedDate } from '../../utils/dateRange';
 import { getDate } from '../../utils/date';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import MessageOverlay from '../MessageOverlay/MessageOverlay';
 import { usePeriodVirtualization } from './hooks/usePeriodVirtualization/usePeriodVirtualization';
@@ -76,6 +76,7 @@ export default function TimelineCalendar<TRow, TItemData>({
   getItemRange,
   getItem,
   getItemCapabilities,
+  selectedItemId,
 
   // Item interactions
   onItemActivate,
@@ -128,16 +129,20 @@ export default function TimelineCalendar<TRow, TItemData>({
 
   const pointer = usePointerSession();
   const interactionState = useRef<ItemInteractionState<TRow, TItemData>>({
-    periods: allPeriods, rows, getRowId, canItemMove, onItemMove, onItemResize,
+    periods: allPeriods, rows, getRowId,
+    onRowSelect, onItemActivate, onCellActivate,
+    canItemMove, onItemMove, onItemResize,
   });
   useLayoutEffect(() => {
-    // Active sessions can outlive a virtualized Item; publish only committed calendar props.
+    // Active sessions and event handlers always read committed props without re-rendering rows.
     interactionState.current = {
-      periods: allPeriods, rows, getRowId, canItemMove, onItemMove, onItemResize,
+      periods: allPeriods, rows, getRowId,
+      onRowSelect, onItemActivate, onCellActivate,
+      canItemMove, onItemMove, onItemResize,
     };
-  }, [allPeriods, rows, getRowId, canItemMove, onItemMove, onItemResize]);
+  }, [allPeriods, rows, getRowId, onRowSelect, onItemActivate, onCellActivate, canItemMove, onItemMove, onItemResize]);
 
-  const itemEnvironment: ItemEnvironment = {
+  const itemEnvironment = useMemo<ItemEnvironment>(() => ({
     viewportRef,
     periodWidth: PERIOD_WIDTH,
     coveredLeftWidth: ROW_WIDTH,
@@ -146,7 +151,24 @@ export default function TimelineCalendar<TRow, TItemData>({
     onPointerSessionRequest: pointer.startPointerSession,
     onClickSuppressionRequest: pointer.suppressNextClick,
     isClickSuppressed: pointer.isClickSuppressed,
-  };
+  }), [viewportRef, dragEdgeSize, dragScrollSpeed, pointer.startPointerSession, pointer.suppressNextClick, pointer.isClickSuppressed]);
+
+  const rowSelectable = Boolean(onRowSelect);
+  const cellsActivatable = Boolean(onCellActivate);
+  const itemsMovable = Boolean(onItemMove);
+  const itemsResizable = Boolean(onItemResize);
+
+  const calendarContext = useMemo<TimelineCalendarContextValue<TRow, TItemData>>(() => ({
+    gridColumns, rowHeight, leadingPeriodWidth, periods, today,
+    formatPeriodLabel: periodDefinition.formatLabel,
+    rowHeader, getRowId, renderRow, rowSelectable, canActivateRowCells, cellsActivatable,
+    getItemId, getItemRange, getItem, getItemCapabilities, itemsMovable, itemsResizable,
+    itemEnvironment, itemState: interactionState,
+  }), [
+    gridColumns, rowHeight, leadingPeriodWidth, periods, today, periodDefinition.formatLabel,
+    rowHeader, getRowId, renderRow, rowSelectable, canActivateRowCells, cellsActivatable,
+    getItemId, getItemRange, getItem, getItemCapabilities, itemsMovable, itemsResizable, itemEnvironment,
+  ]);
 
   const navigationHandler = navigateDate ?? periodDefinition.navigate;
   /**
@@ -185,31 +207,6 @@ export default function TimelineCalendar<TRow, TItemData>({
     }]} />;
   }
 
-  const calendarContext: TimelineCalendarContextValue<TRow, TItemData> = {
-    gridColumns,
-    rowHeight,
-    leadingPeriodWidth,
-    periods,
-    formatPeriodLabel: periodDefinition.formatLabel,
-    today,
-    rowHeader,
-    getRowId,
-    renderRow,
-    selectedRowId,
-    onRowSelect,
-    canActivateRowCells,
-    getItemId,
-    getItemRange,
-    getItem,
-    getItemCapabilities,
-    itemEnvironment,
-    itemState: interactionState,
-    onItemActivate,
-    onItemMove,
-    onItemResize,
-    onCellActivate,
-  };
-
   return (
     <div className="timeline-calendar" aria-busy={loading || undefined}>
       {loading && (
@@ -237,6 +234,8 @@ export default function TimelineCalendar<TRow, TItemData>({
             rows={visibleRows.rows}
             firstRowIndex={visibleRows.first}
             items={items}
+            selectedRowId={selectedRowId}
+            selectedItemId={selectedItemId}
             topSpacerHeight={visibleRows.first * rowHeight}
             bottomSpacerHeight={(rows.length - visibleRows.last) * rowHeight}
           />

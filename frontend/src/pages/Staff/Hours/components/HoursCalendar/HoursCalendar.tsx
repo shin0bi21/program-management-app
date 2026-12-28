@@ -1,5 +1,5 @@
+import { useCallback, useMemo } from 'react';
 import type { DateRange } from '../../../../../common/utils/dateRange';
-import { useMemo } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type {
   CalendarCellContext,
@@ -55,22 +55,18 @@ export default function HoursCalendar({
     return staff.filter(staffMember => staffIds.includes(staffMember.id));
   }, [staffIds, staff]);
 
-  function getItem({ row, data }: CalendarItemContext<StaffReference, Hours>) {
+  const getItem = useCallback(({ row, data }: CalendarItemContext<StaffReference, Hours>) => {
     const canModifyEntry = canWrite && row.writable;
 
     return buildHoursItem(data, {
       onEdit: canModifyEntry ? () => edit(data) : undefined,
       onDelete: canModifyEntry ? () => deleteHours(data) : undefined,
     });
-  }
+  }, [canWrite, deleteHours, edit]);
 
-  /**
-   * Allows dragging entries for writable staff members.
-   * @example getItemCapabilities(context) // { draggable: false } for a read-only staff member
-   */
-  function getItemCapabilities({ row }: CalendarItemContext<StaffReference, Hours>) {
-    return { draggable: canWrite && row.writable };
-  }
+  const getItemCapabilities = useCallback(({ row }: CalendarItemContext<StaffReference, Hours>) => (
+    { draggable: canWrite && row.writable }
+  ), [canWrite]);
 
   /**
    * Sends the destination day to page-owned placement actions.
@@ -118,7 +114,7 @@ export default function HoursCalendar({
       canItemMove={canMoveWithinStaff}
 
       onCellActivate={canWrite ? addHours : undefined}
-      canActivateRowCells={row => row.writable}
+      canActivateRowCells={isWritableStaff}
     />
   );
 }
@@ -127,6 +123,7 @@ export default function HoursCalendar({
 function getStaffId(staffMember: StaffReference) {
   return staffMember.id;
 }
+
 /**
  * Displays the staff member for a calendar row.
  * @example renderStaffRow(context) // compact staff name
@@ -143,6 +140,7 @@ function renderStaffRow({ row }: RenderRowContext<StaffReference>) {
 function getHoursItemId(item: Hours) {
   return item.id;
 }
+
 /** Places an entry on its logged day. @example getHoursItemRange(entry) // { start: entry.date, end: entry.date } */
 function getHoursItemRange(data: Hours) {
   return { start: data.date, end: data.date };
@@ -154,4 +152,8 @@ function getHoursItemRange(data: Hours) {
  */
 function canMoveWithinStaff({ row, destinationRow }: ItemMoveContext<StaffReference, Hours>) {
   return row.writable && row.id === destinationRow.id;
+}
+
+function isWritableStaff(staffMember: StaffReference) {
+  return staffMember.writable;
 }
