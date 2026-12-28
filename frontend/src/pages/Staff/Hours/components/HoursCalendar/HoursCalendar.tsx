@@ -1,17 +1,16 @@
 import type { DateRange } from '../../../../../common/utils/dateRange';
-import { useCallback, useMemo } from 'react';
+import { useMemo } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type {
-  BuildItemContext,
   CalendarCellContext,
-  ItemCapabilityContext,
+  CalendarItemContext,
   ItemMoveContext,
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
 import type { CycleReference, StaffReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import type { Hours, HoursFilters } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
-import HoursCalendarItem from './HoursItem/HoursItem';
+import buildHoursItem from './HoursItem/HoursItem';
 import useHoursCalendarData from './hooks/useHoursCalendarData';
 import type useHoursActions from '../../hooks/actions/useHoursActions';
 import type useHoursSelection from '../../hooks/selection/useHoursSelection';
@@ -56,29 +55,20 @@ export default function HoursCalendar({
     return staff.filter(staffMember => staffIds.includes(staffMember.id));
   }, [staffIds, staff]);
 
-  const buildItem = useCallback(({
-    row,
-    data,
-    calendar: itemCalendar,
-  }: BuildItemContext<StaffReference, Hours>) => {
-    const entry = data;
+  function getItem({ row, data }: CalendarItemContext<StaffReference, Hours>) {
     const canModifyEntry = canWrite && row.writable;
 
-    return (
-      <HoursCalendarItem
-        calendar={itemCalendar}
-        item={entry}
-        onEdit={canModifyEntry ? () => edit(entry) : undefined}
-        onDelete={canModifyEntry ? () => deleteHours(entry) : undefined}
-      />
-    );
-  }, [canWrite, deleteHours, edit]);
+    return buildHoursItem(data, {
+      onEdit: canModifyEntry ? () => edit(data) : undefined,
+      onDelete: canModifyEntry ? () => deleteHours(data) : undefined,
+    });
+  }
 
   /**
    * Allows dragging entries for writable staff members.
    * @example getItemCapabilities(context) // { draggable: false } for a read-only staff member
    */
-  function getItemCapabilities({ row }: ItemCapabilityContext<StaffReference, Hours>) {
+  function getItemCapabilities({ row }: CalendarItemContext<StaffReference, Hours>) {
     return { draggable: canWrite && row.writable };
   }
 
@@ -121,7 +111,7 @@ export default function HoursCalendar({
       items={calendar.items}
       getItemId={getHoursItemId}
       getItemRange={getHoursItemRange}
-      buildItem={buildItem}
+      getItem={getItem}
 
       getItemCapabilities={getItemCapabilities}
       onItemMove={canWrite ? moveHours : undefined}

@@ -1,8 +1,7 @@
-import type { ComponentProps, ReactElement } from 'react';
+import type { ComponentProps } from 'react';
 import { act, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
 import { makeProgramSession } from '../../../../../tests/factories/session';
 import { buildDayPeriod } from '../../../../../common/components/TimelineCalendar/utils/periods';
 import type { TimelineCalendarProps } from '../../../../../common/components/TimelineCalendar/types';
@@ -12,7 +11,6 @@ import type { CycleReference } from '../../../../../../../backend/src/common/ref
 import type { Session, SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import { getSessionsCalendarData } from './api/sessionCalendar.api';
 import SessionCalendar from './SessionCalendar';
-import type SessionItem from './SessionItem/SessionItem';
 
 type CalendarProps = TimelineCalendarProps<Program, Session>;
 const calendarState = vi.hoisted(() => ({ props: null as CalendarProps | null }));
@@ -82,8 +80,8 @@ describe('SessionCalendar', () => {
     expect(rendered.actions.add).toHaveBeenCalledWith({ programId: programs[0].id, date: period.key });
     calendar.onRowSelect!(programs[0]);
     calendar.onItemActivate!({ row: programs[0], data: session, range: calendar.getItemRange(session) });
-    item.props.onEdit!();
-    item.props.onDelete!();
+    item.onEdit!();
+    item.onDelete!();
 
     expect(rendered.selection.selectProgram).toHaveBeenCalledWith(programs[0]);
     expect(rendered.selection.selectSession).toHaveBeenCalledWith(session);
@@ -99,8 +97,8 @@ describe('SessionCalendar', () => {
     expect(calendar.onCellActivate).toBeUndefined();
     expect(calendar.onItemMove).toBeUndefined();
     expect(calendar.getItemCapabilities!(context).draggable).toBe(false);
-    expect(item.props.onEdit).toBeUndefined();
-    expect(item.props.onDelete).toBeUndefined();
+    expect(item.onEdit).toBeUndefined();
+    expect(item.onDelete).toBeUndefined();
   });
 
   it('allows cancelled sessions to move within the same program', async () => {
@@ -179,11 +177,9 @@ function renderCalendar(
  * Builds the selected session's item using the calendar's production callback.
  * @example buildSessionItem().props.selected // true for the selected fixture
  */
-function buildSessionItem(): ReactElement<Parameters<typeof SessionItem>[0]> {
-  return calendarState.props!.buildItem({
+function buildSessionItem() {
+  return calendarState.props!.getItem({
     row: programs[0], data: session,
     range: { start: '2026-08-10', end: '2026-08-10' },
-    calendar: makeItemCalendarProps({ row: programs[0], data: session, range: { start: '2026-08-10', end: '2026-08-10' } }),
-    visibleStart: period, visibleEnd: period,
-  }) as ReactElement<Parameters<typeof SessionItem>[0]>;
+  });
 }

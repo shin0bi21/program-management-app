@@ -1,25 +1,12 @@
 import {
-  Fragment,
-  memo,
-  type ReactNode,
-} from 'react';
+  useTimelineCalendarContext,
+  type ItemPlacement,
+  type TimelineCalendarContextValue,
+} from '../../calendarContext';
 import Cell from '../Cell/Cell';
-import type {
-  ItemStateRef,
-  ItemEnvironment,
-  BuildItemContext,
-  ItemDensity,
-  CalendarCellContext,
-  CalendarPeriod,
-  ItemActivateContext,
-  ItemCapabilities,
-  ItemCapabilityContext,
-  ItemRange,
-  ItemMoveContext,
-  ItemResizeContext,
-} from '../../types';
-
-import { getItemDensity, positionItems, type PositionedItem } from './utils/itemPosition';
+import Item from '../Item/Item';
+import type { CalendarItemContext, CalendarPeriod } from '../../types';
+import { getItemDensity, positionItems, type ItemDensity, type PositionedItem } from './utils/itemPosition';
 
 const HIDE_ITEM_SUMMARIES_AT = 8;
 const ITEM_SPACING = {
@@ -29,77 +16,38 @@ const ITEM_SPACING = {
 };
 
 interface RowProps<TRow, TItemData> {
-  // Row layout
-  periods: readonly CalendarPeriod[];
-  leadingPeriodWidth: number;
-  gridColumns: string;
-  rowHeight: number;
-
-  // Row identity and selection
   row: TRow;
   rowId: string;
   rowIndex: number;
-  renderRow: (context: { row: TRow; index: number }) => ReactNode;
-  selected: boolean;
-  onRowSelect?: (row: TRow, source?: 'row' | 'item') => void;
-
-  // Item data and rendering
   items: readonly TItemData[];
-  getItemId: (item: TItemData) => string;
-  getItemRange: (item: TItemData) => ItemRange;
-  buildItem: (context: BuildItemContext<TRow, TItemData>) => ReactNode;
-  getItemCapabilities?: (context: ItemCapabilityContext<TRow, TItemData>) => ItemCapabilities;
-
-  // Item interactions
-  itemMoveEnabled: boolean;
-  itemResizeEnabled: boolean;
-  itemEnvironment: ItemEnvironment;
-  itemState: ItemStateRef<TRow, TItemData>;
-  onItemActivate?: (context: ItemActivateContext<TRow, TItemData>) => void;
-  onItemMove: (context: ItemMoveContext<TRow, TItemData>) => void;
-  onItemResize: (context: ItemResizeContext<TRow, TItemData>) => void;
-
-  // Cell actions
-  onCellClick?: (context: CalendarCellContext<TRow, TItemData>) => void;
 }
-
-type RowComponent = <TRow, TItemData>(
-  props: RowProps<TRow, TItemData>,
-) => ReactNode;
 
 /**
  * Displays one resource's date cells and items, stacking overlapping items in separate lanes.
- * @param props.row - Resource being displayed, such as one staff member.
- * @param props.periods - Visible date columns ordered by keys comparable with the inclusive item range keys.
- * @param props.items - Records assigned to this resource, including their complete date ranges.
  * @example A two-day item renders once across two columns and appears in both cell contexts.
  */
-const Row = memo(function Row<TRow, TItemData>(props: RowProps<TRow, TItemData>) {
+export default function Row<TRow, TItemData>({
+  row,
+  rowId,
+  rowIndex,
+  items,
+}: RowProps<TRow, TItemData>) {
+  const calendar = useTimelineCalendarContext<TRow, TItemData>();
   const {
-    // Row layout
     periods, leadingPeriodWidth, gridColumns, rowHeight,
+    renderRow, selectedRowId, onRowSelect, canActivateRowCells,
+    getItemRange, getItem, onCellActivate,
+  } = calendar;
+  const selected = selectedRowId === rowId;
+  const cellActivate = canActivateRowCells?.(row) === false ? undefined : onCellActivate;
 
-    // Row identity and selection
-    row, rowId, rowIndex, renderRow, selected, onRowSelect,
-
-    // Item data and rendering
-    items, getItemRange, buildItem,
-
-    // Cell actions
-    onCellClick,
-  } = props;
-
-  /**
-   * Selects this resource when an item in an unselected row is clicked.
-   * @example Clicking an item in another staff row emits onRowSelect(row, 'item').
-   */
   const selectRow = () => {
     if (!selected) onRowSelect?.(row, 'item');
   };
 
   const positionedItems = positionItems(items, periods, getItemRange);
   const cells = buildCellContexts(row, rowIndex, periods, positionedItems);
-  const rowItems = buildRowItems(positionedItems, props, selectRow);
+  const rowItems = buildRowItems(positionedItems, row, rowId, calendar, selectRow);
   const rowStyle = { gridTemplateColumns: gridColumns, height: rowHeight };
   const itemLayerStyle = { gridTemplateColumns: gridColumns };
   const leadingPeriodStyle = { width: leadingPeriodWidth };
@@ -129,27 +77,20 @@ const Row = memo(function Row<TRow, TItemData>(props: RowProps<TRow, TItemData>)
           key={context.period.key}
           context={context}
           rowId={rowId}
-          onCellClick={onCellClick}
+          onCellActivate={cellActivate}
         />
       ))}
       {rowItems.length > 0 && (
         <div className="item-layer" style={itemLayerStyle}>
-          {rowItems.map(({ id, context }) => (
-            <Fragment key={id}>{buildItem(context)}</Fragment>
+          {rowItems.map(({ id, context, placement }) => (
+            <Item key={id} id={id} placement={placement as ItemPlacement} {...getItem(context)} />
           ))}
         </div>
       )}
     </div>
   );
-}) as RowComponent;
+}
 
-export default Row;
-
-/**
- * Supplies each visible date cell with its resource and the items occupying that date.
- * positionedItems must use indices from the supplied periods.
- * @example An Aug 19–20 task appears in the item lists for both date cells.
- */
 function buildCellContexts<TRow, TItemData>(
   row: TRow,
   rowIndex: number,
@@ -166,78 +107,51 @@ function buildCellContexts<TRow, TItemData>(
   }));
 }
 
-/**
- * Supplies each visible item with its position, permitted interactions, and original record.
- * positionedItems must use indices from the supplied periods.
- * @example A task starting offscreen keeps its actual start date but has no visible start handle.
- */
 function buildRowItems<TRow, TItemData>(
   positionedItems: readonly PositionedItem<TItemData>[],
-  {
-    // Row layout and identity
-    periods, rowHeight, row, rowId,
-
-    // Item data and rendering
-    getItemId, getItemCapabilities,
-
-    // Item interactions
-    itemMoveEnabled, itemResizeEnabled, itemEnvironment, itemState,
-    onItemActivate, onItemMove, onItemResize,
-  }: RowProps<TRow, TItemData>,
+  row: TRow,
+  rowId: string,
+  calendar: TimelineCalendarContextValue<TRow, TItemData>,
   onSelect: () => void,
 ) {
-  const environment: ItemEnvironment = {
-    ...itemEnvironment,
-    onPointerSessionRequest: request => itemEnvironment.onPointerSessionRequest(request),
-    onClickSuppressionRequest: () => itemEnvironment.onClickSuppressionRequest(),
-  };
+  const {
+    periods, rowHeight,
+    getItemId, getItemCapabilities,
+    itemEnvironment, itemState,
+    onItemActivate, onItemMove, onItemResize,
+  } = calendar;
 
   return positionedItems.map(positionedItem => {
     const { item, range, startIndex, endIndex, laneCount } = positionedItem;
     const id = getItemId(item);
-    const capabilities = getItemCapabilities?.({ row, data: item, range });
+    const context: CalendarItemContext<TRow, TItemData> = { row, data: item, range };
+    const capabilities = getItemCapabilities?.(context);
     const startsInWindow = range.start === periods[startIndex].key;
     const endsInWindow = range.end === periods[endIndex].key;
     const density = getItemDensity(laneCount);
 
-    const context: BuildItemContext<TRow, TItemData> = {
-      row,
-      data: item,
-      range,
-      visibleStart: periods[startIndex],
-      visibleEnd: periods[endIndex],
-      calendar: {
-        target: { row, data: item, range },
-        stateRef: itemState,
-        layout: {
-          id, rowId, start: range.start, end: range.end,
-          style: getItemStyle(positionedItem, density, rowHeight),
-          density,
-          hideSummary: laneCount >= HIDE_ITEM_SUMMARIES_AT,
-          startsInWindow,
-          endsInWindow,
-        },
-        movable: itemMoveEnabled && (capabilities?.draggable ?? false),
-        resizable: itemResizeEnabled && (capabilities?.resizable ?? false),
-        environment,
-        onSelect,
-        onActivate: () => onItemActivate?.({ row, data: item, range }),
-        onMove: context => onItemMove(context),
-        onResize: context => onItemResize(context),
+    const placement: ItemPlacement<TRow, TItemData> = {
+      target: context,
+      stateRef: itemState,
+      layout: {
+        rowId,
+        style: getItemStyle(positionedItem, density, rowHeight),
+        density,
+        hideSummary: laneCount >= HIDE_ITEM_SUMMARIES_AT,
+        startsInWindow,
+        endsInWindow,
       },
+      movable: Boolean(onItemMove) && (capabilities?.draggable ?? false),
+      resizable: Boolean(onItemResize) && (capabilities?.resizable ?? false),
+      environment: itemEnvironment,
+      onSelect,
+      onActivate: () => onItemActivate?.(context),
     };
 
-    return { id, context };
+    return { id, context, placement };
   });
 }
 
-/**
- * Calculates an item's date columns, vertical offset, and height within its overlap lane.
- * laneCount must be positive and lane must identify one of those lanes.
- * @param rowHeight - Row height in pixels, used to divide compact and dense lanes.
- * @example Normal density, lane 0, and startIndex = endIndex = 0 produce
- * gridColumn "3 / 4", top 8, and height 26.
- */
 function getItemStyle<TItemData>(
   { startIndex, endIndex, lane, laneCount }: PositionedItem<TItemData>,
   density: ItemDensity,

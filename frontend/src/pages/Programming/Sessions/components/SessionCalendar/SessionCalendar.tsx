@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type {
-  BuildItemContext,
+  CalendarItemContext,
   ItemMoveContext,
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
@@ -10,7 +10,7 @@ import type { CycleReference } from '../../../../../../../backend/src/common/ref
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Session, SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import useSessionCalendarData, { getSessionId, getSessionRange } from './hooks/useSessionCalendarData';
-import SessionItem from './SessionItem/SessionItem';
+import buildSessionItem from './SessionItem/SessionItem';
 import type useSessionActions from '../../hooks/actions/useSessionActions';
 import type useSessionSelection from '../../hooks/selection/useSessionSelection';
 
@@ -63,18 +63,14 @@ export default function SessionCalendar({
 
   /**
    * Displays a shared session with selection and permitted edit/delete actions.
-   * @example buildItem(context) // session item for its program row
+   * @example getItem(context) // session item for its program row
    */
-  function buildItem({ data: session, calendar: itemCalendar }: BuildItemContext<Program, Session>) {
-    return (
-      <SessionItem
-        calendar={itemCalendar}
-        session={session}
-        selected={session.id === selectedSessionId}
-        onEdit={canWrite ? () => edit(session) : undefined}
-        onDelete={canWrite ? () => remove(session) : undefined}
-      />
-    );
+  function getItem({ data: session }: CalendarItemContext<Program, Session>) {
+    return buildSessionItem(session, {
+      selected: session.id === selectedSessionId,
+      onEdit: canWrite ? () => edit(session) : undefined,
+      onDelete: canWrite ? () => remove(session) : undefined,
+    });
   }
 
   /**
@@ -108,7 +104,7 @@ export default function SessionCalendar({
       items={calendar.items}
       getItemId={getSessionId}
       getItemRange={getSessionRange}
-      buildItem={buildItem}
+      getItem={getItem}
 
       getItemCapabilities={() => ({ draggable: canWrite, resizable: false })}
       onItemActivate={({ data: session }) => selectSession(session)}

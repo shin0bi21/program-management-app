@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import TimelineCalendar from './TimelineCalendar';
-import Item from './components/Item/Item';
-import type { ItemMoveContext, ItemResizeContext, RowItemData } from './types';
+import type { ItemMoveContext, ItemResizeContext } from './types';
 
 interface StoryRow {
   id: string;
@@ -20,7 +19,7 @@ const rows = Array.from({ length: 60 }, (_, index) => ({
   name: `Staff ${index + 1}`,
 }));
 
-const initialItems: RowItemData<StoryItem> = {
+const initialItems: Record<string, readonly StoryItem[] | undefined> = {
   'staff-1': [
     { id: 'movable-entry', label: 'Movable entry', start: '2026-08-09', end: '2026-08-09' },
     { id: 'target-entry', label: 'Target entry', start: '2026-08-10', end: '2026-08-10' },
@@ -36,7 +35,7 @@ const initialItems: RowItemData<StoryItem> = {
 };
 
 function moveItem(
-  current: RowItemData<StoryItem>,
+  current: Record<string, readonly StoryItem[] | undefined>,
   context: ItemMoveContext<StoryRow, StoryItem>,
 ) {
   const moved = {
@@ -93,16 +92,14 @@ export function Interactive({ withItemShell = false }: { withItemShell?: boolean
         getRowId={row => row.id}
         getItemId={item => item.id}
         renderRow={({ row }) => <span>{row.name}</span>}
-        buildItem={({ data: item, calendar }) => <Item
-          calendar={calendar}
-          id={item.id}
-          ariaLabel={item.label}
-          summary={item.label}
-          detailTitle={item.label}
-          details={[{ label: 'Details', value: 'Calendar item details' }]}
-          onEdit={withItemShell ? () => setItemAction(`edit:${item.id}`) : undefined}
-          onDelete={withItemShell ? () => setItemAction(`delete:${item.id}`) : undefined}
-        />}
+        getItem={({ data: item }) => ({
+          ariaLabel: item.label,
+          summary: item.label,
+          detailTitle: item.label,
+          details: [{ label: 'Details', value: 'Calendar item details' }],
+          onEdit: withItemShell ? () => setItemAction(`edit:${item.id}`) : undefined,
+          onDelete: withItemShell ? () => setItemAction(`delete:${item.id}`) : undefined,
+        })}
         getItemCapabilities={({ data: item }) => ({
           draggable: true,
           resizable: item.start !== item.end,
@@ -150,7 +147,7 @@ export function RangeLaneSizing() {
       getRowId={row => row.id}
       getItemId={item => item.id}
       renderRow={({ row }) => <span>{row.name}</span>}
-      buildItem={({ data: item, calendar }) => <Item calendar={calendar} id={item.id} ariaLabel={item.label} summary={item.label} detailTitle={item.label} details={[]} />}
+      getItem={({ data: item }) => ({ ariaLabel: item.label, summary: item.label, detailTitle: item.label, details: [] })}
     />
   </div>;
 }
@@ -180,13 +177,12 @@ export function ItemDensity() {
       getRowId={row => row.id}
       getItemId={item => item.id}
       renderRow={({ row }) => <span>{row.name}</span>}
-      buildItem={({ data: item, calendar }) => <Item calendar={calendar}
-        id={item.id}
-        ariaLabel={item.label}
-        summary={item.label}
-        detailTitle={item.label}
-        details={[]}
-      />}
+      getItem={({ data: item }) => ({
+        ariaLabel: item.label,
+        summary: item.label,
+        detailTitle: item.label,
+        details: [],
+      })}
     />
   </div>;
 }
@@ -204,7 +200,7 @@ export function PersistedPosition() {
       getRowId={row => row.id}
       getItemId={item => item.id}
       renderRow={({ row }) => <span>{row.name}</span>}
-      buildItem={() => null}
+      getItem={({ data: item }) => ({ ariaLabel: item.label, summary: item.label, details: [] })}
     />
   </div>;
 }

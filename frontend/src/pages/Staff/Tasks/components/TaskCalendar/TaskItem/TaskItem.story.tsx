@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import TimelineCalendar from '../../../../../../common/components/TimelineCalendar/TimelineCalendar';
-import TaskItem from './TaskItem';
+import buildTaskItem from './TaskItem';
 import type { Task } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 const staffMember = { id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson' };
@@ -34,7 +34,7 @@ export function InteractiveTaskItem() {
       getItemRange={item => ({ start: item.startDate, end: item.dueDate })}
       getItemCapabilities={() => ({ draggable: true, resizable: true })}
       renderRow={({ row: item }) => item.name}
-      buildItem={({ data: item, calendar }) => <TaskItem calendar={calendar} task={item} onCloseTask={() => setAction('close')} onEdit={() => setAction('edit')} onDelete={() => setAction('delete')} />}
+      getItem={({ data: item }) => buildTaskItem(item, { onCloseTask: () => setAction('close'), onEdit: () => setAction('edit'), onDelete: () => setAction('delete') })}
       onItemActivate={({ data: item }) => setActivatedTaskId(item.id)}
       onItemMove={({ nextRange }) => { setRangeChange(`move:${nextRange.start}:${nextRange.end}`); setTask(current => ({ ...current, startDate: nextRange.start, dueDate: nextRange.end })); }}
       onItemResize={({ nextRange }) => { setRangeChange(`resize:${nextRange.start}:${nextRange.end}`); setTask(current => ({ ...current, startDate: nextRange.start, dueDate: nextRange.end })); }}

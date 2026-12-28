@@ -4,7 +4,7 @@ import type { CalendarCellContext } from '../../types';
 interface CellProps<TRow, TItemData> {
   context: CalendarCellContext<TRow, TItemData>;
   rowId: string;
-  onCellClick?: (context: CalendarCellContext<TRow, TItemData>) => void;
+  onCellActivate?: (context: CalendarCellContext<TRow, TItemData>) => void;
 }
 
 /**
@@ -15,7 +15,7 @@ interface CellProps<TRow, TItemData> {
 export default function Cell<TRow, TItemData>({
   context,
   rowId,
-  onCellClick,
+  onCellActivate,
 }: CellProps<TRow, TItemData>) {
   /**
    * Activates the focused cell for Enter or Space.
@@ -26,19 +26,19 @@ export default function Cell<TRow, TItemData>({
     if (event.key !== 'Enter' && event.key !== ' ') return;
 
     event.preventDefault();
-    onCellClick?.(context);
+    onCellActivate?.(context);
   }
 
   return (
     <div
-      className={`cell${onCellClick ? ' interactive' : ''}`}
+      className={`cell${onCellActivate ? ' interactive' : ''}`}
       data-period={context.period.key}
       data-row-id={rowId}
       role="gridcell"
-      tabIndex={onCellClick ? 0 : undefined}
-      onClick={onCellClick ? () => onCellClick(context) : undefined}
-      onKeyDown={onCellClick ? handleKeyDown : undefined}
-      aria-label={onCellClick ? `Add item for ${context.period.key}` : undefined}
+      tabIndex={onCellActivate ? 0 : undefined}
+      onClick={onCellActivate ? () => onCellActivate(context) : undefined}
+      onKeyDown={onCellActivate ? handleKeyDown : undefined}
+      aria-label={onCellActivate ? `Add item for ${context.period.key}` : undefined}
     />
   );
 }

@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { makeItemCalendarProps } from '../../../../../../../tests/factories/calendarItem';
+import type { ItemEnvironment, ItemInteractionState } from '../../../../calendarContext';
+import { makeItemPlacement } from '../../../../calendarTestUtils';
 import type { StartPointerSession } from '../../../../hooks/usePointerSession/usePointerSession';
-import type { ItemCalendarProps, ItemEnvironment } from '../../../../types';
 import useItemMove from './useItemMove';
 
 const periods = [19, 20, 21, 22].map(day => ({
@@ -18,7 +18,7 @@ describe('item move workflow', () => {
 
   it.each([['touch', 0], ['mouse', 2]] as const)('ignores %s button %s', (pointerType, button) => {
     const fixture = setup();
-    const { result } = renderHook(() => useItemMove(fixture.calendar, fixture.hideDetails));
+    const { result } = renderHook(() => useItemMove(fixture.placement, fixture.hideDetails));
     result.current.onPointerDown({ ...fixture.event, pointerType, button });
     expect(fixture.startPointerSession).not.toHaveBeenCalled();
     expect(fixture.hideDetails).not.toHaveBeenCalled();
@@ -26,9 +26,8 @@ describe('item move workflow', () => {
 
   it.each(['2026-08-19', '2026-08-20'])('moves an item ending %s through preview and commit', end => {
     const fixture = setup();
-    fixture.calendar.layout = { ...fixture.calendar.layout, end };
-    fixture.calendar.target.range = { ...fixture.calendar.target.range, end };
-    const { result } = renderHook(() => useItemMove(fixture.calendar, fixture.hideDetails));
+    fixture.placement.target.range = { ...fixture.placement.target.range, end };
+    const { result } = renderHook(() => useItemMove(fixture.placement, fixture.hideDetails));
     result.current.onPointerDown(fixture.event);
     const session = fixture.startPointerSession.mock.calls[0]![0];
 
@@ -44,7 +43,7 @@ describe('item move workflow', () => {
   it('keeps the accepted interaction when a second request is rejected', () => {
     const fixture = setup();
     fixture.startPointerSession.mockReturnValueOnce(true).mockReturnValue(false);
-    const { result } = renderHook(() => useItemMove(fixture.calendar, fixture.hideDetails));
+    const { result } = renderHook(() => useItemMove(fixture.placement, fixture.hideDetails));
     result.current.onPointerDown(fixture.event);
     result.current.onPointerDown({ ...fixture.event, clientX: 300 });
     const session = fixture.startPointerSession.mock.calls[0]![0];
@@ -54,7 +53,7 @@ describe('item move workflow', () => {
 
   it('cancels without committing or retaining the preview', () => {
     const fixture = setup();
-    const { result } = renderHook(() => useItemMove(fixture.calendar, fixture.hideDetails));
+    const { result } = renderHook(() => useItemMove(fixture.placement, fixture.hideDetails));
     result.current.onPointerDown(fixture.event);
     const session = fixture.startPointerSession.mock.calls[0]![0];
     act(() => { session.onActivate(pointer('pointermove')); session.onCancel('window-blur'); });
@@ -65,7 +64,7 @@ describe('item move workflow', () => {
 
   it('continues through the shared pointer service after the source item unmounts', () => {
     const fixture = setup();
-    const { result, unmount } = renderHook(() => useItemMove(fixture.calendar, fixture.hideDetails));
+    const { result, unmount } = renderHook(() => useItemMove(fixture.placement, fixture.hideDetails));
     result.current.onPointerDown(fixture.event);
     const session = fixture.startPointerSession.mock.calls[0]![0];
     act(() => { session.onActivate(pointer('pointermove')); session.onMove(pointer('pointermove')); });
@@ -77,8 +76,8 @@ describe('item move workflow', () => {
 
   it('suppresses the click even when the destination is rejected', () => {
     const fixture = setup();
-    Object.assign(fixture.calendar.stateRef.current, { canItemMove: () => false });
-    const { result } = renderHook(() => useItemMove(fixture.calendar, fixture.hideDetails));
+    Object.assign(fixture.placement.stateRef.current, { canItemMove: () => false });
+    const { result } = renderHook(() => useItemMove(fixture.placement, fixture.hideDetails));
     result.current.onPointerDown(fixture.event);
     const session = fixture.startPointerSession.mock.calls[0]![0];
     act(() => { session.onActivate(pointer('pointermove')); session.onMove(pointer('pointermove')); session.onEnd(pointer('pointerup')); });
@@ -102,17 +101,17 @@ function setup() {
   vi.spyOn(source, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 50, 200, 30));
   const startPointerSession = vi.fn<StartPointerSession>(() => true);
   const hideDetails = vi.fn<Parameters<typeof useItemMove>[1]>();
-  const onMove = vi.fn<ItemCalendarProps['onMove']>();
+  const onMove = vi.fn<NonNullable<ItemInteractionState['onItemMove']>>();
   const suppressNextClick = vi.fn<ItemEnvironment['onClickSuppressionRequest']>();
   const rows = [{ id: 'row-1' }, { id: 'row-2' }];
-  const calendar = makeItemCalendarProps({ row: rows[0], data: { id: 'item-1' }, range: { start: '2026-08-19', end: '2026-08-20' } }, { movable: true, onMove });
-  Object.assign(calendar.stateRef.current, { rows, getRowId: (value: { id: string }) => value.id, moveEnabled: true });
-  calendar.environment = { ...calendar.environment, viewportRef: { current: viewport }, getPeriods: () => periods, onPointerSessionRequest: startPointerSession, onClickSuppressionRequest: suppressNextClick };
+  const placement = makeItemPlacement({ row: rows[0], data: { id: 'item-1' }, range: { start: '2026-08-19', end: '2026-08-20' } }, { movable: true });
+  Object.assign(placement.stateRef.current, { periods, rows, getRowId: (value: { id: string }) => value.id, onItemMove: onMove });
+  placement.environment = { ...placement.environment, viewportRef: { current: viewport }, onPointerSessionRequest: startPointerSession, onClickSuppressionRequest: suppressNextClick };
   const event = {
     button: 0, pointerType: 'mouse', pointerId: 7, clientX: 100, clientY: 60,
     currentTarget: source, stopPropagation: vi.fn(),
   } as unknown as ReactPointerEvent<HTMLDivElement>;
-  return { calendar, viewport, source, startPointerSession, hideDetails, onMove, suppressNextClick, event };
+  return { placement, viewport, source, startPointerSession, hideDetails, onMove, suppressNextClick, event };
 }
 
 function pointer(type: string, x = 200, y = 60): PointerEvent {

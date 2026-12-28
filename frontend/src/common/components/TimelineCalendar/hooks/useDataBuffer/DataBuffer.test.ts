@@ -2,8 +2,7 @@
 // This suite owns buffered loading, pruning, range retention, and optimistic reconciliation.
 import { describe, expect, it, vi } from 'vitest';
 import { addDays, buildDayPeriod, buildInitialDayPeriods } from '../../utils/periods';
-import { DataBuffer, type DataBufferOptions, type PeriodRange } from './DataBuffer';
-import type { RowPeriodData } from '../../types';
+import { DataBuffer, type DataBufferOptions, type PeriodRange, type RowPeriodData } from './DataBuffer';
 
 type Item = { id: string };
 type HoursItem = { id: string; hours: number };

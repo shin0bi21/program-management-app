@@ -1,7 +1,10 @@
 import { useRef, type ButtonHTMLAttributes, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import type { ItemRange, ItemCalendarProps, ItemEnvironment, ResizeEdge } from '../../../../types';
+import type { ItemEnvironment, ItemPlacement } from '../../../../calendarContext';
+import type { CalendarPeriod, ItemRange } from '../../../../types';
 import { getEdgeScrollDelta, getPeriodZoneBounds } from '../../utils/edgeAutoScroll';
 import { createItemPreview } from '../../utils/itemPreview';
+
+type ResizeEdge = 'start' | 'end';
 
 interface ActiveResize {
   // Resize target
@@ -22,13 +25,15 @@ interface ActiveResize {
  * Resizes an item from its start or end handle by mouse or pen drag, or one period per arrow key.
  * A preview follows the pointer and the viewport scrolls near its horizontal edges; release reports the
  * new range when it changed and resizing is still enabled. A cancelled pointer session reports nothing.
- * @param calendar - The item's calendar wiring and current periods; without it, or when it is not resizable, there are no handles.
+ * @param id - Item identifier used for accessible handle labels.
+ * @param placement - The item's calendar placement and interaction wiring; without it, or when it is not resizable, there are no handles.
  * @param hideDetails - Closes the item's details when a press starts a resize.
  * @returns Props for the start and end handles; a handle is undefined while that edge is outside the rendered periods.
- * @example const { endHandle } = useItemResize(calendar, hideDetails) // dragging the end handle changes only the end
+ * @example const { endHandle } = useItemResize(id, placement, hideDetails) // dragging the end handle changes only the end
  */
 export default function useItemResize<TRow, TItemData>(
-  calendar: ItemCalendarProps<TRow, TItemData> | undefined,
+  id: string,
+  placement: ItemPlacement<TRow, TItemData> | null | undefined,
   hideDetails: () => void,
 ) {
   const activeRef = useRef<ActiveResize | null>(null);
@@ -39,12 +44,12 @@ export default function useItemResize<TRow, TItemData>(
    */
   function startResize(event: ReactPointerEvent<HTMLButtonElement>, edge: ResizeEdge) {
     event.stopPropagation();
-    if (!calendar?.resizable || event.pointerType === 'touch' || event.button !== 0) return;
+    if (!placement?.resizable || event.pointerType === 'touch' || event.button !== 0) return;
 
-    const { layout, environment } = calendar;
+    const { target, environment, stateRef } = placement;
     const viewport = environment.viewportRef.current;
-    const initialPeriodKey = edge === 'start' ? layout.start : layout.end;
-    const initialPeriod = environment.getPeriods().find(period => period.key === initialPeriodKey);
+    const initialPeriodKey = target.range[edge];
+    const initialPeriod = stateRef.current.periods.find(period => period.key === initialPeriodKey);
     const item = event.currentTarget.parentElement;
 
     if (!viewport || !initialPeriod || !item) return;
@@ -54,7 +59,7 @@ export default function useItemResize<TRow, TItemData>(
     const pending: ActiveResize = {
       edge,
       item,
-      originalRange: { start: layout.start, end: layout.end },
+      originalRange: { start: target.range.start, end: target.range.end },
       nextPeriodKey: initialPeriod.key,
       resizing: false,
     };
@@ -83,7 +88,7 @@ export default function useItemResize<TRow, TItemData>(
    */
   function startResizePreview() {
     const current = activeRef.current;
-    const viewport = calendar?.environment.viewportRef.current;
+    const viewport = placement?.environment.viewportRef.current;
 
     if (!current || !viewport) return;
 
@@ -100,13 +105,13 @@ export default function useItemResize<TRow, TItemData>(
    */
   function updateResize(event: PointerEvent) {
     const current = activeRef.current;
-    const environment = calendar?.environment;
+    const environment = placement?.environment;
     const viewport = environment?.viewportRef.current;
 
-    if (!current?.resizing || !viewport || !environment) return;
+    if (!current?.resizing || !viewport || !environment || !placement) return;
 
     current.x = event.clientX;
-    updateResizePreview(current, environment, viewport);
+    updateResizePreview(current, placement.stateRef.current.periods, environment, viewport);
   }
 
   /**
@@ -115,10 +120,10 @@ export default function useItemResize<TRow, TItemData>(
    */
   function updateResizeAutoScroll() {
     const current = activeRef.current;
-    const environment = calendar?.environment;
+    const environment = placement?.environment;
     const viewport = environment?.viewportRef.current;
 
-    if (!current?.resizing || !viewport || !environment || current.x === undefined) return;
+    if (!current?.resizing || !viewport || !environment || !placement || current.x === undefined) return;
 
     const zone = getPeriodZoneBounds(viewport, environment.coveredLeftWidth);
     const horizontal = getEdgeScrollDelta(current.x, zone.left, zone.right, environment.dragEdgeSize, environment.dragScrollSpeed);
@@ -126,12 +131,12 @@ export default function useItemResize<TRow, TItemData>(
     if (!horizontal) return;
 
     viewport.scrollLeft += horizontal;
-    updateResizePreview(current, environment, viewport);
+    updateResizePreview(current, placement.stateRef.current.periods, environment, viewport);
   }
 
   /**
    * Cleans up the interaction, then reports the resized range when resizing is still enabled.
-   * @example Releasing the end handle one period later calls onResize with the new end; releasing on the original period calls nothing.
+   * @example Releasing the end handle one period later calls onItemResize with the new end; releasing on the original period calls nothing.
    */
   function endResize(event: PointerEvent) {
     const current = activeRef.current;
@@ -139,23 +144,24 @@ export default function useItemResize<TRow, TItemData>(
     // Release the preview before validation or upstream callbacks, including rejected changes.
     cancelResize();
 
-    if (!calendar || !current?.resizing || event.type !== 'pointerup') return;
+    if (!placement || !current?.resizing || event.type !== 'pointerup') return;
 
-    calendar.environment.onClickSuppressionRequest();
-    if (!calendar.stateRef.current.resizeEnabled) return;
+    placement.environment.onClickSuppressionRequest();
+    const { onItemResize } = placement.stateRef.current;
+    if (!onItemResize) return;
     if (current.nextPeriodKey === current.originalRange[current.edge]) return;
 
     const nextRange = current.edge === 'start'
       ? { ...current.originalRange, start: current.nextPeriodKey }
       : { ...current.originalRange, end: current.nextPeriodKey };
 
-    const { row, data: item, range: originalRange } = calendar.target;
-    calendar.onResize({ row, item, originalRange, nextRange, edge: current.edge });
+    const { row, data: item, range: originalRange } = placement.target;
+    void onItemResize({ row, item, originalRange, nextRange, edge: current.edge });
   }
 
   /**
    * Removes pending or active resize state and its preview without reporting a record update.
-   * @example cancelResize() // the preview is removed; onResize is not called
+   * @example cancelResize() // the preview is removed; onItemResize is not called
    */
   function cancelResize() {
     const current = activeRef.current;
@@ -166,16 +172,16 @@ export default function useItemResize<TRow, TItemData>(
 
   /**
    * Moves one endpoint by one period for an arrow key, never past its opposite endpoint or the loaded periods.
-   * @example ArrowRight on the end handle of a Mon–Tue item calls onResize with Mon–Wed.
+   * @example ArrowRight on the end handle of a Mon–Tue item calls onItemResize with Mon–Wed.
    */
   function resizeByKeyboard(event: KeyboardEvent<HTMLButtonElement>, edge: ResizeEdge) {
-    if (!calendar?.resizable || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
-    if (!calendar.stateRef.current.resizeEnabled) return;
+    if (!placement?.resizable || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+    const { periods, onItemResize } = placement.stateRef.current;
+    if (!onItemResize) return;
 
     event.preventDefault();
 
-    const periods = calendar.environment.getPeriods();
-    const { start, end } = calendar.layout;
+    const { start, end } = placement.target.range;
     const startIndex = periods.findIndex(period => period.key === start);
     const endIndex = periods.findIndex(period => period.key === end);
 
@@ -193,14 +199,14 @@ export default function useItemResize<TRow, TItemData>(
     const nextRange = edge === 'start'
       ? { start: periods[nextIndex].key, end }
       : { start, end: periods[nextIndex].key };
-    const { row, data: item, range: originalRange } = calendar.target;
-    calendar.onResize({ row, item, originalRange, nextRange, edge });
+    const { row, data: item, range: originalRange } = placement.target;
+    void onItemResize({ row, item, originalRange, nextRange, edge });
   }
 
-  const startHandle = calendar?.resizable && calendar.layout.startsInWindow
-    ? buildResizeHandleProps('start', calendar.layout.id, startResize, resizeByKeyboard) : undefined;
-  const endHandle = calendar?.resizable && calendar.layout.endsInWindow
-    ? buildResizeHandleProps('end', calendar.layout.id, startResize, resizeByKeyboard) : undefined;
+  const startHandle = placement?.resizable && placement.layout.startsInWindow
+    ? buildResizeHandleProps('start', id, startResize, resizeByKeyboard) : undefined;
+  const endHandle = placement?.resizable && placement.layout.endsInWindow
+    ? buildResizeHandleProps('end', id, startResize, resizeByKeyboard) : undefined;
 
   return { startHandle, endHandle };
 }
@@ -209,10 +215,14 @@ export default function useItemResize<TRow, TItemData>(
  * Updates the snapped endpoint and preview geometry while keeping the opposite endpoint in place.
  * @example Dragging the start handle past the end stops the start at the end period.
  */
-function updateResizePreview(current: ActiveResize, environment: ItemEnvironment, viewport: HTMLElement) {
+function updateResizePreview(
+  current: ActiveResize,
+  periods: readonly CalendarPeriod[],
+  environment: ItemEnvironment,
+  viewport: HTMLElement,
+) {
   if (current.x === undefined) return;
 
-  const periods = environment.getPeriods();
   const bounds = viewport.getBoundingClientRect();
   const logicalIndex = Math.floor((current.x - bounds.left + viewport.scrollLeft - environment.coveredLeftWidth) / environment.periodWidth);
   const nextIndex = Math.max(0, Math.min(periods.length - 1, logicalIndex));

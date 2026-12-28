@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { buildInitialDayPeriods } from '../../utils/periods';
 import { ApiError } from '../../../../../http/errors';
 import { useDataBuffer } from './useDataBuffer';
-import type { RowPeriodData } from '../../types';
+import type { RowPeriodData } from './DataBuffer';
 
 describe('useDataBuffer', () => {
   type Item = { id: string };

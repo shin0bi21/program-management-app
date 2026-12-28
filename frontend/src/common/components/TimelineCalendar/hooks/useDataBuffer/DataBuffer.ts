@@ -1,6 +1,9 @@
 import { Temporal } from 'temporal-polyfill';
-import type { CalendarPeriod, RowPeriodData } from '../../types';
+import type { CalendarPeriod } from '../../types';
 import { addDays, buildDayPeriod } from '../../utils/periods';
+
+/** Row ID → period key → buffered records; repeated records are deduplicated by item ID within each row. */
+export type RowPeriodData<TItemData> = Record<string, Record<string, readonly TItemData[]>>;
 
 type BufferDirection = 'initial' | 'left' | 'right';
 
