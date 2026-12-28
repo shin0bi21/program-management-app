@@ -11,7 +11,8 @@ import TeamSection from './components/TeamSection/TeamSection';
 
 import { useHomepageImages } from './hooks/useHomepageImages';
 import { useHomepagePrograms } from './hooks/useHomepagePrograms';
-import { TOP_BAR_HEIGHT, useSectionRouting } from './hooks/useSectionRouting';
+import { useSectionRouting } from './hooks/useSectionRouting';
+import { TOP_BAR_HEIGHT } from './utils/homepageSections';
 
 import './PublicHomepage.css';
 

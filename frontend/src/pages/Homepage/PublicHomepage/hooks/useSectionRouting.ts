@@ -2,12 +2,10 @@ import { useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   HOMEPAGE_SECTIONS,
+  TOP_BAR_HEIGHT,
   getHomepagePathBySectionId,
   getHomepageSectionByPath,
 } from '../utils/homepageSections';
-
-/** Height of the sticky top bar in pixels; PublicHomepage passes it to CSS as --home-top-bar-height. */
-export const TOP_BAR_HEIGHT = 52;
 
 interface UseSectionRoutingOptions {
   disabled?: boolean;
