@@ -3,7 +3,6 @@ import type { DateRange } from '../../../../../common/utils/dateRange';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type {
   CalendarCellContext,
-  CalendarItemContext,
   ItemMoveContext,
   ItemResizeContext,
   RenderRowContext,
@@ -11,7 +10,7 @@ import type {
 import { formatCompactPersonName } from '../../../../../common/utils/name';
 import type { StaffReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import buildTaskItem from './TaskItem/TaskItem';
-import useTaskCalendarData, { getTaskRange } from './hooks/useTaskCalendarData';
+import useTaskCalendarData from './hooks/useTaskCalendarData';
 import type { Task, TaskFilters } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import type useTaskActions from '../../hooks/actions/useTaskActions';
 import type useTaskSelection from '../../hooks/selection/useTaskSelection';
@@ -53,7 +52,7 @@ export default function TaskCalendar({
     return staff.filter(staffMember => staffIds.includes(staffMember.id));
   }, [staffIds, staff]);
 
-  const getItem = useCallback(({ data: task }: CalendarItemContext<StaffReference, Task>) => {
+  const getItem = useCallback((task: Task) => {
     const writable = canWrite && task.writable;
 
     return {
@@ -69,18 +68,10 @@ export default function TaskCalendar({
   }, [canWrite, deleteTask, edit, setStatus]);
 
   /**
-   * Checks destination write access and task reassignment eligibility.
-   * @example canMoveTask(context) // false for a read-only task or destination
-   */
-  function canMoveTask({ item: task, destinationRow }: ItemMoveContext<StaffReference, Task>) {
-    return canWrite && task.writable && destinationRow.writable;
-  }
-
-  /**
    * Saves the requested task dates and assignee, then selects a successful result.
    * @example moveTask(context) // reports a move to the page action owner
    */
-  async function moveTask({ item: task, nextRange, destinationRow }: ItemMoveContext<StaffReference, Task>) {
+  async function moveTask({ record: task, nextRange, destinationRow }: ItemMoveContext<StaffReference, Task>) {
     const updatedTask = await setTaskRange(task, nextRange, 'move', destinationRow.id);
 
     if (updatedTask) selection.selectTask(updatedTask);
@@ -90,19 +81,17 @@ export default function TaskCalendar({
    * Saves a changed task range and selects the successful result.
    * @example resizeTask(context) // reports a resize to the page action owner
    */
-  async function resizeTask({ item: task, nextRange }: ItemResizeContext<StaffReference, Task>) {
+  async function resizeTask({ record: task, nextRange }: ItemResizeContext<StaffReference, Task>) {
     const updatedTask = await setTaskRange(task, nextRange, 'resize');
 
     if (updatedTask) selection.selectTask(updatedTask);
   }
 
   /**
-   * Opens task creation for a writable staff row and selected day.
+   * Opens task creation for the selected staff row and day.
    * @example addTask(context) // adds a task scoped to this staff member
    */
-  function addTask({ row, period }: CalendarCellContext<StaffReference, Task>) {
-    if (!row.writable) return;
-
+  function addTask({ row, period }: CalendarCellContext<StaffReference>) {
     add({ startDate: period.key, dueDate: period.key, staffId: row.id });
   }
 
@@ -125,15 +114,14 @@ export default function TaskCalendar({
       selectedRowId={selection.selectedStaffId}
       onRowSelect={row => selection.selectStaff(row.id)}
 
-      items={calendar.items}
-      getItemRange={getTaskRange}
+      records={calendar.records}
       getItem={getItem}
       selectedItemId={selection.selectedTaskId}
 
-      onItemActivate={({ data: task }) => selection.selectTask(task)}
-      onItemMove={canWrite ? moveTask : undefined}
-      canItemMove={canMoveTask}
-      onItemResize={canWrite ? resizeTask : undefined}
+      onItemActivate={({ record: task }) => selection.selectTask(task)}
+      onItemMove={moveTask}
+      canItemMove={canMoveToStaff}
+      onItemResize={resizeTask}
 
       onCellActivate={canWrite ? addTask : undefined}
       canActivateRowCells={isWritableStaff}
@@ -149,6 +137,15 @@ function renderStaffRow({ row }: RenderRowContext<StaffReference>) {
   return <span aria-label={`${row.firstName} ${row.lastName}`}>{formatCompactPersonName(row.firstName, row.lastName)}</span>;
 }
 
+/**
+ * Allows a task to move only to a staff member whose tasks the user can write.
+ * @example canMoveToStaff(context) // false for a read-only destination
+ */
+function canMoveToStaff({ destinationRow }: ItemMoveContext<StaffReference, Task>) {
+  return destinationRow.writable;
+}
+
+/** Reports whether tasks can be added in a staff row. @example isWritableStaff(staffMember) // staffMember.writable */
 function isWritableStaff(staffMember: StaffReference) {
   return staffMember.writable;
 }

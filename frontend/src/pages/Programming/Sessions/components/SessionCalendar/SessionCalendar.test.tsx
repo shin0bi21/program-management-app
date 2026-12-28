@@ -64,10 +64,10 @@ describe('SessionCalendar', () => {
       { start: expect.any(String), end: expect.any(String) },
       { signal: expect.any(AbortSignal) },
     ));
-    await waitFor(() => expect(calendarState.props!.items).toEqual({
+    await waitFor(() => expect(calendarState.props!.records).toEqual({
       'program-1': [session], 'program-2': [otherSession],
     }));
-    expect(calendarState.props!.getItemRange(session)).toEqual({ start: '2026-08-10', end: '2026-08-10' });
+    expect(buildSessionItem()).toMatchObject({ id: session.id, start: '2026-08-10', end: '2026-08-10' });
   });
 
   it('keeps selected program rows and connects program/session selection and edit/delete actions', () => {
@@ -77,10 +77,10 @@ describe('SessionCalendar', () => {
 
     expect(calendar.rows).toEqual([programs[0]]);
     expect(calendar.selectedItemId).toBe(session.id);
-    calendar.onCellActivate!({ row: programs[0], rowIndex: 0, period, items: [] });
+    calendar.onCellActivate!({ row: programs[0], period });
     expect(rendered.actions.add).toHaveBeenCalledWith({ programId: programs[0].id, date: period.key });
     calendar.onRowSelect!(programs[0]);
-    calendar.onItemActivate!({ row: programs[0], data: session, range: calendar.getItemRange(session) });
+    calendar.onItemActivate!({ row: programs[0], record: session, item });
     item.onEdit!();
     item.onDelete!();
 
@@ -95,7 +95,6 @@ describe('SessionCalendar', () => {
     const item = buildSessionItem();
     const calendar = calendarState.props!;
     expect(calendar.onCellActivate).toBeUndefined();
-    expect(calendar.onItemMove).toBeUndefined();
     expect(item.draggable).toBe(false);
     expect(item.onEdit).toBeUndefined();
     expect(item.onDelete).toBeUndefined();
@@ -106,14 +105,13 @@ describe('SessionCalendar', () => {
     vi.mocked(getSessionsCalendarData).mockResolvedValue([cancelled]);
     const rendered = renderCalendar();
     act(() => calendarState.props!.onInitialPeriods!([period]));
-    await waitFor(() => expect(calendarState.props!.items['program-1']).toEqual([cancelled]));
+    await waitFor(() => expect(calendarState.props!.records['program-1']).toEqual([cancelled]));
     const calendar = calendarState.props!;
-    const context = { row: programs[0], data: cancelled, range: calendar.getItemRange(cancelled) };
-    const item = calendar.getItem(context);
+    const item = calendar.getItem(cancelled, programs[0]);
     expect(item.draggable).toBe(true);
     expect(item.resizable).toBeUndefined();
-    const drop = { row: programs[0], destinationRow: programs[0], item: cancelled,
-      originalRange: context.range, nextRange: { start: '2026-08-09', end: '2026-08-09' } };
+    const drop = { row: programs[0], destinationRow: programs[0], record: cancelled,
+      originalRange: { start: item.start, end: item.end }, nextRange: { start: '2026-08-09', end: '2026-08-09' } };
     expect(calendar.canItemMove!(drop)).toBe(true);
     expect(calendar.canItemMove!({ ...drop, destinationRow: programs[1] })).toBe(false);
     await act(async () => { await calendar.onItemMove!(drop); });
@@ -123,17 +121,17 @@ describe('SessionCalendar', () => {
   it('reconciles saved rows against the selected cycle dates', async () => {
     const { calendarCacheRef, unmount } = renderCalendar({ cycleIds: ['cycle-1'] });
     act(() => calendarState.props!.onInitialPeriods!([period]));
-    await waitFor(() => expect(calendarState.props!.items['program-1']).toEqual([session]));
+    await waitFor(() => expect(calendarState.props!.records['program-1']).toEqual([session]));
 
     act(() => calendarCacheRef.current!.upsert(makeProgramSession({ date: '2026-08-21' })));
-    await waitFor(() => expect(calendarState.props!.items['program-1'] ?? []).toEqual([]));
+    await waitFor(() => expect(calendarState.props!.records['program-1'] ?? []).toEqual([]));
 
     const saved = makeProgramSession({ title: 'Authoritative edit', date: '2026-08-20', cycleId: 'cycle-2' });
     act(() => calendarCacheRef.current!.upsert(saved));
-    await waitFor(() => expect(calendarState.props!.items['program-1']).toEqual([saved]));
+    await waitFor(() => expect(calendarState.props!.records['program-1']).toEqual([saved]));
 
     act(() => calendarCacheRef.current!.remove(saved.id));
-    await waitFor(() => expect(calendarState.props!.items['program-1'] ?? []).toEqual([]));
+    await waitFor(() => expect(calendarState.props!.records['program-1'] ?? []).toEqual([]));
 
     unmount();
     expect(calendarCacheRef.current).toBeNull();
@@ -175,12 +173,9 @@ function renderCalendar(
 }
 
 /**
- * Builds the selected session's item using the calendar's production callback.
- * @example buildSessionItem().props.selected // true for the selected fixture
+ * Builds the session's item using the calendar's production callback.
+ * @example buildSessionItem().summary // the session title
  */
 function buildSessionItem() {
-  return calendarState.props!.getItem({
-    row: programs[0], data: session,
-    range: { start: '2026-08-10', end: '2026-08-10' },
-  });
+  return calendarState.props!.getItem(session, programs[0]);
 }

@@ -39,7 +39,7 @@ function moveItem(
   context: ItemMoveContext<StoryRow, StoryItem>,
 ) {
   const moved = {
-    ...context.item,
+    ...context.record,
     start: context.nextRange.start,
     end: context.nextRange.end,
   };
@@ -63,7 +63,7 @@ export function Interactive({ withItemShell = false }: { withItemShell?: boolean
   const [itemAction, setItemAction] = useState('');
 
   const onMove = (context: ItemMoveContext<StoryRow, StoryItem>) => {
-    if (context.item.id === 'ranged-task') {
+    if (context.record.id === 'ranged-task') {
       setRangeMoveRecord(`${context.row.id}:${context.originalRange.start}:${context.originalRange.end}->${context.destinationRow.id}:${context.nextRange.start}:${context.nextRange.end}`);
     } else {
       setDropRecord(`${context.row.id}:${context.originalRange.start}->${context.destinationRow.id}:${context.nextRange.start}`);
@@ -74,7 +74,7 @@ export function Interactive({ withItemShell = false }: { withItemShell?: boolean
     setResizeRecord(`${context.edge}:${context.originalRange.start}:${context.originalRange.end}->${context.nextRange.start}:${context.nextRange.end}`);
     setItems(current => ({
       ...current,
-      [context.row.id]: (current[context.row.id] ?? []).map(item => item.id === context.item.id
+      [context.row.id]: (current[context.row.id] ?? []).map(item => item.id === context.record.id
         ? { ...item, start: context.nextRange.start, end: context.nextRange.end }
         : item),
     }));
@@ -84,13 +84,13 @@ export function Interactive({ withItemShell = false }: { withItemShell?: boolean
     <div style={{ height: '620px', padding: '16px' }}>
       <TimelineCalendar<StoryRow, StoryItem>
         rows={rows}
-        items={items}
-        getItemRange={item => ({ start: item.start, end: item.end })}
+        records={items}
         initialDate={'2026-08-08'}
         ariaLabel="Browser-tested row calendar"
         rowHeader="Staff member"
         renderRow={({ row }) => <span>{row.name}</span>}
-        getItem={({ data: item }) => ({
+        getItem={item => ({
+          ...item,
           ariaLabel: item.label,
           summary: item.label,
           detailTitle: item.label,
@@ -100,11 +100,11 @@ export function Interactive({ withItemShell = false }: { withItemShell?: boolean
           onEdit: withItemShell ? () => setItemAction(`edit:${item.id}`) : undefined,
           onDelete: withItemShell ? () => setItemAction(`delete:${item.id}`) : undefined,
         })}
-        onItemActivate={({ data: item }) => setActivationRecord(item.id)}
+        onItemActivate={({ item }) => setActivationRecord(item.id)}
         onItemResize={onResize}
         onItemMove={onMove}
-        canItemMove={({ item, row, destinationRow }) => (
-          item.id === 'ranged-task' || row.id === destinationRow.id
+        canItemMove={({ record, row, destinationRow }) => (
+          record.id === 'ranged-task' || row.id === destinationRow.id
         )}
         onCellActivate={() => setCellClicks(count => count + 1)}
       />
@@ -136,12 +136,11 @@ export function RangeLaneSizing() {
   return <div style={{ height: '300px', padding: '16px' }}>
     <TimelineCalendar<StoryRow, StoryItem>
       rows={[firstRow]}
-      items={{ [firstRow.id]: items }}
-      getItemRange={item => ({ start: item.start, end: item.end })}
+      records={{ [firstRow.id]: items }}
       initialDate={'2026-08-09'}
       ariaLabel="Range lane sizing calendar"
       renderRow={({ row }) => <span>{row.name}</span>}
-      getItem={({ data: item }) => ({ ariaLabel: item.label, summary: item.label, detailTitle: item.label, details: [] })}
+      getItem={item => ({ ...item, ariaLabel: item.label, summary: item.label, detailTitle: item.label, details: [] })}
     />
   </div>;
 }
@@ -164,12 +163,12 @@ export function ItemDensity() {
   return <div style={{ height: '300px', padding: '16px' }}>
     <TimelineCalendar<StoryRow, StoryItem>
       rows={[firstRow]}
-      items={{ [firstRow.id]: items }}
-      getItemRange={item => ({ start: item.start, end: item.end })}
+      records={{ [firstRow.id]: items }}
       initialDate={'2026-08-09'}
       ariaLabel="Item density calendar"
       renderRow={({ row }) => <span>{row.name}</span>}
-      getItem={({ data: item }) => ({
+      getItem={item => ({
+        ...item,
         ariaLabel: item.label,
         summary: item.label,
         detailTitle: item.label,
@@ -183,14 +182,13 @@ export function PersistedPosition() {
   return <div style={{ height: '420px', padding: '16px' }}>
     <TimelineCalendar<StoryRow, StoryItem>
       rows={rows.slice(0, 3)}
-      items={{}}
-      getItemRange={item => ({ start: item.start, end: item.end })}
+      records={{}}
       initialDate={'2026-08-08'}
       positionStorageKey="timeline-calendar:playwright-position"
       ariaLabel="Persisted-position row calendar"
       rowHeader="Staff member"
       renderRow={({ row }) => <span>{row.name}</span>}
-      getItem={({ data: item }) => ({ ariaLabel: item.label, summary: item.label, details: [] })}
+      getItem={item => ({ ...item, ariaLabel: item.label, summary: item.label, details: [] })}
     />
   </div>;
 }

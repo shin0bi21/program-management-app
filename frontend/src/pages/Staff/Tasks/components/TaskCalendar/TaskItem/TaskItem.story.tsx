@@ -26,17 +26,16 @@ export function InteractiveTaskItem() {
   return <div style={{ height: '300px', padding: 16 }}>
     <TimelineCalendar
       rows={[staffMember]}
-      items={{ [staffMember.id]: [task] }}
+      records={{ [staffMember.id]: [task] }}
       initialDate={'2026-08-09'}
       ariaLabel="Browser-tested task calendar"
-      getItemRange={item => ({ start: item.startDate, end: item.dueDate })}
       renderRow={({ row: item }) => item.name}
-      getItem={({ data: item }) => ({
-        ...buildTaskItem(item, { onCloseTask: () => setAction('close'), onEdit: () => setAction('edit'), onDelete: () => setAction('delete') }),
+      getItem={record => ({
+        ...buildTaskItem(record, { onCloseTask: () => setAction('close'), onEdit: () => setAction('edit'), onDelete: () => setAction('delete') }),
         draggable: true,
         resizable: true,
       })}
-      onItemActivate={({ data: item }) => setActivatedTaskId(item.id)}
+      onItemActivate={({ item }) => setActivatedTaskId(item.id)}
       onItemMove={({ nextRange }) => { setRangeChange(`move:${nextRange.start}:${nextRange.end}`); setTask(current => ({ ...current, startDate: nextRange.start, dueDate: nextRange.end })); }}
       onItemResize={({ nextRange }) => { setRangeChange(`resize:${nextRange.start}:${nextRange.end}`); setTask(current => ({ ...current, startDate: nextRange.start, dueDate: nextRange.end })); }}
     />

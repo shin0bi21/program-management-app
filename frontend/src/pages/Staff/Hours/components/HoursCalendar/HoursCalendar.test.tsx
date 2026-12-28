@@ -35,8 +35,8 @@ vi.mock('../../../../../common/components/TimelineCalendar/TimelineCalendar', ()
     calendarState.props = props;
     return (
       <div aria-label="Staff hours calendar">
-        {props.rows.map((item, index) => (
-          <div key={item.id}>{props.renderRow({ row: item, index })}</div>
+        {props.rows.map(item => (
+          <div key={item.id}>{props.renderRow({ row: item })}</div>
         ))}
       </div>
     );
@@ -59,10 +59,10 @@ describe('HoursCalendar', () => {
     act(() => {
       calendarCacheRef.current!.upsert(item);
     });
-    await waitFor(() => expect(calendarState.props!.items).toEqual({ 'staff-1': [item] }));
+    await waitFor(() => expect(calendarState.props!.records).toEqual({ 'staff-1': [item] }));
 
     act(() => calendarCacheRef.current!.upsert({ ...item, date: '2026-08-11' }));
-    expect(calendarState.props!.items?.[item.staffId] ?? []).toEqual([]);
+    expect(calendarState.props!.records?.[item.staffId] ?? []).toEqual([]);
 
     unmount();
     expect(calendarCacheRef.current).toBeNull();
@@ -77,18 +77,12 @@ describe('HoursCalendar', () => {
 
     expect(props.rows).toEqual([staffMember]);
     expect(props.selectedRowId).toBe('staff-1');
-    expect(props.getItem({
-      row: staffMember,
-      data: sessionHours,
-      range: { start: periods[1].key, end: periods[1].key },
-    }).draggable).toBe(true);
+    expect(props.getItem(sessionHours, staffMember).draggable).toBe(true);
     expect(props.canActivateRowCells?.(staffMember)).toBe(true);
     expect(props.canActivateRowCells?.(coworker)).toBe(false);
     props.onCellActivate?.({
       row: staffMember,
-      rowIndex: 0,
       period: periods[1],
-      items: [],
     });
     expect(onAdd).toHaveBeenCalledWith({
       staffId: 'staff-1',
@@ -120,7 +114,7 @@ describe('HoursCalendar', () => {
       start: expect.any(String),
       end: expect.any(String),
     }, { signal: expect.any(AbortSignal) });
-    await waitFor(() => expect(calendarState.props?.items).toEqual({ 'staff-1': [item] }));
+    await waitFor(() => expect(calendarState.props?.records).toEqual({ 'staff-1': [item] }));
   });
 
   it('translates a calendar drop into the page-owned move action', async () => {
@@ -136,7 +130,7 @@ describe('HoursCalendar', () => {
     await act(async () => calendarState.props?.onItemMove?.({
       row: staffMember,
       destinationRow: staffMember,
-      item: item,
+      record: item,
       originalRange: { start: periods[1].key, end: periods[1].key },
       nextRange: { start: periods[2].key, end: periods[2].key },
     }));
@@ -144,16 +138,12 @@ describe('HoursCalendar', () => {
     expect(rendered.onMove).toHaveBeenCalledWith(item, periods[2].key);
   });
 
-  it('removes calendar mutation callbacks in read-only mode', () => {
+  it('disables dragging, logging, editing, and deleting in read-only mode', () => {
     renderCalendar({ canWrite: false });
     const props = calendarState.props!;
-    const periods = buildInitialDayPeriods('2026-08-10', 3);
+    const item = props.getItem(buildItem(), staffMember);
 
-    expect(props.onItemMove).toBeUndefined();
     expect(props.onCellActivate).toBeUndefined();
-    const data = buildItem();
-    const range = { start: periods[1].key, end: periods[1].key };
-    const item = props.getItem({ row: staffMember, data, range });
     expect(item.draggable).toBe(false);
     expect(item.onEdit).toBeUndefined();
     expect(item.onDelete).toBeUndefined();

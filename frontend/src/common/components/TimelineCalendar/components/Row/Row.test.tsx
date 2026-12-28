@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { TimelineCalendarContext } from '../../calendarContext';
-import { makeCalendarContext } from '../../calendarTestUtils';
+import { makeCalendarContext, makeCalendarItem } from '../../calendarTestUtils';
 import type { CalendarPeriod } from '../../types';
 import Row from './Row';
 
@@ -19,17 +19,16 @@ describe('Row', () => {
     ['2026-08-19', '2026-08-19', false, false],
   ] as const)('marks clipped edges for %s through %s', (start, end, before, after) => {
     const row = { id: 'staff-1' };
-    const item = { id: 'task-1' };
+    const record = { id: 'task-1' };
     const context = makeCalendarContext({
       periods: [period],
-      getItemRange: () => ({ start, end }),
       renderRow: () => 'Staff member',
-      getItem: () => ({ ariaLabel: 'Task item', summary: 'Task item', detailTitle: 'Task item', details: [] }),
+      getItem: ({ id }) => makeCalendarItem({ id, start, end, ariaLabel: 'Task item' }),
     });
 
     render(
       <TimelineCalendarContext.Provider value={context}>
-        <Row row={row} rowIndex={0} items={[item]} />
+        <Row row={row} records={[record]} selected={false} selectedItemId={null} />
       </TimelineCalendarContext.Provider>,
     );
 
@@ -41,24 +40,19 @@ describe('Row', () => {
   it('binds selection and activation callbacks to the original row and record', () => {
     const onItemActivate = vi.fn();
     const onRowSelect = vi.fn();
-    const item = { id: 'task-1' };
+    const record = { id: 'task-1' };
+    const item = makeCalendarItem({ id: record.id, start: period.key, end: period.key, ariaLabel: 'Prepare workshop' });
     const context = makeCalendarContext({
       periods: [period],
-      getItemRange: () => ({ start: period.key, end: period.key }),
       renderRow: () => 'Staff member',
       rowSelectable: true,
-      getItem: () => ({
-        ariaLabel: 'Prepare workshop',
-        summary: 'Prepare workshop',
-        detailTitle: 'Prepare workshop',
-        details: [],
-      }),
+      getItem: () => item,
     });
-    Object.assign(context.itemState.current, { onRowSelect, onItemActivate });
+    Object.assign(context.stateRef.current, { onRowSelect, onItemActivate });
 
     render(
       <TimelineCalendarContext.Provider value={context}>
-        <Row row={{ id: 'staff-1' }} rowIndex={0} items={[item]} />
+        <Row row={{ id: 'staff-1' }} records={[record]} selected={false} selectedItemId={null} />
       </TimelineCalendarContext.Provider>,
     );
 
@@ -67,25 +61,23 @@ describe('Row', () => {
     expect(onRowSelect).toHaveBeenCalledWith({ id: 'staff-1' }, 'item');
     expect(onItemActivate).toHaveBeenCalledWith({
       row: { id: 'staff-1' },
-      data: item,
-      range: { start: period.key, end: period.key },
+      record,
+      item,
     });
   });
 
-  it('positions movable items directly inside the row item layer', () => {
-    const item = { id: 'task-1' };
+  it('positions draggable items directly inside the row item layer', () => {
+    const record = { id: 'task-1' };
     const row = { id: 'staff-1' };
     const context = makeCalendarContext({
       periods: [period],
-      getItemRange: () => ({ start: period.key, end: period.key }),
       renderRow: () => 'Staff member',
-      getItem: () => ({ ariaLabel: 'Task item', summary: 'Task item', details: [], draggable: true }),
-      itemsMovable: true,
+      getItem: ({ id }) => makeCalendarItem({ id, start: period.key, end: period.key, ariaLabel: 'Task item', draggable: true }),
     });
 
     render(
       <TimelineCalendarContext.Provider value={context}>
-        <Row row={row} rowIndex={0} items={[item]} />
+        <Row row={row} records={[record]} selected={false} selectedItemId={null} />
       </TimelineCalendarContext.Provider>,
     );
 

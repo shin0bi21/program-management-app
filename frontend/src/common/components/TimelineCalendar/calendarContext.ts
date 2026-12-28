@@ -6,15 +6,11 @@ import type {
   CalendarItem,
   CalendarItemContext,
   CalendarPeriod,
+  CalendarRecord,
   ItemMoveContext,
-  ItemRange,
   ItemResizeContext,
   RenderRowContext,
 } from './types';
-
-export interface CalendarRecord {
-  id: string;
-}
 
 export interface ItemLayout {
   rowId: string;
@@ -25,15 +21,19 @@ export interface ItemLayout {
   endsInWindow: boolean;
 }
 
+/**
+ * Latest committed rows, periods, and page handlers, read at event time.
+ * Handlers use method syntax so pages' narrower row and record types are assignable without casts.
+ */
 export interface ItemInteractionState {
   readonly periods: readonly CalendarPeriod[];
   readonly rows: readonly CalendarRecord[];
-  readonly onRowSelect?: (row: CalendarRecord, source?: 'row' | 'item') => void;
-  readonly onItemActivate?: (context: CalendarItemContext<CalendarRecord, CalendarRecord>) => void;
-  readonly onCellActivate?: (context: CalendarCellContext<CalendarRecord, CalendarRecord>) => void;
-  readonly canItemMove?: (context: ItemMoveContext<CalendarRecord, CalendarRecord>) => boolean;
-  readonly onItemMove?: (context: ItemMoveContext<CalendarRecord, CalendarRecord>) => void | Promise<void>;
-  readonly onItemResize?: (context: ItemResizeContext<CalendarRecord, CalendarRecord>) => void | Promise<void>;
+  onRowSelect?(row: CalendarRecord, source?: 'row' | 'item'): void;
+  onItemActivate?(context: CalendarItemContext<CalendarRecord, CalendarRecord>): void;
+  onCellActivate?(context: CalendarCellContext<CalendarRecord>): void;
+  canItemMove?(context: ItemMoveContext<CalendarRecord, CalendarRecord>): boolean;
+  onItemMove?(context: ItemMoveContext<CalendarRecord, CalendarRecord>): void | Promise<void>;
+  onItemResize?(context: ItemResizeContext<CalendarRecord, CalendarRecord>): void | Promise<void>;
 }
 
 export interface ItemEnvironment {
@@ -52,13 +52,12 @@ export interface ItemPlacement {
   layout: ItemLayout;
   target: CalendarItemContext<CalendarRecord, CalendarRecord>;
   stateRef: Readonly<MutableRefObject<ItemInteractionState>>;
-  movable: boolean;
-  resizable: boolean;
   environment: ItemEnvironment;
   onSelect: () => void;
   onActivate: () => void;
 }
 
+/** Shared render configuration; page callbacks use method syntax for the same reason as ItemInteractionState. */
 export interface TimelineCalendarContextValue {
   gridColumns: string;
   rowHeight: number;
@@ -68,18 +67,15 @@ export interface TimelineCalendarContextValue {
   today: string;
 
   rowHeader: ReactNode;
-  renderRow: (context: RenderRowContext<CalendarRecord>) => ReactNode;
+  renderRow(context: RenderRowContext<CalendarRecord>): ReactNode;
   rowSelectable: boolean;
-  canActivateRowCells?: (row: CalendarRecord) => boolean;
+  canActivateRowCells?(row: CalendarRecord): boolean;
   cellsActivatable: boolean;
 
-  getItemRange: (item: CalendarRecord) => ItemRange;
-  getItem: (context: CalendarItemContext<CalendarRecord, CalendarRecord>) => CalendarItem;
-  itemsMovable: boolean;
-  itemsResizable: boolean;
+  getItem(record: CalendarRecord, row: CalendarRecord): CalendarItem;
 
   itemEnvironment: ItemEnvironment;
-  itemState: Readonly<MutableRefObject<ItemInteractionState>>;
+  stateRef: Readonly<MutableRefObject<ItemInteractionState>>;
 }
 
 export const TimelineCalendarContext = createContext<TimelineCalendarContextValue | null>(null);

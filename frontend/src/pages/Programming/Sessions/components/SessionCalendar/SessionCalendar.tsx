@@ -1,7 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type {
-  CalendarItemContext,
   ItemMoveContext,
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
@@ -9,7 +8,7 @@ import type { Program } from '../../../../../../../backend/src/features/programm
 import type { CycleReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Session, SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import useSessionCalendarData, { getSessionRange } from './hooks/useSessionCalendarData';
+import useSessionCalendarData from './hooks/useSessionCalendarData';
 import buildSessionItem from './SessionItem/SessionItem';
 import type useSessionActions from '../../hooks/actions/useSessionActions';
 import type useSessionSelection from '../../hooks/selection/useSessionSelection';
@@ -57,7 +56,7 @@ export default function SessionCalendar({
     return programs.filter(program => programIds.includes(program.id));
   }, [programIds, programs]);
 
-  const getItem = useCallback(({ data: session }: CalendarItemContext<Program, Session>) => ({
+  const getItem = useCallback((session: Session) => ({
     ...buildSessionItem(session, {
       onEdit: canWrite ? () => edit(session) : undefined,
       onDelete: canWrite ? () => remove(session) : undefined,
@@ -69,7 +68,7 @@ export default function SessionCalendar({
    * Reports the requested date to the session mutation owner.
    * @example moveSession(context) // saves the new start day
    */
-  async function moveSession({ item: session, nextRange }: ItemMoveContext<Program, Session>) {
+  async function moveSession({ record: session, nextRange }: ItemMoveContext<Program, Session>) {
     await move(session, nextRange.start);
   }
 
@@ -92,13 +91,12 @@ export default function SessionCalendar({
       selectedRowId={selectedProgramId}
       onRowSelect={selectProgram}
 
-      items={calendar.items}
-      getItemRange={getSessionRange}
+      records={calendar.records}
       getItem={getItem}
       selectedItemId={selectedSessionId}
 
-      onItemActivate={({ data: session }) => selectSession(session)}
-      onItemMove={canWrite ? moveSession : undefined}
+      onItemActivate={({ record: session }) => selectSession(session)}
+      onItemMove={moveSession}
       canItemMove={canMoveWithinProgram}
 
       onCellActivate={canWrite ? ({ row, period }) => add({ programId: row.id, date: period.key }) : undefined}

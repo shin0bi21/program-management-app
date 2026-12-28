@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react';
 import type { DateRange } from '../../utils/dateRange';
 
+/** Minimum shape of a calendar row or a source record; `id` is stable and unique. */
+export interface CalendarRecord {
+  id: string;
+}
+
 /** Half-open column interval (`start` inclusive, `end` exclusive). */
 export interface CalendarPeriod {
   key: string;
@@ -28,9 +33,12 @@ export interface CalendarItemAction {
   variant?: 'danger';
 }
 
-export interface CalendarItem {
+/**
+ * Everything the calendar needs to place, show, and interact with one record.
+ * Pages build it from their own records; leaving out an optional field leaves out that display or interaction.
+ */
+export interface CalendarItem extends CalendarRecord, ItemRange {
   ariaLabel: string;
-  selected?: boolean;
   draggable?: boolean;
   resizable?: boolean;
   className?: string;
@@ -44,23 +52,24 @@ export interface CalendarItem {
   onDelete?: () => void;
 }
 
-export interface CalendarItemContext<TRow, TItemData> {
+/** One displayed item with the row and source record it was built from. */
+export interface CalendarItemContext<TRow, TRecord> {
   row: TRow;
-  data: TItemData;
-  range: ItemRange;
+  record: TRecord;
+  item: CalendarItem;
 }
 
-export interface ItemResizeContext<TRow, TItemData> {
+export interface ItemResizeContext<TRow, TRecord> {
   row: TRow;
-  item: TItemData;
+  record: TRecord;
   originalRange: ItemRange;
   nextRange: ItemRange;
   edge: 'start' | 'end';
 }
 
-export interface ItemMoveContext<TRow, TItemData> {
+export interface ItemMoveContext<TRow, TRecord> {
   row: TRow;
-  item: TItemData;
+  record: TRecord;
   originalRange: ItemRange;
   destinationRow: TRow;
   nextRange: ItemRange;
@@ -74,17 +83,14 @@ export interface PeriodDefinition {
 
 export interface RenderRowContext<TRow> {
   row: TRow;
-  index: number;
 }
 
-export interface CalendarCellContext<TRow, TItemData> {
+export interface CalendarCellContext<TRow> {
   row: TRow;
-  rowIndex: number;
   period: CalendarPeriod;
-  items: readonly TItemData[];
 }
 
-export interface TimelineCalendarProps<TRow extends { id: string }, TItemData extends { id: string }> {
+export interface TimelineCalendarProps<TRow extends CalendarRecord, TRecord extends CalendarRecord> {
   ariaLabel?: string;
   rowHeight?: number;
   overscanRows?: number;
@@ -109,19 +115,18 @@ export interface TimelineCalendarProps<TRow extends { id: string }, TItemData ex
   selectedRowId?: string | null;
   onRowSelect?: (row: TRow, source?: 'row' | 'item') => void;
 
-  items: Record<string, readonly TItemData[] | undefined>;
-  getItemRange: (item: TItemData) => ItemRange;
-  getItem: (context: CalendarItemContext<TRow, TItemData>) => CalendarItem;
+  records: Record<string, readonly TRecord[] | undefined>;
+  getItem: (record: TRecord, row: TRow) => CalendarItem;
   selectedItemId?: string | null;
 
-  onItemActivate?: (context: CalendarItemContext<TRow, TItemData>) => void;
-  canItemMove?: (context: ItemMoveContext<TRow, TItemData>) => boolean;
-  onItemMove?: (context: ItemMoveContext<TRow, TItemData>) => void | Promise<void>;
-  onItemResize?: (context: ItemResizeContext<TRow, TItemData>) => void | Promise<void>;
+  onItemActivate?: (context: CalendarItemContext<TRow, TRecord>) => void;
+  canItemMove?: (context: ItemMoveContext<TRow, TRecord>) => boolean;
+  onItemMove?: (context: ItemMoveContext<TRow, TRecord>) => void | Promise<void>;
+  onItemResize?: (context: ItemResizeContext<TRow, TRecord>) => void | Promise<void>;
   dragEdgeSize?: number;
   dragScrollSpeed?: number;
 
-  onCellActivate?: (context: CalendarCellContext<TRow, TItemData>) => void;
+  onCellActivate?: (context: CalendarCellContext<TRow>) => void;
   canActivateRowCells?: (row: TRow) => boolean;
 
   loading?: boolean;

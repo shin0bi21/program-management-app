@@ -7,25 +7,26 @@ import { formatSessionTime } from '../../../utils/sessionSchedule';
 import './SessionItem.css';
 
 interface SessionItemOptions {
-  selected?: boolean;
   onEdit?: () => void;
   onDelete?: () => void;
 }
 
 /**
  * Builds the shared calendar item display and actions for a session.
- * @example buildSessionItem(session, { selected: true, onEdit: openEditor })
+ * @example buildSessionItem(session, { onEdit: openEditor })
  */
 export default function buildSessionItem(
   session: Session,
-  { selected = false, onEdit, onDelete }: SessionItemOptions = {},
+  { onEdit, onDelete }: SessionItemOptions = {},
 ): CalendarItem {
   const date = formatShortDate(session.date);
   const startTime = formatSessionTime(session.startTime);
   const endTime = formatSessionTime(session.endTime);
 
   return {
-    selected,
+    id: session.id,
+    start: session.date,
+    end: session.date,
     className: `session-item ${session.status}`,
     ariaLabel: `${session.title}, ${session.program}, ${session.cycle ?? 'Outside cycle dates'}, ${session.sessionType}, ${date}, ${startTime} to ${endTime}, ${session.statusLabel}`,
     summary: session.title,

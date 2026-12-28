@@ -14,7 +14,7 @@ describe('TaskItem', () => {
   afterEach(() => vi.useRealTimers());
 
   it('shows task details through the shared calendar-item hover behavior', () => {
-    render(<Item id={task.id} {...buildTaskItem({ ...task, program: 'Soft Skills', details: 'Prepare activities.' }, { onEdit: vi.fn(), onDelete: vi.fn() })} />);
+    render(<Item {...buildTaskItem({ ...task, program: 'Soft Skills', details: 'Prepare activities.' }, { onEdit: vi.fn(), onDelete: vi.fn() })} />);
 
     const item = screen.getByRole('button', { name: /Prepare workshop, Open, Aug 10, 2026 to Aug 12, 2026.*Open actions/ });
     expect(item).toHaveTextContent('Prepare workshop · Planning / Prep');
@@ -29,14 +29,14 @@ describe('TaskItem', () => {
   });
 
   it('uses the green Closed badge and calendar color for a closed task', () => {
-    render(<Item id={task.id} {...buildTaskItem(makeTask({ status: 'closed' }))} />);
+    render(<Item {...buildTaskItem(makeTask({ status: 'closed' }))} />);
 
     expect(screen.getByRole('button', { name: /Prepare workshop, Closed/ })).toHaveClass('task-item', 'closed');
     expect(within(showDetails()).getByText('Closed')).toHaveClass('text-success');
   });
 
   it('shows Operations as the program for an internal task', () => {
-    render(<Item id={task.id} {...buildTaskItem(task)} />);
+    render(<Item {...buildTaskItem(task)} />);
 
     const tooltip = showDetails();
     expect(within(tooltip).getByText('Operations')).toBeInTheDocument();
@@ -44,7 +44,7 @@ describe('TaskItem', () => {
 
   it('emits Close task from the task action menu', () => {
     const onCloseTask = vi.fn();
-    render(<Item id={task.id} {...buildTaskItem(task, { onCloseTask, onEdit: vi.fn(), onDelete: vi.fn() })} />);
+    render(<Item {...buildTaskItem(task, { onCloseTask, onEdit: vi.fn(), onDelete: vi.fn() })} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Prepare workshop.*Open actions/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Close task' }));
