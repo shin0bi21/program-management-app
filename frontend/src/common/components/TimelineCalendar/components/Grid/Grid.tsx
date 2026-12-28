@@ -1,5 +1,6 @@
+import { Temporal } from 'temporal-polyfill';
 import { useTimelineCalendarContext } from '../../calendarContext';
-import type { CalendarRecord, RowRecords } from '../../types';
+import type { CalendarPeriod, CalendarRecord, RowRecords } from '../../types';
 import Row from '../Row/Row';
 
 interface GridProps {
@@ -18,7 +19,7 @@ const EMPTY_RECORDS = [] as const;
  * Layout widths and heights are in pixels.
  * @param props.rows - Resource rows near the viewport.
  * @param props.records - Source records keyed by row.id; missing entries render an empty row.
- * @example At rowHeight = 92, topSpacerHeight = 368 reserves the four rows above the first visible one.
+ * @example With 150-pixel rows, topSpacerHeight = 600 reserves the four rows above the first visible one.
  */
 export default function Grid({
   rows,
@@ -32,7 +33,6 @@ export default function Grid({
     gridColumns,
     leadingPeriodWidth,
     periods,
-    formatPeriodLabel,
     today,
     rowHeader,
   } = useTimelineCalendarContext();
@@ -73,4 +73,11 @@ export default function Grid({
       <div style={{ height: bottomSpacerHeight }} aria-hidden="true" />
     </>
   );
+}
+
+/** Formats a day column's heading. @example formatPeriodLabel(buildDayPeriod('2026-08-19')) // 'Wed, Aug 19' */
+function formatPeriodLabel(period: CalendarPeriod) {
+  return Temporal.PlainDate.from(period.start).toLocaleString('en-CA', {
+    weekday: 'short', month: 'short', day: 'numeric',
+  });
 }

@@ -6,7 +6,7 @@ import {
 } from '../../calendarContext';
 import Cell from '../Cell/Cell';
 import Item from '../Item/Item';
-import type { CalendarCellContext, CalendarItemContext, CalendarRecord } from '../../types';
+import { ROW_HEIGHT, type CalendarCellContext, type CalendarItemContext, type CalendarRecord } from '../../types';
 import { getItemDensity, positionItems, type ItemDensity, type PositionedItem } from './utils/itemPosition';
 
 const HIDE_ITEM_SUMMARIES_AT = 8;
@@ -38,7 +38,7 @@ const Row = memo(function Row({
 }: RowProps) {
   const calendar = useTimelineCalendarContext();
   const {
-    periods, leadingPeriodWidth, gridColumns, rowHeight,
+    periods, leadingPeriodWidth, gridColumns,
     renderRow, rowSelectable, canActivateRowCells, cellsActivatable,
     getItem, stateRef,
   } = calendar;
@@ -55,7 +55,7 @@ const Row = memo(function Row({
     [records, row, getItem],
   );
   const placements = buildItemPlacements(positionItems(rowItems, periods), calendar, selectRow);
-  const rowStyle = { gridTemplateColumns: gridColumns, height: rowHeight };
+  const rowStyle = { gridTemplateColumns: gridColumns, height: ROW_HEIGHT };
   const itemLayerStyle = { gridTemplateColumns: gridColumns };
   const leadingPeriodStyle = { width: leadingPeriodWidth };
 
@@ -108,7 +108,7 @@ export default Row;
  */
 function buildItemPlacements(
   positionedItems: readonly PositionedItem<RowItem>[],
-  { periods, rowHeight, itemEnvironment, stateRef }: TimelineCalendarContextValue,
+  { periods, itemEnvironment, stateRef }: TimelineCalendarContextValue,
   onSelect: () => void,
 ) {
   return positionedItems.map((positionedItem): ItemPlacement => {
@@ -120,7 +120,7 @@ function buildItemPlacements(
       stateRef,
       layout: {
         rowId: target.row.id,
-        style: getItemStyle(positionedItem, density, rowHeight),
+        style: getItemStyle(positionedItem, density),
         density,
         hideSummary: laneCount >= HIDE_ITEM_SUMMARIES_AT,
         startsInWindow: target.item.start === periods[startIndex].key,
@@ -136,7 +136,6 @@ function buildItemPlacements(
 function getItemStyle(
   { startIndex, endIndex, lane, laneCount }: PositionedItem<RowItem>,
   density: ItemDensity,
-  rowHeight: number,
 ) {
   const { padding, gap } = ITEM_SPACING[density];
   let height = 26;
@@ -144,7 +143,7 @@ function getItemStyle(
   if (density !== 'normal') {
     const totalPadding = padding * 2;
     const totalGaps = gap * (laneCount - 1);
-    const availableHeight = rowHeight - totalPadding - totalGaps;
+    const availableHeight = ROW_HEIGHT - totalPadding - totalGaps;
     height = availableHeight / laneCount;
   }
 

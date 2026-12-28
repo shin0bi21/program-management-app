@@ -1,7 +1,8 @@
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
-import { Temporal } from 'temporal-polyfill';
-import type { ItemEnvironment, ItemPlacement } from '../../../../calendarContext';
+import type { ItemPlacement } from '../../../../calendarContext';
 import type { DateRange } from '../../../../../../utils/dateRange';
+import { PERIOD_WIDTH } from '../../../../types';
+import { addDays } from '../../../../utils/periods';
 import { getEdgeScrollDelta, getPeriodZoneBounds } from '../../utils/edgeAutoScroll';
 import { createItemPreview } from '../../utils/itemPreview';
 
@@ -105,14 +106,13 @@ export default function useItemMove(
    */
   function updateMove(event: PointerEvent) {
     const current = activeRef.current;
-    const environment = placement?.environment;
-    const viewport = environment?.viewportRef.current;
+    const viewport = placement?.environment.viewportRef.current;
 
-    if (!current?.moving || !viewport || !environment) return;
+    if (!current?.moving || !viewport) return;
 
     current.x = event.clientX;
     current.y = event.clientY;
-    updateMoveDestination(current, environment, viewport);
+    updateMoveDestination(current, viewport);
 
     current.preview?.element.style.setProperty(
       'transform',
@@ -126,20 +126,19 @@ export default function useItemMove(
    */
   function updateMoveAutoScroll() {
     const current = activeRef.current;
-    const environment = placement?.environment;
-    const viewport = environment?.viewportRef.current;
+    const viewport = placement?.environment.viewportRef.current;
 
-    if (!current?.moving || !viewport || !environment || current.x === undefined || current.y === undefined) return;
+    if (!current?.moving || !viewport || current.x === undefined || current.y === undefined) return;
 
-    const zone = getPeriodZoneBounds(viewport, environment.coveredLeftWidth);
-    const horizontal = getEdgeScrollDelta(current.x, zone.left, zone.right, environment.dragEdgeSize, environment.dragScrollSpeed);
-    const vertical = getEdgeScrollDelta(current.y, zone.viewportBounds.top, zone.viewportBounds.bottom, environment.dragEdgeSize, environment.dragScrollSpeed);
+    const zone = getPeriodZoneBounds(viewport);
+    const horizontal = getEdgeScrollDelta(current.x, zone.left, zone.right);
+    const vertical = getEdgeScrollDelta(current.y, zone.viewportBounds.top, zone.viewportBounds.bottom);
 
     if (!horizontal && !vertical) return;
 
     viewport.scrollLeft += horizontal;
     viewport.scrollTop += vertical;
-    updateMoveDestination(current, environment, viewport);
+    updateMoveDestination(current, viewport);
   }
 
   /**
@@ -196,24 +195,19 @@ export default function useItemMove(
 
 /**
  * Updates the supplied session's shifted date range and destination row from pointer and scroll coordinates.
- * @example With 100-pixel periods, a 140-pixel drag shifts the range one day.
+ * @example A 140-pixel drag shifts the range one day.
  */
-function updateMoveDestination(current: ActiveMove, environment: ItemEnvironment, viewport: HTMLElement) {
+function updateMoveDestination(current: ActiveMove, viewport: HTMLElement) {
   if (current.x === undefined || current.y === undefined) return;
 
   const delta = Math.round((current.x - current.startX
-    + viewport.scrollLeft - current.startScrollLeft) / environment.periodWidth);
-  const row = document.elementFromPoint(current.x, current.y)?.closest<HTMLElement>('.row');
+    + viewport.scrollLeft - current.startScrollLeft) / PERIOD_WIDTH);
+  const row = document.elementFromPoint(current.x, current.y)?.closest<HTMLElement>('[data-row-id]');
 
   current.delta = delta;
   current.nextRange = {
-    start: shiftDateKey(current.originalRange.start, delta),
-    end: shiftDateKey(current.originalRange.end, delta),
+    start: addDays(current.originalRange.start, delta),
+    end: addDays(current.originalRange.end, delta),
   };
   current.destinationRowId = row && viewport.contains(row) ? row.dataset.rowId : undefined;
-}
-
-/** Shifts a YYYY-MM-DD business date by whole calendar days without timezone conversion. */
-function shiftDateKey(dateKey: string, days: number) {
-  return Temporal.PlainDate.from(dateKey).add({ days }).toString();
 }

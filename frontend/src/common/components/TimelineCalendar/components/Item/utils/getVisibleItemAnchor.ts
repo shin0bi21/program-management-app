@@ -7,8 +7,8 @@
 export function getVisibleItemAnchor(trigger: HTMLElement | null, clientX?: number) {
   if (!trigger) return null;
 
-  const periodCells = trigger.closest('.row')
-    ?.querySelectorAll<HTMLElement>('.cell');
+  const periodCells = trigger.closest('[data-row-id]')
+    ?.querySelectorAll<HTMLElement>('[data-period]');
   // Ranged items can extend offscreen, so anchor details to the hovered visible period.
   const hoveredPeriod = clientX === undefined || clientX <= 0
     ? undefined

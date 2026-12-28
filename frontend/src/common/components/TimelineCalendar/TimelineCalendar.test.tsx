@@ -175,6 +175,19 @@ describe('TimelineCalendar', () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
+  it('moves one week per arrow click and stops at the applied range', () => {
+    const onPositionChange = vi.fn<NonNullable<CalendarProps['onPositionChange']>>();
+    renderCalendar({ dateRange: { start: '2026-08-05', end: '2026-08-31' }, onPositionChange });
+    const previous = screen.getByRole('button', { name: 'Previous' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(onPositionChange).toHaveBeenLastCalledWith({ date: '2026-08-16', offset: 0 });
+    fireEvent.click(previous);
+    expect(onPositionChange).toHaveBeenLastCalledWith({ date: '2026-08-09', offset: 0 });
+    fireEvent.click(previous);
+    expect(onPositionChange).toHaveBeenLastCalledWith({ date: '2026-08-05', offset: 0 });
+  });
+
   it('shows the load failure and retries from the calendar', () => {
     const onRetry = vi.fn<NonNullable<CalendarProps['onRetry']>>();
     const { rerender } = renderCalendar({ error: 'Load failed', errorTitle: 'Hours calendar unavailable', onRetry });

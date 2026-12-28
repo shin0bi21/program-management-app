@@ -1,6 +1,15 @@
 import type { ReactNode } from 'react';
 import type { DateRange } from '../../utils/dateRange';
 
+/** Width of one day column, in pixels. */
+export const PERIOD_WIDTH = 150;
+
+/** Width of the sticky row header that covers the start of the viewport, in pixels. */
+export const ROW_HEADER_WIDTH = 150;
+
+/** Height of every resource row, in pixels. */
+export const ROW_HEIGHT = 150;
+
 /** Minimum shape of a calendar row or a source record; `id` is stable and unique. */
 export interface CalendarRecord {
   id: string;
@@ -78,12 +87,6 @@ export interface ItemMoveContext<TRow, TRecord> {
   nextRange: DateRange;
 }
 
-export interface PeriodDefinition {
-  navigate?: (anchor: string, direction: 'previous' | 'next') => string;
-  buildInitial: (anchor: string, count: number) => CalendarPeriod[];
-  formatLabel: (period: CalendarPeriod) => string;
-}
-
 export interface RenderRowContext<TRow> {
   row: TRow;
 }
@@ -95,23 +98,14 @@ export interface CalendarCellContext<TRow> {
 
 export interface TimelineCalendarProps<TRow extends CalendarRecord, TRecord extends CalendarRecord> {
   ariaLabel?: string;
-  rowHeight?: number;
-  overscanRows?: number;
 
-  periodDefinition?: PeriodDefinition;
   initialDate?: string;
   position?: CalendarPosition | null;
   onPositionChange?: (position: CalendarPosition) => void;
-  periodCount?: number;
   dateRange?: DateRange;
-  overscanPeriods?: number;
   onInitialPeriods?: (periods: readonly CalendarPeriod[]) => void;
   onPeriodsBuilt?: (periods: readonly CalendarPeriod[], direction: 'left' | 'right') => void;
   onPeriodsReset?: (periods: readonly CalendarPeriod[]) => void;
-
-  showToolbar?: boolean;
-  showTodayButton?: boolean;
-  navigateDate?: (anchor: string, direction: 'previous' | 'next') => string;
 
   rows: readonly TRow[];
   rowHeader?: ReactNode;
@@ -127,8 +121,6 @@ export interface TimelineCalendarProps<TRow extends CalendarRecord, TRecord exte
   canItemMove?: (context: ItemMoveContext<TRow, TRecord>) => boolean;
   onItemMove?: (context: ItemMoveContext<TRow, TRecord>) => void | Promise<void>;
   onItemResize?: (context: ItemResizeContext<TRow, TRecord>) => void | Promise<void>;
-  dragEdgeSize?: number;
-  dragScrollSpeed?: number;
 
   onCellActivate?: (context: CalendarCellContext<TRow>) => void;
   canActivateRowCells?: (row: TRow) => boolean;

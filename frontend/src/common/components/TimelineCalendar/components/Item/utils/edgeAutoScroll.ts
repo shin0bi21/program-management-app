@@ -1,30 +1,28 @@
+import { ROW_HEADER_WIDTH } from '../../../types';
+
+const EDGE_SIZE = 72;
+const MIN_SPEED = 2;
+const MAX_SPEED = 14;
+
 /**
  * Produces a signed scroll speed while the pointer is inside either edge zone, or zero outside them.
- * Speed grows toward the edge, from 2 pixels per frame up to maxSpeed.
+ * Speed grows toward the edge, from MIN_SPEED to MAX_SPEED pixels per frame.
  * @param pointer - Pointer coordinate on the scrolling axis.
  * @param start - Start of the scrollable zone; must not exceed end.
  * @param end - End of the scrollable zone.
- * @param edgeSize - Positive width of each edge zone, in pixels.
- * @param maxSpeed - Speed at the very edge; at least 2.
- * @example getEdgeScrollDelta(5, 0, 100, 20, 10) // -7.5, scrolling toward the start
+ * @example getEdgeScrollDelta(36, 0, 600) // -7, scrolling toward the start
  */
-export function getEdgeScrollDelta(
-  pointer: number,
-  start: number,
-  end: number,
-  edgeSize: number,
-  maxSpeed: number,
-) {
+export function getEdgeScrollDelta(pointer: number, start: number, end: number) {
   const startDistance = pointer - start;
 
-  if (startDistance >= 0 && startDistance < edgeSize) {
-    return -Math.max(2, maxSpeed * (1 - startDistance / edgeSize));
+  if (startDistance >= 0 && startDistance < EDGE_SIZE) {
+    return -Math.max(MIN_SPEED, MAX_SPEED * (1 - startDistance / EDGE_SIZE));
   }
 
   const endDistance = end - pointer;
 
-  if (endDistance >= 0 && endDistance < edgeSize) {
-    return Math.max(2, maxSpeed * (1 - endDistance / edgeSize));
+  if (endDistance >= 0 && endDistance < EDGE_SIZE) {
+    return Math.max(MIN_SPEED, MAX_SPEED * (1 - endDistance / EDGE_SIZE));
   }
 
   return 0;
@@ -32,14 +30,13 @@ export function getEdgeScrollDelta(
 
 /**
  * Produces the period area's scroll-zone bounds, excluding the row header column.
- * @param rowColumnWidth - Width of the sticky row header, in pixels.
- * @example getPeriodZoneBounds(viewport, 125) // left starts 125 pixels into the viewport
+ * @example getPeriodZoneBounds(viewport) // left starts one row header into the viewport
  */
-export function getPeriodZoneBounds(viewport: HTMLElement, rowColumnWidth: number) {
+export function getPeriodZoneBounds(viewport: HTMLElement) {
   const bounds = viewport.getBoundingClientRect();
   return {
     viewportBounds: bounds,
-    left: bounds.left + rowColumnWidth,
+    left: bounds.left + ROW_HEADER_WIDTH,
     right: bounds.right,
   };
 }

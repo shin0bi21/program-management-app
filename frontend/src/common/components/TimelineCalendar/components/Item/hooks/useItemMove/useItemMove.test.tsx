@@ -3,12 +3,11 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ItemEnvironment, ItemInteractionState } from '../../../../calendarContext';
 import { makeItemPlacement } from '../../../../calendarTestUtils';
+import { PERIOD_WIDTH, ROW_HEADER_WIDTH } from '../../../../types';
 import type { StartPointerSession } from '../../../../hooks/usePointerSession/usePointerSession';
 import useItemMove from './useItemMove';
 
-const periods = [19, 20, 21, 22].map(day => ({
-  key: `2026-08-${day}`, start: `2026-08-${String(day).padStart(2, '0')}`, end: `2026-08-${String(day + 1).padStart(2, '0')}`,
-}));
+const START_X = ROW_HEADER_WIDTH + 50;
 
 describe('item move workflow', () => {
   afterEach(() => {
@@ -89,7 +88,6 @@ describe('item move workflow', () => {
 function setup() {
   const viewport = document.createElement('div');
   const row = document.createElement('div');
-  row.className = 'row';
   row.dataset.rowId = 'row-2';
   const source = document.createElement('div');
   source.textContent = 'Calendar item';
@@ -98,22 +96,22 @@ function setup() {
   document.body.appendChild(viewport);
   Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => row });
   vi.spyOn(viewport, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 600, 400));
-  vi.spyOn(source, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 50, 200, 30));
+  vi.spyOn(source, 'getBoundingClientRect').mockReturnValue(new DOMRect(ROW_HEADER_WIDTH, 50, 2 * PERIOD_WIDTH, 30));
   const startPointerSession = vi.fn<StartPointerSession>(() => true);
   const hideDetails = vi.fn<Parameters<typeof useItemMove>[1]>();
   const onMove = vi.fn<NonNullable<ItemInteractionState['onItemMove']>>();
   const suppressNextClick = vi.fn<ItemEnvironment['onClickSuppressionRequest']>();
   const rows = [{ id: 'row-1' }, { id: 'row-2' }];
   const placement = makeItemPlacement({ draggable: true });
-  Object.assign(placement.stateRef.current, { periods, rows, onItemMove: onMove });
+  Object.assign(placement.stateRef.current, { rows, onItemMove: onMove });
   placement.environment = { ...placement.environment, viewportRef: { current: viewport }, onPointerSessionRequest: startPointerSession, onClickSuppressionRequest: suppressNextClick };
   const event = {
-    button: 0, pointerType: 'mouse', pointerId: 7, clientX: 100, clientY: 60,
+    button: 0, pointerType: 'mouse', pointerId: 7, clientX: START_X, clientY: 60,
     currentTarget: source, stopPropagation: vi.fn(),
   } as unknown as ReactPointerEvent<HTMLDivElement>;
   return { placement, viewport, source, startPointerSession, hideDetails, onMove, suppressNextClick, event };
 }
 
-function pointer(type: string, x = 200, y = 60): PointerEvent {
+function pointer(type: string, x = START_X + PERIOD_WIDTH, y = 60): PointerEvent {
   return Object.assign(new Event(type), { clientX: x, clientY: y, pointerId: 7 }) as PointerEvent;
 }

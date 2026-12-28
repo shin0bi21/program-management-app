@@ -1,5 +1,5 @@
 import type { ItemPlacement, TimelineCalendarContextValue } from './calendarContext';
-import type { CalendarItem } from './types';
+import { PERIOD_WIDTH, ROW_HEADER_WIDTH, type CalendarItem } from './types';
 import { buildInitialDayPeriods } from './utils/periods';
 
 const defaultPeriods = [19, 20, 21, 22].map(day => ({
@@ -42,7 +42,6 @@ export function makeItemPlacement(
     onActivate: () => undefined,
     environment: {
       viewportRef: { current: null },
-      periodWidth: 100, coveredLeftWidth: 0, dragEdgeSize: 40, dragScrollSpeed: 12,
       onPointerSessionRequest: () => false,
       onClickSuppressionRequest: () => undefined,
       isClickSuppressed: () => false,
@@ -58,11 +57,9 @@ export function makeCalendarContext(
   const periods = overrides.periods ?? buildInitialDayPeriods('2026-08-19', 1);
   const placement = makeItemPlacement();
   return {
-    gridColumns: `100px 0 repeat(${periods.length}, 145px)`,
-    rowHeight: 80,
+    gridColumns: `${ROW_HEADER_WIDTH}px 0 repeat(${periods.length}, ${PERIOD_WIDTH}px)`,
     leadingPeriodWidth: 0,
     periods,
-    formatPeriodLabel: period => period.key,
     today: periods[0].start,
     rowHeader: 'Row',
     renderRow: () => 'Row',
