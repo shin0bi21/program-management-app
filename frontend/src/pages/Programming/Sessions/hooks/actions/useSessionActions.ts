@@ -15,7 +15,6 @@ import type { SetSessionAttendanceResult, SessionRosterMember } from '../../../.
 import type { CreateSessionInput, Session, SetSessionInput } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import { updateProgramCycleAssignments } from '../../../Programs/hooks/actions/programCycleAssignmentCache';
-import type { AddSessionFormContext, SessionCalendarCache } from '../../types';
 import { formatShortDate } from '../../../../../common/utils/date';
 import { getErrorMessage } from '../../../../../http/errors';
 
@@ -43,7 +42,7 @@ export default function useSessionActions({
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
   const [calendarRevision, setCalendarRevision] = useState(0);
-  const calendarCacheRef = useRef<SessionCalendarCache | null>(null);
+  const calendarCacheRef = useRef<{ upsert: (session: Session) => void; remove: (sessionId: string) => void } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   const syncSession = useCallback((
@@ -80,7 +79,7 @@ export default function useSessionActions({
   }, [queryClient, sessionTableQueryKey]);
 
   // Add and edit modal workflow.
-  const add = useCallback((context: AddSessionFormContext = {}) => {
+  const add = useCallback((context: Partial<Pick<Session, 'programId' | 'date'>> = {}) => {
     openModal(SessionModal, {
       target: { mode: 'add', context },
       onSave: async (input: CreateSessionInput) => {

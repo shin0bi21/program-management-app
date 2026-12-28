@@ -1,5 +1,5 @@
 import type { DateRange } from '../../../../../common/utils/dateRange';
-import { useCallback, useMemo, type MutableRefObject } from 'react';
+import { useCallback, useMemo } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type {
   BuildItemContext,
@@ -10,7 +10,6 @@ import type {
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
 import type { CycleReference, StaffReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
-import type { HoursCalendarCache } from '../../types';
 import type { Hours, HoursFilters } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import HoursCalendarItem from './HoursItem/HoursItem';
 import useHoursCalendarData from './hooks/useHoursCalendarData';
@@ -27,7 +26,7 @@ interface HoursCalendarProps {
   filters: HoursFilters;
   dateRange?: DateRange | null;
   canWrite: boolean;
-  calendarCacheRef: MutableRefObject<HoursCalendarCache | null>;
+  calendarCacheRef: ReturnType<typeof useHoursActions>['calendarCacheRef'];
   actions: Pick<ReturnType<typeof useHoursActions>, 'add' | 'edit' | 'move' | 'delete'>;
   selection: Pick<ReturnType<typeof useHoursSelection>, 'selectedStaff' | 'selectStaff'>;
 }

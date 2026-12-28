@@ -1,10 +1,10 @@
-import { useCallback, useEffect, type MutableRefObject } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useDataBuffer } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer';
 import type { PeriodRange } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import { getTasksCalendarData } from '../api/taskCalendar.api';
 import { getTaskId, getTaskRange } from '../taskCalendarRecords';
-import type { TaskCalendarCache } from '../../../types';
+import type useTaskActions from '../../../hooks/actions/useTaskActions';
 import type { Task, TaskFilters } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 /**
@@ -18,7 +18,7 @@ import type { Task, TaskFilters } from '../../../../../../../../backend/src/feat
  */
 export default function useTaskCalendarData(
   filters: TaskFilters,
-  calendarCacheRef: MutableRefObject<TaskCalendarCache | null>,
+  calendarCacheRef: ReturnType<typeof useTaskActions>['calendarCacheRef'],
   ready = true,
   dateRange?: DateRange | null,
 ) {

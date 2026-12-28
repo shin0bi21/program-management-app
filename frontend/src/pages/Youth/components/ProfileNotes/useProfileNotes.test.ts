@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -7,7 +8,7 @@ import {
 } from '../../api/youth.api';
 import type { YouthProfileNote } from '../../../../../../backend/src/features/youth/notes/contracts/youthProfileNotes.schemas';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
-import type { ConfirmAction } from '../../../../common/components/ConfirmModal/types';
+import type ConfirmModal from '../../../../common/components/ConfirmModal/ConfirmModal';
 import type { ProfileNoteModalProps } from './ProfileNoteModal/ProfileNoteModal';
 import useProfileNotes, { profileNotesQueryKey } from './useProfileNotes';
 
@@ -44,7 +45,7 @@ describe('useProfileNotes', () => {
 
     act(() => result.current.requestDelete(note));
 
-    await act(async () => (openModal.mock.lastCall?.[1] as ConfirmAction).onConfirm());
+    await act(async () => (openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>).onConfirm());
 
     expect(deleteYouthProfileNote).toHaveBeenCalledWith('youth-1', 'note-1');
     expect(queryClient.getQueryData(profileNotesQueryKey('youth-1'))).toEqual([]);

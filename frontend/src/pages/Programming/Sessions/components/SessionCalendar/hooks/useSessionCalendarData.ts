@@ -1,10 +1,10 @@
-import { useCallback, useEffect, type MutableRefObject } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useDataBuffer } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer';
 import type { PeriodRange } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
 import type { Session, SessionFilters } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import type { CycleReference } from '../../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import type { DateRange } from '../../../../../../common/utils/dateRange';
-import type { SessionCalendarCache } from '../../../types';
+import type useSessionActions from '../../../hooks/actions/useSessionActions';
 import { getSessionsCalendarData } from '../api/sessionCalendar.api';
 
 /** Returns a session's stable calendar key. @example getSessionId(session) // session.id */
@@ -35,7 +35,7 @@ export default function useSessionCalendarData(
   filters: SessionFilters,
   dateRange: DateRange | null | undefined,
   cycles: readonly CycleReference[],
-  calendarCacheRef: MutableRefObject<SessionCalendarCache | null>,
+  calendarCacheRef: ReturnType<typeof useSessionActions>['calendarCacheRef'],
   ready = true,
   revision = 0,
 ) {

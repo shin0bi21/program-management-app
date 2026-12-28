@@ -1,9 +1,9 @@
-import { useCallback, useEffect, type MutableRefObject } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useDataBuffer } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer';
 import type { PeriodRange } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import { getHoursCalendarData } from '../api/hoursCalendar.api';
-import type { HoursCalendarCache } from '../../../types';
+import type useHoursActions from '../../../hooks/actions/useHoursActions';
 import type { HoursFilters, Hours } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import type { CycleReference } from '../../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 
@@ -24,7 +24,7 @@ export default function useHoursCalendarData(
   filters: HoursFilters,
   dateRange: DateRange | null | undefined,
   cycles: readonly CycleReference[],
-  calendarCacheRef: MutableRefObject<HoursCalendarCache | null>,
+  calendarCacheRef: ReturnType<typeof useHoursActions>['calendarCacheRef'],
   ready = true,
 ) {
   const loadRange = useCallback(async ({ start, end }: PeriodRange, signal: AbortSignal) => {

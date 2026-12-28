@@ -1,4 +1,4 @@
-import type { ComponentProps, MutableRefObject } from 'react';
+import type { ComponentProps } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
@@ -14,7 +14,6 @@ import {
   getHoursCalendarData,
 } from './api/hoursCalendar.api';
 import type { StaffReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
-import type { HoursCalendarCache } from '../../types';
 import type { Hours, HoursFilters } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
@@ -202,7 +201,7 @@ function renderCalendar({
   onMove?: Mock<HoursCalendarActions['move']>;
 } = {}) {
   vi.mocked(getHoursCalendarData).mockResolvedValue(data);
-  const calendarCacheRef: MutableRefObject<HoursCalendarCache | null> = { current: null };
+  const calendarCacheRef: ComponentProps<typeof HoursCalendar>['calendarCacheRef'] = { current: null };
   const result = render(
     <HoursCalendar
       staff={staff}

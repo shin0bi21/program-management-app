@@ -1,4 +1,4 @@
-import { useMemo, type MutableRefObject } from 'react';
+import { useMemo } from 'react';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type {
@@ -11,7 +11,6 @@ import type {
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
 import type { StaffReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
-import type { TaskCalendarCache } from '../../types';
 import TaskItem from './TaskItem/TaskItem';
 import useTaskCalendarData from './hooks/useTaskCalendarData';
 import { getTaskId, getTaskRange } from './taskCalendarRecords';
@@ -29,7 +28,7 @@ interface TaskCalendarProps {
   canWrite: boolean;
   actions: Pick<ReturnType<typeof useTaskActions>, 'add' | 'edit' | 'delete' | 'setStatus' | 'setTaskRange'>;
   selection: Pick<ReturnType<typeof useTaskSelection>, 'selectedStaffId' | 'selectedTaskId' | 'selectTask' | 'selectStaff'>;
-  calendarCacheRef: MutableRefObject<TaskCalendarCache | null>;
+  calendarCacheRef: ReturnType<typeof useTaskActions>['calendarCacheRef'];
 }
 
 /**

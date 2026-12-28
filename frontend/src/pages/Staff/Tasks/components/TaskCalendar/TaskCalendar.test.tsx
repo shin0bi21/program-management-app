@@ -1,5 +1,5 @@
 import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
-import type { ComponentProps, MutableRefObject, ReactElement } from 'react';
+import type { ComponentProps, ReactElement } from 'react';
 import { act, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,7 +9,6 @@ import { getTasksCalendarData } from './api/taskCalendar.api';
 import type { StaffReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { makeTask } from '../../../../../tests/factories/task';
-import type { TaskCalendarCache } from '../../types';
 import type { Task } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import TaskCalendar from './TaskCalendar';
 import type TaskItem from './TaskItem/TaskItem';
@@ -273,7 +272,7 @@ function renderCalendar({
     setStatus: vi.fn().mockResolvedValue(undefined),
     setTaskRange: vi.fn().mockResolvedValue(null),
   };
-  const calendarCacheRef: MutableRefObject<TaskCalendarCache | null> = { current: null };
+  const calendarCacheRef: ComponentProps<typeof TaskCalendar>['calendarCacheRef'] = { current: null };
   const onTaskSelect = vi.fn<ComponentProps<typeof TaskCalendar>['selection']['selectTask']>();
   const onStaffSelect = vi.fn<ComponentProps<typeof TaskCalendar>['selection']['selectStaff']>();
   const rendered = render(<TaskCalendar
