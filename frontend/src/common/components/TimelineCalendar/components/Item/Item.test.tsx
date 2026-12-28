@@ -2,19 +2,16 @@
 import { useState, type ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
-import type { ItemCalendarProps } from '../../types';
+import type { ItemPlacement } from '../../calendarContext';
+import { makeCalendarItem, makeItemPlacement } from '../../calendarTestUtils';
 import Item from './Item';
 
-const target = { row: { id: 'row-1' }, data: { id: 'item-1' }, range: { start: '2026-08-19', end: '2026-08-20' } };
-
-const itemProps = {
-  id: 'item-1',
+const itemProps = makeCalendarItem({
   ariaLabel: 'Prepare workshop',
   summary: 'Prepare workshop',
   detailTitle: 'Prepare workshop details',
   details: [{ label: 'Program', value: 'After School' }],
-};
+});
 
 describe('Item', () => {
   afterEach(() => {
@@ -24,11 +21,11 @@ describe('Item', () => {
 
   it('selects its row before activating the item', () => {
     const calls: string[] = [];
-    const calendar = makeItemCalendarProps(target, {
+    const placement = makeItemPlacement({}, {
       onSelect: () => calls.push('select'),
       onActivate: () => calls.push('activate'),
     });
-    render(<Item {...itemProps} calendar={calendar} />);
+    render(<Item {...itemProps} placement={placement} />);
     const trigger = screen.getByRole('button', { name: 'Prepare workshop' });
 
     fireEvent.click(trigger);
@@ -38,12 +35,12 @@ describe('Item', () => {
 
   it('reads click suppression at event time before selection, activation, or opening menus', () => {
     let suppressed = true;
-    const onSelect = vi.fn<ItemCalendarProps['onSelect']>();
-    const onActivate = vi.fn<ItemCalendarProps['onActivate']>();
-    const calendar = makeItemCalendarProps(target, {
-      environment: { ...makeItemCalendarProps(target).environment, isClickSuppressed: () => suppressed }, onSelect, onActivate,
+    const onSelect = vi.fn<ItemPlacement['onSelect']>();
+    const onActivate = vi.fn<ItemPlacement['onActivate']>();
+    const placement = makeItemPlacement({}, {
+      environment: { ...makeItemPlacement().environment, isClickSuppressed: () => suppressed }, onSelect, onActivate,
     });
-    render(<Item {...itemProps} calendar={calendar} onEdit={vi.fn()} />);
+    render(<Item {...itemProps} placement={placement} onEdit={vi.fn()} />);
     const trigger = screen.getByRole('button', { name: /Prepare workshop.*Open actions/ });
 
     fireEvent.click(trigger);
@@ -59,10 +56,10 @@ describe('Item', () => {
   });
 
   it('selects the row without activating the item when clicking a resize handle', () => {
-    const onSelect = vi.fn<ItemCalendarProps['onSelect']>();
-    const onActivate = vi.fn<ItemCalendarProps['onActivate']>();
-    const calendar = makeItemCalendarProps(target, { resizable: true, onSelect, onActivate });
-    render(<Item {...itemProps} calendar={calendar} />);
+    const onSelect = vi.fn<ItemPlacement['onSelect']>();
+    const onActivate = vi.fn<ItemPlacement['onActivate']>();
+    const placement = makeItemPlacement({ resizable: true }, { onSelect, onActivate });
+    render(<Item {...itemProps} placement={placement} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Resize start of item-1' }));
 
@@ -99,6 +96,8 @@ describe('Item', () => {
 
     render(<Item
       id="task-1"
+      start="2026-08-19"
+      end="2026-08-20"
       ariaLabel="Prepare workshop"
       summary="Prepare workshop"
       detailTitle="Prepare workshop details"
@@ -123,6 +122,8 @@ describe('Item', () => {
 
     render(<Item
       id="task-1"
+      start="2026-08-19"
+      end="2026-08-20"
       ariaLabel="Prepare workshop"
       summary="Prepare workshop"
       detailTitle="Prepare workshop details"

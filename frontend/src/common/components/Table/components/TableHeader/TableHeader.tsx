@@ -1,18 +1,17 @@
-import { flexRender, type RowData } from '@tanstack/react-table';
+import { flexRender, type Header, type RowData } from '@tanstack/react-table';
 import type { KeyboardEvent, PointerEvent } from 'react';
-import type { TableHeaderInstance } from '../../Table.types';
-import { getTableColumnHeader } from '../../table.utils';
+import type { AppTableFeatures } from '../../table.utils';
 
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
 
 interface TableHeaderProps<T extends RowData> {
-  headers: TableHeaderInstance<T>[];
-  onResizeDrag: (header: TableHeaderInstance<T>, event: PointerEvent<HTMLButtonElement>) => void;
-  onResizeKeyDown: (header: TableHeaderInstance<T>, event: KeyboardEvent<HTMLButtonElement>) => void;
+  headers: Header<AppTableFeatures, T, unknown>[];
+  onResizeDrag: (header: Header<AppTableFeatures, T, unknown>, event: PointerEvent<HTMLButtonElement>) => void;
+  onResizeKeyDown: (header: Header<AppTableFeatures, T, unknown>, event: KeyboardEvent<HTMLButtonElement>) => void;
 }
 
 interface TableHeaderCellProps<T extends RowData> extends Omit<TableHeaderProps<T>, 'headers'> {
-  header: TableHeaderInstance<T>;
+  header: Header<AppTableFeatures, T, unknown>;
 }
 
 /**
@@ -51,6 +50,7 @@ function TableHeaderCell<T extends RowData>({
   onResizeDrag,
   onResizeKeyDown,
 }: TableHeaderCellProps<T>) {
+  const column = header.column.columnDef;
   const sortDirection = header.column.getIsSorted();
   const headerLabel = flexRender(header.column.columnDef.header, header.getContext());
 
@@ -69,7 +69,7 @@ function TableHeaderCell<T extends RowData>({
         <button
           type="button"
           className="table-resize-handle"
-          aria-label={`Resize ${getTableColumnHeader(header.column)} column`}
+          aria-label={`Resize ${typeof column.header === 'string' ? column.header : header.column.id} column`}
           onPointerDown={event => onResizeDrag(header, event)}
           onDoubleClick={() => header.column.resetSize()}
           onKeyDown={event => onResizeKeyDown(header, event)}

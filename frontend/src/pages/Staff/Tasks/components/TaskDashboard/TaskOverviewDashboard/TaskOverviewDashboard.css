@@ -5,29 +5,10 @@
   color: var(--color-ink);
 }
 
-.task-overview > .content > dl {
+.task-overview > .content > .details {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
   gap: var(--space-3);
-  margin: 0;
-}
-
-.task-overview dt {
-  font-size: 0.74rem;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
-}
-
-.task-overview dd {
-  margin-top: 7px;
-  font-weight: 750;
-  line-height: 1;
-  overflow-wrap: anywhere;
-}
-
-.task-overview > .actions {
-  flex: none;
-  align-self: flex-start;
 }
 
 .task-breakdown .report {
@@ -70,7 +51,7 @@
   border: var(--border-line-soft);
   border-left-width: 4px;
   border-radius: 0;
-  background: var(--color-surface-warm);
+  background: var(--color-page-surface);
 }
 
 .task-breakdown .task-section h3 {
@@ -122,7 +103,7 @@
 }
 
 .task-breakdown .task-description span {
-  color: var(--color-muted);
+  color: var(--color-body);
   font-size: 0.82rem;
 }
 
@@ -150,7 +131,7 @@
 
 .task-breakdown .task-section p {
   margin: 0;
-  color: var(--color-muted);
+  color: var(--color-body);
 }
 
 @media (max-width: 520px) {

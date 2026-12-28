@@ -216,7 +216,8 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
       continue;
     }
 
-    if (file.startsWith('scripts/scaffold/') || file.startsWith('scripts/reports/')) {
+    if (file.startsWith('scripts/architecture/') || file.startsWith('scripts/eslint/')
+      || file.startsWith('scripts/scaffold/') || file.startsWith('scripts/reports/')) {
       plan.static = true;
       continue;
     }

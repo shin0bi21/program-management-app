@@ -54,7 +54,7 @@ const VIEW_OPTIONS = [
  * Displays a page with its header, messages, dashboards, and content or collection views.
  * The header, messages, dashboards, tables, and calendars mount immediately; search and filter
  * menus wait until preferences are ready. Each view owns its own loading state.
- * @param props.preferences - Readiness, applied search, filters, column visibility, and the current view. Defaults to ready when omitted.
+ * @param props.preferences - Readiness, applied search, filters, and the current view. Defaults to ready when omitted.
  * @param props.ariaLabel - Name announced for the page's main content.
  * @param props.fillViewport - Lets the content fill the viewport from tablet widths.
  * @param props.dashboardContainer - Dashboards displayed above the table or calendar.

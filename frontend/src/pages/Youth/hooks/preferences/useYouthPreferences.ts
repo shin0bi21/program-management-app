@@ -1,11 +1,13 @@
 import { useMemo } from 'react';
-import useAccountPreferences from '../../../../common/features/Preferences/account/useAccountPreferences';
+import useFilterPreferences from '../../../../common/features/Preferences/account/filters/useFilterPreferences';
+import useSearchPreference from '../../../../common/features/Preferences/account/search/useSearchPreference';
+import useTablePreferences from '../../../../common/features/Preferences/device/table/useTablePreferences';
 import { cycleFilter, programFilter, schoolFilter } from '../../../../common/features/referenceData/filters';
 import {
   availableIds,
-  preferenceIds,
-} from '../../../../common/features/Preferences/preferences';
-import type { YouthFilters } from '../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
+  preferenceList,
+} from '../../../../common/features/Preferences/preferences.utils';
+import { youthSortKeySchema, type YouthFilters } from '../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 
 import type { ReferenceDataQuery } from '../../../../common/features/referenceData/hooks/useReferenceData';
 import type { CycleReference, ProgramReference, SchoolReference } from '../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
@@ -26,17 +28,23 @@ export default function useYouthPreferences({
   cycleData,
   schoolData,
 }: YouthReferences) {
-  const availableProgramIds = availableIds(programData.data, programData.isLoading || Boolean(programData.error));
-  const availableCycleIds = availableIds(cycleData.data, cycleData.isLoading || Boolean(cycleData.error));
-  const availableSchoolIds = availableIds(schoolData.data, schoolData.isLoading || Boolean(schoolData.error));
+  const availableProgramIds = availableIds(programData.data, programData);
+  const availableCycleIds = availableIds(cycleData.data, cycleData);
+  const availableSchoolIds = availableIds(schoolData.data, schoolData);
 
-  const { preferences, applyPreferences, ready, error } = useAccountPreferences({
-    key: 'youth-profile-filters',
+  const table = useTablePreferences({
+    key: 'youth-preferences',
+    sortKeys: youthSortKeySchema.options,
+    defaultSorting: [{ id: 'firstName', desc: false }],
+  });
+  const search = useSearchPreference('youth-preferences');
+  const filters = useFilterPreferences({
+    key: 'youth-preferences',
     waiting: programData.isLoading || cycleData.isLoading || schoolData.isLoading,
     filters: {
-      programIds: preferenceIds(availableProgramIds),
-      cycleIds: preferenceIds(availableCycleIds),
-      schoolIds: preferenceIds(availableSchoolIds),
+      programIds: preferenceList({ available: availableProgramIds }),
+      cycleIds: preferenceList({ available: availableCycleIds }),
+      schoolIds: preferenceList({ available: availableSchoolIds }),
     },
   });
 
@@ -47,22 +55,23 @@ export default function useYouthPreferences({
   ], [programData.data, cycleData.data, schoolData.data]);
 
   const appliedFilters = useMemo<YouthFilters>(
-    () => ({ search: preferences.search, ...preferences.filters }),
-    [preferences.filters, preferences.search],
+    () => ({ search: search.appliedValue, ...filters.values }),
+    [filters.values, search.appliedValue],
   );
 
   return {
-    ready,
-    error,
+    ready: search.ready && filters.ready,
+    error: search.error ?? filters.error,
+    table,
     appliedFilters,
     search: {
-      appliedValue: preferences.search,
-      apply: (search: string) => applyPreferences({ search }),
+      appliedValue: search.appliedValue,
+      apply: search.apply,
     },
     filters: {
-      values: preferences.filters,
+      values: filters.values,
       definitions: filterDefinitions,
-      apply: (filters: Partial<typeof preferences.filters>) => applyPreferences({ filters }),
+      apply: filters.apply,
     },
   };
 }

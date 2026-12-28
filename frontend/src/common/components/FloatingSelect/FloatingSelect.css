@@ -15,21 +15,9 @@
   width: 100%;
 }
 
-.floating-select-trigger:focus-visible {
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px var(--accent-18);
-  outline: none;
-}
-
-.floating-select-trigger:disabled,
 .search-input.floating-select-search:has(input:disabled) {
   cursor: not-allowed;
   opacity: 0.6;
-}
-
-.floating-select-placeholder,
-.floating-select-empty {
-  color: var(--color-muted);
 }
 
 .floating-menu-panel.floating-select-menu {
@@ -48,24 +36,9 @@
 }
 
 .floating-select-empty {
+  color: var(--color-body);
   font-size: 0.875rem;
   padding: 9px 12px;
-}
-
-.floating-select-option-row {
-  display: flex;
-  align-items: stretch;
-  gap: 2px;
-}
-
-.floating-select-option-row .floating-select-option {
-  flex: 1;
-  min-width: 0;
-}
-
-.floating-menu-panel .floating-select-option[aria-checked="true"] {
-  background: var(--accent-10);
-  color: var(--color-accent);
 }
 
 .floating-select-option[role="option"] {
@@ -90,13 +63,13 @@
 .floating-select-option-actions {
   display: flex;
   flex: 0 0 auto;
-  border-top: 1px solid var(--ink-08);
+  border-top: var(--border-line);
 }
 
 .floating-menu-panel .floating-select-option-action {
   flex: 0 0 2rem;
   padding: 0.5rem;
-  color: var(--color-muted);
+  color: var(--color-body);
 }
 
 .floating-menu-panel .floating-select-option-action:hover {
@@ -104,11 +77,11 @@
 }
 
 .floating-menu-panel .floating-select-option-action.danger:hover {
-  color: var(--color-danger-btn);
+  color: var(--color-danger);
 }
 
 .floating-menu-panel .floating-select-action {
-  border-bottom: 1px solid var(--ink-08);
+  border-bottom: var(--border-line);
   border-radius: 6px 6px 0 0;
   color: var(--color-accent);
   flex: 0 0 auto;
@@ -127,7 +100,7 @@
   right: 0.75rem;
   top: 50%;
   transform: translateY(-50%);
-  color: var(--color-muted);
+  color: var(--color-body);
   font-size: 0.875rem;
   pointer-events: none;
 }

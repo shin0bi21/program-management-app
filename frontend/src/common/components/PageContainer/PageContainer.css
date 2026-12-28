@@ -38,16 +38,27 @@
   flex-direction: column;
   min-width: 0;
   min-height: 0;
+  padding: var(--space-2);
   overflow: clip;
   border: var(--border-line-soft);
   border-radius: var(--radius-md);
-  background: var(--color-card-surface);
+  background: var(--color-white);
   box-shadow: var(--shadow-card);
+}
+
+.page-body > :is(.table-container, .timeline-calendar) > .header {
+  padding: 0 0 var(--space-2);
+}
+
+.page-body > .table-container > .table-wrapper,
+.page-body > .timeline-calendar > .body {
+  border: var(--border-line);
+  border-radius: var(--radius-md);
 }
 
 .page-container > .page-body > .empty-state {
   padding: 28px;
-  color: var(--color-muted);
+  color: var(--color-body);
   text-align: center;
 }
 

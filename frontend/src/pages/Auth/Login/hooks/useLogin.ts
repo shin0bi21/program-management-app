@@ -5,7 +5,7 @@ import { useMutation } from '@tanstack/react-query';
 import type { z } from 'zod';
 
 import { loginSchema } from '../../../../../../backend/src/features/auth/common/contracts/auth.schemas';
-import { login } from '../../../../auth/auth.api';
+import { login } from '../../../../auth/api/auth.api';
 import { useAuth } from '../../../../auth/authContext';
 import { getDeviceFingerprint } from '../../../../auth/deviceFingerprint';
 import { getLastAuthPath, setAuthData } from '../../../../auth/storage';

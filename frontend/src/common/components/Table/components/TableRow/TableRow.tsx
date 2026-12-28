@@ -1,10 +1,11 @@
-import { flexRender, type RowData } from '@tanstack/react-table';
+import { flexRender, type Cell, type Row, type RowData } from '@tanstack/react-table';
 import { memo, type KeyboardEvent, type MouseEvent } from 'react';
-import type { TableCellInstance, TableNavigationKey, TableRowInstance } from '../../Table.types';
+import type { AppTableFeatures } from '../../table.utils';
+import type { TableNavigationKey } from '../TableBody/hooks/useTableNavigation/useTableNavigation';
 
 interface TableRowProps<T extends RowData> {
-  row: TableRowInstance<T>;
-  cells: TableCellInstance<T>[];
+  row: Row<AppTableFeatures, T>;
+  cells: Cell<AppTableFeatures, T, unknown>[];
   selected: boolean;
   tabbable: boolean;
   rowIndex: number;

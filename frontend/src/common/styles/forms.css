@@ -67,7 +67,7 @@
 }
 
 .form-section-title .optional {
-  color: var(--color-muted);
+  color: var(--color-body);
   font-size: 0.8125rem;
   font-weight: 400;
 }

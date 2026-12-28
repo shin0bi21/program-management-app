@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import type { HeroImage } from './types';
+import type { HomepageImage } from '../../../../../../../backend/src/features/homepage/common/contracts/homepage.schemas';
 
 interface HeroPhotoProps {
-  photo: HeroImage;
+  photo: HomepageImage;
 }
 
 /**

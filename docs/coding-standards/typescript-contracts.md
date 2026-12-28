@@ -43,8 +43,7 @@ Document constraints and behavior that types cannot express using
   introducing single-use wrapper aliases; reserve named `*Input` / `*Result`
   contracts for distinct shapes that need their own identity. Request bodies and
   shared domain values take their types from [shared contracts](#shared-contracts).
-  Keep other types beside their owner; follow
-  [frontend type ownership](../frontend/01-ownership.md#place-types-and-utilities).
+  Keep other types beside their owner.
 - Reuse an existing field's type directly, for example `Hours['type']`.
 - Derive a union from its runtime schema, for example
   `type HoursCategory = z.infer<typeof hoursCategorySchema>`, and read its values
@@ -62,7 +61,7 @@ import type { SetTaskInput } from '../../../../../../backend/src/features/staff/
 
 export function setTask(input: SetTaskInput, id?: Task['id']): Promise<Task> {
   const path = id ? `/tasks/${id}` : '/tasks';
-  return id ? apiClient.put<Task>(path, input) : apiClient.post<Task>(path, input);
+  return id ? apiClient.patch<Task>(path, input) : apiClient.post<Task>(path, input);
 }
 ```
 
@@ -100,7 +99,7 @@ Put schemas and validators shared across features in
   the query returns: `z.string()` for IDs, dates, and timestamps, domain enums for
   domain values, and `.nullable()` where the column allows null. Cursor lists
   respond with `cursorPageSchema(rowSchema)`; their sort keys come only from the
-  contract's `<domain>SortKeySchema`, which `local/cursor-sort-keys` enforces.
+  contract's `<domain>SortKeySchema`.
 - Services type query rows with the contract record (`sql<Task[]>`), and frontend
   adapters, state, fixtures, and factories use the same type. Select only the
   columns the response sends; when a schema still drops or reshapes a field, a
@@ -118,9 +117,9 @@ Put schemas and validators shared across features in
   both sides save the same value. Keep each rule in step with the database check or
   column length it guards; a constraint failure reaches users as a server error,
   not a field message.
-- Import contracts with relative paths. Contract source imports `zod` and other
-  contracts (`vitest` in tests). ESLint (`local/import-direction`) enforces both
-  that rule and limiting frontend imports from the backend to contract directories.
-  The frontend resolves `zod` from its own dependencies.
+- Import contracts with relative paths. Contract source imports only `zod` and
+  other contracts (`vitest` in tests), and the frontend imports from the backend
+  only through contract directories. The frontend resolves `zod` from its own
+  dependencies.
 - Test a contract rule once in `<name>.test.ts` beside it; the backend suite runs
   these tests.

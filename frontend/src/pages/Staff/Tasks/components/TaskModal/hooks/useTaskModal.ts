@@ -1,12 +1,16 @@
 import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { setTaskSchema } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
-import type { TaskFormData } from '../../../types';
+import { setTaskSchema, type Task } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import { getDate } from '../../../../../../common/utils/date';
 
+export interface UseTaskModalOptions {
+  task?: Task;
+  context?: Partial<Pick<Task, 'startDate' | 'dueDate' | 'staffId'>>;
+}
+
 /** Initializes and validates a task draft using the saved task or selected calendar context. */
-export default function useTaskModal({ task, context }: TaskFormData) {
+export default function useTaskModal({ task, context }: UseTaskModalOptions) {
   const startDate = task?.startDate ?? context?.startDate ?? getDate();
   const form = useForm({
     resolver: zodResolver(setTaskSchema.body),

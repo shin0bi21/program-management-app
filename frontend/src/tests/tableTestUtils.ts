@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import type { RowData } from '@tanstack/react-table';
-import type { TableCellContext, TableColumnDef } from '../common/components/Table/Table.types';
+import type { CellContext, ColumnDef, RowData } from '@tanstack/react-table';
+import type { AppTableFeatures } from '../common/components/Table/table.utils';
 
 /**
  * Evaluates one table column's cell renderer or `accessorFn` for a row fixture.
@@ -11,9 +11,9 @@ import type { TableCellContext, TableColumnDef } from '../common/components/Tabl
  * @returns Rendered cell output or accessed value.
  * @example renderTableCell(actionsColumn, task) // renders the row's action cell
  */
-export function renderTableCell<T extends RowData>(column: TableColumnDef<T, unknown>, row: T): ReactNode {
+export function renderTableCell<T extends RowData>(column: ColumnDef<AppTableFeatures, T, unknown>, row: T): ReactNode {
   if (typeof column.cell === 'function') {
-    return column.cell({ row: { original: row } } as TableCellContext<T, unknown>);
+    return column.cell({ row: { original: row } } as CellContext<AppTableFeatures, T, unknown>);
   }
   if ('accessorFn' in column && typeof column.accessorFn === 'function') {
     return column.accessorFn(row, 0) as ReactNode;

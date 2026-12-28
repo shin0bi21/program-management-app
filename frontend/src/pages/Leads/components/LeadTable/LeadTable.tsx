@@ -1,13 +1,12 @@
 import Table from '../../../../common/components/Table/Table';
-import type { TableColumnDef } from '../../../../common/components/Table/Table.types';
-import { leadSortKeySchema, type Lead, type LeadFilters, type LeadSortKey } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+import type { LeadFilters, LeadSortKey } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+import useLeadTable, { type UseLeadTableOptions } from './hooks/useLeadTable';
 import useLeadTableData from './hooks/useLeadTableData';
 import type useTablePreferences from '../../../../common/features/Preferences/device/table/useTablePreferences';
 import type useLeadSelection from '../../hooks/selection/useLeadSelection';
 
-interface LeadTableProps {
+interface LeadTableProps extends UseLeadTableOptions {
   queryKey: readonly unknown[];
-  columns: TableColumnDef<Lead>[];
   filters: LeadFilters;
   selection: Pick<ReturnType<typeof useLeadSelection>, 'selectedLeadId' | 'selectLead'>;
   preferences: ReturnType<typeof useTablePreferences<LeadSortKey>>;
@@ -16,12 +15,13 @@ interface LeadTableProps {
 
 /**
  * Displays paginated lead rows and their loading and retry states.
- * @param props - Applied filters, table preferences, and row selection.
+ * @param props - Applied filters, origin, row actions, table preferences, and row selection.
  * @example <LeadTable {...tableProps} filters={filters} />
  */
 export default function LeadTable({
-  queryKey, columns, filters, preferences, selection, ready = true,
+  queryKey, origin, canWrite, actions, filters, preferences, selection, ready = true,
 }: LeadTableProps) {
+  const columns = useLeadTable({ origin, canWrite, actions });
   const query = useLeadTableData(queryKey, filters, preferences.sorting, ready);
   const hasFilters = Boolean(
     filters.search.trim()
@@ -31,19 +31,12 @@ export default function LeadTable({
   );
 
   return <Table
-    enableColumnResizing
     label="Leads"
     columns={columns}
-    columnVisibility={preferences.columnVisibility}
-    onColumnVisibilityChange={preferences.setColumnVisibility}
     query={query}
     filtered={hasFilters}
     selectedKey={selection.selectedLeadId}
     onRowSelect={selection.selectLead}
-    sorting={preferences.sorting}
-    sortableColumns={leadSortKeySchema.options}
-    onSortingChange={preferences.setSorting}
-    columnSizing={preferences.columnSizing}
-    onColumnSizingChange={preferences.setColumnSizing}
+    state={preferences}
   />;
 }

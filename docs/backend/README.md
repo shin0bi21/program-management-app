@@ -13,23 +13,21 @@ Routes depend on policies and services; services never depend on routes.
 
 ## Development Flow
 
-Make a backend change in this order. Each step has one guide.
+Make a backend change in this order:
 
-1. Define the contract: stored data, invariants, who may act on which records,
-   API shapes, and important failures.
-2. [Change the database](01-database.md) when persistence changes.
-3. [Control access](02-access.md) with a permission and, when access depends on
-   the record, a policy.
-4. [Write the service](03-services.md) that owns the SQL, business rules, and
-   transactions.
-5. [Expose the route](04-routes.md) with its schema, hooks, and guards.
-6. [Handle failures](05-errors.md) with typed errors and safe messages.
-7. [Test the change](06-testing.md) beside its owner, then
-   [restart the backend](../local-development/setup/04-containers.md#which-command-to-use)
-   and run the focused runner.
+1. Define the contract: stored data, who may act on which records, API shapes,
+   and expected failures.
+2. Scaffold the feature or capability (see [below](#scaffold-a-feature-owner)).
+3. [Change the database](01-database.md).
+4. [Add permissions and policies](02-permissions-and-policies.md).
+5. [Write the service](03-services.md).
+6. [Expose the route](04-routes.md).
+7. [Handle failures](05-errors.md).
+8. [Test the change](06-testing.md).
 
-Shared filter and selector lookups follow [Reference Data](reference-data.md).
-Google API scripts follow [Google Integrations](integrations/google.md).
+Filter and selector options follow [Reference Data](reference-data.md); Google
+API scripts follow [Google Integrations](integrations/google.md). Sign-in is built
+in; [Authentication](auth.md) explains how it works.
 
 ## Layers
 
@@ -51,15 +49,10 @@ Google API scripts follow [Google Integrations](integrations/google.md).
 
 ## Feature Structure
 
-Each feature owns its routes, policies, services, and
-[contracts](../coding-standards/typescript-contracts.md#shared-contracts).
-Features can sit under a product area such as `staff` or `programming`. Put shared
-code in `common/` and give each additional capability its own folder. Within each
-owner, use `contracts/` for `.schemas.ts`, `policies/` for `.policies.ts`,
-`routes/` for `.routes.ts`, and `services/` for `.service.ts`. Read and write
-services use the same suffix. Create a layer folder when it has a file to own.
-Keep `.test.ts` files beside their owners and register capability routes from the
-feature's route plugin.
+Each feature owns its routes, policies, services, and contracts. Put shared
+code in `common/` and give each additional capability its own folder, with a layer
+folder only when it has a file to own. Product areas such as `staff` are a fixed
+list in the architecture file below; add one there before using it.
 
 ```text
 backend/src/features/<product-area>/<feature>/
@@ -85,31 +78,19 @@ in `common/`. The `calendar/`, `table/`, and `dashboard/` folders own their rout
 contracts, and services. The table, calendar, and entry writes reuse the scoped
 row query in `common/services/hours.service.ts`.
 
-ESLint checks this layout in `npm run lint` and CI. Only
-`backend/src/features/staff/staffChecks.ts` is currently ignored.
+[scripts/architecture/backend.ts](../../scripts/architecture/backend.ts) defines
+this layout; ESLint and the backend scaffold both read it.
 
 ## Scaffold a Feature Owner
 
-Preview a feature's shared and capability paths from the repository root:
-
-```bash
-npm run --silent scaffold:backend -- feature staff/schedules calendar table
-```
-
-The preview uses the same folder and suffix rules as ESLint. Use `--help` to list
-the other read-only presets:
+The backend scaffold creates new feature and capability skeletons, and prints
+mutation and reference-value outlines. It never edits existing
+files. Its help is the command reference:
 
 ```bash
 npm run --silent scaffold:backend -- --help
 ```
 
-| Command | Prints |
-|---|---|
-| `test <service\|query\|policy\|route>` | Colocated Vitest cases for a write service, read service, policy, or route suite |
-| `mutation <save\|update\|delete> <table>` | A data-service full save, existing-only command, or deletion |
-| `reference <domain> <field>` | A labeled [reference value](reference-data.md#label-reference-values): options, contract fields, row label, and service return |
-
-Each preset prints an outline to adapt in the owning feature. Replace its
-placeholder imports, fixtures, row query, fields, values, and constraint names with the
-feature's own, and keep the cases the owner needs. Mutation outlines assume a
-signed-in actor and a UUID primary key.
+Generated files are stubs: services throw until built, and each file names the
+Tasks file to build it like. Fill them by working through steps 3–8 of the flow.
+Outlines assume a signed-in actor and a UUID primary key.

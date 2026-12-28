@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import StatusLabel from '../../../../../../common/components/StatusLabel/StatusLabel';
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
-import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
+import type { TableColumnDef } from '../../../../../../common/components/Table/Table';
 import type { Program } from '../../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import type { ProgramTableRow } from '../../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
 import type { useProgramCycleAssignments } from '../../../hooks/data/useProgramCycleAssignments';

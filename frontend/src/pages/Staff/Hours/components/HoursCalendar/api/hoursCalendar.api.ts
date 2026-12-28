@@ -1,7 +1,7 @@
 import { intersectDateRanges, type DateRange } from '../../../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
-import { applyHoursFilters, type HoursQueryInput } from '../../../api/hours.api';
-import type { Hours } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
+import { applyHoursFilters } from '../../../api/hours.api';
+import type { Hours, HoursFilters } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 
 /**
  * Loads Hours entries within the visible and applied date ranges.
@@ -11,7 +11,7 @@ import type { Hours } from '../../../../../../../../backend/src/features/staff/h
  * @example getHoursCalendarData({ filters, dateRange }, range, { signal })
  */
 export function getHoursCalendarData(
-  { filters, dateRange }: HoursQueryInput,
+  { filters, dateRange }: { filters: HoursFilters; dateRange: DateRange },
   range: DateRange,
   opts?: RequestOptions,
 ): Promise<Hours[]> {

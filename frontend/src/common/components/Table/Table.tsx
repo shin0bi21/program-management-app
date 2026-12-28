@@ -1,49 +1,96 @@
 import {
-  functionalUpdate,
   useTable,
+  type ColumnDef,
   type ColumnSizingState,
   type ColumnVisibilityState,
+  type OnChangeFn,
+  type RowData,
   type SortingState,
-  type Updater,
 } from '@tanstack/react-table';
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import type useInfiniteListQuery from '../../../query/hooks/useInfiniteListQuery';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import MessageOverlay from '../MessageOverlay/MessageOverlay';
-import ColumnVisibilityMenu from './components/ColumnVisibilityMenu/ColumnVisibilityMenu';
 import TableBody from './components/TableBody/TableBody';
 import TableHeader from './components/TableHeader/TableHeader';
-import TableInfiniteScroll from './components/TableInfiniteScroll/TableInfiniteScroll';
+import TableToolbar from './components/TableToolbar/TableToolbar';
 import useTableResize from './hooks/useTableResize/useTableResize';
 import {
-  DEFAULT_COLUMN_WIDTH,
-  MAX_COLUMN_WIDTH,
-  MIN_COLUMN_WIDTH,
+  DEFAULT_COLUMN,
   TABLE_FEATURES,
+  getEffectiveColumnVisibility,
   normalizeTableColumns,
   resolveColumnWidths,
+  type AppTableFeatures,
 } from './table.utils';
-import type { TableProps } from './Table.types';
 import './Table.css';
+
+/**
+ * Flat columns use unique, nonempty IDs shared by sorting, visibility, and saved widths.
+ * A column sorts when its ID is one of the state's sort keys; headers also label visibility and resize controls.
+ * Column size/minSize/maxSize values are CSS pixels.
+ */
+export type TableColumnDef<T extends RowData, TValue = unknown> = ColumnDef<AppTableFeatures, T, TValue> & {
+  columns?: never;
+  header: string;
+} & (
+  | { id: string }
+  | { accessorKey: string; id?: string }
+);
+
+interface TableProps<T extends { id: string }> {
+  /** Plural record name, such as "Hours"; names the table and its empty and unavailable messages. */
+  label: string;
+  columns: TableColumnDef<T, unknown>[];
+
+  // Rows, loading, and failure
+  /**
+   * The cursor list from useInfiniteListQuery. Table shows its rows, loading states, and next
+   * page, and reports its errors and out-of-order notice to the page messages.
+   */
+  query: ReturnType<typeof useInfiniteListQuery<T>>;
+  /** Search or filters are applied, so an empty list says no records match them. */
+  filtered?: boolean;
+
+  // Selection
+  /** Selected row ID. */
+  selectedKey?: string | null;
+  scrollToSelected?: boolean;
+  /** Reports the original record from row activation or navigation; the caller updates selectedKey. */
+  onRowSelect?: (item: T) => void;
+
+  // Sorting, column sizing, and visibility
+  /** Caller-owned table state; omit for a fixed table that does not sort or resize. */
+  state?: {
+    /** Column IDs the server can sort by; only these columns' headers request sorting. */
+    sortKeys: readonly string[];
+    sorting: SortingState;
+    onSortingChange: OnChangeFn<SortingState>;
+    columnSizing: ColumnSizingState;
+    onColumnSizingChange: OnChangeFn<ColumnSizingState>;
+    columnVisibility: ColumnVisibilityState;
+    onColumnVisibilityChange: OnChangeFn<ColumnVisibilityState>;
+  };
+
+  // Layout
+  /** Optional height cap when the parent does not constrain the table. */
+  maxHeight?: string;
+}
 
 const EMPTY_SORT_KEYS: readonly string[] = [];
 const EMPTY_SORTING: SortingState = [];
 const EMPTY_SIZING: ColumnSizingState = {};
 const EMPTY_VISIBILITY: ColumnVisibilityState = {};
-const DEFAULT_COLUMN = {
-  size: DEFAULT_COLUMN_WIDTH,
-  minSize: MIN_COLUMN_WIDTH,
-  maxSize: MAX_COLUMN_WIDTH,
-  enableSorting: false,
-};
 
 /**
  * Displays a cursor list using TanStack Table directly for sorting, visibility, and column sizing.
  * Displays load failures and keeps refresh warnings alongside the affected rows.
- * Sorting requests go to the caller; this component does not fetch or sort records.
+ * Sorting requests go to the state's owner; this component does not fetch or sort records.
  * @param props.label - Plural record name; "Hours" names the table, "Hours unavailable", and "No hours found".
  * @param props.columns - Flat columns with stable IDs and string headers; grouped columns are rejected.
  * @param props.query - Loaded rows and paging state from useInfiniteListQuery; row IDs identify rows.
+ * @param props.state - Caller-owned sorting, widths, and visibility; omitted for a fixed table.
  * @example Two task records and Name/Status columns produce two rows with each task's name and status.
  */
 export default function Table<T extends { id: string }>({
@@ -55,29 +102,33 @@ export default function Table<T extends { id: string }>({
   selectedKey,
   scrollToSelected = false,
   onRowSelect,
-  sorting = EMPTY_SORTING,
-  sortableColumns = EMPTY_SORT_KEYS,
-  onSortingChange,
-  enableColumnResizing = false,
-  columnSizing = EMPTY_SIZING,
-  onColumnSizingChange,
-  columnVisibility = EMPTY_VISIBILITY,
-  onColumnVisibilityChange,
+  state,
 }: TableProps<T>) {
+  const sortKeys = state?.sortKeys ?? EMPTY_SORT_KEYS;
+  const sorting = state?.sorting ?? EMPTY_SORTING;
+  const columnSizing = state?.columnSizing ?? EMPTY_SIZING;
+  const columnVisibility = state?.columnVisibility ?? EMPTY_VISIBILITY;
+  const onColumnSizingChange = state?.onColumnSizingChange;
   const { rows: data, loading, refreshing, loadingNextPage, nextPageError, refreshNotice } = query;
+  const updating = refreshing || loadingNextPage;
   const unavailable = Boolean(query.error && data.length === 0);
   const records = label.toLowerCase();
   const emptyMessage = filtered ? `No ${records} match these filters` : `No ${records} found`;
-
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const previousPageIndexRef = useRef(query.pageIndex);
   const [viewportWidth, setViewportWidth] = useState(0);
   const [messageArea, setMessageArea] = useState<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (previousPageIndexRef.current === query.pageIndex) return;
+    previousPageIndexRef.current = query.pageIndex;
+    wrapperRef.current?.scrollTo?.({ top: 0 });
+  }, [query.pageIndex]);
 
   useLayoutEffect(() => {
     const page = wrapperRef.current?.closest('main');
     setMessageArea(page?.querySelector<HTMLElement>(':scope > [data-page-messages]') ?? null);
   }, []);
-
   useLayoutEffect(() => {
     const wrapper = wrapperRef.current;
     if (!wrapper || typeof ResizeObserver === 'undefined') return;
@@ -89,36 +140,21 @@ export default function Table<T extends { id: string }>({
   }, []);
 
   const tanstackColumns = useMemo(
-    () => normalizeTableColumns(columns, sortableColumns),
-    [columns, sortableColumns],
+    () => normalizeTableColumns(columns, sortKeys),
+    [columns, sortKeys],
   );
-
-  const canResize = enableColumnResizing && Boolean(onColumnSizingChange);
+  const effectiveVisibility = useMemo(
+    () => getEffectiveColumnVisibility(columns, columnVisibility),
+    [columns, columnVisibility],
+  );
+  const canResize = Boolean(onColumnSizingChange);
   const resize = useTableResize({
     viewportRef: wrapperRef,
-    widths: columnSizing,
     viewportWidth,
+    widths: columnSizing,
     onCommit: onColumnSizingChange,
     enabled: canResize,
   });
-
-  const handleColumnSizingChange = useCallback((updater: Updater<ColumnSizingState>) => {
-    if (!canResize) return;
-    onColumnSizingChange?.(functionalUpdate(updater, columnSizing));
-  }, [canResize, columnSizing, onColumnSizingChange]);
-
-  const handleColumnVisibilityChange = useCallback((updater: Updater<ColumnVisibilityState>) => {
-    onColumnVisibilityChange?.(functionalUpdate(updater, columnVisibility));
-  }, [columnVisibility, onColumnVisibilityChange]);
-
-  // Report a header's sort request; the caller updates sorting and reloads ordered rows.
-  const handleSortingChange = useCallback((updater: Updater<SortingState>) => {
-    const next = functionalUpdate(updater, sorting);
-    const [first] = next;
-    if (first && sortableColumns.includes(first.id)) {
-      onSortingChange?.([{ id: first.id, desc: first.desc }]);
-    }
-  }, [onSortingChange, sortableColumns, sorting]);
 
   const table = useTable({
     features: TABLE_FEATURES,
@@ -128,22 +164,22 @@ export default function Table<T extends { id: string }>({
     state: {
       sorting,
       columnSizing,
-      columnVisibility,
+      columnVisibility: effectiveVisibility,
     },
     manualSorting: true,
     enableMultiSort: false,
     // Headers request ascending first, then toggle; a sorted column never returns to unsorted.
     sortDescFirst: false,
     enableSortingRemoval: false,
+    // Header sort requests go straight to the caller, which validates them and reloads ordered rows.
+    onSortingChange: state?.onSortingChange,
+    onColumnVisibilityChange: state?.onColumnVisibilityChange,
     enableColumnResizing: canResize,
-    onSortingChange: handleSortingChange,
-    onColumnSizingChange: handleColumnSizingChange,
-    onColumnVisibilityChange: handleColumnVisibilityChange,
+    onColumnSizingChange,
     getRowId: row => row.id,
   });
 
   const leafColumns = table.getAllLeafColumns();
-  const showColumnMenu = Boolean(onColumnVisibilityChange) && leafColumns.some(column => column.getCanHide());
   const { widths: resolvedColumnWidths, totalWidth } = resolveColumnWidths(leafColumns, viewportWidth);
   const headers = table.getHeaderGroups()[0].headers;
   const rows = table.getRowModel().rows;
@@ -167,22 +203,24 @@ export default function Table<T extends { id: string }>({
   ]} />;
 
   return (
-    <div className="table-container">
-      {showColumnMenu && (
-        <div className="table-toolbar" aria-label={`${label} options`}>
-          <ColumnVisibilityMenu columns={leafColumns} />
-        </div>
-      )}
+    <div className="table-container" style={{ maxHeight }}>
+      <TableToolbar
+        columns={state ? leafColumns : undefined}
+        hasPreviousPage={query.hasPreviousPage}
+        hasNextPage={query.hasNextPage}
+        pagingDisabled={loading || updating}
+        onPreviousPage={query.previousPage}
+        onNextPage={query.nextPage}
+      />
       <div
         ref={wrapperRef}
         className={`table-wrapper${resize.isResizing ? ' resizing' : ''}`}
-        style={{ maxHeight }}
       >
         {messageArea ? createPortal(messages, messageArea) : messages}
         <table
           className={`table${loading ? ' loading' : ''}`}
           aria-label={label}
-          aria-busy={loading || refreshing || undefined}
+          aria-busy={loading || updating || undefined}
           style={{ width: totalWidth, minWidth: totalWidth }}
         >
           <colgroup>
@@ -203,7 +241,7 @@ export default function Table<T extends { id: string }>({
             rows={rows}
             visibleColumnCount={headers.length}
             loading={loading}
-            refreshing={refreshing}
+            refreshing={updating}
             unavailable={unavailable}
             emptyMessage={emptyMessage}
             selectedKey={selectedKey}
@@ -213,19 +251,11 @@ export default function Table<T extends { id: string }>({
           />
         </table>
         {resize.guide && <div className="table-resize-guide" aria-hidden="true" style={resize.guide} />}
-        {refreshing && data.length > 0 && (
+        {updating && data.length > 0 && (
           <div className="table-refresh-status" role="status" aria-label="Updating rows">
             <LoadingSpinner label="Updating rows…" />
           </div>
         )}
-        <TableInfiniteScroll
-          rootRef={wrapperRef}
-          dataLength={data.length}
-          hasNextPage={query.hasNextPage}
-          loadingNextPage={loadingNextPage}
-          refreshing={refreshing}
-          onLoadNextPage={query.loadNextPage}
-        />
       </div>
     </div>
   );

@@ -2,11 +2,11 @@ import { fireEvent, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { forgotPassword } from '../../../auth/auth.api';
+import { forgotPassword } from '../../../auth/api/auth.api';
 import { renderWithQueryClient as render } from '../../../tests/queryClientTestUtils';
 import ForgotPassword from './ForgotPassword';
 
-vi.mock('../../../auth/auth.api', () => ({ forgotPassword: vi.fn() }));
+vi.mock('../../../auth/api/auth.api', () => ({ forgotPassword: vi.fn() }));
 
 /** Enters an email and submits the reset request. @example requestReset('test@example.com') */
 function requestReset(email: string) {
@@ -18,7 +18,7 @@ describe('ForgotPassword', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('requests a reset for the entered email and replaces the form with confirmation', async () => {
-    vi.mocked(forgotPassword).mockResolvedValue({});
+    vi.mocked(forgotPassword).mockResolvedValue({ message: 'Reset email sent' });
     render(<MemoryRouter><ForgotPassword /></MemoryRouter>);
 
     requestReset('test@example.com');

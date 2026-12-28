@@ -1,100 +1,55 @@
 # Shared Reference Data
 
-Reference data supplies the small projections used by filters and selectors across
-route families. Each shared lookup has one query under
-`backend/src/common/referenceData/services/` and one HTTP adapter. Feature
-services compose those lookups when necessary; they do not copy their SQL into each
-feature's reference endpoint. Frontend caching and reconciliation follow
-[Share Reference Lookups](../frontend/02-state-and-data.md#share-reference-lookups).
+Reference data is the small option lists that filters and selectors load. Shared
+lookups each have one query under `backend/src/common/referenceData/services/`;
+feature reference endpoints call those queries.
 
 ## Projections and Access
 
-All paths below are relative to `/api`. Authentication, rate limiting, request
-validation where applicable, and the global error handler still apply.
+Paths are relative to `/api`.
 
 | Endpoint | Projection | Access |
 |---|---|---|
-| `GET /reference-data/cycles` | `id`, `title`, `startsOn`, `endsOn`, `status` | Any consuming capability listed below |
-| `GET /reference-data/programs` | `id`, `title` | Any consuming capability below, or `write:accounts` |
-| `GET /reference-data/programs?includeInternal=true` | Youth and internal program IDs and titles | `read:hours` or `read:tasks` |
-| `GET /reference-data/programs?scope=assigned` | Assigned program IDs and titles | Any authenticated user subject to the program-access policy |
-| `GET /reference-data/staff?feature=tasks` | Identity, display name, role, `writable` | `read:tasks`, with task read/write scope |
-| `GET /reference-data/staff?feature=hours` | Identity, display name, role, `writable` | `read:hours`, with hours read/write scope |
-| `GET /reference-data/schools` | `id`, `name` | Any of `read:schools`, `write:schools`, `read:youth_profiles` |
+| `GET /reference-data/cycles` | `id`, `title`, `startsOn`, `endsOn`, `status` | Any consuming permission below |
+| `GET /reference-data/programs` | `id`, `title` | Any consuming permission below, or `write:accounts` |
+| `GET /reference-data/programs?includeInternal=true` | Youth and internal programs | `read:hours` or `read:tasks` |
+| `GET /reference-data/programs?scope=assigned` | Assigned programs | Any signed-in user |
+| `GET /reference-data/staff?feature=tasks` | Identity, display name, role, `writable` | `read:tasks`, with task scope |
+| `GET /reference-data/staff?feature=hours` | Identity, display name, role, `writable` | `read:hours`, with hours scope |
+| `GET /reference-data/schools` | `id`, `name` | `read:schools`, `write:schools`, or `read:youth_profiles` |
 | `GET /reference-data/youth` | `id`, `firstName`, `lastName` | `read:youth_profiles` |
 
-Cycle and unrestricted program consumers are `read:programs`, `write:programs`,
-`read:sessions`, `read:tasks`, `read:hours`, `read:youth_profiles`, `read:outreach`,
-and `read:accounts`. The program-only cases support account assignment and the
-authenticated My Account page. These are alternative permissions, checked with
-`requireAnyPermission(...)`, for minimal metadata only, not permission to read or
-manage the complete domain records. Management endpoints keep their own permissions
-and record policies.
-
-Staff results include only active staff, project managers, and administrators
-visible under the shared staff read policy. Use `staff` and the canonical
-`StaffReference` projection throughout these workflows; identities stay in `users`,
-and `staffId` refers to a user ID. The required `feature` determines both read
-authorization and the domain-specific `writable` flag: a Tasks capability must not
-authorize an Hours lookup or make a staff member writable in Hours.
+The consuming permissions are `read:programs`, `write:programs`, `read:sessions`,
+`read:tasks`, `read:hours`, `read:youth_profiles`, `read:outreach`, and
+`read:accounts`, checked with `requireAnyPermission(...)`. The staff `feature`
+parameter selects both the read scope and the `writable` flag for that feature.
 
 ## Compose Feature-Owned Options
 
-Keep domain choices beside their feature, declared explicitly as `{ id, name }` so
-display wording stays visible at the feature owner. Avoid a global registry for
-unrelated statuses or categories. Page hooks compose these results with the shared
-cycle, program, and staff lookups.
-
-1. Declare the feature's option lists as `<DOMAIN>_<FIELD>_OPTIONS` constants.
-   Keep a list beside its schema when the schema derives allowed IDs from it.
-2. Serve the options from `GET /<feature>/reference-data` with the feature's read
-   permission. Use a service when the response also needs scoped lookups.
+1. Declare each list as `<DOMAIN>_<FIELD>_OPTIONS` of `{ id, name }` in the
+   feature's contract.
+2. Serve the lists from `GET /<feature>/reference-data` with the feature's read
+   permission, adding shared lookups when the page needs them.
 
 | Endpoint | Returns |
 |---|---|
-| `GET /tasks/reference-data` | `categories`, `statuses`, and open-task `schedules` |
+| `GET /tasks/reference-data` | `categories`, `statuses`, `schedules` |
 | `GET /hours/reference-data` | `categories` |
-| `GET /sessions/reference-data` | Assigned `programs` with their settings and `nextSessionDate`, plus `sessionTypes` and `statuses` |
-
-- Hours and Tasks share category choices, including `session`. The saved work
-  date and program belong to the Hours entry for every category. Tasks are for
-  internal scheduling and are not linked to Hours entries.
-- Task statuses are Open and Closed. An open task's start and due dates determine
-  its calendar color, dashboard schedule group, and overdue cue; closing a task
-  clears them.
-- Session references and saves use the same database date and clock to find the
-  next default session date. Programs without schedule defaults return a null
-  `nextSessionDate` and need an explicit date and times. Internal programs are
-  available through the staff-work program lookup.
+| `GET /sessions/reference-data` | Assigned `programs` with settings and `nextSessionDate`, `sessionTypes`, `statuses` |
 
 ## Label Reference Values
 
 A reference value is stored, such as `task.status`, or derived in SQL, such as the
-task schedule `CASE`. Both give their label one backend source:
+task schedule `CASE`. Either way its options list is the one source of its label:
+the row query labels the value inside SQL and returns it beside the value as
+`<field>Label`, so rows, search, and filters all show the same words. Serve the
+options in the feature's reference data when a filter, selector, or empty group
+needs labels without a row.
 
-1. Declare the value's options list as above; each option's `name` is its label.
-2. In the feature's row query, label the value inside SQL with
-   `referenceLabel(options, expression)` from `common/services/referenceOptions.ts`.
-   Pass the column for a stored value, or the same SQL fragment the row projects for
-   a derived value.
-3. Project the label beside the value as `<field>_label`, which rows return as
-   `<field>Label`, and add it to the row contract; it is nullable when the value is.
-   Add the label to the search text when people search by what they see.
-4. Serve the options in the feature's reference data when a filter, selector, or
-   empty group needs labels without a row.
-
-```ts
-const taskSchedule = sql`CASE ... END`;
-const scheduleLabel = referenceLabel(TASK_SCHEDULE_OPTIONS, taskSchedule);
-// SELECT ${taskSchedule} AS schedule, ${scheduleLabel} AS schedule_label
-```
+Print the outline for a new value with
+`npm run --silent scaffold:backend -- reference <domain> <field>`.
 
 The frontend renders `<field>Label` and the served option names, and keeps no map
 from IDs to labels. Screen copy, such as section order and empty-state messages,
 stays in the component. Filter by the same value the row shows, so a filter and its
 label cannot disagree.
-
-Print the outline for a new value with
-`npm run --silent scaffold:backend -- reference <domain> <field>`. Lint reports
-frontend label maps, filter options with literal labels, and backend lookups on
-`*_OPTIONS` outside SQL.

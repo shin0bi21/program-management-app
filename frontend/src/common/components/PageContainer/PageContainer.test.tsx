@@ -63,7 +63,7 @@ describe('PageContainer', () => {
     expect(screen.getByRole('menuitem', { name: 'Clear all' })).toBeEnabled();
   });
 
-  it('mounts only the active view', () => {
+  it('selects the active view and preserves the dashboard container', () => {
     const preferences = makePreferences();
     function Harness() {
       const [view, setView] = useState<'table' | 'calendar'>('calendar');

@@ -1,19 +1,30 @@
 import escapeHtml from 'escape-html';
-import nodemailer from 'nodemailer';
+import nodemailer, { type Transporter } from 'nodemailer';
+import { requireEnv } from './env.ts';
 
-const transporter = nodemailer.createTransport({
-  service: 'gmail',
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-});
+let transporter: Transporter | null = null;
+
+/**
+ * Lazily builds the SMTP client once outbound delivery is enabled.
+ * @example getTransporter().sendMail(options)
+ */
+function getTransporter(): Transporter {
+  transporter ??= nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: requireEnv('EMAIL_USER'),
+      pass: requireEnv('EMAIL_PASS'),
+    },
+  });
+  return transporter;
+}
 
 export const sendEmail = async (to: string, subject: string, html: string) => {
   if (process.env.NODE_ENV === 'test' || (process.env.NODE_ENV !== 'production' && process.env.DISABLE_OUTBOUND === 'true')) return;
+  const from = requireEnv('EMAIL_FROM');
   try {
-    await transporter.sendMail({
-      from: process.env.EMAIL_FROM,
+    await getTransporter().sendMail({
+      from,
       to,
       subject,
       html,

@@ -1,12 +1,12 @@
+import type { ComponentProps } from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
 import { renderOpenModal } from '../../../tests/queryClientTestUtils';
 import ConfirmModal from './ConfirmModal';
-import type { ConfirmAction } from './types';
 
 it('submits the supplied confirmation and defaults delete success feedback', async () => {
-  const onConfirm = vi.fn<ConfirmAction['onConfirm']>().mockResolvedValue(undefined);
+  const onConfirm = vi.fn<ComponentProps<typeof ConfirmModal>['onConfirm']>().mockResolvedValue(undefined);
   renderOpenModal(ConfirmModal, {
     title: 'Delete Task',
     message: 'Delete this task?',

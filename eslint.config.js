@@ -1,12 +1,17 @@
 import eslint from '@eslint/js';
+import { defineConfig } from 'eslint/config';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
-import { BACKEND_FEATURE_ROOT } from './scripts/scaffold/backend/structure.ts';
+import { BACKEND_FEATURE_ROOT } from './scripts/architecture/backend.ts';
 import { CONTRACT_FILES, localPlugin, PAGES } from './scripts/eslint/index.ts';
 
 const FETCH_MESSAGE = 'Frontend requests must use the centralized API client.';
+const UNBUILT_STUB_RULE = {
+  selector: 'ThrowStatement > NewExpression[callee.name="Error"][arguments.0.value=/is not built yet\\.$/]',
+  message: 'Replace scaffold stubs before committing.',
+};
 
 /** Every linted file: ignores, recommended presets, the local plugin, and naming rules. */
 const sharedConfig = [
@@ -28,6 +33,7 @@ const sharedConfig = [
   },
   {
     rules: {
+      '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-unused-vars': [
         'error',
         {
@@ -36,7 +42,9 @@ const sharedConfig = [
           varsIgnorePattern: '^_',
         },
       ],
-      '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/no-explicit-any': 'error',
+      'no-nested-ternary': 'error',
+      'no-restricted-syntax': ['error', UNBUILT_STUB_RULE],
       '@typescript-eslint/naming-convention': [
         'error',
         {
@@ -76,18 +84,36 @@ const sharedConfig = [
 /** Frontend app, Vite, and Playwright: browser globals, React hooks, form modals, and the API client. */
 const frontendConfig = [
   {
+    files: ['frontend/src/**/*.{ts,tsx}'],
+    languageOptions: {
+      globals: globals.browser,
+    },
+  },
+  {
+    files: [
+      'frontend/vite.config.ts',
+      'frontend/playwright.config.ts',
+    ],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
+  {
+    files: ['frontend/playwright/**/*.{ts,tsx}'],
+    languageOptions: {
+      globals: {
+        ...globals.node,
+        ...globals.browser,
+      },
+    },
+  },
+  {
     files: [
       'frontend/src/**/*.{ts,tsx}',
       'frontend/vite.config.ts',
       'frontend/playwright.config.ts',
       'frontend/playwright/**/*.{ts,tsx}',
     ],
-    languageOptions: {
-      globals: {
-        ...globals.browser,
-        ...globals.node,
-      },
-    },
     plugins: {
       'react-hooks': reactHooks,
       'react-refresh': reactRefresh,
@@ -101,22 +127,16 @@ const frontendConfig = [
   {
     files: ['frontend/src/**/*.{ts,tsx}'],
     rules: {
+      'local/frontend-api-adapters': 'error',
+      'local/frontend-structure': 'error',
       'local/form-modal-hook': 'error',
       'local/form-modal-view': 'error',
       'local/form-modal-record': 'error',
     },
   },
   {
-    files: ['frontend/src/**/*.{ts,tsx}'],
-    ignores: [
-      '**/*.{test,spec,story}.{ts,tsx}',
-      'frontend/src/common/components/**',
-      'frontend/src/auth/**',
-    ],
-    rules: { 'local/frontend-structure': 'error' },
-  },
-  {
-    files: ['frontend/src/**/*.tsx'],
+    // Pages and common code render inside ModalProvider; auth/ and app/ sit outside it (re-login renders its own modal).
+    files: ['frontend/src/{pages,common}/**/*.tsx'],
     ignores: ['**/*.{test,spec,story}.tsx'],
     rules: { 'local/modal-opening': 'error' },
   },
@@ -127,7 +147,7 @@ const frontendConfig = [
       'no-restricted-globals': ['error', { name: 'fetch', message: FETCH_MESSAGE }],
       'no-restricted-properties': [
         'error',
-        ...['window', 'globalThis'].map(object => ({ object, property: 'fetch', message: FETCH_MESSAGE })),
+        ...['window', 'globalThis', 'self'].map(object => ({ object, property: 'fetch', message: FETCH_MESSAGE })),
       ],
     },
   },
@@ -143,7 +163,7 @@ const frontendConfig = [
 /** Code on both sides of the contracts: import direction and contract-owned cursor sort keys. */
 const contractsBoundaryConfig = [
   {
-    files: ['frontend/src/**/*.{ts,tsx}', ...CONTRACT_FILES],
+    files: ['frontend/src/**/*.{ts,tsx}', 'backend/src/**/*.ts', ...CONTRACT_FILES],
     rules: {
       'local/import-direction': 'error',
     },
@@ -171,9 +191,6 @@ const backendConfig = [
   },
   {
     files: [`${BACKEND_FEATURE_ROOT}/**/*.ts`],
-    ignores: [
-      `${BACKEND_FEATURE_ROOT}/staff/staffChecks.ts`,
-    ],
     rules: { 'local/backend-feature-structure': 'error' },
   },
   {
@@ -190,9 +207,34 @@ const backendConfig = [
     rules: { 'local/backend-reference-values': 'error' },
   },
   {
+    files: ['backend/src/**/*.routes.ts'],
+    ignores: ['**/*.{test,spec}.ts'],
+    rules: { 'local/backend-route-guards': 'error' },
+  },
+  {
     files: [`${BACKEND_FEATURE_ROOT}/**/*.routes.ts`],
     ignores: ['**/*.{test,spec}.ts'],
     rules: { 'local/delete-returns-no-content': 'error' },
+  },
+  {
+    files: ['backend/src/**/*.ts'],
+    ignores: [
+      'backend/src/common/utils/env.ts',
+      'backend/src/common/test/**',
+      '**/*.{test,spec}.ts',
+    ],
+    rules: { 'local/backend-require-env': 'error' },
+  },
+  {
+    files: ['backend/src/**/*.ts'],
+    ignores: [
+      'backend/src/index.ts',
+      'backend/src/common/test/**',
+      '**/*.{test,spec}.ts',
+    ],
+    rules: {
+      'no-console': ['error', { allow: ['warn', 'error'] }],
+    },
   },
   {
     files: ['backend/src/**/*.ts'],
@@ -204,6 +246,11 @@ const backendConfig = [
     rules: {
       'no-restricted-syntax': [
         'error',
+        UNBUILT_STUB_RULE,
+        {
+          selector: "CallExpression[callee.type='MemberExpression'][callee.object.name='sql'][callee.property.name='unsafe']",
+          message: 'Use parameterized postgres.js queries instead of sql.unsafe().',
+        },
         {
           selector: "CallExpression[callee.type='MemberExpression'][callee.object.name='sql'][callee.property.name='begin']",
           message: 'Open transactions with transaction() from common/services/dataService so the write is tagged for the audit.',
@@ -224,9 +271,6 @@ const scriptsConfig = [
     languageOptions: {
       globals: globals.node,
     },
-    rules: {
-      '@typescript-eslint/consistent-type-imports': 'error',
-    },
   },
 ];
 
@@ -238,8 +282,10 @@ const testConfig = [
       'frontend/playwright/**/*.{js,jsx,ts,tsx}',
     ],
     rules: {
+      '@typescript-eslint/consistent-type-imports': ['error', { disallowTypeAnnotations: false }],
       'no-restricted-syntax': [
         'error',
+        UNBUILT_STUB_RULE,
         {
           selector: "CallExpression[callee.type='MemberExpression'][callee.property.name='only']",
           message: 'Focused test markers must not be committed.',
@@ -261,11 +307,11 @@ const testConfig = [
   },
 ];
 
-export default tseslint.config(
-  ...sharedConfig,
-  ...frontendConfig,
-  ...contractsBoundaryConfig,
-  ...backendConfig,
-  ...scriptsConfig,
-  ...testConfig,
+export default defineConfig(
+  sharedConfig,
+  frontendConfig,
+  contractsBoundaryConfig,
+  backendConfig,
+  scriptsConfig,
+  testConfig,
 );
