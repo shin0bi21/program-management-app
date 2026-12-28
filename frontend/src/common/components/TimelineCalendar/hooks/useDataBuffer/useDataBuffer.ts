@@ -1,63 +1,57 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { getErrorMessage } from '../../../../../http/errors';
-import { DataBuffer, type PeriodRange } from './DataBuffer';
-import type { CalendarPeriod, RowItemData, RowPeriodData } from '../../types';
+import { DataBuffer, type DataBufferOptions } from './DataBuffer';
+import type { CalendarPeriod, CalendarRecord, RowRecords } from '../../types';
 
 type BufferLoadKey = 'initial' | 'left' | 'right' | 'reset';
 
-interface UseDataBufferOptions<TItem> {
-  load: (range: PeriodRange, signal: AbortSignal) => Promise<RowPeriodData<TItem>>;
+interface UseDataBufferOptions<TRecord extends CalendarRecord>
+  extends Pick<DataBufferOptions<TRecord>, 'load' | 'getRowId' | 'getRange'> {
   errorMessage?: string;
   enabled?: boolean;
   rangeKey?: string;
   resetKey?: string;
-
-  // Item identity and ranges
-  getItemId: (item: TItem) => string;
-  getItemRange?: (item: TItem) => { start: string; end: string };
 }
 
 /**
- * Supplies calendar items for the rendered range, initially loading 42 extra periods
+ * Supplies calendar records for the rendered range, initially loading 42 extra periods
  * on each side. Loads 21 more when the remaining margin falls to 21 periods.
  * Call initialize with ordered, contiguous rendered periods. Loading callbacks return
  * immediately; failures become error/retry state, and unmount aborts pending loads.
- * @param options.load - Latest committed loader for authoritative inclusive ranges,
- * grouped by row and period; omitted items are removed from the requested range.
- * Forward its signal to the request and treat supplied snapshots as immutable.
+ * @param options.load - Latest committed loader for every record overlapping an
+ * inclusive range; record IDs are globally unique, and cached records it omits are removed from that range.
+ * Forward its signal to the request.
+ * @param options.getRowId - Resource row that shows a record, such as its assigned staff ID.
+ * @param options.getRange - Ordered first and last days a record occupies, both included.
  * @param options.errorMessage - Fallback when a failure supplies no message.
  * @param options.enabled - Gates requests until true; ignored periods are not replayed on enable.
  * @param options.rangeKey - Identifies the calendar's date bounds; changing it waits for fresh periods.
  * @param options.resetKey - Changing this value within the same rangeKey clears data and reloads the window.
- * @param options.getItemId - Stable, globally unique identity across loads and edits, e.g. task.id.
- * @param options.getItemRange - Ordered first and last period keys occupied by an item,
- * both included. Keep its presence and range semantics unchanged while mounted.
  * The buffer keeps at most 250 days, so the rendered range plus its 84 extra days must fit.
- * @returns Immutable buffered data by row/period, ID-deduplicated items by row,
+ * @returns Immutable records by row,
  * the first outstanding failure message (or null), and loading/retry/update/delete callbacks.
  * @example A 10-day rendered range initially requests 94 days of data.
  */
-export function useDataBuffer<TItem>({
+export function useDataBuffer<TRecord extends CalendarRecord>({
   load,
+  getRowId,
+  getRange,
   errorMessage = 'Unable to load calendar data',
   enabled = true,
   rangeKey,
   resetKey,
-  getItemId,
-  getItemRange,
-}: UseDataBufferOptions<TItem>) {
+}: UseDataBufferOptions<TRecord>) {
   // 1. State and refs.
-  const [data, setData] = useState<RowPeriodData<TItem>>({});
+  const [records, setRecords] = useState<RowRecords<TRecord>>({});
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const bufferRef = useRef<DataBuffer<TItem>>();
+  const bufferRef = useRef<DataBuffer<TRecord>>();
   const activeRef = useRef(true);
   const enabledRef = useRef(enabled);
   const previousRangeKeyRef = useRef(rangeKey);
   const previousResetKeyRef = useRef(resetKey);
   const initialPeriodsRef = useRef<readonly CalendarPeriod[]>([]);
-  const errorMessageRef = useRef(errorMessage);
   const windowRevisionRef = useRef(0);
   const loadRevisionsRef = useRef(new Map<BufferLoadKey, number>());
   const failuresRef = useRef(new Map<BufferLoadKey, {
@@ -65,9 +59,7 @@ export function useDataBuffer<TItem>({
     message: string;
   }>());
 
-  const loadRef = useRef(load);
-  const getItemIdRef = useRef(getItemId);
-  const getItemRangeRef = useRef(getItemRange);
+  const latestRef = useRef({ load, getRowId, getRange, errorMessage });
 
   // 2. Sync committed callbacks and fallback error text.
   /**
@@ -75,11 +67,8 @@ export function useDataBuffer<TItem>({
    * @example After a filter change commits, the next reset uses the new loader.
    */
   useLayoutEffect(function updateCallbacks() {
-    errorMessageRef.current = errorMessage;
-    loadRef.current = load;
-    getItemIdRef.current = getItemId;
-    getItemRangeRef.current = getItemRange;
-  }, [load, getItemId, getItemRange, errorMessage]);
+    latestRef.current = { load, getRowId, getRange, errorMessage };
+  }, [load, getRowId, getRange, errorMessage]);
 
   // 3. Buffer creation and request execution.
   /**
@@ -90,10 +79,10 @@ export function useDataBuffer<TItem>({
   const getBuffer = useCallback(() => {
     if (!bufferRef.current) {
       bufferRef.current = new DataBuffer({
-        load: (range, signal) => loadRef.current(range, signal),
-        onData: setData,
-        getItemId: item => getItemIdRef.current(item),
-        getItemRange: getItemRangeRef.current ? item => getItemRangeRef.current!(item) : undefined,
+        load: (range, signal) => latestRef.current.load(range, signal),
+        onData: setRecords,
+        getRowId: record => latestRef.current.getRowId(record),
+        getRange: record => latestRef.current.getRange(record),
       });
     }
 
@@ -124,7 +113,7 @@ export function useDataBuffer<TItem>({
     try {
       await loadPeriods();
     } catch (cause: unknown) {
-      failureMessage = getErrorMessage(cause, errorMessageRef.current);
+      failureMessage = getErrorMessage(cause, latestRef.current.errorMessage);
     }
 
     // Reset, unmount, or a newer load can make this completion obsolete.
@@ -186,7 +175,7 @@ export function useDataBuffer<TItem>({
     if (!enabled) {
       initialPeriodsRef.current = [];
     } else if (rangeChanged || resetChanged) {
-      setData({});
+      setRecords({});
       setError(null);
       setLoading(true);
       if (rangeChanged) initialPeriodsRef.current = [];
@@ -210,10 +199,10 @@ export function useDataBuffer<TItem>({
 
   // 5. Calendar scroll, navigation, and retry handlers.
   /**
-   * Loads more calendar items as scrolling exposes new dates on either side.
+   * Loads more calendar records as scrolling exposes new dates on either side.
    * @param periods - Ordered contiguous new periods at the indicated edge; empty input is ignored.
    * @param direction - Edge whose rendered boundary changed.
-   * @example Scrolling right near the last loaded date fetches more future items.
+   * @example Scrolling right near the last loaded date fetches more future records.
    */
   const onPeriodsBuilt = useCallback((periods: readonly CalendarPeriod[], direction: 'left' | 'right') => {
     if (!periods.length || !enabledRef.current) return;
@@ -252,73 +241,36 @@ export function useDataBuffer<TItem>({
 
   // 6. Mutation reconciliation.
   /**
-   * Adds or replaces a saved item immediately and records an override for pending range reads.
-   * @param rowId - Destination resource, e.g. a staff ID.
-   * @param periodKey - Destination period bucket in the adapter's key format.
-   * @param item - Complete saved backend record with the same stable ID as any previous placement.
-   * @example Moving task-1 updates its destination row while a previous range read is pending.
+   * Adds or replaces a saved record immediately, protecting it from pending range reads.
+   * @param record - Complete saved backend record with the same stable ID as any previous version.
+   * @example Reassigning task-1 moves it to its new row while a previous range read is pending.
    */
-  const upsertItem = useCallback((rowId: string, periodKey: string, item: TItem) => {
+  const upsertRecord = useCallback((record: TRecord) => {
     if (!activeRef.current) return;
 
-    getBuffer().upsertItem(rowId, periodKey, item);
+    getBuffer().upsertRecord(record);
   }, [getBuffer]);
 
   /**
-   * Removes a deleted item immediately and records a delete override for range reconciliation.
-   * @param itemId - Stable ID of the confirmed deleted record, including one absent from the cache.
+   * Removes a deleted record immediately, protecting the deletion from pending range reads.
+   * @param record - Confirmed deleted record.
    * @example A late response containing deleted task-1 cannot restore it to the calendar.
    */
-  const removeItem = useCallback((itemId: string) => {
+  const removeRecord = useCallback((record: TRecord) => {
     if (!activeRef.current) return;
 
-    getBuffer().removeItem(itemId);
+    getBuffer().removeRecord(record);
   }, [getBuffer]);
 
-  const items = useMemo(() => getItems(data, getItemId), [data, getItemId]);
-
   return {
-    data,
-    items,
+    records,
     loading,
     error,
     initialize,
     onPeriodsBuilt,
     reset,
     retry,
-    upsertItem,
-    removeItem,
+    upsertRecord,
+    removeRecord,
   };
-}
-
-/**
- * Flattens each row's buffered periods by stable ID; later occurrences win within a row.
- * @param data - Immutable row/period buckets; empty rows are retained.
- * @param getItemId - Stable record identity used to collapse repeated period placements.
- * @returns One array per row, ordered by first ID encounter, with each ID's last encountered record.
- * @example A row with [{ id: 'a', value: 1 }] then [{ id: 'a', value: 2 }] yields [{ id: 'a', value: 2 }].
- */
-function getItems<TItem>(
-  data: RowPeriodData<TItem>,
-  getItemId: (item: TItem) => string,
-) {
-  const itemsByRow: RowItemData<TItem> = {};
-
-  // Collect each row independently so items stay with their owning row.
-  for (const [rowId, periods] of Object.entries(data)) {
-    const itemsById = new Map<string, TItem>();
-
-    // Merge the row's periods; later occurrences replace earlier items with the same ID.
-    for (const periodItems of Object.values(periods)) {
-      for (const item of periodItems) {
-        const itemId = getItemId(item);
-        itemsById.set(itemId, item);
-      }
-    }
-
-    // Return a flat array for this row, including an empty array when it has no items.
-    itemsByRow[rowId] = [...itemsById.values()];
-  }
-
-  return itemsByRow;
 }

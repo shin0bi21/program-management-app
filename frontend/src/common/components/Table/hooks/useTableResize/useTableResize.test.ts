@@ -1,48 +1,57 @@
 import { act, renderHook } from '@testing-library/react';
-import { getCoreRowModel, useReactTable } from '@tanstack/react-table';
-import type { MouseEvent } from 'react';
+import { useTable } from '@tanstack/react-table';
+import type { PointerEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import { TABLE_FEATURES } from '../../table.utils';
 import useTableResize from './useTableResize';
 
 describe('useTableResize', () => {
   it('commits from rendered widths, keeps hidden widths, and includes scrolling since the gesture began', () => {
     const { commit, viewport } = setup();
-    act(() => document.dispatchEvent(new window.MouseEvent('mousemove', { clientX: 180 })));
+    act(() => document.dispatchEvent(pointerEvent('pointermove', { clientX: 180, pointerId: 1 })));
     expect(commit).not.toHaveBeenCalled();
 
     viewport.scrollLeft = 20;
     act(() => viewport.dispatchEvent(new Event('scroll')));
-    act(() => document.dispatchEvent(new window.MouseEvent('mouseup', { clientX: 180 })));
+    act(() => document.dispatchEvent(pointerEvent('pointerup', { clientX: 180, pointerId: 1 })));
 
     expect(commit).toHaveBeenCalledExactlyOnceWith({ name: 290, status: 280.5, hidden: 280 });
   });
 
-  it.each(['escape', 'blur', 'touchcancel', 'disable', 'unmount'])('discards the drag on %s and removes native drag listeners', reason => {
-    const { commit, result, rerender, unmount } = setup();
+  it('ignores a second pointer during a drag', () => {
+    const { commit } = setup();
+    act(() => document.dispatchEvent(pointerEvent('pointerup', { clientX: 400, pointerId: 2 })));
+    expect(commit).not.toHaveBeenCalled();
+
+    act(() => document.dispatchEvent(pointerEvent('pointerup', { clientX: 180, pointerId: 1 })));
+    expect(commit).toHaveBeenCalledExactlyOnceWith({ name: 270, status: 280.5, hidden: 280 });
+  });
+
+  it.each(['escape', 'blur', 'pointercancel', 'unmount'])('discards the drag on %s and removes native drag listeners', reason => {
+    const { commit, result, unmount } = setup();
     act(() => {
       if (reason === 'escape') document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
       if (reason === 'blur') window.dispatchEvent(new Event('blur'));
-      if (reason === 'touchcancel') document.dispatchEvent(new Event('touchcancel'));
-      if (reason === 'disable') rerender({ enabled: false });
+      if (reason === 'pointercancel') document.dispatchEvent(pointerEvent('pointercancel', { pointerId: 1 }));
       if (reason === 'unmount') unmount();
     });
     act(() => {
-      document.dispatchEvent(new window.MouseEvent('mousemove', { clientX: 250 }));
-      document.dispatchEvent(new window.MouseEvent('mouseup', { clientX: 250 }));
+      document.dispatchEvent(pointerEvent('pointermove', { clientX: 250, pointerId: 1 }));
+      document.dispatchEvent(pointerEvent('pointerup', { clientX: 250, pointerId: 1 }));
     });
 
     expect(commit).not.toHaveBeenCalled();
     if (reason !== 'unmount') {
       expect(result.current.resize.guide).toBeUndefined();
-      expect(result.current.resize.info.isResizingColumn).toBe(false);
+      expect(result.current.resize.isResizing).toBe(false);
     }
   });
 });
 
 /**
- * Starts a mouse drag on Name in a header row that renders Name at 240px and Status at 280.5px,
+ * Starts a pointer drag on Name in a header row that renders Name at 240px and Status at 280.5px,
  * with a saved width for a hidden column.
- * @example const { commit, rerender } = setup(); rerender({ enabled: false }); // turns resizing off mid-drag
+ * @example const { commit, viewport } = setup(); // Name's drag has started at x = 150
  */
 function setup() {
   const commit = vi.fn<NonNullable<Parameters<typeof useTableResize>[0]['onCommit']>>();
@@ -56,22 +65,35 @@ function setup() {
   viewport.append(row);
   vi.spyOn(nameCell, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 240 } as DOMRect);
   vi.spyOn(statusCell, 'getBoundingClientRect').mockReturnValue({ left: 240, width: 280.5 } as DOMRect);
-  const { result, rerender, unmount } = renderHook(({ enabled }) => {
+  const { result, unmount } = renderHook(() => {
     const resize = useTableResize({
-      viewportRef: { current: viewport }, widths: { name: 150, hidden: 280 }, onCommit: commit, enabled,
+      viewportRef: { current: viewport },
+      widths: { name: 150, hidden: 280 },
+      viewportWidth: 0,
+      onCommit: commit,
     });
-    const table = useReactTable({
-      data: [], columns: [{ id: 'name', size: 150 }, { id: 'status', size: 150 }],
-      getCoreRowModel: getCoreRowModel(), columnResizeMode: 'onEnd',
-      state: { columnSizingInfo: resize.info },
-      onColumnSizingInfoChange: resize.onSizingInfoChange,
-      onColumnSizingChange: () => { resize.commitResize(); },
+    const table = useTable({
+      features: TABLE_FEATURES,
+      data: [],
+      columns: [{ id: 'name', size: 150 }, { id: 'status', size: 150 }],
     });
     return { resize, header: table.getHeaderGroups()[0].headers[0] };
-  }, { initialProps: { enabled: true } });
+  });
   act(() => result.current.resize.startResize(result.current.header, {
-    type: 'mousedown', button: 0, clientX: 150, currentTarget: button,
-  } as MouseEvent<HTMLButtonElement>));
+    type: 'pointerdown',
+    isPrimary: true,
+    pointerId: 1,
+    button: 0,
+    clientX: 150,
+    currentTarget: button,
+  } as PointerEvent<HTMLButtonElement>));
 
-  return { result, commit, rerender, unmount, viewport };
+  return { result, commit, unmount, viewport };
+}
+
+/** Builds a document pointer event. @example pointerEvent('pointerup', { clientX: 180, pointerId: 1 }) */
+function pointerEvent(type: string, init: { clientX?: number; pointerId: number }) {
+  const event = new MouseEvent(type, { clientX: init.clientX });
+  Object.defineProperty(event, 'pointerId', { value: init.pointerId });
+  return event;
 }

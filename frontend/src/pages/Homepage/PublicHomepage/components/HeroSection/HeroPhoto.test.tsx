@@ -8,8 +8,11 @@ describe('HeroPhoto', () => {
       id: 'image-1',
       imageUrl: '/desktop.webp',
       mobileUrl: '/mobile.webp',
+      thumbnailUrl: '/thumb.webp',
       altText: 'Youth event',
       caption: 'Youth event.',
+      displayOrder: 0,
+      createdAt: '2026-01-01T00:00:00.000Z',
     }} />);
 
     const image = screen.getByAltText('Youth event');

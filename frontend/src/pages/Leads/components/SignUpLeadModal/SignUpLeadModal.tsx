@@ -4,8 +4,7 @@ import Button from '../../../../common/components/Button/Button';
 import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';
 
 import type { Lead } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
-import type { ProgramCycleAssignment } from '../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
-import type { LeadEnrollmentTarget } from '../../api/leads.api';
+import type { ProgramCycleAssignment, ProgramCycleKey } from '../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import useSignUpLeadModal from './hooks/useSignUpLeadModal';
 
 import './SignUpLeadModal.css';
@@ -13,7 +12,7 @@ import './SignUpLeadModal.css';
 export interface SignUpLeadModalProps {
   queryKey: readonly unknown[];
   lead: Lead;
-  onSave: (enrollment: LeadEnrollmentTarget | null) => Promise<void>;
+  onSave: (enrollment: ProgramCycleKey | null) => Promise<void>;
 }
 
 type Enrollment = ProgramCycleAssignment | null;

@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import type { QueryClient } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,7 +7,6 @@ import { deleteTask, setTask, setTaskStatus } from '../../api/tasks.api';
 import { makeTask } from '../../../../../tests/factories/task';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
-import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
 import type { TaskModalData } from '../../components/TaskModal/TaskModal';
 import useTaskActions from './useTaskActions';
 import type { Task } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
@@ -82,10 +82,10 @@ describe('useTaskActions', () => {
     });
     expect(openModal).toHaveBeenLastCalledWith(ConfirmModal, expect.objectContaining({ title: 'Delete Task' }));
 
-    await act(async () => (openModal.mock.lastCall?.[1] as ConfirmAction).onConfirm());
+    await act(async () => (openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>).onConfirm());
 
     expect(deleteTask).toHaveBeenCalledWith('task-1');
-    expect(rendered.calendar.remove).toHaveBeenCalledWith('task-1');
+    expect(rendered.calendar.remove).toHaveBeenCalledWith(task);
     expect(rendered.onTaskRemoved).toHaveBeenCalledWith('task-1');
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['tasks', 'table'] });
   });
@@ -101,7 +101,7 @@ describe('useTaskActions', () => {
 
     act(() => rendered.result.current.delete(task));
     await act(async () => {
-      await expect((openModal.mock.lastCall?.[1] as ConfirmAction).onConfirm()).rejects.toThrow('delete failed');
+      await expect((openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>).onConfirm()).rejects.toThrow('delete failed');
     });
     expect(rendered.onTaskRemoved).not.toHaveBeenCalled();
   });

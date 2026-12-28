@@ -1,7 +1,9 @@
 // ESLint rule enforcing that DELETE route handlers respond with 204 and no body.
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
 import { isFunctionNode } from '../../helpers.ts';
-import { DELETE_SCAFFOLD_COMMAND, DELETE_STATUS_CODE } from '../../../scaffold/backend/mutation/presets.ts';
+import { DELETE_STATUS_CODE } from '../../../architecture/backend.ts';
+
+const DELETE_SCAFFOLD_COMMAND = 'npm run scaffold:backend -- mutation delete <table>';
 
 /** Returns true when `expr` is `reply.code(204).send()` with no payload arguments. @example isNoContentSend(expr) */
 function isNoContentSend(expr: TSESTree.Expression | null | undefined): boolean {

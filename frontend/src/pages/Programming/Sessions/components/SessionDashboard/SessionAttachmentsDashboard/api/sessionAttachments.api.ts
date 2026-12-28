@@ -1,5 +1,6 @@
 import type { SetSessionAttachmentInput, SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/attachments/contracts/sessionAttachments.schemas';
 import { apiClient, type RequestOptions } from '../../../../../../../http/client';
+import { uploadFormData } from '../../../../../../../http/upload';
 
 type CreateSessionAttachmentInput = SetSessionAttachmentInput & { file: File };
 
@@ -23,14 +24,9 @@ export function getSessionAttachments(sessionId: string, opts?: RequestOptions):
  */
 export function createSessionAttachment(
   sessionId: string,
-  data: CreateSessionAttachmentInput,
+  { file, ...fields }: CreateSessionAttachmentInput,
 ): Promise<SessionAttachment> {
-  const form = new FormData();
-  form.set('title', data.title);
-  if (data.description) form.set('description', data.description);
-  form.set('youthIds', JSON.stringify(data.youthIds));
-  form.set('file', data.file);
-  return apiClient.post<SessionAttachment>(`/sessions/${sessionId}/attachments`, form);
+  return apiClient.post<SessionAttachment>(`/sessions/${sessionId}/attachments`, uploadFormData(file, fields));
 }
 
 /**

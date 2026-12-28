@@ -2,7 +2,6 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import useSchoolModal from './hooks/useSchoolModal';
-import type { SchoolSelection } from './types';
 import { deleteSchool, setSchool } from './api/schoolModal.api';
 import { referenceDataKeys } from '../referenceData/hooks/useReferenceData';
 import { renderWithQueryClient as render } from '../../../tests/queryClientTestUtils';
@@ -19,7 +18,7 @@ describe('SchoolModal', () => {
   });
 
   it('creates a school, reconciles the returned record, selects it', async () => {
-    const onChange = vi.fn<SchoolSelection['onChange']>();
+    const onChange = vi.fn<(schoolId: string) => void>();
     const { queryClient } = render(<SchoolSelector onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: 'Entered name' } });
@@ -31,7 +30,7 @@ describe('SchoolModal', () => {
   });
 
   it('initializes editing and updates the school without changing the selection', async () => {
-    const onChange = vi.fn<SchoolSelection['onChange']>();
+    const onChange = vi.fn<(schoolId: string) => void>();
     const saved = { ...school, name: 'Central Academy' };
     vi.mocked(setSchool).mockResolvedValue(saved);
     const { queryClient } = render(<SchoolSelector schoolId="other" onChange={onChange} />);
@@ -47,7 +46,7 @@ describe('SchoolModal', () => {
   });
 
   it.each([school.id, 'other'])('clears a deleted school only when selected (%s)', async schoolId => {
-    const onChange = vi.fn<SchoolSelection['onChange']>();
+    const onChange = vi.fn<(schoolId: string) => void>();
     const { queryClient } = render(<SchoolSelector schoolId={schoolId} onChange={onChange} />);
     queryClient.setQueryData(referenceDataKeys.schools, [school]);
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
@@ -60,7 +59,7 @@ describe('SchoolModal', () => {
 
   it('leaves the school cache and selector unchanged when the write fails', async () => {
     vi.mocked(setSchool).mockRejectedValueOnce(new Error('network failed'));
-    const onChange = vi.fn<SchoolSelection['onChange']>();
+    const onChange = vi.fn<(schoolId: string) => void>();
     const { queryClient } = render(<SchoolSelector onChange={onChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: 'Central High' } });
@@ -77,7 +76,7 @@ describe('SchoolModal', () => {
  * @param props - Current selector value and its saved-selection callback.
  * @example <SchoolSelector schoolId={school.id} onChange={selectSchool} />
  */
-function SchoolSelector({ schoolId = '', onChange }: { schoolId?: string; onChange: SchoolSelection['onChange'] }) {
+function SchoolSelector({ schoolId = '', onChange }: { schoolId?: string; onChange: (schoolId: string) => void }) {
   const manageSchool = useSchoolModal();
   const selection = { schoolId, onChange };
   return <>

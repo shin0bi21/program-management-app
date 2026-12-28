@@ -141,40 +141,44 @@ test.describe('Modal', () => {
 });
 
 test.describe('Table', () => {
-  test('loads the next page through a real intersection observer', async ({ mount }) => {
-    const component = await mount('Table/InfiniteScroll');
-    const wrapper = component.locator('.table-wrapper');
+  test('navigates between cursor pages through the toolbar arrows', async ({ mount }) => {
+    const component = await mount('Table/CursorPagination');
 
-    await wrapper.evaluate(element => element.scrollTo({ top: element.scrollHeight }));
+    await expect(component.getByRole('button', { name: 'Previous page' })).toBeDisabled();
+    await expect(component.getByText('Person 1', { exact: true })).toBeVisible();
 
-    await expect(component.getByText('Person 60')).toBeAttached();
+    await component.getByRole('button', { name: 'Next page' }).click();
+
+    await expect(component.getByText('Person 31', { exact: true })).toBeVisible();
+    await expect(component.getByRole('button', { name: 'Next page' })).toBeDisabled();
+    await expect(component.getByRole('button', { name: 'Previous page' })).toBeEnabled();
     await expect(component.getByTestId('load-count')).toHaveText('1');
+
+    await component.getByRole('button', { name: 'Previous page' }).click();
+    await expect(component.getByText('Person 1', { exact: true })).toBeVisible();
   });
 
-  test('retains rows and pauses a visible sentinel through failed explicit retries', async ({ mount }) => {
+  test('retains the current page through failed next-page attempts until Retry recovers', async ({ mount }) => {
     const component = await mount('Table/NextPageFailure');
-    const wrapper = component.locator('.table-wrapper');
-    await expect(component.getByText('Person 30', { exact: true })).toBeAttached();
-    await wrapper.evaluate(element => element.scrollTo({ top: element.scrollHeight }));
+    await expect(component.getByText('Person 1', { exact: true })).toBeAttached();
+    await component.getByRole('button', { name: 'Next page' }).click();
 
     await expect(component.getByText('More rows unavailable')).toBeVisible();
     await expect(component.getByTestId('pagination-attempts')).toHaveText('1');
     await expect(component.getByText('Person 1', { exact: true })).toBeAttached();
+    await expect(component.getByRole('button', { name: 'Next page' })).toBeDisabled();
     await component.getByRole('button', { name: 'Retry' }).click();
     await expect(component.getByTestId('pagination-attempts')).toHaveText('2');
     await expect(component.getByRole('button', { name: 'Retry' })).toBeVisible();
 
-    await wrapper.evaluate(element => element.scrollTo({ top: 0 }));
-    await wrapper.evaluate(element => element.scrollTo({ top: element.scrollHeight }));
-    await expect(component.getByTestId('pagination-attempts')).toHaveText('2');
     await component.getByRole('button', { name: 'Retry' }).click();
-    await expect(component.getByText('Person 60', { exact: true })).toBeAttached();
+    await expect(component.getByText('Person 31', { exact: true })).toBeAttached();
     await expect(component.getByText('More rows unavailable')).toHaveCount(0);
     await expect(component.getByTestId('pagination-attempts')).toHaveText('3');
   });
 
   test('keeps its header sticky during vertical scrolling', async ({ mount }) => {
-    const component = await mount('Table/InfiniteScroll');
+    const component = await mount('Table/CursorPagination');
     const wrapper = component.locator('.table-wrapper');
     const header = component.getByRole('columnheader', { name: 'Name' });
     const initialTop = (await header.boundingBox())?.y;
@@ -184,26 +188,13 @@ test.describe('Table', () => {
     expect((await header.boundingBox())?.y).toBeCloseTo(initialTop ?? 0, 0);
   });
 
-  test('supports horizontal scrolling and pointer-based column resizing', async ({ page, mount }) => {
-    const component = await mount('Table/InfiniteScroll');
+  test('scrolls horizontally when columns exceed the viewport', async ({ mount }) => {
+    const component = await mount('Table/CursorPagination');
     const wrapper = component.locator('.table-wrapper');
-    const nameHeader = component.getByRole('columnheader', { name: 'Name' });
-    const resizeHandle = component.getByRole('button', { name: 'Resize Name column' });
-    const initialWidth = (await nameHeader.boundingBox())?.width ?? 0;
 
     await wrapper.evaluate(element => element.scrollTo({ left: element.scrollWidth }));
+
     await expect.poll(() => wrapper.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
-
-    await wrapper.evaluate(element => element.scrollTo({ left: 0 }));
-    const handleBox = await resizeHandle.boundingBox();
-    if (!handleBox) throw new Error('Resize handle geometry is unavailable');
-    const startX = handleBox.x + handleBox.width / 2;
-    const startY = handleBox.y + handleBox.height / 2;
-    await resizeHandle.dispatchEvent('mousedown', { button: 0, buttons: 1, clientX: startX, clientY: startY });
-    await page.mouse.move(startX + 60, startY, { steps: 6 });
-    await page.mouse.up();
-
-    await expect.poll(async () => (await nameHeader.boundingBox())?.width ?? 0).toBeGreaterThan(initialWidth + 40);
   });
 });
 
@@ -212,7 +203,7 @@ for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 720 });
     const component = await mount('Table/InitialLoading');
     const area = component.getByRole('region', { name: 'Loading table area' });
-    const wrapper = area.locator('.table-wrapper');
+    const container = area.locator('.table-container');
     const table = area.getByRole('table', { name: 'Loading example' });
     const spinner = table.getByRole('status', { name: 'Loading rows' });
     await expect(table.getByRole('columnheader', { name: 'Name' })).toBeVisible();
@@ -220,11 +211,11 @@ for (const width of [390, 1280]) {
     await expect(table).toHaveAttribute('aria-busy', 'true');
 
     const areaBox = await area.boundingBox();
-    const wrapperBox = await wrapper.boundingBox();
+    const containerBox = await container.boundingBox();
     const bodyBox = await table.locator('tbody').boundingBox();
     const spinnerBox = await spinner.locator('.loading-spinner').boundingBox();
-    if (!areaBox || !wrapperBox || !bodyBox || !spinnerBox) throw new Error('Table geometry unavailable');
-    expect(Math.abs(areaBox.height - wrapperBox.height)).toBeLessThanOrEqual(2);
+    if (!areaBox || !containerBox || !bodyBox || !spinnerBox) throw new Error('Table geometry unavailable');
+    expect(Math.abs(areaBox.height - containerBox.height)).toBeLessThanOrEqual(2);
     expect(Math.abs(spinnerBox.y + spinnerBox.height / 2 - bodyBox.y - bodyBox.height / 2)).toBeLessThanOrEqual(2);
 
     await component.getByRole('button', { name: 'Finish loading' }).click();

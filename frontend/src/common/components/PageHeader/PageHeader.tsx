@@ -7,15 +7,14 @@ interface PageHeaderProps {
   filters?: ReactNode;
   search?: ReactNode;
   view?: ReactNode;
-  columns?: ReactNode;
 }
 
 /**
- * Displays a page heading with adjacent actions, followed by columns, view, filters, and search controls.
+ * Displays a page heading with adjacent actions, followed by view, filters, and search controls.
  * At widths up to 768px, search occupies a full row below the other controls.
  * @example <PageHeader title="Tasks" actions={<button>Add task</button>} />
  */
-export default function PageHeader({ title, actions, filters, search, view, columns }: PageHeaderProps) {
+export default function PageHeader({ title, actions, filters, search, view }: PageHeaderProps) {
   return (
     <header className="page-header">
       <div className="title-row">
@@ -23,7 +22,6 @@ export default function PageHeader({ title, actions, filters, search, view, colu
         {actions}
       </div>
       <div className="controls">
-        {columns && <div className="columns">{columns}</div>}
         {view && <div className="view">{view}</div>}
         {filters && <div className="filters">{filters}</div>}
         {search && <div className="search">{search}</div>}

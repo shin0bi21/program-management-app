@@ -1,18 +1,16 @@
-import { useEffect } from 'react';
 import Table from '../../../../../common/components/Table/Table';
-import type { TableColumnDef } from '../../../../../common/components/Table/Table.types';
-import { type Session, type SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import { sessionSortKeySchema, type SessionSortKey } from '../../../../../../../backend/src/features/programming/sessions/table/contracts/sessionTable.schemas';
+import type { SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { SessionSortKey } from '../../../../../../../backend/src/features/programming/sessions/table/contracts/sessionTable.schemas';
+import useSessionTable, { type UseSessionTableOptions } from './hooks/useSessionTable';
 import useSessionTableData from './hooks/useSessionTableData';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type useSessionSelection from '../../hooks/selection/useSessionSelection';
 
-interface SessionTableProps {
+interface SessionTableProps extends UseSessionTableOptions {
   queryKey: readonly unknown[];
-  columns: TableColumnDef<Session>[];
   filters: SessionFilters;
   preferences: ReturnType<typeof useTablePreferences<SessionSortKey>>;
-  selection: Pick<ReturnType<typeof useSessionSelection>, 'selectedSessionId' | 'selectSession' | 'syncSelectedSession'>;
+  selection: Pick<ReturnType<typeof useSessionSelection>, 'selectedSessionId' | 'selectSession'>;
   ready?: boolean;
 }
 
@@ -22,18 +20,16 @@ interface SessionTableProps {
  */
 export default function SessionTable({
   queryKey,
-  columns,
+  canWrite,
+  actions,
   filters,
   preferences,
   selection,
   ready = true,
 }: SessionTableProps) {
-  const { selectedSessionId, selectSession, syncSelectedSession } = selection;
+  const { selectedSessionId, selectSession } = selection;
+  const columns = useSessionTable({ canWrite, actions });
   const query = useSessionTableData(queryKey, filters, preferences.sorting, ready);
-  const loadedSelection = query.rows.find(session => session.id === selectedSessionId);
-  useEffect(() => {
-    if (loadedSelection) syncSelectedSession(loadedSelection);
-  }, [loadedSelection, syncSelectedSession]);
 
   const hasFilters = Boolean(filters.search)
     || filters.cycleIds.length > 0
@@ -42,19 +38,13 @@ export default function SessionTable({
     || filters.statuses.length > 0;
 
   return <Table
-    enableColumnResizing
     label="Sessions"
     columns={columns}
-    columnVisibility={preferences.columnVisibility}
     query={query}
     filtered={hasFilters}
     selectedKey={selectedSessionId}
     scrollToSelected={Boolean(selectedSessionId)}
     onRowSelect={selectSession}
-    sorting={preferences.sorting}
-    sortableColumns={sessionSortKeySchema.options}
-    onSortingChange={preferences.setSorting}
-    columnSizing={preferences.columnSizing}
-    onColumnSizingChange={preferences.setColumnSizing}
+    state={preferences}
   />;
 }

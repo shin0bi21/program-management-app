@@ -2,7 +2,7 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { login } from '../../../auth/auth.api';
+import { login } from '../../../auth/api/auth.api';
 import { rememberAuthPath, setAuthData } from '../../../auth/storage';
 import { renderWithQueryClient as render } from '../../../tests/queryClientTestUtils';
 import Login from './Login';
@@ -16,7 +16,7 @@ const authState = vi.hoisted(() => ({
 vi.mock('../../../auth/authContext', () => ({
   useAuth: () => authState,
 }));
-vi.mock('../../../auth/auth.api', () => ({ login: vi.fn() }));
+vi.mock('../../../auth/api/auth.api', () => ({ login: vi.fn() }));
 
 describe('Login', () => {
   beforeEach(() => {

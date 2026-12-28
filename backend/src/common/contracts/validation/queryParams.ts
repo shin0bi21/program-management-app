@@ -37,7 +37,10 @@ export function commaSeparated<T extends z.ZodType>(schema: T, max?: number) {
   return z.preprocess(value => {
     if (value === undefined) return [];
     const values = Array.isArray(value) ? value : [value];
-    return values.flatMap(item => typeof item === 'string' ? (item ? item.split(',') : []) : item);
+    return values.flatMap(item => {
+      if (typeof item !== 'string') return item;
+      return item ? item.split(',') : [];
+    });
   }, array);
 }
 

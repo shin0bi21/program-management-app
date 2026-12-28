@@ -1,12 +1,10 @@
 // ESLint rule enforcing on-demand modal opening and the shared Modal lifecycle boundary.
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
-import { repositoryPath } from '../../helpers.ts';
-import {
-  CALLER_MODAL_PROPS,
-  MODAL_COMPONENT_IMPORT,
-  MODAL_SCAFFOLD_COMMAND,
-  SHARED_MODAL_IMPORT,
-} from '../../../scaffold/frontend/components/modal.ts';
+import { MODAL_SCAFFOLD_COMMAND } from '../../../architecture/frontend.ts';
+
+const MODAL_COMPONENT_IMPORT = /\/(?:[A-Z]\w*)?Modal(?:\.tsx)?$/;
+const SHARED_MODAL_IMPORT = /\/Modal(?:\.tsx)?$/;
+const CALLER_MODAL_PROPS = new Set(['id', 'isOpen', 'onClose', 'save', 'formId', 'footer', 'action', 'statusMessages']);
 
 /** Enforces on-demand opening at call sites and the shared Modal's lifecycle boundary. */
 export const modalOpening: TSESLint.RuleModule<'useOpenModal' | 'sharedModalProps', []> = {
@@ -23,7 +21,6 @@ export const modalOpening: TSESLint.RuleModule<'useOpenModal' | 'sharedModalProp
   create(context) {
     const imports = new Map<string, string>();
     const openingElements: TSESTree.JSXOpeningElement[] = [];
-    const filename = repositoryPath(context.filename);
 
     return {
       ImportDeclaration(node) {
@@ -41,7 +38,6 @@ export const modalOpening: TSESLint.RuleModule<'useOpenModal' | 'sharedModalProp
           if (element.name.type !== 'JSXIdentifier') continue;
           const source = imports.get(element.name.name);
           if (!source) continue;
-          if (filename === 'frontend/src/auth/reauth/ReAuthProvider.tsx' && /\/ReLoginModal(?:\.tsx)?$/.test(source)) continue;
 
           const isDefinition = context.sourceCode.getAncestors(element).some(ancestor =>
             ancestor.type === 'FunctionDeclaration' && /Modal$/.test(ancestor.id?.name ?? ''),

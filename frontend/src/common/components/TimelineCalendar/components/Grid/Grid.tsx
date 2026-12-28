@@ -1,118 +1,41 @@
-import { memo, type ReactNode } from 'react';
+import { useTimelineCalendarContext } from '../../calendarContext';
+import type { CalendarRecord, RowRecords } from '../../types';
 import Row from '../Row/Row';
-import type {
-  ItemStateRef,
-  ItemEnvironment,
-  BuildItemContext,
-  CalendarCellContext,
-  CalendarPeriod,
-  ItemActivateContext,
-  ItemCapabilities,
-  ItemCapabilityContext,
-  ItemRange,
-  ItemMoveContext,
-  ItemResizeContext,
-  RowItemData,
-} from '../../types';
 
-interface GridProps<TRow, TItemData> {
-  // Grid layout
-  gridColumns: string;
-  rowHeight: number;
-  leadingPeriodWidth: number;
+interface GridProps {
+  rows: readonly CalendarRecord[];
+  records: RowRecords<CalendarRecord>;
+  selectedRowId?: string | null;
+  selectedItemId?: string | null;
   topSpacerHeight: number;
   bottomSpacerHeight: number;
-
-  // Period headers
-  periods: readonly CalendarPeriod[];
-  formatPeriodLabel: (period: CalendarPeriod) => string;
-  today: string;
-
-  // Rows and selection
-  rows: readonly TRow[];
-  firstRowIndex: number;
-  rowHeader: ReactNode;
-  getRowId: (row: TRow) => string;
-  renderRow: (context: { row: TRow; index: number }) => ReactNode;
-  selectedRowId?: string | null;
-  onRowSelect?: (row: TRow, source?: 'row' | 'item') => void;
-
-  // Item data and rendering
-  items: RowItemData<TItemData>;
-  getItemId: (item: TItemData) => string;
-  getItemRange: (item: TItemData) => ItemRange;
-  buildItem: (context: BuildItemContext<TRow, TItemData>) => ReactNode;
-  getItemCapabilities?: (context: ItemCapabilityContext<TRow, TItemData>) => ItemCapabilities;
-
-  // Item interactions
-  itemMoveEnabled: boolean;
-  itemResizeEnabled: boolean;
-  itemEnvironment: ItemEnvironment;
-  itemState: ItemStateRef<TRow, TItemData>;
-  onItemActivate?: (context: ItemActivateContext<TRow, TItemData>) => void;
-  onItemMove: (context: ItemMoveContext<TRow, TItemData>) => void;
-  onItemResize: (context: ItemResizeContext<TRow, TItemData>) => void;
-
-  // Cell actions
-  onCellClick?: (context: CalendarCellContext<TRow, TItemData>) => void;
-  canActivateRowCells?: (row: TRow) => boolean;
 }
 
-const EMPTY_ITEMS = [] as const;
-
-type GridComponent = <TRow, TItemData>(props: GridProps<TRow, TItemData>) => ReactNode;
+const EMPTY_RECORDS = [] as const;
 
 /**
  * Displays the visible date headers and resource rows, keeping space for offscreen content.
- * Layout widths and heights are in pixels; firstRowIndex is the slice's zero-based offset in all rows.
- * @param props.rows - Resource slice whose original indices reach row renderers and cell contexts.
- * @param props.periods - Ordered visible date columns; today matches a start-inclusive, end-exclusive interval.
- * @param props.items - Records keyed by getRowId; missing entries render an empty row.
- * @example With firstRowIndex = 4, two visible staff rows receive indices 4 and 5;
- * at rowHeight = 92, topSpacerHeight = 368 reserves the four preceding rows.
+ * Layout widths and heights are in pixels.
+ * @param props.rows - Resource rows near the viewport.
+ * @param props.records - Source records keyed by row.id; missing entries render an empty row.
+ * @example At rowHeight = 92, topSpacerHeight = 368 reserves the four rows above the first visible one.
  */
-const Grid = memo(function Grid<TRow, TItemData>({
-  // Grid layout
-  gridColumns,
-  rowHeight,
-  leadingPeriodWidth,
+export default function Grid({
+  rows,
+  records,
+  selectedRowId,
+  selectedItemId,
   topSpacerHeight,
   bottomSpacerHeight,
-
-  // Period headers
-  periods,
-  formatPeriodLabel,
-  today,
-
-  // Rows and selection
-  rows,
-  firstRowIndex,
-  rowHeader,
-  getRowId,
-  renderRow,
-  selectedRowId,
-  onRowSelect,
-
-  // Item data and rendering
-  items,
-  getItemId,
-  getItemRange,
-  buildItem,
-  getItemCapabilities,
-
-  // Item interactions
-  itemMoveEnabled,
-  itemResizeEnabled,
-  itemEnvironment,
-  itemState,
-  onItemActivate,
-  onItemMove,
-  onItemResize,
-
-  // Cell actions
-  onCellClick,
-  canActivateRowCells,
-}: GridProps<TRow, TItemData>) {
+}: GridProps) {
+  const {
+    gridColumns,
+    leadingPeriodWidth,
+    periods,
+    formatPeriodLabel,
+    today,
+    rowHeader,
+  } = useTimelineCalendarContext();
   const currentPeriodKey = periods.find(period => today >= period.start && today < period.end)?.key;
 
   return (
@@ -133,45 +56,21 @@ const Grid = memo(function Grid<TRow, TItemData>({
       </div>
 
       <div style={{ height: topSpacerHeight }} aria-hidden="true" />
-      {rows.map((row, visibleIndex) => {
-        const rowId = getRowId(row);
+      {rows.map(row => {
+        const rowRecords = records[row.id] ?? EMPTY_RECORDS;
+
         return (
           <Row
-            key={rowId}
-
-            periods={periods}
-            leadingPeriodWidth={leadingPeriodWidth}
-            gridColumns={gridColumns}
-            rowHeight={rowHeight}
-
+            key={row.id}
             row={row}
-            rowId={rowId}
-            rowIndex={firstRowIndex + visibleIndex}
-            renderRow={renderRow}
-            selected={selectedRowId === rowId}
-            onRowSelect={onRowSelect}
-
-            items={items[rowId] ?? EMPTY_ITEMS}
-            getItemId={getItemId}
-            getItemRange={getItemRange}
-            buildItem={buildItem}
-            getItemCapabilities={getItemCapabilities}
-
-            itemMoveEnabled={itemMoveEnabled}
-            itemResizeEnabled={itemResizeEnabled}
-            itemEnvironment={itemEnvironment}
-            itemState={itemState}
-            onItemActivate={onItemActivate}
-            onItemMove={onItemMove}
-            onItemResize={onItemResize}
-
-            onCellClick={canActivateRowCells?.(row) === false ? undefined : onCellClick}
+            records={rowRecords}
+            selected={selectedRowId === row.id}
+            // Null unless this row holds the selected item, so other memoized rows skip the change.
+            selectedItemId={rowRecords.find(record => record.id === selectedItemId)?.id ?? null}
           />
         );
       })}
       <div style={{ height: bottomSpacerHeight }} aria-hidden="true" />
     </>
   );
-}) as GridComponent;
-
-export default Grid;
+}

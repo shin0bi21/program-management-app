@@ -41,6 +41,8 @@ export const homepageTeamSchema = {
 };
 
 export type HomepageProgram = z.infer<typeof homepageProgramSchema>;
+export type HomepageProgramList = z.infer<typeof homepageProgramsSchema.response[200]>;
 export type HomepageTeamMember = z.infer<typeof homepageTeamMemberSchema>;
+export type HomepageTeamList = z.infer<typeof homepageTeamSchema.response[200]>;
 export type PublicLeadInput = z.infer<typeof publicLeadSchema.body>;
 export type PublicLeadResult = z.infer<typeof publicLeadSchema.response[201]>;

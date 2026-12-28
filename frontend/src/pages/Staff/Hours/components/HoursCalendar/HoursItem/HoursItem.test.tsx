@@ -1,7 +1,8 @@
 import { makeHoursItem } from '../../../../../../tests/factories/hours';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import HoursItem from './HoursItem';
+import Item from '../../../../../../common/components/TimelineCalendar/components/Item/Item';
+import buildHoursItem from './HoursItem';
 
 const item = makeHoursItem({
   id: 'entry-1',
@@ -17,19 +18,19 @@ const item = makeHoursItem({
 
 describe('HoursItem', () => {
   it('shows the saved category and duration on the calendar', () => {
-    render(<HoursItem item={{ ...item, category: 'marketing', categoryLabel: 'Marketing' }} />);
+    render(<Item {...buildHoursItem({ ...item, category: 'marketing', categoryLabel: 'Marketing' })} />);
     const entry = screen.getByRole('button', { name: 'Marketing, 2 hours' });
     expect(entry).toHaveTextContent('2h');
     expect(entry).toHaveTextContent('Marketing');
   });
 
   it('names a one-hour entry in the singular', () => {
-    render(<HoursItem item={{ ...item, hours: 1 }} />);
+    render(<Item {...buildHoursItem({ ...item, hours: 1 })} />);
     expect(screen.getByRole('button', { name: 'Session, 1 hour' })).toBeInTheDocument();
   });
 
   it('shows complete entry details on hover', async () => {
-    render(<HoursItem item={item} />);
+    render(<Item {...buildHoursItem(item)} />);
 
     fireEvent.mouseEnter(screen.getByRole('button', { name: /session, 2 hours/i }));
 
@@ -41,7 +42,7 @@ describe('HoursItem', () => {
   });
 
   it('shows Operations as the program for an internal entry', async () => {
-    render(<HoursItem item={{ ...item, programId: 'operations', program: 'Operations' }} />);
+    render(<Item {...buildHoursItem({ ...item, programId: 'operations', program: 'Operations' })} />);
 
     fireEvent.mouseEnter(screen.getByRole('button', { name: /session, 2 hours/i }));
 

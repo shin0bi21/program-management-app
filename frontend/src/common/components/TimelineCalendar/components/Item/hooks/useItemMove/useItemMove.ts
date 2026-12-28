@@ -1,6 +1,7 @@
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { Temporal } from 'temporal-polyfill';
-import type { ItemRange, ItemCalendarProps, ItemEnvironment } from '../../../../types';
+import type { ItemEnvironment, ItemPlacement } from '../../../../calendarContext';
+import type { DateRange } from '../../../../../../utils/dateRange';
 import { getEdgeScrollDelta, getPeriodZoneBounds } from '../../utils/edgeAutoScroll';
 import { createItemPreview } from '../../utils/itemPreview';
 
@@ -12,10 +13,10 @@ interface ActiveMove {
   startScrollLeft: number;
 
   // Original period placement
-  originalRange: ItemRange;
+  originalRange: DateRange;
 
   // Pending move result
-  nextRange: ItemRange;
+  nextRange: DateRange;
   delta: number;
   destinationRowId?: string;
 
@@ -30,31 +31,31 @@ interface ActiveMove {
  * Moves an item by mouse or pen drag: a preview copy follows the pointer, the viewport scrolls near
  * its edges, and release reports the snapped range and destination row when they changed and are allowed.
  * A cancelled pointer session drops the move without reporting it.
- * @param calendar - The item's calendar wiring and current periods; without it, or when it is not movable, presses do nothing.
+ * @param placement - The item's calendar placement and interaction wiring; without it, or when it is not draggable, presses do nothing.
  * @param hideDetails - Closes the item's details when a press starts a move.
- * @example const move = useItemMove(calendar, hideDetails) // dragging a two-day item one period keeps it two days long
+ * @example const move = useItemMove(placement, hideDetails) // dragging a two-day item one period keeps it two days long
  */
-export default function useItemMove<TRow, TItemData>(
-  calendar: ItemCalendarProps<TRow, TItemData> | undefined,
+export default function useItemMove(
+  placement: ItemPlacement | null | undefined,
   hideDetails: () => void,
 ) {
   const activeRef = useRef<ActiveMove | null>(null);
 
   /**
    * Validates pointer input and claims a pending session without starting the preview.
-   * @example A left-button mouse press on a movable item claims the pointer; touch presses are ignored.
+   * @example A left-button mouse press on a draggable item claims the pointer; touch presses are ignored.
    */
   function startMove(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!calendar?.movable || event.pointerType === 'touch' || event.button !== 0) return;
+    if (!placement?.target.item.draggable || event.pointerType === 'touch' || event.button !== 0) return;
 
-    const { environment, layout } = calendar;
+    const { environment, target } = placement;
     const viewport = environment.viewportRef.current;
 
     if (!viewport) return;
 
     hideDetails();
 
-    const range = { start: layout.start, end: layout.end };
+    const range = { start: target.item.start, end: target.item.end };
     const pending: ActiveMove = {
       source: event.currentTarget,
       startX: event.clientX,
@@ -89,7 +90,7 @@ export default function useItemMove<TRow, TItemData>(
    */
   function startMovePreview() {
     const current = activeRef.current;
-    const viewport = calendar?.environment.viewportRef.current;
+    const viewport = placement?.environment.viewportRef.current;
 
     if (!current || !viewport) return;
 
@@ -104,7 +105,7 @@ export default function useItemMove<TRow, TItemData>(
    */
   function updateMove(event: PointerEvent) {
     const current = activeRef.current;
-    const environment = calendar?.environment;
+    const environment = placement?.environment;
     const viewport = environment?.viewportRef.current;
 
     if (!current?.moving || !viewport || !environment) return;
@@ -125,7 +126,7 @@ export default function useItemMove<TRow, TItemData>(
    */
   function updateMoveAutoScroll() {
     const current = activeRef.current;
-    const environment = calendar?.environment;
+    const environment = placement?.environment;
     const viewport = environment?.viewportRef.current;
 
     if (!current?.moving || !viewport || !environment || current.x === undefined || current.y === undefined) return;
@@ -143,7 +144,7 @@ export default function useItemMove<TRow, TItemData>(
 
   /**
    * Cleans up the interaction, then reports a changed destination allowed by current props.
-   * @example Releasing one period later on the same row calls onMove with the shifted range; releasing in place calls nothing.
+   * @example Releasing one period later on the same row calls onItemMove with the shifted range; releasing in place calls nothing.
    */
   function endMove(event: PointerEvent) {
     const current = activeRef.current;
@@ -151,31 +152,31 @@ export default function useItemMove<TRow, TItemData>(
     // Release visuals before validation or upstream callbacks, including rejected drops.
     cancelMove();
 
-    if (!calendar || !current?.moving || event.type !== 'pointerup' || !current.destinationRowId) return;
+    if (!placement || !current?.moving || event.type !== 'pointerup' || !current.destinationRowId) return;
 
-    const sameRow = current.destinationRowId === calendar.layout.rowId;
+    const sameRow = current.destinationRowId === placement.layout.rowId;
 
     if (current.delta === 0 && sameRow) return;
 
-    calendar.environment.onClickSuppressionRequest();
+    placement.environment.onClickSuppressionRequest();
 
-    const state = calendar.stateRef.current;
-    const destinationRow = state.rows.find(row => state.getRowId(row) === current.destinationRowId);
+    const state = placement.stateRef.current;
+    const destinationRow = state.rows.find(candidate => candidate.id === current.destinationRowId);
 
-    if (!destinationRow || !state.moveEnabled) return;
+    if (!destinationRow || !state.onItemMove) return;
 
-    const target = calendar.target;
+    const { row, record } = placement.target;
     const context = {
-      row: target.row,
-      item: target.data,
-      originalRange: target.range,
+      row,
+      record,
+      originalRange: current.originalRange,
       nextRange: current.nextRange,
       destinationRow,
     };
 
     if (state.canItemMove && !state.canItemMove(context)) return;
 
-    calendar.onMove(context);
+    void state.onItemMove(context);
   }
 
   /**

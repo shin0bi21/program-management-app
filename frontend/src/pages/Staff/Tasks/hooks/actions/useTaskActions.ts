@@ -8,7 +8,6 @@ import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmM
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import { deleteTask, setTask, setTaskStatus } from '../../api/tasks.api';
 import type { Task, SetTaskInput } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
-import type { AddTaskFormContext, TaskCalendarCache } from '../../types';
 
 interface UseTaskActionsOptions {
   taskQueryKey: readonly unknown[];
@@ -30,7 +29,7 @@ export default function useTaskActions({
 }: UseTaskActionsOptions) {
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
-  const calendarCacheRef = useRef<TaskCalendarCache | null>(null);
+  const calendarCacheRef = useRef<{ upsert: (task: Task) => void; remove: (task: Task) => void } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   // Cache synchronization.
@@ -55,7 +54,7 @@ export default function useTaskActions({
     syncTask(saved, task ? 'update' : 'create');
   }, [syncTask]);
 
-  const openAddTaskModal = useCallback((context: AddTaskFormContext) => {
+  const openAddTaskModal = useCallback((context: Partial<Pick<Task, 'startDate' | 'dueDate' | 'staffId'>>) => {
     openModal(TaskModal, { context, onSave: saveTask });
   }, [openModal, saveTask]);
 
@@ -108,7 +107,7 @@ export default function useTaskActions({
     await deleteTask(task.id);
 
     removeInfiniteListRow(queryClient, taskTableQueryKey, task.id);
-    calendarCacheRef.current?.remove(task.id);
+    calendarCacheRef.current?.remove(task);
     onTaskRemoved(task.id);
     refreshTaskOverview();
   }, [onTaskRemoved, queryClient, refreshTaskOverview, taskTableQueryKey]);

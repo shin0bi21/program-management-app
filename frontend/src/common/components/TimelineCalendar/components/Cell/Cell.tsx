@@ -1,22 +1,20 @@
 import type { KeyboardEvent } from 'react';
-import type { CalendarCellContext } from '../../types';
+import type { CalendarCellContext, CalendarRecord } from '../../types';
 
-interface CellProps<TRow, TItemData> {
-  context: CalendarCellContext<TRow, TItemData>;
-  rowId: string;
-  onCellClick?: (context: CalendarCellContext<TRow, TItemData>) => void;
+interface CellProps {
+  context: CalendarCellContext<CalendarRecord>;
+  onCellActivate?: (context: CalendarCellContext<CalendarRecord>) => void;
 }
 
 /**
  * Displays a resource/period cell with pointer and Enter/Space activation when an action is available.
- * @param props.context - The resource, period, and items occupying that period.
+ * @param props.context - The resource and period this cell represents.
  * @example Pressing Enter on a writable day invokes its add action.
  */
-export default function Cell<TRow, TItemData>({
+export default function Cell({
   context,
-  rowId,
-  onCellClick,
-}: CellProps<TRow, TItemData>) {
+  onCellActivate,
+}: CellProps) {
   /**
    * Activates the focused cell for Enter or Space.
    * @example Pressing ArrowRight leaves the add action untouched.
@@ -26,19 +24,19 @@ export default function Cell<TRow, TItemData>({
     if (event.key !== 'Enter' && event.key !== ' ') return;
 
     event.preventDefault();
-    onCellClick?.(context);
+    onCellActivate?.(context);
   }
 
   return (
     <div
-      className={`cell${onCellClick ? ' interactive' : ''}`}
+      className={`cell${onCellActivate ? ' interactive' : ''}`}
       data-period={context.period.key}
-      data-row-id={rowId}
+      data-row-id={context.row.id}
       role="gridcell"
-      tabIndex={onCellClick ? 0 : undefined}
-      onClick={onCellClick ? () => onCellClick(context) : undefined}
-      onKeyDown={onCellClick ? handleKeyDown : undefined}
-      aria-label={onCellClick ? `Add item for ${context.period.key}` : undefined}
+      tabIndex={onCellActivate ? 0 : undefined}
+      onClick={onCellActivate ? () => onCellActivate(context) : undefined}
+      onKeyDown={onCellActivate ? handleKeyDown : undefined}
+      aria-label={onCellActivate ? `Add item for ${context.period.key}` : undefined}
     />
   );
 }

@@ -11,8 +11,6 @@ import {
 } from '../../api/hours.api';
 import type { Hours, SetHoursInput } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 
-import type { AddHoursFormContext, HoursCalendarCache } from '../../types';
-
 interface UseHoursActionsOptions {
   hoursQueryKey: readonly unknown[];
   hoursTableQueryKey: readonly unknown[];
@@ -29,7 +27,7 @@ export default function useHoursActions({
 }: UseHoursActionsOptions) {
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
-  const calendarCacheRef = useRef<HoursCalendarCache | null>(null);
+  const calendarCacheRef = useRef<{ upsert: (entry: Hours) => void; remove: (entry: Hours) => void } | null>(null);
 
   // Cache reconciliation.
   const refreshOverview = useCallback(() => {
@@ -53,7 +51,7 @@ export default function useHoursActions({
     syncHours(saved, reloadTable);
   }, [syncHours]);
 
-  const openAddHoursModal = useCallback((context: Partial<AddHoursFormContext>) => {
+  const openAddHoursModal = useCallback((context: Partial<Pick<Hours, 'staffId' | 'date'>>) => {
     openModal(HoursModal, { context, onSave: saveHours });
   }, [openModal, saveHours]);
 
@@ -79,7 +77,7 @@ export default function useHoursActions({
   const deleteHoursAction = useCallback(async (target: Hours) => {
     await deleteHours(target.id);
     removeInfiniteListRow(queryClient, hoursTableQueryKey, target.id);
-    calendarCacheRef.current?.remove(target.id);
+    calendarCacheRef.current?.remove(target);
     refreshOverview();
   }, [hoursTableQueryKey, queryClient, refreshOverview]);
 
