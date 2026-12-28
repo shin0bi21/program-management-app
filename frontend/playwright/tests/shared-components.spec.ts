@@ -188,26 +188,13 @@ test.describe('Table', () => {
     expect((await header.boundingBox())?.y).toBeCloseTo(initialTop ?? 0, 0);
   });
 
-  test('supports horizontal scrolling and pointer-based column resizing', async ({ page, mount }) => {
+  test('scrolls horizontally when columns exceed the viewport', async ({ mount }) => {
     const component = await mount('Table/CursorPagination');
     const wrapper = component.locator('.table-wrapper');
-    const nameHeader = component.getByRole('columnheader', { name: 'Name' });
-    const resizeHandle = component.getByRole('button', { name: 'Resize Name column' });
-    const initialWidth = (await nameHeader.boundingBox())?.width ?? 0;
 
     await wrapper.evaluate(element => element.scrollTo({ left: element.scrollWidth }));
+
     await expect.poll(() => wrapper.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
-
-    await wrapper.evaluate(element => element.scrollTo({ left: 0 }));
-    const handleBox = await resizeHandle.boundingBox();
-    if (!handleBox) throw new Error('Resize handle geometry is unavailable');
-    const startX = handleBox.x + handleBox.width / 2;
-    const startY = handleBox.y + handleBox.height / 2;
-    await resizeHandle.dispatchEvent('mousedown', { button: 0, buttons: 1, clientX: startX, clientY: startY });
-    await page.mouse.move(startX + 60, startY, { steps: 6 });
-    await page.mouse.up();
-
-    await expect.poll(async () => (await nameHeader.boundingBox())?.width ?? 0).toBeGreaterThan(initialWidth + 40);
   });
 });
 

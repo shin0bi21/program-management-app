@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import type { CellContext } from '@tanstack/react-table';
 
 import StatusLabel from '../../../../../../common/components/StatusLabel/StatusLabel';
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table';
+import { ACTIONS_COLUMN } from '../../../../../../common/components/Table/table.utils';
 import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import { formatSessionTime } from '../../../utils/sessionSchedule';
 import { formatShortDate } from '../../../../../../common/utils/date';
@@ -61,18 +61,14 @@ export default function useSessionTable({
       cell: ({ row: { original: session } }) => <StatusLabel status={session.status} label={session.statusLabel} />,
     },
     ...(canWrite ? [{
-      id: 'actions',
-      size: 40,
-      enableResizing: false,
-      enableHiding: false,
-      header: '',
-      cell: ({ row: { original: session } }: CellContext<Session, unknown>) => <ActionsMenu
+      ...ACTIONS_COLUMN,
+      cell: ({ row: { original: session } }) => <ActionsMenu
         ariaLabel={`More actions for ${session.title}`}
         items={[
           { id: 'edit', label: 'Edit', onClick: () => edit(session) },
-          { id: 'delete', label: 'Delete', variant: 'danger' as const, onClick: () => remove(session) },
+          { id: 'delete', label: 'Delete', variant: 'danger', onClick: () => remove(session) },
         ]}
       />,
-    }] : []),
+    } satisfies TableColumnDef<Session>] : []),
   ], [canWrite, edit, remove]);
 }
