@@ -176,6 +176,8 @@ describe('TimelineCalendar', () => {
   });
 
   it('moves one week per arrow click and stops at the applied range', () => {
+    // jsdom reports no content width, which would clamp every scroll back to the first day.
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(27 * PERIOD_WIDTH);
     const onPositionChange = vi.fn<NonNullable<CalendarProps['onPositionChange']>>();
     renderCalendar({ dateRange: { start: '2026-08-05', end: '2026-08-31' }, onPositionChange });
     const previous = screen.getByRole('button', { name: 'Previous' });
