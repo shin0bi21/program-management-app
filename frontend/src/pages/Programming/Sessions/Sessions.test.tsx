@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Modal from '../../../common/components/Modal/Modal';
@@ -190,23 +190,23 @@ describe('Sessions', () => {
     act(() => pagePreferences().filters!.apply({ cycleIds: ['cycle-2'] }));
     await waitFor(() => expect(children.calendar?.filters.cycleIds).toEqual(['cycle-2']));
     expect(children.calendar?.selection.selectedProgramId).toBe(program.id);
-    expect(screen.getByTestId('location')).toHaveTextContent(`session=${session.id}`);
+    expect(children.calendar?.selection.selectedSessionId).toBe(session.id);
     expect(children.attendance?.session).toBe(session);
 
     act(() => pagePreferences().filters!.apply({ cycleIds: [], programIds: [], sessionTypes: [], statuses: [] }));
 
     await waitFor(() => expect(children.calendar?.filters.cycleIds).toEqual([]));
     expect(children.calendar?.selection.selectedProgramId).toBe(program.id);
-    expect(screen.getByTestId('location')).toHaveTextContent(`session=${session.id}`);
+    expect(children.calendar?.selection.selectedSessionId).toBe(session.id);
     expect(children.attendance?.session).toBe(session);
   });
 
   // Commands and dialogs.
-  it('restores a linked session and opens attendance with its dashboard context', async () => {
-    renderPage(`/programming/sessions?session=${session.id}`);
+  it('selects a session from the table and opens attendance with its dashboard context', async () => {
+    renderPage();
     await screen.findByTestId('sessions-table');
+    act(() => children.table!.selection.selectSession(session));
     expect(children.table?.selection.selectedSessionId).toBe(session.id);
-    act(() => children.table!.selection.syncSelectedSession(session));
 
     act(() => children.attendance!.onManage(session, roster));
 
@@ -234,25 +234,15 @@ describe('Sessions', () => {
   });
 });
 
-/** Opens Sessions at the scenario URL with real preferences and isolated queries.
- * @param path - Route including any linked session identity.
- * @example renderPage('/programming/sessions?session=session-1')
+/** Opens Sessions with real preferences and isolated queries.
+ * @example renderPage()
  */
-function renderPage(path = '/programming/sessions') {
+function renderPage() {
   return renderWithQueryClient(
-    <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-      <Sessions /><LocationProbe />
+    <MemoryRouter initialEntries={['/programming/sessions']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <Sessions />
     </MemoryRouter>,
   );
-}
-
-/** Displays the current route so selection-link changes are observable.
- * Must render inside a router.
- * @example At /programming/sessions?session=session-1, displays that URL.
- */
-function LocationProbe() {
-  const location = useLocation();
-  return <span data-testid="location">{location.pathname}{location.search}</span>;
 }
 
 /** Returns the latest page preferences supplied to the real PageContainer.

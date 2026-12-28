@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type {
   CalendarItemContext,
@@ -25,7 +25,7 @@ interface SessionCalendarProps {
   cycles: readonly CycleReference[];
   canWrite: boolean;
   actions: Pick<ReturnType<typeof useSessionActions>, 'add' | 'edit' | 'delete' | 'move'>;
-  selection: Pick<ReturnType<typeof useSessionSelection>, 'selectedProgramId' | 'selectedSessionId' | 'selectProgram' | 'selectSession' | 'syncSelectedSession'>;
+  selection: Pick<ReturnType<typeof useSessionSelection>, 'selectedProgramId' | 'selectedSessionId' | 'selectProgram' | 'selectSession'>;
   calendarCacheRef: ReturnType<typeof useSessionActions>['calendarCacheRef'];
 }
 
@@ -47,7 +47,7 @@ export default function SessionCalendar({
 }: SessionCalendarProps) {
   const { programIds } = filters;
   const { add, edit, delete: remove, move } = actions;
-  const { selectedProgramId, selectedSessionId, selectProgram, selectSession, syncSelectedSession } = selection;
+  const { selectedProgramId, selectedSessionId, selectProgram, selectSession } = selection;
 
   const calendar = useSessionCalendarData(filters, dateRange, cycles, calendarCacheRef, ready, revision);
 
@@ -56,11 +56,6 @@ export default function SessionCalendar({
 
     return programs.filter(program => programIds.includes(program.id));
   }, [programIds, programs]);
-
-  const loadedSelection = Object.values(calendar.items).flatMap(items => items ?? []).find(session => session.id === selectedSessionId);
-  useEffect(() => {
-    if (loadedSelection) syncSelectedSession(loadedSelection);
-  }, [loadedSelection, syncSelectedSession]);
 
   const getItem = useCallback(({ data: session }: CalendarItemContext<Program, Session>) => (
     buildSessionItem(session, {
