@@ -82,7 +82,7 @@ describe('Table', () => {
     const onSortingChange = vi.fn<RowTableState['onSortingChange']>();
     const props = {
       label: 'Accounts',
-      columns: [{ id: 'name', header: 'Name' }, { id: 'id', header: 'ID' }] satisfies TableColumnDef<Row>[],
+      columns: [{ id: 'name', header: 'Name', accessorFn: row => row.name }, { id: 'id', header: 'ID', accessorFn: row => row.id }] satisfies TableColumnDef<Row>[],
       query: makeListQuery<Row>([]),
     };
     const sorted = (sorting: RowTableState['sorting']) => tableState({ sortKeys: ['name', 'id'], sorting, onSortingChange });
@@ -99,8 +99,8 @@ describe('Table', () => {
 
   it('offers sorting only on columns whose ids are sort keys', () => {
     render(<Table label="Accounts" columns={[
-      { id: 'name', header: 'Name' },
-      { id: 'id', header: 'Status' },
+      { id: 'name', header: 'Name', accessorFn: row => row.name },
+      { id: 'id', header: 'Status', accessorFn: row => row.id },
     ]} query={makeListQuery<Row>([])} state={tableState({ sortKeys: ['name'] })} />);
 
     expect(screen.getByRole('button', { name: 'Name' })).toBeInTheDocument();
