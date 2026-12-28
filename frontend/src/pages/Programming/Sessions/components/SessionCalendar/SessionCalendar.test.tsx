@@ -158,7 +158,6 @@ function renderCalendar(
     selectedSessionId: session.id,
     selectProgram: vi.fn(),
     selectSession: vi.fn(),
-    syncSelectedSession: vi.fn(),
   };
   const calendarCacheRef: ComponentProps<typeof SessionCalendar>['calendarCacheRef'] = { current: null };
   const rendered = render(<SessionCalendar

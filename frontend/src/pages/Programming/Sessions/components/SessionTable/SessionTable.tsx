@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import Table from '../../../../../common/components/Table/Table';
 import type { SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import type { SessionSortKey } from '../../../../../../../backend/src/features/programming/sessions/table/contracts/sessionTable.schemas';
@@ -11,7 +10,7 @@ interface SessionTableProps extends UseSessionTableOptions {
   queryKey: readonly unknown[];
   filters: SessionFilters;
   preferences: ReturnType<typeof useTablePreferences<SessionSortKey>>;
-  selection: Pick<ReturnType<typeof useSessionSelection>, 'selectedSessionId' | 'selectSession' | 'syncSelectedSession'>;
+  selection: Pick<ReturnType<typeof useSessionSelection>, 'selectedSessionId' | 'selectSession'>;
   ready?: boolean;
 }
 
@@ -28,13 +27,9 @@ export default function SessionTable({
   selection,
   ready = true,
 }: SessionTableProps) {
-  const { selectedSessionId, selectSession, syncSelectedSession } = selection;
+  const { selectedSessionId, selectSession } = selection;
   const columns = useSessionTable({ canWrite, actions });
   const query = useSessionTableData(queryKey, filters, preferences.sorting, ready);
-  const loadedSelection = query.rows.find(session => session.id === selectedSessionId);
-  useEffect(() => {
-    if (loadedSelection) syncSelectedSession(loadedSelection);
-  }, [loadedSelection, syncSelectedSession]);
 
   const hasFilters = Boolean(filters.search)
     || filters.cycleIds.length > 0
