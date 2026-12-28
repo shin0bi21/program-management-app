@@ -1,8 +1,7 @@
 import type { ComponentProps } from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 
-import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
 import HoursCalendar from './HoursCalendar';
 
 import { buildInitialDayPeriods } from '../../../../../common/components/TimelineCalendar/utils/periods';
@@ -155,17 +154,9 @@ describe('HoursCalendar', () => {
     const data = buildItem();
     const range = { start: periods[1].key, end: periods[1].key };
     expect(props.getItemCapabilities?.({ row: staffMember, data, range })).toEqual({ draggable: false });
-    const item = props.buildItem({
-      row: staffMember,
-      data,
-      range,
-      calendar: makeItemCalendarProps({ row: staffMember, data, range }),
-      visibleStart: periods[1],
-      visibleEnd: periods[1],
-    });
-    render(<>{item}</>);
-    fireEvent.click(screen.getByRole('button', { name: /Session, 2 hours/ }));
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    const item = props.getItem({ row: staffMember, data, range });
+    expect(item.onEdit).toBeUndefined();
+    expect(item.onDelete).toBeUndefined();
   });
 });
 

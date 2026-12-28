@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import Item from '../../../../../../common/components/TimelineCalendar/components/Item/Item';
 import TimelineCalendar from '../../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import { makeProgramSession } from '../../../../../../tests/factories/session';
-import SessionItem from './SessionItem';
+import buildSessionItem from './SessionItem';
 
 const program = { id: 'program-1', title: 'Soft Skills' };
 const session = makeProgramSession({ date: '2026-08-09', startTime: '17:30', endTime: '19:30' });
@@ -15,8 +16,7 @@ export function InteractiveSessionItem() {
       getItemRange={() => ({ start: '2026-08-09', end: '2026-08-09' })}
       getItemCapabilities={() => ({ draggable: true, resizable: false })}
       renderRow={({ row }) => row.title}
-      buildItem={({ calendar }) => <SessionItem calendar={calendar} session={session} selected
-        onEdit={() => setAction('edit')} onDelete={() => setAction('delete')} />} />
+      getItem={() => buildSessionItem(session, { selected: true, onEdit: () => setAction('edit'), onDelete: () => setAction('delete') })} />
     <input hidden readOnly data-testid="session-action" value={action} />
   </div>;
 }
@@ -26,7 +26,7 @@ export function SelectingSessionItem() {
   return <div>
     <div style={{ height: selected ? 180 : 40 }}>Session overview</div>
     <div onClick={() => setSelected(true)} style={{ width: 160, height: 32 }}>
-      <SessionItem session={session} selected={selected} onEdit={() => undefined} onDelete={() => undefined} />
+      <Item id={session.id} {...buildSessionItem(session, { selected, onEdit: () => undefined, onDelete: () => undefined })} />
     </div>
   </div>;
 }

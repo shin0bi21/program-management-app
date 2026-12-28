@@ -1,5 +1,4 @@
-import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
-import type { ComponentProps, ReactElement } from 'react';
+import type { ComponentProps } from 'react';
 import { act, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -11,7 +10,6 @@ import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { makeTask } from '../../../../../tests/factories/task';
 import type { Task } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import TaskCalendar from './TaskCalendar';
-import type TaskItem from './TaskItem/TaskItem';
 
 type CalendarProps = TimelineCalendarProps<StaffReference, Task>;
 type RenderCalendarOptions = Partial<Pick<ComponentProps<typeof TaskCalendar>,
@@ -133,19 +131,11 @@ describe('TaskCalendar', () => {
     const tasks = [task, { ...task, id: 'task-2' }];
     renderCalendar({ selectedTaskId: task.id });
 
-    const selectedFlags = tasks.map(data => {
-      const range = { start: data.startDate, end: data.dueDate };
-      const element = calendarState.props!.buildItem({
-        row: staffMember,
-        data,
-        range,
-        calendar: makeItemCalendarProps<StaffReference, Task>({ row: staffMember, data, range }),
-        visibleStart: { key: data.startDate, start: data.startDate, end: data.startDate },
-        visibleEnd: { key: data.dueDate, start: data.dueDate, end: data.dueDate },
-      }) as ReactElement<ComponentProps<typeof TaskItem>>;
-
-      return element.props.selected;
-    });
+    const selectedFlags = tasks.map(data => calendarState.props!.getItem({
+      row: staffMember,
+      data,
+      range: { start: data.startDate, end: data.dueDate },
+    }).selected);
 
     expect(selectedFlags).toEqual([true, false]);
   });
@@ -169,17 +159,14 @@ describe('TaskCalendar', () => {
   it('builds lifecycle actions from task status and write capability', () => {
     const rendered = renderCalendar();
     const openTask = task;
-    const element = calendarState.props?.buildItem({
+    const item = calendarState.props!.getItem({
       row: staffMember,
       data: openTask,
       range: { start: openTask.startDate, end: openTask.dueDate },
-      calendar: makeItemCalendarProps<StaffReference, Task>({ row: staffMember, data: openTask, range: { start: openTask.startDate, end: openTask.dueDate } }),
-      visibleStart: { key: openTask.startDate, start: openTask.startDate, end: openTask.dueDate },
-      visibleEnd: { key: openTask.dueDate, start: openTask.startDate, end: openTask.dueDate },
-    }) as ReactElement<ComponentProps<typeof TaskItem>>;
+    });
 
-    act(() => element.props.onCloseTask!());
-    act(() => element.props.onEdit!());
+    act(() => item.actions!.find(action => action.id === 'close')!.onClick());
+    act(() => item.onEdit!());
     expect(rendered.actions.setStatus).toHaveBeenCalledWith(openTask, 'closed');
     expect(rendered.actions.edit).toHaveBeenCalledWith(openTask);
   });
@@ -220,17 +207,14 @@ describe('TaskCalendar', () => {
       nextRange: range,
     })).toBe(false);
 
-    const closedElement = calendarState.props?.buildItem({
+    const closedItem = calendarState.props!.getItem({
       row: staffMember,
       data: closed,
       range,
-      calendar: makeItemCalendarProps<StaffReference, Task>({ row: staffMember, data: closed, range }),
-      visibleStart: { key: closed.startDate, start: closed.startDate, end: closed.dueDate },
-      visibleEnd: { key: closed.dueDate, start: closed.startDate, end: closed.dueDate },
-    }) as ReactElement<ComponentProps<typeof TaskItem>>;
+    });
 
-    act(() => closedElement.props.onEdit!());
-    act(() => closedElement.props.onReopenTask!());
+    act(() => closedItem.onEdit!());
+    act(() => closedItem.actions!.find(action => action.id === 'reopen')!.onClick());
     expect(rendered.actions.edit).toHaveBeenCalledWith(closed);
     expect(rendered.actions.setStatus).toHaveBeenCalledWith(closed, 'open');
   });

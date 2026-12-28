@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getDate } from '../../utils/date';
 import TimelineCalendar from './TimelineCalendar';
-import Item from './components/Item/Item';
 import type { TimelineCalendarProps } from './types';
 import { addDays } from './utils/periods';
 
@@ -99,10 +98,10 @@ describe('TimelineCalendar', () => {
     expect(onRowSelect).toHaveBeenLastCalledWith(rows[1], 'row');
   });
 
-  it('positions one-period and multi-period items through one item layer and build contract', () => {
-    const buildItem = vi.fn<CalendarProps['buildItem']>(({ data, calendar }) => (
-      <Item calendar={calendar} id={data.id} ariaLabel={data.id} summary={data.id} detailTitle={data.id} details={[]} />
-    ));
+  it('positions one-period and multi-period items through one item layer and getItem contract', () => {
+    const getItem = vi.fn<CalendarProps['getItem']>(({ data }) => ({
+      ariaLabel: data.id, summary: data.id, detailTitle: data.id, details: [],
+    }));
     const { container } = renderCalendar({
       items: {
         'staff-1': [
@@ -110,7 +109,7 @@ describe('TimelineCalendar', () => {
           { id: 'task-1', start: '2026-08-10', end: '2026-08-12' },
         ],
       },
-      buildItem,
+      getItem,
     });
 
     const point = screen.getByText('hours-1').closest<HTMLElement>('.positioned-item');
@@ -120,7 +119,7 @@ describe('TimelineCalendar', () => {
     expect(range).toHaveAttribute('data-item-start', '2026-08-10');
     expect(range).toHaveAttribute('data-item-end', '2026-08-12');
     expect(container.querySelector('.item-layer')).toContainElement(point);
-    expect(buildItem).toHaveBeenCalledWith(expect.objectContaining({
+    expect(getItem).toHaveBeenCalledWith(expect.objectContaining({
       range: { start: '2026-08-09', end: '2026-08-09' },
     }));
   });
@@ -210,9 +209,9 @@ function buildCalendar(overrides: Partial<CalendarProps> = {}) {
       getItemId={item => item.id}
       getItemRange={item => ({ start: item.start, end: item.end })}
       renderRow={({ row }) => row.name}
-      buildItem={({ data, calendar }) => (
-        <Item calendar={calendar} id={data.id} ariaLabel={data.id} summary={data.id} detailTitle={data.id} details={[]} />
-      )}
+      getItem={({ data }) => ({
+        ariaLabel: data.id, summary: data.id, detailTitle: data.id, details: [],
+      })}
       {...overrides}
     />
   );

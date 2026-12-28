@@ -27,22 +27,22 @@ describe('Cell', () => {
   });
 
   it('activates an interactive cell with pointer and keyboard input', () => {
-    const onCellClick = vi.fn<NonNullable<ComponentProps<typeof Cell>['onCellClick']>>();
+    const onCellActivate = vi.fn<NonNullable<ComponentProps<typeof Cell>['onCellActivate']>>();
     render(<Cell<TestRow, TestItem>
       context={{ ...context, items: [] }}
       rowId={row.id}
-      onCellClick={onCellClick}
+      onCellActivate={onCellActivate}
     />);
 
     const cell = screen.getByRole('gridcell', { name: 'Add item for 2026-08-10' });
     fireEvent.keyDown(cell, { key: 'ArrowRight' });
-    expect(onCellClick).not.toHaveBeenCalled();
+    expect(onCellActivate).not.toHaveBeenCalled();
 
     fireEvent.click(cell);
     fireEvent.keyDown(cell, { key: 'Enter' });
     fireEvent.keyDown(cell, { key: ' ' });
 
-    expect(onCellClick).toHaveBeenCalledTimes(3);
-    expect(onCellClick).toHaveBeenLastCalledWith(expect.objectContaining({ period: context.period }));
+    expect(onCellActivate).toHaveBeenCalledTimes(3);
+    expect(onCellActivate).toHaveBeenLastCalledWith(expect.objectContaining({ period: context.period }));
   });
 });

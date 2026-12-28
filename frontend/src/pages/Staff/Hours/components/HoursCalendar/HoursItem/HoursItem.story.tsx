@@ -2,7 +2,7 @@ import { makeHoursItem } from '../../../../../../tests/factories/hours';
 import { useState } from 'react';
 import TimelineCalendar from '../../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type { Hours } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
-import HoursCalendarItem from './HoursItem';
+import buildHoursItem from './HoursItem';
 
 interface StoryStaff {
   id: string;
@@ -70,14 +70,10 @@ export function InteractiveHoursItems() {
           setSelectedStaffId(row.id);
           setSelectionCount(count => count + 1);
         }}
-        buildItem={({ data, calendar }) => (
-          <HoursCalendarItem
-            calendar={calendar}
-            item={data}
-            onEdit={() => setActionRecord(`edit:${data.id}`)}
-            onDelete={() => setActionRecord(`delete:${data.id}`)}
-          />
-        )}
+        getItem={({ data }) => buildHoursItem(data, {
+          onEdit: () => setActionRecord(`edit:${data.id}`),
+          onDelete: () => setActionRecord(`delete:${data.id}`),
+        })}
         getItemCapabilities={() => ({ draggable: true })}
         onItemMove={() => undefined}
       />

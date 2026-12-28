@@ -1,11 +1,11 @@
-import { makeItemCalendarProps } from '../../../../../tests/factories/calendarItem';
-// This suite owns row item activation, selection, and resize-handle keyboard wiring.
-import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-
+import {
+  TimelineCalendarContext,
+  type TimelineCalendarContextValue,
+} from '../../calendarContext';
+import { makeCalendarContext } from '../../calendarTestUtils';
 import type { CalendarPeriod } from '../../types';
-import Item from '../Item/Item';
 import Row from './Row';
 
 const period: CalendarPeriod = {
@@ -14,9 +14,8 @@ const period: CalendarPeriod = {
   end: '2026-08-20',
 };
 
-const fixtureTarget = { row: { id: 'staff-1' }, data: { id: 'task-1', date: '2026-08-19' }, range: { start: '2026-08-19', end: '2026-08-19' } };
-
-type TaskRowProps = ComponentProps<typeof Row<{ id: string }, { id: string; date: string }>>;
+type TaskRow = { id: string };
+type TaskItem = { id: string; start: string; end: string };
 
 describe('Row', () => {
   it.each([
@@ -27,16 +26,19 @@ describe('Row', () => {
   ] as const)('marks clipped edges for %s through %s', (start, end, before, after) => {
     const row = { id: 'staff-1' };
     const item = { id: 'task-1', start, end };
-    const fixture = makeItemCalendarProps({ row, data: item, range: { start, end } });
-    render(<Row row={row} rowId={row.id} rowIndex={0}
-      items={[item]} getItemRange={value => value}
-      periods={[period]} leadingPeriodWidth={0} gridColumns="100px 0 145px" rowHeight={80}
-      getItemId={value => value.id} renderRow={() => 'Staff member'} selected={false}
-      buildItem={({ calendar }) => <Item calendar={calendar} id={item.id} ariaLabel="Task item"
-        summary="Task item" detailTitle="Task item" details={[]} />}
-      itemResizeEnabled={false} itemMoveEnabled={false}
-      onItemMove={vi.fn()} onItemResize={vi.fn()}
-      itemEnvironment={fixture.environment} itemState={fixture.stateRef} />);
+    const context = makeCalendarContext<TaskRow, TaskItem>({
+      periods: [period],
+      getItemId: value => value.id,
+      getItemRange: value => ({ start: value.start, end: value.end }),
+      renderRow: () => 'Staff member',
+      getItem: () => ({ ariaLabel: 'Task item', summary: 'Task item', detailTitle: 'Task item', details: [] }),
+    });
+
+    render(
+      <TimelineCalendarContext.Provider value={context as TimelineCalendarContextValue}>
+        <Row row={row} rowId={row.id} rowIndex={0} items={[item]} />
+      </TimelineCalendarContext.Provider>,
+    );
 
     const positioned = screen.getByRole('button', { name: 'Task item' }).parentElement!;
     expect(positioned.classList.contains('continues-before')).toBe(before);
@@ -44,41 +46,28 @@ describe('Row', () => {
   });
 
   it('binds selection and activation callbacks to the original row and record', () => {
-    const onItemActivate = vi.fn<NonNullable<TaskRowProps['onItemActivate']>>();
-    const onRowSelect = vi.fn<NonNullable<TaskRowProps['onRowSelect']>>();
-    const item = { id: 'task-1', date: period.key };
+    const onItemActivate = vi.fn();
+    const onRowSelect = vi.fn();
+    const item = { id: 'task-1', start: period.key, end: period.key };
+    const context = makeCalendarContext<TaskRow, TaskItem>({
+      periods: [period],
+      getItemId: value => value.id,
+      getItemRange: value => ({ start: value.start, end: value.end }),
+      renderRow: () => 'Staff member',
+      onRowSelect,
+      onItemActivate,
+      getItem: () => ({
+        ariaLabel: 'Prepare workshop',
+        summary: 'Prepare workshop',
+        detailTitle: 'Prepare workshop',
+        details: [],
+      }),
+    });
+
     render(
-      <Row
-        row={{ id: 'staff-1' }}
-        rowId="staff-1"
-        rowIndex={0}
-        items={[item]}
-        getItemRange={value => ({ start: value.date, end: value.date })}
-        periods={[period]}
-        leadingPeriodWidth={0}
-        gridColumns="100px 0 145px"
-        rowHeight={80}
-        getItemId={value => value.id}
-        renderRow={() => 'Staff member'}
-        selected={false}
-        onRowSelect={onRowSelect}
-        buildItem={({ calendar }) => <Item
-          calendar={calendar}
-          id={item.id}
-          ariaLabel="Prepare workshop"
-          summary="Prepare workshop"
-          detailTitle="Prepare workshop"
-          details={[]}
-        />}
-        onItemActivate={onItemActivate}
-        itemResizeEnabled={false}
-        onItemMove={vi.fn()} onItemResize={vi.fn()}
-        itemEnvironment={makeItemCalendarProps(fixtureTarget).environment}
-        itemState={makeItemCalendarProps(fixtureTarget).stateRef}
-
-        itemMoveEnabled={false}
-
-      />,
+      <TimelineCalendarContext.Provider value={context as TimelineCalendarContextValue}>
+        <Row row={{ id: 'staff-1' }} rowId="staff-1" rowIndex={0} items={[item]} />
+      </TimelineCalendarContext.Provider>,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Prepare workshop' }));
@@ -91,27 +80,28 @@ describe('Row', () => {
     });
   });
 
-  it('passes calculated layout and bound actions through the item build context', () => {
-    const itemState = makeItemCalendarProps(fixtureTarget).stateRef;
-    const buildItem = vi.fn<TaskRowProps['buildItem']>(() => null);
-    const item = { id: 'task-1', date: period.key };
+  it('positions movable items directly inside the row item layer', () => {
+    const item = { id: 'task-1', start: period.key, end: period.key };
     const row = { id: 'staff-1' };
-    render(<Row
-      row={row} rowId={row.id} rowIndex={0} items={[item]}
-      getItemRange={value => ({ start: value.date, end: value.date })}
-      periods={[period]} leadingPeriodWidth={0} gridColumns="100px 0 145px" rowHeight={80}
-      getItemId={value => value.id} renderRow={() => 'Staff member'} selected={false}
-      buildItem={buildItem} getItemCapabilities={() => ({ draggable: true })}
-      itemResizeEnabled={false}
-        onItemMove={vi.fn()} onItemResize={vi.fn()} itemMoveEnabled
-      itemEnvironment={makeItemCalendarProps(fixtureTarget).environment} itemState={itemState}
-    />);
+    const context = makeCalendarContext<TaskRow, TaskItem>({
+      periods: [period],
+      getItemId: value => value.id,
+      getItemRange: value => ({ start: value.start, end: value.end }),
+      renderRow: () => 'Staff member',
+      getItem: () => ({ ariaLabel: 'Task item', summary: 'Task item', details: [] }),
+      getItemCapabilities: () => ({ draggable: true }),
+      onItemMove: vi.fn(),
+    });
 
-    expect(buildItem).toHaveBeenCalledWith(expect.objectContaining({
-      calendar: expect.objectContaining({
-        movable: true,
-        layout: expect.objectContaining({ id: item.id, rowId: row.id, style: { gridColumn: '3 / 4', gridRow: 1, top: 8, height: 26 } }),
-      }),
-    }));
+    render(
+      <TimelineCalendarContext.Provider value={context as TimelineCalendarContextValue}>
+        <Row row={row} rowId={row.id} rowIndex={0} items={[item]} />
+      </TimelineCalendarContext.Provider>,
+    );
+
+    const positioned = screen.getByRole('button', { name: 'Task item' }).parentElement!;
+    expect(positioned).toHaveClass('positioned-item', 'draggable');
+    expect(positioned).toHaveAttribute('data-item-row-id', row.id);
+    expect(positioned).toHaveStyle({ gridColumn: '3 / 4', gridRow: '1', top: '8px', height: '26px' });
   });
 });

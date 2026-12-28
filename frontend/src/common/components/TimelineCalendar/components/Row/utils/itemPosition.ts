@@ -15,11 +15,13 @@ export interface PositionedItem<TItemData> {
 type VisibleItem<TItemData> = Omit<PositionedItem<TItemData>, 'lane' | 'laneCount'>;
 type LaneItem<TItemData> = Omit<PositionedItem<TItemData>, 'laneCount'>;
 
+export type ItemDensity = 'normal' | 'compact' | 'dense';
+
 /**
  * Produces the presentation density for a group's overlap lane count.
  * @example getItemDensity(7) // 'dense'; 5 or 6 lanes are 'compact', fewer are 'normal'
  */
-export function getItemDensity(laneCount: number) {
+export function getItemDensity(laneCount: number): ItemDensity {
   if (laneCount >= 7) return 'dense';
   if (laneCount >= 5) return 'compact';
   return 'normal';

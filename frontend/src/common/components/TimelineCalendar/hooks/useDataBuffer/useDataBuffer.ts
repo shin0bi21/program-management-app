@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { getErrorMessage } from '../../../../../http/errors';
-import { DataBuffer, type PeriodRange } from './DataBuffer';
-import type { CalendarPeriod, RowItemData, RowPeriodData } from '../../types';
+import { DataBuffer, type PeriodRange, type RowPeriodData } from './DataBuffer';
+import type { CalendarPeriod } from '../../types';
 
 type BufferLoadKey = 'initial' | 'left' | 'right' | 'reset';
 
@@ -302,7 +302,7 @@ function getItems<TItem>(
   data: RowPeriodData<TItem>,
   getItemId: (item: TItem) => string,
 ) {
-  const itemsByRow: RowItemData<TItem> = {};
+  const itemsByRow: Record<string, readonly TItem[] | undefined> = {};
 
   // Collect each row independently so items stay with their owning row.
   for (const [rowId, periods] of Object.entries(data)) {
