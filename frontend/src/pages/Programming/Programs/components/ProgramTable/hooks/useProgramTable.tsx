@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 
 import StatusLabel from '../../../../../../common/components/StatusLabel/StatusLabel';
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
-import type { TableColumnDef } from '../../../../../../common/components/Table/Table.types';
+import type { TableColumnDef } from '../../../../../../common/components/Table/Table';
+import { ACTIONS_COLUMN } from '../../../../../../common/components/Table/table.utils';
 import type { Program } from '../../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import type { ProgramTableRow } from '../../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
 import type { useProgramCycleAssignments } from '../../../hooks/data/useProgramCycleAssignments';
@@ -74,11 +75,7 @@ export default function useProgramTable({
       },
     },
     ...(canWrite ? [{
-      id: 'actions',
-      header: '',
-      size: 40,
-      enableResizing: false,
-      enableHiding: false,
+      ...ACTIONS_COLUMN,
       cell: ({ row: { original: program } }) => program.type === 'youth' ? <ActionsMenu
         ariaLabel={`Actions for ${program.title}`}
         items={[

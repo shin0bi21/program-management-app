@@ -6,7 +6,7 @@ import { useMutation } from '@tanstack/react-query';
 import type { z } from 'zod';
 
 import { resend2FASchema, verify2FASchema } from '../../../../../../backend/src/features/auth/common/contracts/auth.schemas';
-import { verify2FA, resend2FA } from '../../../../auth/auth.api';
+import { verify2FA, resend2FA } from '../../../../auth/api/auth.api';
 import { useAuth } from '../../../../auth/authContext';
 import { getDeviceFingerprint, getDeviceName } from '../../../../auth/deviceFingerprint';
 import { getLastAuthPath, setAuthData } from '../../../../auth/storage';

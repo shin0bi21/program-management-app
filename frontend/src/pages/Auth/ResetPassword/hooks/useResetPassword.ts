@@ -4,7 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import type { z } from 'zod';
 
 import { resetPasswordFormSchema, type resetPasswordSchema } from '../../../../../../backend/src/features/auth/common/contracts/auth.schemas';
-import { resetPassword } from '../../../../auth/auth.api';
+import { resetPassword } from '../../../../auth/api/auth.api';
 
 /**
  * Validates and saves one mounted password draft using the supplied recovery token.

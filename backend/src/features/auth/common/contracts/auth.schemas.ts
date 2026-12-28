@@ -85,6 +85,7 @@ export const resend2FASchema = {
   response: { 200: messageSchema },
 };
 
+export type AuthMessage = z.infer<typeof messageSchema>;
 export type AuthUser = z.infer<typeof authUserSchema>;
 export type AuthSession = z.infer<typeof authSessionSchema>;
 export type LoginResponse = z.infer<typeof loginSchema.response[200]>;

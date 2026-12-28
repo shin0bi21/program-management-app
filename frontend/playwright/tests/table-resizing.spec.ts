@@ -80,11 +80,11 @@ test('commits touch release using its final touch position', async ({ mount }) =
   const x = start.x + start.width / 2;
   const y = start.y + start.height / 2;
 
-  await handle.dispatchEvent('touchstart', { touches: [{ identifier: 1, clientX: x, clientY: y }] });
-  await handle.dispatchEvent('touchmove', { touches: [{ identifier: 1, clientX: x + 40, clientY: y }] });
+  await handle.dispatchEvent('pointerdown', { pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY: y });
+  await handle.dispatchEvent('pointermove', { pointerId: 1, pointerType: 'touch', isPrimary: true, clientX: x + 40, clientY: y });
   await expect(component.getByTestId('resize-commits')).toHaveText('0');
   expect((await box(header)).width).toBe(initial.width);
-  await handle.dispatchEvent('touchend', { touches: [], changedTouches: [{ identifier: 1, clientX: x + 60, clientY: y }] });
+  await handle.dispatchEvent('pointerup', { pointerId: 1, pointerType: 'touch', isPrimary: true, clientX: x + 60, clientY: y });
 
   await expect(component.getByTestId('resize-commits')).toHaveText('1');
   await expect(component.locator('.table-resize-guide')).toHaveCount(0);

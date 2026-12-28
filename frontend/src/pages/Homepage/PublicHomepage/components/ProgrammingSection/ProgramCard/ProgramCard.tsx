@@ -68,7 +68,7 @@ function UpcomingSessions({ sessions }: Pick<HomepageProgram, 'sessions'>) {
             <div className="next-session-body">
               <p className="next-session-topic" title={session.title}>{session.title}</p>
               <span className="next-session-tag">
-                {days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`}
+                {daysUntilLabel(days)}
               </span>
             </div>
           </li>
@@ -85,4 +85,10 @@ function UpcomingSessions({ sessions }: Pick<HomepageProgram, 'sessions'>) {
  */
 function daysUntil(date: string) {
   return Temporal.PlainDate.from(getDate()).until(date).days;
+}
+
+function daysUntilLabel(days: number): string {
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  return `In ${days} days`;
 }

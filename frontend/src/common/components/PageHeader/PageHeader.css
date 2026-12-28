@@ -46,8 +46,7 @@
 }
 
 .page-header .controls > .filters,
-.page-header .controls > .view,
-.page-header .controls > .columns {
+.page-header .controls > .view {
   flex: 0 0 auto;
 }
 
@@ -84,8 +83,7 @@
   }
 
   .page-header .controls > .filters,
-  .page-header .controls > .view,
-  .page-header .controls > .columns {
+  .page-header .controls > .view {
     order: 2;
   }
 

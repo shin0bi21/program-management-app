@@ -1,7 +1,7 @@
-import { useEffect, useMemo, type MutableRefObject } from 'react';
+import { useCallback, useMemo } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
+import useCalendarPreference from '../../../../../common/features/Preferences/device/calendar/useCalendarPreference';
 import type {
-  BuildItemContext,
   ItemMoveContext,
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
@@ -9,13 +9,10 @@ import type { Program } from '../../../../../../../backend/src/features/programm
 import type { CycleReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Session, SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import type { SessionCalendarCache } from '../../types';
-import useSessionCalendarData, { getSessionId, getSessionRange } from './hooks/useSessionCalendarData';
-import SessionItem from './SessionItem/SessionItem';
+import useSessionCalendarData from './hooks/useSessionCalendarData';
+import buildSessionItem from './SessionItem/SessionItem';
 import type useSessionActions from '../../hooks/actions/useSessionActions';
 import type useSessionSelection from '../../hooks/selection/useSessionSelection';
-
-const SESSION_CALENDAR_POSITION_KEY = 'resource-calendar:sessions:position';
 
 interface SessionCalendarProps {
   ready?: boolean;
@@ -26,8 +23,8 @@ interface SessionCalendarProps {
   cycles: readonly CycleReference[];
   canWrite: boolean;
   actions: Pick<ReturnType<typeof useSessionActions>, 'add' | 'edit' | 'delete' | 'move'>;
-  selection: Pick<ReturnType<typeof useSessionSelection>, 'selectedProgramId' | 'selectedSessionId' | 'selectProgram' | 'selectSession' | 'syncSelectedSession'>;
-  calendarCacheRef: MutableRefObject<SessionCalendarCache | null>;
+  selection: Pick<ReturnType<typeof useSessionSelection>, 'selectedProgramId' | 'selectedSessionId' | 'selectProgram' | 'selectSession'>;
+  calendarCacheRef: ReturnType<typeof useSessionActions>['calendarCacheRef'];
 }
 
 /**
@@ -48,13 +45,10 @@ export default function SessionCalendar({
 }: SessionCalendarProps) {
   const { programIds } = filters;
   const { add, edit, delete: remove, move } = actions;
-  const { selectedProgramId, selectedSessionId, selectProgram, selectSession, syncSelectedSession } = selection;
+  const { selectedProgramId, selectedSessionId, selectProgram, selectSession } = selection;
 
+  const { position, setPosition } = useCalendarPreference('session-preferences');
   const calendar = useSessionCalendarData(filters, dateRange, cycles, calendarCacheRef, ready, revision);
-  const loadedSelection = Object.values(calendar.items).flatMap(items => items ?? []).find(session => session.id === selectedSessionId);
-  useEffect(() => {
-    if (loadedSelection) syncSelectedSession(loadedSelection);
-  }, [loadedSelection, syncSelectedSession]);
 
   const visiblePrograms = useMemo(() => {
     if (!programIds.length) return programs;
@@ -62,27 +56,19 @@ export default function SessionCalendar({
     return programs.filter(program => programIds.includes(program.id));
   }, [programIds, programs]);
 
-  /**
-   * Displays a shared session with selection and permitted edit/delete actions.
-   * @example buildItem(context) // session item for its program row
-   */
-  function buildItem({ data: session, calendar: itemCalendar }: BuildItemContext<Program, Session>) {
-    return (
-      <SessionItem
-        calendar={itemCalendar}
-        session={session}
-        selected={session.id === selectedSessionId}
-        onEdit={canWrite ? () => edit(session) : undefined}
-        onDelete={canWrite ? () => remove(session) : undefined}
-      />
-    );
-  }
+  const getItem = useCallback((session: Session) => ({
+    ...buildSessionItem(session, {
+      onEdit: canWrite ? () => edit(session) : undefined,
+      onDelete: canWrite ? () => remove(session) : undefined,
+    }),
+    draggable: canWrite,
+  }), [canWrite, edit, remove]);
 
   /**
    * Reports the requested date to the session mutation owner.
    * @example moveSession(context) // saves the new start day
    */
-  async function moveSession({ item: session, nextRange }: ItemMoveContext<Program, Session>) {
+  async function moveSession({ record: session, nextRange }: ItemMoveContext<Program, Session>) {
     await move(session, nextRange.start);
   }
 
@@ -90,7 +76,8 @@ export default function SessionCalendar({
     <TimelineCalendar
       ariaLabel="Sessions calendar"
       dateRange={dateRange ?? undefined}
-      positionStorageKey={SESSION_CALENDAR_POSITION_KEY}
+      position={position}
+      onPositionChange={setPosition}
       onPeriodsBuilt={calendar.onPeriodsBuilt}
       onInitialPeriods={calendar.initialize}
       onPeriodsReset={calendar.reset}
@@ -101,29 +88,21 @@ export default function SessionCalendar({
 
       rows={visiblePrograms}
       rowHeader="Program"
-      getRowId={getProgramId}
       renderRow={renderProgramRow}
       selectedRowId={selectedProgramId}
       onRowSelect={selectProgram}
 
-      items={calendar.items}
-      getItemId={getSessionId}
-      getItemRange={getSessionRange}
-      buildItem={buildItem}
+      records={calendar.records}
+      getItem={getItem}
+      selectedItemId={selectedSessionId}
 
-      getItemCapabilities={() => ({ draggable: canWrite, resizable: false })}
-      onItemActivate={({ data: session }) => selectSession(session)}
-      onItemMove={canWrite ? moveSession : undefined}
+      onItemActivate={({ record: session }) => selectSession(session)}
+      onItemMove={moveSession}
       canItemMove={canMoveWithinProgram}
 
       onCellActivate={canWrite ? ({ row, period }) => add({ programId: row.id, date: period.key }) : undefined}
     />
   );
-}
-
-/** Returns a program's stable resource key. @example getProgramId(program) // program.id */
-function getProgramId(program: Program) {
-  return program.id;
 }
 
 /**

@@ -1,13 +1,7 @@
 import type { CreateSessionInput, Session, SessionFilters, SessionReferenceData, SetSessionInput } from '../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import type { SessionNote, SessionNoteReferenceData, SetSessionNoteInput } from '../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
 import type { SessionRosterMember, SetSessionAttendanceInput, SetSessionAttendanceResult } from '../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
-import type { DateRange } from '../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../http/client';
-
-export interface SessionQueryInput {
-  filters: SessionFilters;
-  dateRange: DateRange;
-}
 
 /**
  * Loads shared session scheduling programs and types.
@@ -123,7 +117,7 @@ export function unlinkSessionNoteYouth(sessionId: string, noteId: string, youthI
  * @param filters - Applied page search and selected filter IDs.
  * @example applySessionFilters(params, filters) // empty selections add no restriction
  */
-export function applySessionFilters(params: URLSearchParams, filters: SessionFilters) {
+export function applySessionFilters(params: URLSearchParams, filters: SessionFilters): void {
   if (filters.programIds.length) params.set('programIds', filters.programIds.join(','));
   if (filters.cycleIds.length) params.set('cycleIds', filters.cycleIds.join(','));
   if (filters.sessionTypes.length) params.set('sessionTypes', filters.sessionTypes.join(','));

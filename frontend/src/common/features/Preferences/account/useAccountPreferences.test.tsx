@@ -1,253 +1,179 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PreferenceKey, PreferenceValue } from '../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import { getPreference, setPreference } from './api/preferences.api';
-import type { PreferenceKey, PreferenceValue } from '../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
-import {
-  preferenceIds,
-  preferenceOptions,
-} from '../preferences';
 import useAccountPreferences from './useAccountPreferences';
 
 vi.mock('./api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 const get = vi.mocked(getPreference);
 const put = vi.mocked(setPreference);
-const initial = {
-  search: '',
-  filters: { programIds: ['program-1'], statuses: [] as string[] },
-};
+
+interface HookProps {
+  key: PreferenceKey;
+  waiting?: boolean;
+}
 
 describe('useAccountPreferences', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    get.mockReset().mockResolvedValue(initial);
+    get.mockReset();
     put.mockReset().mockImplementation(async (_key, value) => value);
   });
   afterEach(() => vi.useRealTimers());
 
-  it('waits for initial dependencies and restores one normalized value', async () => {
-    const { result, rerender } = setup({ waiting: true, available: undefined });
+  it('waits for dependencies, then restores a valid field without writing it', async () => {
+    get.mockResolvedValue({ search: 'kept' });
+    const { result, update } = setup({ waiting: true });
     await tick();
+    expect(get).toHaveBeenCalledWith('task-preferences', { signal: expect.any(AbortSignal) });
     expect(result.current.ready).toBe(false);
-    rerender({ waiting: false, available: ['program-1'] });
-    await tick();
-    expect(result.current.ready).toBe(true);
-    expect(result.current.preferences).toEqual(initial);
-    await tick(250);
+
+    update({ waiting: false });
+    await tick(100);
+    expect(result.current).toMatchObject({ ready: true, value: 'kept' });
     expect(put).not.toHaveBeenCalled();
   });
 
-  it('repairs and persists only invalid fields without reporting a load error', async () => {
-    get.mockResolvedValue({
-      ...initial,
-      search: ' retained ',
-      filters: { ...initial.filters, statuses: ['retired'] },
-    });
-    const { result } = setup();
+  it('repairs an invalid stored field and leaves missing or failed records unwritten until edited', async () => {
+    get.mockResolvedValue({ search: '  workshop  ' });
+    const repaired = setup();
     await tick();
-    expect(result.current.ready).toBe(true);
-    await tick(250);
-    expect(result.current.error).toBeNull();
-    expect(result.current.preferences).toEqual({
-      ...initial,
-      search: 'retained',
-    });
-    expect(put).toHaveBeenCalledTimes(1);
-    expect(put).toHaveBeenCalledWith('task-preferences', result.current.preferences);
-  });
+    await tick(100);
+    expect(repaired.result.current.value).toBe('workshop');
+    expect(put).toHaveBeenCalledWith('task-preferences', { search: 'workshop' });
 
-  it('uses defaults after a load failure and allows subsequent edits', async () => {
-    get.mockRejectedValue(new Error('offline'));
-    const { result } = setup();
-    await tick(260);
-    expect(result.current.ready).toBe(true);
-    expect(result.current.loadError).toBe('offline');
-    expect(put).not.toHaveBeenCalled();
-    act(() => result.current.applyPreferences({ search: 'meeting' }));
-    await tick(250);
-    expect(result.current.preferences.search).toBe('meeting');
-    expect(put).toHaveBeenCalledWith('task-preferences', expect.objectContaining({ search: 'meeting' }));
-  });
-
-  it('establishes missing defaults without writing until the user edits', async () => {
+    put.mockClear();
     get.mockResolvedValue(null);
-    const { result } = setup();
-    await tick(260);
-    expect(result.current.ready).toBe(true);
+    const missing = setup();
+    await tick();
+    await tick(100);
+    expect(missing.result.current).toMatchObject({ ready: true, value: '', loadError: null });
     expect(put).not.toHaveBeenCalled();
-    act(() => result.current.applyPreferences({ search: 'meeting' }));
-    await tick(250);
-    expect(put).toHaveBeenCalledTimes(1);
+
+    get.mockRejectedValue(new Error('offline'));
+    const failed = setup();
+    await tick();
+    await tick(100);
+    expect(failed.result.current).toMatchObject({ ready: true, loadError: 'offline', error: 'offline' });
+    expect(put).not.toHaveBeenCalled();
   });
 
-  it('merges rapid filter and search patches against the latest value and debounces one save', async () => {
-    const { result } = setup();
+  it('debounces rapid edits, serializes writes per key, and keeps apply stable', async () => {
+    let finishFirst!: (value: PreferenceValue) => void;
+    get.mockResolvedValue({ search: 'initial', filters: { statuses: ['active'] } });
+    put.mockImplementationOnce(() => new Promise(resolve => { finishFirst = resolve; }));
+    const { result, update } = setup();
     await tick();
+    const initialApply = result.current.apply;
+
     act(() => {
-      result.current.applyPreferences({ filters: { statuses: ['inactive'] } });
-      result.current.applyPreferences({ search: 'retained' });
+      result.current.apply('first');
+      result.current.apply(current => `${current}-next`);
     });
-    await tick(250);
-    expect(put).toHaveBeenCalledTimes(1);
-    expect(put).toHaveBeenCalledWith('task-preferences', {
-      search: 'retained',
-      filters: { ...initial.filters, statuses: ['inactive'] },
-    });
-  });
+    await tick(99);
+    expect(put).not.toHaveBeenCalled();
 
-  it('reconciles the latest selection when options recover and preserves sibling edits', async () => {
-    get.mockResolvedValue({ ...initial, filters: { ...initial.filters, programIds: ['program-1', 'removed'] } });
-    const { result, rerender } = setup({ available: undefined });
-    await tick();
-    expect(result.current.preferences.filters.programIds).toEqual(['program-1', 'removed']);
-    act(() => result.current.applyPreferences({ search: 'kept' }));
-    rerender({ available: ['program-1'] });
-    await tick(260);
-    expect(put).toHaveBeenLastCalledWith('task-preferences', { ...initial, search: 'kept' });
+    await tick(1);
     expect(put).toHaveBeenCalledTimes(1);
-  });
+    expect(put).toHaveBeenCalledWith('task-preferences', { search: 'first-next', filters: { statuses: ['active'] } });
 
-  it('does not restore an old selection after the user clears it during an option outage', async () => {
-    const { result, rerender } = setup({ available: undefined });
-    await tick();
-    act(() => result.current.applyPreferences({ filters: { programIds: [] } }));
-    rerender({ available: ['program-1'] });
-    await tick(260);
-    expect(result.current.preferences.filters.programIds).toEqual([]);
-    expect(put).toHaveBeenLastCalledWith('task-preferences', {
-      ...initial,
-      filters: { ...initial.filters, programIds: [] },
-    });
-  });
-
-  it('cleans a selection deleted during the page visit after options refresh', async () => {
-    const { result, rerender } = setup({ available: ['program-1'] });
-    await tick();
-    rerender({ available: [] });
-    await tick(260);
-    expect(result.current.preferences.filters.programIds).toEqual([]);
+    act(() => result.current.apply('second'));
+    await tick(100);
     expect(put).toHaveBeenCalledTimes(1);
-  });
 
-  it('serializes saves while retaining the newest queued update', async () => {
-    let finish!: (value: PreferenceValue) => void;
-    put.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
-    const { result } = setup();
-    await tick();
-    act(() => result.current.applyPreferences({ search: 'first' }));
-    await tick(250);
-    act(() => result.current.applyPreferences({ filters: { statuses: ['active'] } }));
-    await tick(250);
-    expect(put).toHaveBeenCalledTimes(1);
-    await act(async () => finish(initial));
-    expect(put).toHaveBeenCalledTimes(2);
-    expect(put).toHaveBeenLastCalledWith('task-preferences', {
-      search: 'first',
-      filters: { ...initial.filters, statuses: ['active'] },
-    });
-  });
-
-  it('does not shorten the debounce when an earlier save finishes', async () => {
-    let finish!: (value: PreferenceValue) => void;
-    put.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
-    const { result } = setup();
-    await tick();
-    act(() => result.current.applyPreferences({ search: 'first' }));
-    await tick(250);
-    act(() => result.current.applyPreferences({ filters: { statuses: ['active'] } }));
-    await act(async () => finish(initial));
-    await tick(249);
-    expect(put).toHaveBeenCalledTimes(1);
+    await act(async () => finishFirst({ search: 'first-next', filters: { statuses: ['active'] } }));
     await tick();
     expect(put).toHaveBeenCalledTimes(2);
+    expect(put).toHaveBeenLastCalledWith('task-preferences', { search: 'second', filters: { statuses: ['active'] } });
+
+    update({ waiting: false });
+    expect(result.current.apply).toBe(initialApply);
   });
 
-  it('ignores an obsolete save failure and reports a failure of the latest edit', async () => {
-    let fail!: (error: Error) => void;
-    put.mockImplementationOnce(() => new Promise((_resolve, reject) => { fail = reject; }));
-    const { result } = setup();
+  it('shares one GET and collapses simultaneous sibling slice repairs and edits into one PUT', async () => {
+    get.mockResolvedValue({ search: '  workshop  ', filters: { statuses: ['active', 'retired'] } });
+    const client = createTestQueryClient();
+    const { result } = renderHook(() => ({
+      search: useAccountPreferences({
+        key: 'task-preferences',
+        field: 'search',
+        rule: (value: unknown) => (typeof value === 'string' ? value.trim() : ''),
+      }),
+      filters: useAccountPreferences({
+        key: 'task-preferences',
+        field: 'filters',
+        rule: (value: unknown) => (value && typeof value === 'object' ? { statuses: ['active'] } : { statuses: [] }),
+      }),
+    }), { wrapper: createQueryClientWrapper(client) });
+
     await tick();
-    act(() => result.current.applyPreferences({ search: 'first' }));
-    await tick(250);
-    act(() => result.current.applyPreferences({ filters: { statuses: ['active'] } }));
-    await act(async () => fail(new Error('obsolete')));
-    expect(result.current.saveError).toBeNull();
-    put.mockRejectedValueOnce(new Error('offline'));
-    await tick(250);
-    expect(result.current.saveError).toBe('offline');
-    act(() => result.current.applyPreferences({ filters: { statuses: [] } }));
-    await tick(250);
-    expect(result.current.saveError).toBeNull();
+    await tick(100);
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(put).toHaveBeenCalledWith('task-preferences', { search: 'workshop', filters: { statuses: ['active'] } });
+    expect(result.current.search.value).toBe('workshop');
+    expect(result.current.filters.value).toEqual({ statuses: ['active'] });
   });
 
-  it('cancels an old load before an edit and never replaces that edit with the response', async () => {
+  it('keeps an edit made before the first load finishes', async () => {
     let finish!: (value: PreferenceValue | null) => void;
-    get.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    get.mockReturnValue(new Promise(resolve => { finish = resolve; }));
     const { result } = setup();
-    act(() => result.current.applyPreferences({ search: 'edited' }));
-    await act(async () => finish(initial));
-    await tick(260);
-    expect(result.current.preferences.search).toBe('edited');
+
+    act(() => result.current.apply('edited'));
+    await act(async () => finish({ search: 'old' }));
+    await tick();
+    expect(result.current.value).toBe('edited');
   });
 
-  it('flushes a debounced edit on unmount', async () => {
-    const { result, unmount } = setup();
+  it('flushes waiting edits on key switch and unmount, and ignores outdated save failures', async () => {
+    let failFirst!: (error: Error) => void;
+    get.mockResolvedValueOnce({ search: 'tasks' }).mockResolvedValueOnce({ search: 'hours' });
+    put.mockImplementationOnce(() => new Promise((_resolve, reject) => { failFirst = reject; }));
+    const { result, update, unmount } = setup();
     await tick();
-    act(() => result.current.applyPreferences({ search: 'flushed' }));
+
+    act(() => result.current.apply('first'));
+    await tick(100);
+    act(() => result.current.apply('second'));
+    await act(async () => failFirst(new Error('outdated')));
+    await tick();
+    expect(result.current.saveError).toBeNull();
+
+    update({ key: 'hours-preferences' });
+    await tick();
+    expect(put).toHaveBeenLastCalledWith('task-preferences', { search: 'second' });
+    expect(result.current).toMatchObject({ ready: true, value: 'hours' });
+
+    put.mockRejectedValueOnce(new Error('offline'));
+    act(() => result.current.apply('fail-hours'));
+    await tick(100);
+    expect(result.current).toMatchObject({ error: 'offline', saveError: 'offline', loadError: null });
+
+    put.mockResolvedValueOnce({ search: 'flushed' });
+    act(() => result.current.apply('flushed'));
     unmount();
-    expect(put).toHaveBeenCalledWith('task-preferences', { ...initial, search: 'flushed' });
-  });
-
-  it('keeps pending saves and current values isolated when the preference key changes', async () => {
-    get.mockImplementation(async key => key === 'task-preferences'
-      ? initial
-      : { ...initial, filters: { ...initial.filters, programIds: [] } });
-    const { result, rerender } = setup({ key: 'task-preferences' });
     await tick();
-    act(() => result.current.applyPreferences({ search: 'task' }));
-    rerender({ key: 'hours-filters' });
-    await tick();
-    expect(put).toHaveBeenCalledWith('task-preferences', { ...initial, search: 'task' });
-    expect(result.current.preferences).toEqual({ ...initial, filters: { ...initial.filters, programIds: [] } });
-    act(() => result.current.applyPreferences({ filters: { statuses: ['active'] } }));
-    await tick(250);
-    expect(put).toHaveBeenLastCalledWith('hours-filters', {
-      ...initial,
-      filters: { ...initial.filters, programIds: [], statuses: ['active'] },
-    });
-  });
-
-  it('keeps the current save error when a previous key fails later', async () => {
-    let failPrevious!: (error: Error) => void;
-    put.mockImplementationOnce(() => new Promise((_resolve, reject) => { failPrevious = reject; }));
-    const { result, rerender } = setup({ key: 'task-preferences' });
-    await tick();
-    act(() => result.current.applyPreferences({ search: 'first' }));
-    await tick(250);
-
-    rerender({ key: 'hours-filters' });
-    await tick();
-    put.mockRejectedValueOnce(new Error('Current save failed'));
-    act(() => result.current.applyPreferences({ search: 'second' }));
-    await tick(250);
-    expect(result.current.saveError).toBe('Current save failed');
-
-    await act(async () => failPrevious(new Error('Previous save failed')));
-    expect(result.current.saveError).toBe('Current save failed');
+    expect(put).toHaveBeenLastCalledWith('hours-preferences', { search: 'flushed' });
   });
 });
 
-function setup(options: { waiting?: boolean; available?: string[]; key?: PreferenceKey } = {}) {
-  const client = createTestQueryClient();
-  const hook = renderHook(({ waiting, available, key }: typeof options) => useAccountPreferences({
-    key: key ?? 'task-preferences',
+function setup(overrides: Partial<HookProps> = {}) {
+  const initialProps: HookProps = { key: 'task-preferences', ...overrides };
+  const hook = renderHook(({ key, waiting }: HookProps) => useAccountPreferences({
+    key,
+    field: 'search',
     waiting,
-    filters: {
-      programIds: preferenceIds(available),
-      statuses: preferenceOptions(['active', 'inactive']),
-    },
-  }), { initialProps: options, wrapper: createQueryClientWrapper(client) });
-  return { ...hook, client };
+    rule: (value: unknown) => (typeof value === 'string' ? value.trim() : ''),
+  }), { initialProps, wrapper: createQueryClientWrapper(createTestQueryClient()) });
+
+  let props = initialProps;
+  const update = (next: Partial<HookProps>) => {
+    props = { ...props, ...next };
+    hook.rerender(props);
+  };
+  return { ...hook, update };
 }
 
 async function tick(ms = 1) {

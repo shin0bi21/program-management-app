@@ -12,7 +12,7 @@ interface Row { id: string; name: string }
 type ListQueryOptions = Parameters<typeof useInfiniteListQuery<Row>>[0];
 
 describe('useInfiniteListQuery', () => {
-  it('requests and appends the next cursor page', async () => {
+  it('navigates forward and backward across cursor pages without refetching visited pages', async () => {
     const nextPage = deferred<CursorPage<Row>>();
     const queryFn = vi.fn<ListQueryOptions['queryFn']>(({ pageParam }) => pageParam === null
       ? Promise.resolve({ rows: [{ id: '1', name: 'First' }], nextCursor: 'cursor-2' })
@@ -24,40 +24,28 @@ describe('useInfiniteListQuery', () => {
     }), { wrapper });
 
     await waitFor(() => expect(result.current.rows).toEqual([{ id: '1', name: 'First' }]));
+    expect(result.current.hasPreviousPage).toBe(false);
     expect(result.current.hasNextPage).toBe(true);
-    act(() => result.current.loadNextPage());
+    act(() => result.current.nextPage());
 
     await waitFor(() => expect(result.current.loadingNextPage).toBe(true));
     expect(result.current.refreshing).toBe(false);
 
     act(() => nextPage.resolve({ rows: [{ id: '2', name: 'Second' }], nextCursor: null }));
 
-    await waitFor(() => expect(result.current.rows).toEqual([
-      { id: '1', name: 'First' },
-      { id: '2', name: 'Second' },
-    ]));
+    await waitFor(() => expect(result.current.rows).toEqual([{ id: '2', name: 'Second' }]));
     expect(queryFn).toHaveBeenLastCalledWith(expect.objectContaining({ pageParam: 'cursor-2' }));
+    expect(result.current.hasPreviousPage).toBe(true);
     expect(result.current.hasNextPage).toBe(false);
-  });
 
-  it('deduplicates stable row IDs across cursor page boundaries', async () => {
-    const queryFn = vi.fn<ListQueryOptions['queryFn']>(({ pageParam }) => Promise.resolve(
-      pageParam === null
-        ? { rows: [{ id: '1', name: 'Original' }], nextCursor: 'cursor-2' }
-        : { rows: [{ id: '1', name: 'Updated' }, { id: '2', name: 'Second' }], nextCursor: null },
-    ));
-    const client = createTestQueryClient();
-    const wrapper = createQueryClientWrapper(client);
-    const { result } = renderHook(() => useInfiniteListQuery<Row>({
-      queryKey: ['deduplicated-rows'], queryFn, errorMessage: 'Could not load rows',
-    }), { wrapper });
+    act(() => result.current.previousPage());
+    expect(result.current.rows).toEqual([{ id: '1', name: 'First' }]);
+    expect(result.current.hasPreviousPage).toBe(false);
+    expect(result.current.hasNextPage).toBe(true);
 
-    await waitFor(() => expect(result.current.rows).toHaveLength(1));
-    act(() => result.current.loadNextPage());
-    await waitFor(() => expect(result.current.rows).toEqual([
-      { id: '1', name: 'Updated' },
-      { id: '2', name: 'Second' },
-    ]));
+    act(() => result.current.nextPage());
+    expect(result.current.rows).toEqual([{ id: '2', name: 'Second' }]);
+    expect(queryFn).toHaveBeenCalledTimes(2);
   });
 
   it('discards the previous list when the query key changes and the current list on unmount', async () => {
@@ -120,11 +108,11 @@ describe('useInfiniteListQuery', () => {
     await waitFor(() => expect(result.current.error).toBe('Refresh failed'));
     expect(result.current.nextPageError).toBe('');
     expect(result.current.hasNextPage).toBe(false);
-    act(() => result.current.loadNextPage());
+    act(() => result.current.nextPage());
     expect(queryFn).toHaveBeenCalledTimes(2);
   });
 
-  it('retains stable rows and pauses automatic pagination after repeated failures until explicit recovery', async () => {
+  it('retains stable rows and pauses pagination after repeated failures until explicit recovery', async () => {
     const queryFn = vi.fn<ListQueryOptions['queryFn']>()
       .mockResolvedValueOnce({ rows: [{ id: '1', name: 'First' }], nextCursor: 'next' })
       .mockRejectedValueOnce(new Error('More failed'))
@@ -140,25 +128,28 @@ describe('useInfiniteListQuery', () => {
     rerender();
     expect(result.current.rows).toBe(originalRows);
 
-    act(() => result.current.loadNextPage());
+    act(() => result.current.nextPage());
     await waitFor(() => expect(result.current.nextPageError).toBe('More failed'));
     expect(result.current.error).toBe('');
     expect(result.current.rows).toBe(originalRows);
     expect(result.current.hasNextPage).toBe(false);
 
-    act(() => result.current.loadNextPage());
+    act(() => result.current.nextPage());
     expect(queryFn).toHaveBeenCalledTimes(2);
     act(() => result.current.retryNextPage());
     await waitFor(() => expect(result.current.nextPageError).toBe('More failed again'));
-    act(() => result.current.loadNextPage());
+    act(() => result.current.nextPage());
     expect(queryFn).toHaveBeenCalledTimes(3);
 
     act(() => result.current.retryNextPage());
-    await waitFor(() => expect(result.current.rows).toHaveLength(2));
-    expect(result.current.rows[0]).toBe(originalRows[0]);
+    await waitFor(() => expect(result.current.rows).toEqual([{ id: '2', name: 'Second' }]));
+    expect(result.current.hasPreviousPage).toBe(true);
     expect(result.current.nextPageError).toBe('');
     expect(result.current.hasNextPage).toBe(true);
     expect(queryFn).toHaveBeenLastCalledWith(expect.objectContaining({ pageParam: 'next' }));
+
+    act(() => result.current.previousPage());
+    expect(result.current.rows[0]).toBe(originalRows[0]);
   });
 
   for (const mode of ['next-page', 'refetch'] as const) {
@@ -176,13 +167,13 @@ describe('useInfiniteListQuery', () => {
       }), { wrapper: createQueryClientWrapper(client) });
       await waitFor(() => expect(result.current.rows).toEqual([first]));
       if (mode === 'refetch') {
-        act(() => result.current.loadNextPage());
-        await waitFor(() => expect(result.current.rows).toEqual([first, second]));
+        act(() => result.current.nextPage());
+        await waitFor(() => expect(result.current.rows).toEqual([second]));
       }
       queryFn.mockImplementation(({ pageParam }) => pageParam ? pending.promise : Promise.resolve(firstPage));
       queryFn.mockClear();
 
-      act(() => mode === 'next-page' ? result.current.loadNextPage() : result.current.retry());
+      act(() => mode === 'next-page' ? result.current.nextPage() : result.current.retry());
       await waitFor(() => expect(queryFn).toHaveBeenCalledWith(expect.objectContaining({ pageParam: 'page-2' })));
       act(() => {
         replaceInfiniteListRow(client, key, { ...first, name: 'Saved' });
@@ -190,7 +181,9 @@ describe('useInfiniteListQuery', () => {
       act(() => pending.resolve(secondPage));
 
       await waitFor(() => expect(result.current.loadingNextPage || result.current.refreshing).toBe(false));
-      expect(result.current.rows).toEqual([{ ...first, name: 'Saved' }, second]);
+      expect(result.current.rows).toEqual([second]);
+      act(() => result.current.previousPage());
+      expect(result.current.rows).toEqual([{ ...first, name: 'Saved' }]);
       expect(result.current.error).toBe('');
 
       queryFn.mockImplementation(({ pageParam }) => Promise.resolve(pageParam ? secondPage : {
@@ -216,13 +209,14 @@ describe('useInfiniteListQuery', () => {
 
     try {
       onlineManager.setOnline(false);
-      act(() => result.current.loadNextPage());
+      act(() => result.current.nextPage());
       await waitFor(() => expect(client.getQueryState(key)?.fetchStatus).toBe('paused'));
       act(() => replaceInfiniteListRow(client, key, { ...first, name: 'Saved' }));
       onlineManager.setOnline(true);
 
-      await waitFor(() => expect(result.current.rows).toHaveLength(2));
-      expect(result.current.rows).toEqual([{ ...first, name: 'Saved' }, second]);
+      await waitFor(() => expect(result.current.rows).toEqual([second]));
+      act(() => result.current.previousPage());
+      expect(result.current.rows).toEqual([{ ...first, name: 'Saved' }]);
     } finally {
       onlineManager.setOnline(true);
     }
@@ -260,8 +254,8 @@ describe('out-of-order refresh notice', () => {
   it('checks adjacent loaded pages and clears the warning when the offending row is deleted', async () => {
     const { result, client, key } = renderList();
     await waitFor(() => expect(result.current.rows).toHaveLength(2));
-    act(() => result.current.loadNextPage());
-    await waitFor(() => expect(result.current.rows).toHaveLength(3));
+    act(() => result.current.nextPage());
+    await waitFor(() => expect(result.current.rows).toEqual([third]));
     act(() => replaceInfiniteListRow(client, key, { ...third, name: 'Aardvark' }));
     expect(result.current.refreshNotice).toBeDefined();
 
@@ -275,8 +269,8 @@ describe('out-of-order refresh notice', () => {
     act(() => replaceInfiniteListRow(client, key, { ...second, name: 'Zzz' }));
     expect(result.current.refreshNotice).toBeUndefined();
 
-    act(() => result.current.loadNextPage());
-    await waitFor(() => expect(result.current.rows).toHaveLength(3));
+    act(() => result.current.nextPage());
+    await waitFor(() => expect(result.current.rows).toEqual([third]));
     expect(result.current.refreshNotice).toBeDefined();
   });
 
@@ -326,8 +320,8 @@ describe('out-of-order refresh notice', () => {
   it('atomically refreshes only the first page, resets old cursors, and clears the notice', async () => {
     const { result, client, key, queryFn } = renderList();
     await waitFor(() => expect(result.current.rows).toEqual([first, second]));
-    act(() => result.current.loadNextPage());
-    await waitFor(() => expect(result.current.rows).toEqual([first, second, third]));
+    act(() => result.current.nextPage());
+    await waitFor(() => expect(result.current.rows).toEqual([third]));
     const saved = { ...first, name: 'Zebra' };
     act(() => replaceInfiniteListRow(client, key, saved));
     const pending = deferred<typeof firstPage>();
@@ -336,11 +330,12 @@ describe('out-of-order refresh notice', () => {
 
     act(() => result.current.refreshNotice!.onRefresh());
     await waitFor(() => expect(result.current.refreshNotice?.refreshing).toBe(true));
-    expect(result.current.rows).toEqual([saved, second, third]);
+    expect(result.current.rows).toEqual([third]);
     expect(queryFn).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ pageParam: null }));
     act(() => pending.resolve({ rows: [second, saved], nextCursor: 'fresh-cursor' }));
     await waitFor(() => expect(result.current.refreshNotice).toBeUndefined());
     expect(result.current.rows).toEqual([second, saved]);
+    expect(result.current.hasPreviousPage).toBe(false);
     expect(client.getQueryData(key)).toEqual({ pages: [{ rows: [second, saved], nextCursor: 'fresh-cursor' }], pageParams: [null] });
   });
 
@@ -433,7 +428,7 @@ describe('out-of-order refresh notice', () => {
       wrapper: createQueryClientWrapper(client),
     });
     await waitFor(() => expect(result.current.rows).toHaveLength(2));
-    act(() => result.current.loadNextPage());
+    act(() => result.current.nextPage());
     await waitFor(() => expect(result.current.loadingNextPage).toBe(true));
     const saved = { ...first, name: 'Zebra' };
     act(() => replaceInfiniteListRow(client, key, saved));
@@ -472,7 +467,7 @@ describe('out-of-order refresh notice', () => {
   /**
    * Mounts an ordered list with isolated cache state and two available cursor pages.
    * @returns Hook controls, cache identity, and the mocked page loader.
-   * @example renderList().result.current.loadNextPage() // requests the second page
+   * @example renderList().result.current.nextPage() // requests the second page
    */
   function renderList() {
     const client = createTestQueryClient();

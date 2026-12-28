@@ -69,7 +69,11 @@ function main(): void {
 
   const replaces: AppliedMigration[] = allFiles
     .map(version => ({ version, checksum: calculateChecksum(migrationFilePath(dbRoot, version)) }))
-    .sort((left, right) => (left.version < right.version ? -1 : left.version > right.version ? 1 : 0));
+    .sort((left, right) => {
+      if (left.version < right.version) return -1;
+      if (left.version > right.version) return 1;
+      return 0;
+    });
   const freshInstallSeed = readFreshInstallSeed(dbRoot, allFiles);
 
   // 3. Build, dump, and verify in disposable databases; always clean them up in finally.

@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import useInfiniteListQuery from '../../../query/hooks/useInfiniteListQuery';
-import { useCallback, useRef, useState } from 'react';
-import type { ColumnSizingState, VisibilityState } from '@tanstack/react-table';
-import Table from './Table';
+import { useCallback, useRef, useState, type ComponentProps } from 'react';
+import type { ColumnSizingState, ColumnVisibilityState } from '@tanstack/react-table';
+import Table, { type TableColumnDef } from './Table';
+import { ACTIONS_COLUMN } from './table.utils';
 import '../PageContainer/PageContainer.css';
-import type { TableColumnDef } from './Table.types';
 import { makeListQuery } from '../../../tests/factories/listQuery';
 
 interface StoryRow {
@@ -21,34 +21,39 @@ const columns: TableColumnDef<StoryRow>[] = [
 ];
 
 /**
- * Displays 30 people and adds another 30 when the table requests its next page.
- * @example Scrolling to the bottom increases the displayed load count and reveals Person 60.
+ * Displays two 30-person pages navigated through the table's cursor arrows.
+ * @example Clicking Next page loads people 31–60; clicking Previous page returns to people 1–30.
  */
-export function InfiniteScroll() {
-  const [rows, setRows] = useState(() => makeRows(1, 30));
+export function CursorPagination() {
+  const [page, setPage] = useState(0);
   const [loadCount, setLoadCount] = useState(0);
-  const [widths, setWidths] = useState<ColumnSizingState>({});
+  const state = useStoryTableState();
 
-  /**
-   * Appends the second page once and counts every pagination request.
-   * @example The first call grows 30 rows to 60; later calls retain those 60.
-   */
-  const loadNextPage = useCallback(() => {
-    setLoadCount(current => current + 1);
-    setRows(current => current.length >= 60 ? current : [...current, ...makeRows(current.length + 1, 30)]);
+  const previousPage = useCallback(() => {
+    setPage(current => Math.max(0, current - 1));
   }, []);
+  const nextPage = useCallback(() => {
+    setLoadCount(current => current + 1);
+    setPage(current => Math.min(1, current + 1));
+  }, []);
+  const rows = page === 0 ? makeRows(1, 30) : makeRows(31, 30);
 
   return (
     <div style={{ padding: 24, width: 760 }}>
-      <Table
-        label="Browser-tested infinite table"
-        columns={columns}
-        query={makeListQuery(rows, { hasNextPage: rows.length < 60, loadNextPage })}
-        maxHeight="320px"
-        columnSizing={widths}
-        enableColumnResizing
-        onColumnSizingChange={setWidths}
-      />
+      <div style={{ height: 320 }}>
+        <Table
+          label="Browser-tested paginated table"
+          columns={columns}
+          query={makeListQuery(rows, {
+            pageIndex: page,
+            hasPreviousPage: page > 0,
+            hasNextPage: page === 0,
+            previousPage,
+            nextPage,
+          })}
+          state={state}
+        />
+      </div>
       <output data-testid="load-count">{loadCount}</output>
     </div>
   );
@@ -83,8 +88,9 @@ function FailingCollection() {
   });
 
   return <div style={{ padding: 24, width: 760 }}>
-    <Table label="Recoverable table" columns={columns} query={query}
-      maxHeight="320px" />
+    <div style={{ height: 320 }}>
+      <Table label="Recoverable table" columns={columns} query={query} />
+    </div>
     <output data-testid="pagination-attempts">{attempts.current}</output>
   </div>;
 }
@@ -108,7 +114,7 @@ const resizeColumns: TableColumnDef<StoryRow>[] = [
   { id: 'name', header: 'Name', size: 180, cell: ({ row }) => row.original.name },
   { id: 'status', header: 'Status', size: 180, cell: ({ row }) => row.original.status },
   { id: 'notes', header: 'Notes', size: 280, cell: ({ row }) => row.original.notes },
-  { id: 'actions', header: '', size: 40, enableResizing: false, enableHiding: false, cell: () => '…' },
+  { ...ACTIONS_COLUMN, cell: () => '…' },
 ];
 const resizeRows = makeRows(1, 100);
 
@@ -117,25 +123,46 @@ const resizeRows = makeRows(1, 100);
  * @example A completed resize increments the commit count once and displays the saved widths.
  */
 export function ResizePreview() {
-  const [widths, setWidths] = useState<ColumnSizingState>({ notes: 280 });
   const [commits, setCommits] = useState(0);
   const [narrow, setNarrow] = useState(false);
-  const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
+  const state = useStoryTableState({ notes: 280 }, () => setCommits(value => value + 1));
 
   return <div style={{ padding: 24, width: narrow ? 540 : 820 }}>
     <button onClick={() => setNarrow(value => !value)}>Toggle viewport width</button>
-    <button onClick={() => setColumnVisibility((value): VisibilityState => (value.notes === false ? {} : { notes: false }))}>Toggle notes</button>
-    <Table label="Resize preview table" columns={resizeColumns} query={makeListQuery(resizeRows)}
-      maxHeight="320px" selectedKey="1"
-      columnVisibility={columnVisibility} columnSizing={widths}
-      enableColumnResizing
-      onColumnSizingChange={next => {
-        setCommits(value => value + 1);
-        setWidths(next);
-      }} />
+    <button onClick={() => state.onColumnVisibilityChange(state.columnVisibility.notes === false ? {} : { notes: false })}>Toggle notes</button>
+    <div style={{ height: 320 }}>
+      <Table label="Resize preview table" columns={resizeColumns} query={makeListQuery(resizeRows)}
+        selectedKey="1" state={state} />
+    </div>
     <output data-testid="resize-commits">{commits}</output>
-    <output data-testid="saved-widths">{JSON.stringify(widths)}</output>
+    <output data-testid="saved-widths">{JSON.stringify(state.columnSizing)}</output>
   </div>;
+}
+
+/**
+ * Holds table state in the story component, as any caller of Table would; React's state setters already accept
+ * TanStack's value-or-updater changes. Stories show no sortable headers.
+ * @param initialSizing - Starting column widths in CSS pixels.
+ * @param onResize - Called once for each committed resize.
+ * @example const state = useStoryTableState({ notes: 280 })
+ */
+function useStoryTableState(initialSizing: ColumnSizingState = {}, onResize?: () => void) {
+  const [columnSizing, setColumnSizing] = useState(initialSizing);
+  const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>({});
+  const state: NonNullable<ComponentProps<typeof Table<StoryRow>>['state']> = {
+    sortKeys: [],
+    sorting: [],
+    onSortingChange: () => {},
+    columnSizing,
+    onColumnSizingChange: updater => {
+      onResize?.();
+      setColumnSizing(updater);
+    },
+    columnVisibility,
+    onColumnVisibilityChange: setColumnVisibility,
+  };
+
+  return state;
 }
 
 /**

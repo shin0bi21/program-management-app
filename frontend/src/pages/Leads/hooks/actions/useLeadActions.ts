@@ -11,9 +11,9 @@ import {
   setLead,
   setLeadStatus,
   signUpLead,
-  type LeadEnrollmentTarget,
 } from '../../api/leads.api';
 import type { EditableLeadStatus, SetLeadInput, Lead } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+import type { ProgramCycleKey } from '../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import {
   updateProgramCycleAssignments,
 } from '../../../Programming/Programs/hooks/actions/programCycleAssignmentCache';
@@ -62,7 +62,7 @@ export default function useLeadActions({
     lead, onSave: input => saveLead(input, lead.id),
   }), [openModal, saveLead]);
 
-  const saveSignUp = useCallback(async (lead: Lead, enrollment: LeadEnrollmentTarget | null) => {
+  const saveSignUp = useCallback(async (lead: Lead, enrollment: ProgramCycleKey | null) => {
     const saved = await signUpLead(lead.id, enrollment);
     syncLead(saved.lead);
     if (saved.updatedProgramCycle) {

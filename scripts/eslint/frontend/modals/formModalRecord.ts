@@ -1,11 +1,11 @@
 // ESLint rule keeping mode-only add/edit modal targets private to their opening owner.
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
-import { repositoryPath } from '../../helpers.ts';
 import {
   FORM_MODAL_HOOK_FILE,
   FORM_MODAL_VIEW_FILE,
   MODAL_SCAFFOLD_COMMAND,
-} from '../../../scaffold/frontend/components/modal.ts';
+} from '../../../architecture/frontend.ts';
+import { repositoryPath } from '../../helpers.ts';
 
 /** Keeps a mode-only add/edit union inside the opening owner. */
 export const formModalRecord: TSESLint.RuleModule<'privateTarget', []> = {

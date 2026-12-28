@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import TimelineCalendar from '../../../../../../common/components/TimelineCalendar/TimelineCalendar';
-import TaskItem from './TaskItem';
+import buildTaskItem from './TaskItem';
 import type { Task } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 const staffMember = { id: 'staff-1', firstName: 'Zoe', lastName: 'Wilson', name: 'Zoe Wilson' };
@@ -26,16 +26,16 @@ export function InteractiveTaskItem() {
   return <div style={{ height: '300px', padding: 16 }}>
     <TimelineCalendar
       rows={[staffMember]}
-      items={{ [staffMember.id]: [task] }}
+      records={{ [staffMember.id]: [task] }}
       initialDate={'2026-08-09'}
       ariaLabel="Browser-tested task calendar"
-      getRowId={item => item.id}
-      getItemId={item => item.id}
-      getItemRange={item => ({ start: item.startDate, end: item.dueDate })}
-      getItemCapabilities={() => ({ draggable: true, resizable: true })}
       renderRow={({ row: item }) => item.name}
-      buildItem={({ data: item, calendar }) => <TaskItem calendar={calendar} task={item} onCloseTask={() => setAction('close')} onEdit={() => setAction('edit')} onDelete={() => setAction('delete')} />}
-      onItemActivate={({ data: item }) => setActivatedTaskId(item.id)}
+      getItem={record => ({
+        ...buildTaskItem(record, { onCloseTask: () => setAction('close'), onEdit: () => setAction('edit'), onDelete: () => setAction('delete') }),
+        draggable: true,
+        resizable: true,
+      })}
+      onItemActivate={({ item }) => setActivatedTaskId(item.id)}
       onItemMove={({ nextRange }) => { setRangeChange(`move:${nextRange.start}:${nextRange.end}`); setTask(current => ({ ...current, startDate: nextRange.start, dueDate: nextRange.end })); }}
       onItemResize={({ nextRange }) => { setRangeChange(`resize:${nextRange.start}:${nextRange.end}`); setTask(current => ({ ...current, startDate: nextRange.start, dueDate: nextRange.end })); }}
     />

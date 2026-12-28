@@ -71,7 +71,9 @@ export default function FloatingSelect({
   } = useSelectOptions({ id, value, options, isOpen });
 
   const selected = options.find(option => option.id === value);
-  const displayValue = loading ? '' : (isOpen ? search : selected?.label ?? '');
+  let displayValue = selected?.label ?? '';
+  if (loading) displayValue = '';
+  else if (isOpen) displayValue = search;
   const actions = activeOption && optionActions ? optionActions(activeOption) : [];
   const input = anchorRef.current?.querySelector('input');
   const label = ariaLabel ?? (Array.from(input?.labels ?? []).map(item => item.textContent).join(' ') || placeholder);

@@ -55,7 +55,7 @@ classify_infrastructure_changes() {
         ;;
       docker-compose.dev.yml|eslint.config.js|package.json|package-lock.json|tsconfig.json)
         ;;
-      scripts/dev/*|scripts/reports/*|scripts/ci/*|scripts/scaffold/*|scripts/shared/*|"")
+      scripts/architecture/*|scripts/dev/*|scripts/eslint/*|scripts/reports/*|scripts/ci/*|scripts/scaffold/*|scripts/shared/*|"")
         ;;
       *)
         echo "Conservative full deploy: unclassified production path '$path'."

@@ -6,14 +6,18 @@ import type { SchoolReference } from '../../../../../../backend/src/common/refer
 import { referenceDataKeys } from '../../referenceData/hooks/useReferenceData';
 import SchoolModal from '../SchoolModal';
 import { deleteSchool, setSchool } from '../api/schoolModal.api';
-import type { SchoolAction, SchoolSelection } from '../types';
+
+export type SchoolAction =
+  | { type: 'add' }
+  | { type: 'edit'; school: SchoolReference }
+  | { type: 'delete'; school: SchoolReference };
 
 /** Opens school management and forwards saved changes to the originating selector. */
 export default function useSchoolModal() {
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
 
-  return (action: SchoolAction, selection: SchoolSelection) => {
+  return (action: SchoolAction, selection: { schoolId: string; onChange: (schoolId: string) => void }) => {
     if (action.type === 'delete') {
       const { school } = action;
       openModal(ConfirmModal, {

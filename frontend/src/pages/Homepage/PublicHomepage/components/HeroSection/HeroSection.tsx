@@ -3,11 +3,11 @@ import Button from '../../../../../common/components/Button/Button';
 import LoadingSpinner from '../../../../../common/components/LoadingSpinner/LoadingSpinner';
 import { useHeroPhotoCarousel } from './useHeroPhotoCarousel';
 import HeroPhoto from './HeroPhoto';
-import type { HeroImage } from './types';
+import type { HomepageImage } from '../../../../../../../backend/src/features/homepage/common/contracts/homepage.schemas';
 import './HeroSection.css';
 
 interface HeroSectionProps {
-  photos: HeroImage[];
+  photos: HomepageImage[];
   loading?: boolean;
   error?: string | null;
   onRetry?: () => void;

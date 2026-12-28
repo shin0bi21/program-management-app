@@ -12,7 +12,7 @@ import process from 'node:process';
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
-export const documentationDirectories = ['docs/backend', 'docs/coding-standards', 'docs/frontend', 'docs/local-development'];
+export const documentationDirectories = ['docs/backend', 'docs/coding-standards', 'docs/local-development'];
 
 export const DEFAULT_REPOSITORY_SLUG = 'shin0bi21/program-management-app';
 
@@ -106,7 +106,7 @@ export async function generateContent({ repoRoot = repositoryRoot, outputDir, gi
 /**
  * Lists the repository overview and published documentation, sorted by source path.
  * @param root - Repository directory containing all published documentation areas.
- * @example await collectSources(repoRoot) includes "README.md" and "docs/frontend/README.md".
+ * @example await collectSources(repoRoot) includes "README.md" and "docs/backend/README.md".
  */
 async function collectSources(root: string) {
   const candidates = ['README.md'];
@@ -121,7 +121,7 @@ async function collectSources(root: string) {
  * Appends Markdown and Mermaid file paths recursively without following symlink directories.
  * @param directory - Directory relative to root; an empty string scans root itself.
  * @param candidates - Accumulator receiving root-relative paths; existing entries remain.
- * @example await collectMarkdownFiles(root, "docs/frontend", files) appends "docs/frontend/README.md".
+ * @example await collectMarkdownFiles(root, "docs/backend", files) appends "docs/backend/README.md".
  */
 async function collectMarkdownFiles(root: string, directory: string, candidates: string[]) {
   const absolute = path.join(root, directory);
@@ -181,7 +181,7 @@ function firstH1Line(markdown: string) {
 /**
  * Maps a published source to its generated Markdown path, treating READMEs as indexes.
  * @param sourcePath - Repository-relative published path: README.md or a file under docs/.
- * @example generatedPath("docs/frontend/README.md") returns "frontend/index.md".
+ * @example generatedPath("docs/backend/README.md") returns "backend/index.md".
  */
 function generatedPath(sourcePath: string) {
   if (sourcePath === 'README.md') return 'index.md';
@@ -229,7 +229,7 @@ function yamlString(value: string) {
 /**
  * Maps a published source to its website route while preserving directory nesting.
  * @param sourcePath - Repository-relative published path: README.md or a file under docs/.
- * @example routeForSource("docs/frontend/01-ownership.md") returns "/frontend/01-ownership/".
+ * @example routeForSource("docs/backend/01-database.md") returns "/backend/01-database/".
  */
 function routeForSource(sourcePath: string) {
   if (sourcePath === 'README.md') return '/';

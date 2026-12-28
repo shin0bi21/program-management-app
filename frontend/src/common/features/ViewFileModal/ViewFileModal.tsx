@@ -25,11 +25,32 @@ function FilePreview({ data }: ModalContentProps<ViewFileData, never>) {
   const preview = useFilePreview(file, mimeType);
   const { imageRef, previewUrl, isImage, canPreview, isZoomReady } = preview;
 
-  const downloadAction = previewUrl && downloadName ? (
-    <a className="btn download" href={previewUrl} download={downloadName}>{downloadLabel}</a>
-  ) : onDownload ? (
-    <Button onClick={() => void onDownload()}>{downloadLabel}</Button>
-  ) : null;
+  let downloadAction = null;
+  if (previewUrl && downloadName) {
+    downloadAction = (
+      <a className="btn download" href={previewUrl} download={downloadName}>{downloadLabel}</a>
+    );
+  } else if (onDownload) {
+    downloadAction = <Button onClick={() => void onDownload()}>{downloadLabel}</Button>;
+  }
+
+  let previewContent = null;
+  if (loading) {
+    previewContent = (
+      <div className="loading" role="status">
+        <LoadingSpinner />
+        <span>Loading preview…</span>
+      </div>
+    );
+  } else if (error) {
+    previewContent = <MessageOverlay inline messages={[error]} />;
+  } else if (previewUrl && isImage) {
+    previewContent = <img ref={imageRef} src={previewUrl} alt={title} />;
+  } else if (previewUrl && canPreview) {
+    previewContent = <iframe src={previewUrl} title={`${title} preview`} />;
+  } else if (!canPreview) {
+    previewContent = <p>This file type cannot be previewed here. Download it to open it.</p>;
+  }
 
   return <div className="view-file-modal">
     <div className="controls">
@@ -49,18 +70,7 @@ function FilePreview({ data }: ModalContentProps<ViewFileData, never>) {
       </div>
     </div>
     <div className="preview">
-      {loading ? <div className="loading" role="status">
-        <LoadingSpinner />
-        <span>Loading preview…</span>
-      </div> : error ? (
-        <MessageOverlay inline messages={[error]} />
-      ) : previewUrl && isImage ? (
-        <img ref={imageRef} src={previewUrl} alt={title} />
-      ) : previewUrl && canPreview ? (
-        <iframe src={previewUrl} title={`${title} preview`} />
-      ) : !canPreview ? (
-        <p>This file type cannot be previewed here. Download it to open it.</p>
-      ) : null}
+      {previewContent}
     </div>
   </div>;
 }
