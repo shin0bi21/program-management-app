@@ -4,7 +4,7 @@ import { useCallback, useRef, useState, type ComponentProps } from 'react';
 import type { ColumnSizingState, ColumnVisibilityState } from '@tanstack/react-table';
 import Table, { type TableColumnDef } from './Table';
 import { ACTIONS_COLUMN } from './table.utils';
-import '../PageContainer/PageContainer.css';
+import PageContainer from '../PageContainer/PageContainer';
 import { makeListQuery } from '../../../tests/factories/listQuery';
 
 interface StoryRow {
@@ -87,10 +87,9 @@ function FailingCollection() {
     },
   });
 
-  return <div style={{ padding: 24, width: 760 }}>
-    <div style={{ height: 320 }}>
-      <Table label="Recoverable table" columns={columns} query={query} />
-    </div>
+  return <div>
+    <PageContainer title="Recoverable table" ariaLabel="Recoverable table page"
+      table={<Table label="Recoverable table" columns={columns} query={query} />} />
     <output data-testid="pagination-attempts">{attempts.current}</output>
   </div>;
 }

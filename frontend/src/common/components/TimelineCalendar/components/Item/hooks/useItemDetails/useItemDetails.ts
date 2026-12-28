@@ -132,8 +132,6 @@ export default function useItemDetails(triggerRef: RefObject<HTMLButtonElement |
 
     repositionDetails();
 
-    if (typeof ResizeObserver === 'undefined') return undefined;
-
     const observer = new ResizeObserver(repositionDetails);
     observer.observe(observedDetail);
 

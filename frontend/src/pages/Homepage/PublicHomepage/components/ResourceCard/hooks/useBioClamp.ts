@@ -16,7 +16,6 @@ export function useBioClamp() {
 
     const measure = () => setOverflowing(bio.scrollHeight > bio.clientHeight + 1);
     measure();
-    if (typeof ResizeObserver === 'undefined') return;
 
     const observer = new ResizeObserver(measure);
     observer.observe(bio);

@@ -28,7 +28,7 @@ describe('table.utils', () => {
         columns,
         defaultColumn: DEFAULT_COLUMN,
       });
-      return resolveColumnWidths(table.getAllLeafColumns(), viewportWidth);
+      return resolveColumnWidths(table.getVisibleLeafColumns(), viewportWidth);
     }, { initialProps: { viewportWidth: 640 } });
 
     expect(result.current).toEqual({

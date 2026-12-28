@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { useTable } from '@tanstack/react-table';
+import { useTable, type ColumnSizingState, type OnChangeFn } from '@tanstack/react-table';
 import type { PointerEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { TABLE_FEATURES } from '../../table.utils';
@@ -27,6 +27,14 @@ describe('useTableResize', () => {
     expect(commit).toHaveBeenCalledExactlyOnceWith({ name: 270, status: 280.5, hidden: 280 });
   });
 
+  it('saves nothing when the handle is clicked without dragging', () => {
+    const { commit, result } = setup();
+    act(() => document.dispatchEvent(pointerEvent('pointerup', { clientX: 150, pointerId: 1 })));
+
+    expect(commit).not.toHaveBeenCalled();
+    expect(result.current.resize.guide).toBeUndefined();
+  });
+
   it.each(['escape', 'blur', 'pointercancel', 'unmount'])('discards the drag on %s and removes native drag listeners', reason => {
     const { commit, result, unmount } = setup();
     act(() => {
@@ -41,10 +49,7 @@ describe('useTableResize', () => {
     });
 
     expect(commit).not.toHaveBeenCalled();
-    if (reason !== 'unmount') {
-      expect(result.current.resize.guide).toBeUndefined();
-      expect(result.current.resize.isResizing).toBe(false);
-    }
+    if (reason !== 'unmount') expect(result.current.resize.guide).toBeUndefined();
   });
 });
 
@@ -54,7 +59,7 @@ describe('useTableResize', () => {
  * @example const { commit, viewport } = setup(); // Name's drag has started at x = 150
  */
 function setup() {
-  const commit = vi.fn<NonNullable<Parameters<typeof useTableResize>[0]['onCommit']>>();
+  const commit = vi.fn<OnChangeFn<ColumnSizingState>>();
   const viewport = document.createElement('div');
   const row = document.createElement('tr');
   const nameCell = document.createElement('th');
@@ -65,18 +70,16 @@ function setup() {
   viewport.append(row);
   vi.spyOn(nameCell, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 240 } as DOMRect);
   vi.spyOn(statusCell, 'getBoundingClientRect').mockReturnValue({ left: 240, width: 280.5 } as DOMRect);
+  const columnSizing = { name: 150, hidden: 280 };
   const { result, unmount } = renderHook(() => {
-    const resize = useTableResize({
-      viewportRef: { current: viewport },
-      widths: { name: 150, hidden: 280 },
-      viewportWidth: 0,
-      onCommit: commit,
-    });
     const table = useTable({
       features: TABLE_FEATURES,
       data: [],
       columns: [{ id: 'name', size: 150 }, { id: 'status', size: 150 }],
+      state: { columnSizing },
+      onColumnSizingChange: commit,
     });
+    const resize = useTableResize({ table, viewportRef: { current: viewport }, viewportWidth: 0 });
     return { resize, header: table.getHeaderGroups()[0].headers[0] };
   });
   act(() => result.current.resize.startResize(result.current.header, {

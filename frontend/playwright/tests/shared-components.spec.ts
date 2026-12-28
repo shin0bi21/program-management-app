@@ -221,6 +221,6 @@ for (const width of [390, 1280]) {
     await component.getByRole('button', { name: 'Finish loading' }).click();
     await expect(spinner).toHaveCount(0);
     await expect(table.getByRole('cell', { name: 'Person 1', exact: true })).toBeVisible();
-    expect(Math.abs((await wrapper.boundingBox())!.height - wrapperBox.height)).toBeLessThanOrEqual(2);
+    expect(Math.abs((await container.boundingBox())!.height - containerBox.height)).toBeLessThanOrEqual(2);
   });
 }

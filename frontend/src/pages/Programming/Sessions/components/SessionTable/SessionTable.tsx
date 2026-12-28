@@ -43,7 +43,6 @@ export default function SessionTable({
     query={query}
     filtered={hasFilters}
     selectedKey={selectedSessionId}
-    scrollToSelected={Boolean(selectedSessionId)}
     onRowSelect={selectSession}
     state={preferences}
   />;

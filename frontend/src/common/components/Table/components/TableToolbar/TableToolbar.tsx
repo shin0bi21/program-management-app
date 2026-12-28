@@ -5,16 +5,16 @@ import type { Column, RowData } from '@tanstack/react-table';
 import Button from '../../../Button/Button';
 import FloatingMenuPanel from '../../../FloatingMenu/FloatingMenuPanel';
 import { useFloatingMenu } from '../../../FloatingMenu/hooks/useFloatingMenu';
-import type { AppTableFeatures } from '../../table.utils';
+import type { TABLE_FEATURES } from '../../table.utils';
 
 interface TableToolbarProps<T extends RowData> {
   /** Leaf columns from TanStack Table; omit to hide the column visibility menu. */
-  columns?: Column<AppTableFeatures, T, unknown>[];
-  hasPreviousPage?: boolean;
-  hasNextPage?: boolean;
-  pagingDisabled?: boolean;
-  onPreviousPage?: () => void;
-  onNextPage?: () => void;
+  columns?: Column<typeof TABLE_FEATURES, T, unknown>[];
+  hasPreviousPage: boolean;
+  hasNextPage: boolean;
+  pagingDisabled: boolean;
+  onPreviousPage: () => void;
+  onNextPage: () => void;
 }
 
 /**
@@ -26,9 +26,9 @@ interface TableToolbarProps<T extends RowData> {
  */
 export default function TableToolbar<T extends RowData>({
   columns,
-  hasPreviousPage = false,
-  hasNextPage = false,
-  pagingDisabled = false,
+  hasPreviousPage,
+  hasNextPage,
+  pagingDisabled,
   onPreviousPage,
   onNextPage,
 }: TableToolbarProps<T>) {
@@ -44,45 +44,30 @@ export default function TableToolbar<T extends RowData>({
     },
   );
 
-  const showArrows = Boolean(onPreviousPage && onNextPage);
-  if (!showArrows && hideableColumns.length === 0) return null;
-
   const visibleCount = hideableColumns.filter(column => column.getIsVisible()).length;
-
-  /**
-   * Toggles a column's visibility unless it would hide the last visible hideable column.
-   * @param column - Hideable TanStack leaf column.
-   * @example Toggling a hidden Notes column restores its visibility.
-   */
-  const toggleColumn = (column: Column<AppTableFeatures, T, unknown>) => {
-    if (column.getIsVisible() && visibleCount === 1) return;
-    column.toggleVisibility();
-  };
 
   return (
     <div className="header" aria-label="Table controls">
-      {showArrows && (
-        <div className="nav-arrows">
-          <button
-            type="button"
-            className="nav-arrow"
-            aria-label="Previous page"
-            disabled={pagingDisabled || !hasPreviousPage}
-            onClick={onPreviousPage}
-          >
-            <FontAwesomeIcon icon={faChevronLeft} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="nav-arrow"
-            aria-label="Next page"
-            disabled={pagingDisabled || !hasNextPage}
-            onClick={onNextPage}
-          >
-            <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" />
-          </button>
-        </div>
-      )}
+      <div className="nav-arrows">
+        <button
+          type="button"
+          className="nav-arrow"
+          aria-label="Previous page"
+          disabled={pagingDisabled || !hasPreviousPage}
+          onClick={onPreviousPage}
+        >
+          <FontAwesomeIcon icon={faChevronLeft} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="nav-arrow"
+          aria-label="Next page"
+          disabled={pagingDisabled || !hasNextPage}
+          onClick={onNextPage}
+        >
+          <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" />
+        </button>
+      </div>
       {hideableColumns.length > 0 && (
         <>
           <Button
@@ -119,7 +104,7 @@ export default function TableToolbar<T extends RowData>({
                     aria-checked={visible}
                     disabled={disableHide}
                     className="option"
-                    onClick={() => toggleColumn(column)}
+                    onClick={() => column.toggleVisibility()}
                   >
                     <span className={`checkbox${visible ? ' checked' : ''}`}>{visible && <FontAwesomeIcon icon={faCheck} />}</span>
                     <span>{label}</span>
