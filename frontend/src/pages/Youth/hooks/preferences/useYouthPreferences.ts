@@ -7,7 +7,8 @@ import {
   availableIds,
   preferenceList,
 } from '../../../../common/features/Preferences/preferences.utils';
-import { youthSortKeySchema, type YouthFilters } from '../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
+import type { YouthFilters } from '../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
+import { youthSortKeySchema } from '../../../../../../backend/src/features/youth/table/contracts/youthTable.schemas';
 
 import type { ReferenceDataQuery } from '../../../../common/features/referenceData/hooks/useReferenceData';
 import type { CycleReference, ProgramReference, SchoolReference } from '../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';

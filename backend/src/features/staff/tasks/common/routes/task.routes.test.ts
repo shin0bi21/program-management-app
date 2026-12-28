@@ -21,7 +21,7 @@ it('requires authentication and the matching capability on task reads and writes
     expect(deniedRead.statusCode).toBe(403);
     expect(deniedWrite.statusCode).toBe(403);
 
-    for (const url of ['/api/tasks', '/api/tasks/list', '/api/tasks/calendar?start=2026-08-10&end=2026-08-10']) {
+    for (const url of ['/api/tasks', '/api/tasks/assigned', '/api/tasks/calendar?start=2026-08-10&end=2026-08-10']) {
       const response = await app.inject({ method: 'GET', url, headers: { authorization: `Bearer ${readOnly}` } });
       expect(response.statusCode, url).toBe(200);
     }

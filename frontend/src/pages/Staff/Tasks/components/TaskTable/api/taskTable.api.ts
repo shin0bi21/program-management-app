@@ -23,5 +23,5 @@ export function getTaskTableData(
   if (pagination.cursor) params.set('cursor', pagination.cursor);
   applyTaskFilters(params, filters);
 
-  return apiClient.get<CursorPage<Task>>(`/tasks/list?${params}`, opts);
+  return apiClient.get<CursorPage<Task>>(`/tasks?${params}`, opts);
 }

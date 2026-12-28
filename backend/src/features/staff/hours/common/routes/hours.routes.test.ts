@@ -19,13 +19,13 @@ describe('Hours HTTP boundary', () => {
   afterAll(async () => { await deleteHoursFixture(fixture); });
 
   it('requires authentication and explicit read/write capabilities', async () => {
-    expect((await app.inject({ method: 'GET', url: '/api/hours/table' })).statusCode).toBe(401);
+    expect((await app.inject({ method: 'GET', url: '/api/hours' })).statusCode).toBe(401);
     const readOnly = generateToken(fixture.firstStaff.userId, 'staff', fixture.firstStaff.email, ['read:hours']);
     const writeOnly = generateToken(fixture.firstStaff.userId, 'staff', fixture.firstStaff.email, ['write:hours']);
     const referenceData = await app.inject({ method: 'GET', url: '/api/hours/reference-data', headers: { authorization: `Bearer ${readOnly}` } });
     expect(referenceData.statusCode).toBe(200);
     expect(referenceData.json()).toEqual({ categories: await getProgramCategories() });
-    expect((await app.inject({ method: 'GET', url: '/api/hours/table', headers: { authorization: `Bearer ${writeOnly}` } })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'GET', url: '/api/hours', headers: { authorization: `Bearer ${writeOnly}` } })).statusCode).toBe(403);
     expect((await app.inject({ method: 'POST', url: '/api/hours', headers: { authorization: `Bearer ${readOnly}` }, payload: hoursInput(fixture) })).statusCode).toBe(403);
   });
 
@@ -33,7 +33,7 @@ describe('Hours HTTP boundary', () => {
     const created = await app.inject({ method: 'POST', url: '/api/hours', headers: { authorization: `Bearer ${token}` }, payload: hoursInput(fixture) });
     expect(created.statusCode).toBe(201);
     const id: string = created.json().id;
-    const table = await app.inject({ method: 'GET', url: '/api/hours/table', headers: { authorization: `Bearer ${token}` } });
+    const table = await app.inject({ method: 'GET', url: '/api/hours', headers: { authorization: `Bearer ${token}` } });
     expect(table.statusCode).toBe(200);
     expect(table.json().rows).toEqual([created.json()]);
 
@@ -104,7 +104,7 @@ describe('Hours HTTP boundary', () => {
   });
 
   it('validates entry IDs and cycle selections', async () => {
-    expect((await app.inject({ method: 'GET', url: '/api/hours/table?cycleIds=not-a-uuid', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'GET', url: '/api/hours?cycleIds=not-a-uuid', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(400);
     expect((await app.inject({ method: 'DELETE', url: '/api/hours/not-a-uuid', headers: { authorization: `Bearer ${token}` } })).statusCode).toBe(400);
   });
 

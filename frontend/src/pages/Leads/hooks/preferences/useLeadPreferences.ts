@@ -9,7 +9,8 @@ import {
   availableIds,
   preferenceList,
 } from '../../../../common/features/Preferences/preferences.utils';
-import { externalLeadSubmitterRoleSchema, leadSortKeySchema, leadStatusSchema, type LeadOrigin, type LeadSubmitterRole, type LeadFilters } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+import { externalLeadSubmitterRoleSchema, leadStatusSchema, type LeadOrigin, type LeadSubmitterRole, type LeadFilters } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+import { leadSortKeySchema } from '../../../../../../backend/src/features/outreach/leads/table/contracts/leadTable.schemas';
 import type { PreferenceKey } from '../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
 import { formatLeadLabel } from '../../utils/leadLabels';
 

@@ -1,6 +1,7 @@
 import type { TableSortState } from '../../../../../../common/features/Preferences/device/table/useTablePreferences';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
-import type { Account, AccountFilters, AccountSortKey } from '../../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
+import type { Account, AccountFilters } from '../../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
+import type { AccountSortKey } from '../../../../../../../../backend/src/features/admin/accounts/table/contracts/accountTable.schemas';
 import { getUserTableData } from '../api/userTable.api';
 
 /**

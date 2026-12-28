@@ -173,21 +173,6 @@ export function buildYouthFilters(filterValues: YouthFilters) {
 }
 
 /**
- * Loads one youth profile, including participation, addresses, and contacts.
- * @param id - Youth ID to look up; a missing profile produces a 404 error.
- * @example getYouthProfile(youthId) // returns the profile or throws NotFoundError
- */
-export async function getYouthProfile(id: string): Promise<YouthProfile> {
-  // 1. Load the youth profile.
-  const [profile] = await sql<YouthProfile[]>`
-    ${getYouthRows(sql`youth.id = ${id}`)}
-    LIMIT 1
-  `;
-  if (!profile) throw new NotFoundError('Youth profile not found');
-  return profile;
-}
-
-/**
  * Returns the youth role's ID for creating youth users.
  * @param trx - Connection or transaction that creates the user.
  * @example await getYouthRoleId(trx) // 'b1f…'

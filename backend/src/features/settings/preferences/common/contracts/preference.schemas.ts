@@ -3,6 +3,7 @@ import { z } from 'zod';
 const preferenceKeys = [
   'account-preferences',
   'youth-preferences',
+  'program-preferences',
   'session-preferences',
   'hours-preferences',
   'task-preferences',

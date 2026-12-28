@@ -1,5 +1,6 @@
 import Table from '../../../../../common/components/Table/Table';
-import type { AccountFilters, AccountSortKey } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
+import type { AccountFilters } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
+import type { AccountSortKey } from '../../../../../../../backend/src/features/admin/accounts/table/contracts/accountTable.schemas';
 import useUserTable, { type UseUserTableOptions } from './hooks/useUserTable';
 import useUserTableData from './hooks/useUserTableData';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';

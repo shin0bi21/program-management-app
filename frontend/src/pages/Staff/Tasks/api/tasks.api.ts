@@ -9,7 +9,7 @@ import type { SetTaskInput, Task, TaskFilters, TaskReferenceData } from '../../.
  */
 export function getAssignedTasks(staffId: Task['staffId'], opts?: RequestOptions): Promise<Task[]> {
   const params = new URLSearchParams({ staffId });
-  return apiClient.get<Task[]>(`/tasks?${params}`, opts);
+  return apiClient.get<Task[]>(`/tasks/assigned?${params}`, opts);
 }
 
 /**

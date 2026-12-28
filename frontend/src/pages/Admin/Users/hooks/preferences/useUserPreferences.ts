@@ -3,7 +3,8 @@ import useFilterPreferences from '../../../../../common/features/Preferences/acc
 import useSearchPreference from '../../../../../common/features/Preferences/account/search/useSearchPreference';
 import useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import { preferenceList } from '../../../../../common/features/Preferences/preferences.utils';
-import { accountRoleSchema, accountSortKeySchema, accountStatusSchema, type AccountFilters } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
+import { accountRoleSchema, accountStatusSchema, type AccountFilters } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
+import { accountSortKeySchema } from '../../../../../../../backend/src/features/admin/accounts/table/contracts/accountTable.schemas';
 import useAccountReferences from '../data/useAccountReferences';
 
 /**

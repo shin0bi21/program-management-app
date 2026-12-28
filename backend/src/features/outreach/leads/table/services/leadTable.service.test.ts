@@ -1,12 +1,13 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db.ts';
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
-import type { LeadQuery, SetLeadInput } from '../../common/contracts/lead.schemas.ts';
+import type { SetLeadInput } from '../../common/contracts/lead.schemas.ts';
+import type { LeadTableQuery } from '../contracts/leadTable.schemas.ts';
 import { getLeadTableData } from './leadTable.service.ts';
 import { setLead } from '../../common/services/lead.service.ts';
 import { birthDateForAge } from '../../../../../common/test/fixtures/dateFixtures.ts';
 
-const baseQuery: LeadQuery = {
+const baseQuery: LeadTableQuery = {
   search: '',
   origins: [],
   submitterRoles: [],

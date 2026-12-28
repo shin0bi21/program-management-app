@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { commaSeparated, cursorListFields, cursorPageSchema } from '../../../../../common/contracts/validation/queryParams.ts';
+import { commaSeparated } from '../../../../../common/contracts/validation/queryParams.ts';
 import { dateOfBirthSchema } from '../../../../../common/contracts/validation/dateOfBirth.ts';
 import { contactRelationshipSchema, phoneNumberSchema } from '../../../../../common/contracts/validation/contact.ts';
 import { youthProfileNoteCategorySchema } from '../../../../youth/notes/contracts/youthProfileNotes.schemas.ts';
@@ -23,7 +23,7 @@ export const discoverySourceSchema = z.enum(['online', 'friend_family', 'school'
 });
 
 /** A lead with the youth's current age and the first age-eligible enrollment program, if any. */
-const leadSchema = z.object({
+export const leadSchema = z.object({
   id: z.string(),
   youthFirstName: z.string(),
   youthLastName: z.string(),
@@ -44,20 +44,13 @@ const leadSchema = z.object({
   recommendedProgram: z.string().nullable(),
 });
 
-export const leadSortKeySchema = z.enum(['firstName', 'lastName', 'school', 'program', 'status', 'created']);
-
-const leadFiltersSchema = z.object({
+export const leadFiltersSchema = z.object({
   search: z.string().trim().max(120).optional().default(''),
   statuses: commaSeparated(leadStatusSchema, 10),
   programIds: commaSeparated(z.string().uuid('Invalid program ID'), 20),
   origins: commaSeparated(leadOriginSchema, 2),
   submitterRoles: commaSeparated(leadSubmitterRoleSchema, 4),
 });
-
-export const leadQuerySchema = {
-  querystring: leadFiltersSchema.extend(cursorListFields(leadSortKeySchema.options, 'created', 'desc')),
-  response: { 200: cursorPageSchema(leadSchema) },
-};
 
 /** Lead intake fields shared by staff entry and the public signup form. */
 export const leadDataSchema = z.object({
@@ -112,8 +105,6 @@ export type DiscoverySource = z.infer<typeof discoverySourceSchema>;
 export type SetLeadInput = z.infer<typeof setLeadSchema.body>;
 export type SetLeadStatusInput = z.infer<typeof setLeadStatusSchema.body>;
 export type SignUpLeadInput = z.infer<typeof signUpLeadSchema.body>;
-export type LeadQuery = z.infer<typeof leadQuerySchema.querystring>;
 export type Lead = z.infer<typeof leadSchema>;
 export type LeadFilters = z.infer<typeof leadFiltersSchema>;
-export type LeadSortKey = z.infer<typeof leadSortKeySchema>;
 export type SignUpLeadResult = z.infer<typeof signUpLeadSchema.response[201]>;

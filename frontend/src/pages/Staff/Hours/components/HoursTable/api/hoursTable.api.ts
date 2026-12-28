@@ -22,5 +22,5 @@ export function getHoursTableData(
   });
   if (pagination.cursor) params.set('cursor', pagination.cursor);
   applyHoursFilters(params, filters);
-  return apiClient.get<CursorPage<Hours>>(`/hours/table?${params}`, opts);
+  return apiClient.get<CursorPage<Hours>>(`/hours?${params}`, opts);
 }

@@ -20,7 +20,7 @@ const programTableRowSchema = z.discriminatedUnion('type', [
 
 export const programSortKeySchema = z.enum(['title']);
 
-export const programListQuerySchema = {
+export const programTableQuerySchema = {
   querystring: z.object({
     scope: programScopeSchema.optional(),
     ...cursorListFields(programSortKeySchema.options, 'title', 'asc'),
@@ -29,5 +29,5 @@ export const programListQuerySchema = {
 };
 
 export type ProgramTableRow = z.infer<typeof programTableRowSchema>;
-export type ProgramListQuery = z.infer<typeof programListQuerySchema.querystring>;
+export type ProgramTableQuery = z.infer<typeof programTableQuerySchema.querystring>;
 export type ProgramSortKey = z.infer<typeof programSortKeySchema>;

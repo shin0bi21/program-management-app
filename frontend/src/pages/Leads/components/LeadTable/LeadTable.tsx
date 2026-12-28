@@ -1,5 +1,6 @@
 import Table from '../../../../common/components/Table/Table';
-import type { LeadFilters, LeadSortKey } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+import type { LeadFilters } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+import type { LeadSortKey } from '../../../../../../backend/src/features/outreach/leads/table/contracts/leadTable.schemas';
 import useLeadTable, { type UseLeadTableOptions } from './hooks/useLeadTable';
 import useLeadTableData from './hooks/useLeadTableData';
 import type useTablePreferences from '../../../../common/features/Preferences/device/table/useTablePreferences';

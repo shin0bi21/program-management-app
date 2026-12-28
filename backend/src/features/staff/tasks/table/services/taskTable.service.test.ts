@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import crypto from 'crypto';
 import { clearTaskRecords, createTaskFixture, deleteTaskFixture, emptyTaskFilters, seedTask, type TaskFixture } from '../../../../../common/test/fixtures/taskFixtures.ts';
 import { sql } from '../../../../../common/test/db.ts';
-import type { TaskListQuery } from '../contracts/taskTable.schemas.ts';
+import type { TaskTableQuery } from '../contracts/taskTable.schemas.ts';
 import { getTaskTableData } from './taskTable.service.ts';
 
 describe('Task list service', () => {
@@ -39,7 +39,7 @@ describe('Task list service', () => {
       const gap = await seedTask(fixture, { startDate: '2081-02-15', dueDate: '2081-02-15', programId });
       const last = await seedTask(fixture, { startDate: '2082-02-28', dueDate: '2082-03-02', programId });
       await seedTask(fixture, { startDate: '2082-03-01', dueDate: '2082-03-01' });
-      const query: TaskListQuery = { ...emptyTaskFilters, cycleIds: [early.id, late.id], sort: 'startDate', direction: 'asc' };
+      const query: TaskTableQuery = { ...emptyTaskFilters, cycleIds: [early.id, late.id], sort: 'startDate', direction: 'asc' };
 
       const selected = await getTaskTableData(firstStaff.auth, query);
       const lateOnly = await getTaskTableData(firstStaff.auth, { ...query, cycleIds: [late.id] });

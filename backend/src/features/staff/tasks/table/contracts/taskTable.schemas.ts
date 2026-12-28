@@ -4,10 +4,10 @@ import { taskFiltersSchema, taskSchema } from '../../common/contracts/task.schem
 
 export const taskSortKeySchema = z.enum(['firstName', 'lastName', 'title', 'category', 'program', 'startDate', 'dueDate', 'status']);
 
-export const taskListQuerySchema = {
+export const taskTableQuerySchema = {
   querystring: taskFiltersSchema.extend(cursorListFields(taskSortKeySchema.options, 'startDate', 'asc')),
   response: { 200: cursorPageSchema(taskSchema) },
 };
 
 export type TaskSortKey = z.infer<typeof taskSortKeySchema>;
-export type TaskListQuery = z.infer<typeof taskListQuerySchema.querystring>;
+export type TaskTableQuery = z.infer<typeof taskTableQuerySchema.querystring>;

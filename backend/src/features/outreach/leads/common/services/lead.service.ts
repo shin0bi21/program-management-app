@@ -3,7 +3,7 @@ import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts'
 import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
 import { getProgramCycleRowsByKeys } from '../../../../programming/programs/common/services/programCycles.service.ts';
 import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../../common/errors.ts';
-import type { Lead, LeadQuery, SetLeadInput, SetLeadStatusInput, SignUpLeadInput } from '../contracts/lead.schemas.ts';
+import type { Lead, LeadFilters, SetLeadInput, SetLeadStatusInput, SignUpLeadInput } from '../contracts/lead.schemas.ts';
 import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { getYouthRoleId, setContacts } from '../../../../youth/common/services/youth.service.ts';
 
@@ -319,8 +319,6 @@ export function getLeadRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) {
     WHERE ${appliedFilters}
   `;
 }
-
-type LeadFilters = Pick<LeadQuery, 'statuses' | 'programIds' | 'origins' | 'submitterRoles' | 'search'>;
 
 /**
  * Builds filters for table and calendar items.
