@@ -63,7 +63,7 @@ describe('Programs table list', () => {
    * @example await list(adminToken, { scope: 'assigned' }) // programs visible to the administrator
    */
   const list = (token = staffToken, query?: Record<string, string>) => app.inject({
-    method: 'GET', url: '/api/programs/list', query, headers: { authorization: `Bearer ${token}` },
+    method: 'GET', url: '/api/programs', query, headers: { authorization: `Bearer ${token}` },
   });
 
   it('keeps staff scope assigned while managers and administrators discover unassigned programs', async () => {
@@ -98,7 +98,7 @@ describe('Programs table list', () => {
   });
 
   it('requires authentication and the explicit program read capability', async () => {
-    expect((await app.inject({ method: 'GET', url: '/api/programs/list' })).statusCode).toBe(401);
+    expect((await app.inject({ method: 'GET', url: '/api/programs' })).statusCode).toBe(401);
     const denied = generateToken(adminId, 'admin', undefined, ['write:programs']);
     expect((await list(denied)).statusCode).toBe(403);
   });

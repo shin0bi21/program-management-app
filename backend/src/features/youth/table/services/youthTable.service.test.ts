@@ -2,10 +2,10 @@ import { randomUUID } from 'crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, sql } from '../../../../common/test/db.ts';
 import type { ProgramCycleKey } from '../../../programming/programs/common/contracts/programCycle.schemas.ts';
-import type { YouthQuery } from '../../common/contracts/youth.schemas.ts';
+import type { YouthTableQuery } from '../contracts/youthTable.schemas.ts';
 import { getYouthTableData } from './youthTable.service.ts';
 
-const baseQuery: YouthQuery = {
+const baseQuery: YouthTableQuery = {
   search: '',
   programIds: [],
   cycleIds: [],
@@ -228,7 +228,7 @@ describe('getYouthTableData filters', () => {
         FROM users
         WHERE id = ANY(${sql.array(extraIds)}::uuid[])
       `;
-      const query: YouthQuery = {
+      const query: YouthTableQuery = {
         ...baseQuery, schoolIds: [eastSchool], programIds: [current.programId], cycleIds: [current.cycleId], search: surname,
       };
 

@@ -366,8 +366,8 @@ describe('Grouped attendance', () => {
       expect(response.json().attendance.groups[0].youth[0].sessions).toEqual(expect.arrayContaining([
         expect.objectContaining({ id: firstSessionId, status: 'late', notes: 'Arrived after kickoff' }),
       ]));
-      const profile = await app.inject({ method: 'GET', url: `/api/youth?id=${youthId}`, headers: { authorization: `Bearer ${adminToken}` } });
-      expect(response.json().updatedYouth).toEqual(profile.json());
+      const listedYouth = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, query: { programIds: enrolledProgramId, cycleIds: cycleId } });
+      expect(response.json().updatedYouth).toEqual(listedYouth.json().rows.find((youth: { id: string }) => youth.id === youthId));
       const listedSessions = await app.inject({ method: 'GET', url: '/api/sessions', headers: { authorization: `Bearer ${adminToken}` } });
       expect(response.json().updatedSessions).toEqual(expect.arrayContaining([
         listedSessions.json().rows.find((session: { id: string }) => session.id === firstSessionId),

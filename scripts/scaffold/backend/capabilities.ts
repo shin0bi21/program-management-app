@@ -78,27 +78,27 @@ export function addCapabilityFiles(
 
       export const ${domain}SortKeySchema = z.enum(['title']);
 
-      export const ${domain}ListQuerySchema = {
+      export const ${domain}TableQuerySchema = {
         querystring: ${domain}FiltersSchema.extend(cursorListFields(${domain}SortKeySchema.options, 'title', 'asc')),
         response: { 200: cursorPageSchema(${domain}Schema) },
       };
 
       export type ${Domain}SortKey = z.infer<typeof ${domain}SortKeySchema>;
-      export type ${Domain}ListQuery = z.infer<typeof ${domain}ListQuerySchema.querystring>;
+      export type ${Domain}TableQuery = z.infer<typeof ${domain}TableQuerySchema.querystring>;
     `));
 
     plan.set(servicePath, workspace.sourceFile(servicePath, `
       import type { AccessTokenPayload } from '${authTypesFromServices}';
       import type { CursorPage } from '${queryParamsFromServices}';
       import type { ${Domain} } from '../../common/contracts/${domain}.schemas.ts';
-      import type { ${Domain}ListQuery } from '../contracts/${stem}.schemas.ts';
+      import type { ${Domain}TableQuery } from '../contracts/${stem}.schemas.ts';
 
       /**
        * Lists matching ${Domain} rows in the requested cursor order.
        * Build it like ${liveReference(workspace, `${REFERENCE_FEATURE}/table/services/taskTable.service.ts`)}.
        * @example await get${Domain}TableData(user, query)
        */
-      export async function get${Domain}TableData(_user: AccessTokenPayload, _filterValues: ${Domain}ListQuery): Promise<CursorPage<${Domain}>> {
+      export async function get${Domain}TableData(_user: AccessTokenPayload, _filterValues: ${Domain}TableQuery): Promise<CursorPage<${Domain}>> {
         throw new Error('get${Domain}TableData is not built yet.');
       }
     `));
@@ -106,14 +106,14 @@ export function addCapabilityFiles(
     plan.set(routesPath, workspace.sourceFile(routesPath, `
       import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
       import { authenticate, requirePermission } from '${authHooksFromRoutes}';
-      import { ${domain}ListQuerySchema } from '../contracts/${stem}.schemas.ts';
+      import { ${domain}TableQuerySchema } from '../contracts/${stem}.schemas.ts';
       import { get${Domain}TableData } from '../services/${stem}.service.ts';
 
       /** Registers the paginated ${Domain} table read. */
       const ${stem}Routes: FastifyPluginAsyncZod = async app => {
-        app.get('/list', {
+        app.get('/', {
           preValidation: [authenticate, requirePermission('read:${resource}'), app.limits.general],
-          schema: ${domain}ListQuerySchema,
+          schema: ${domain}TableQuerySchema,
         }, request => get${Domain}TableData(request.user, request.query));
       };
 

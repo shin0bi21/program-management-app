@@ -1,7 +1,7 @@
 import { sql } from '../../../../common/db/client.ts';
-import type { YouthQuery } from '../../common/contracts/youth.schemas.ts';
 import { paginateQuery } from '../../../../common/services/cursorPagination.ts';
 import { buildYouthFilters, getYouthRows } from '../../common/services/youth.service.ts';
+import type { YouthTableQuery } from '../contracts/youthTable.schemas.ts';
 
 /**
  * Lists one page of matching youth profiles.
@@ -9,7 +9,7 @@ import { buildYouthFilters, getYouthRows } from '../../common/services/youth.ser
  * @returns A page of up to 50 rows in the requested order and the cursor for the next page.
  * @example getYouthTableData(filterValues) // { rows, nextCursor }
  */
-export function getYouthTableData(filterValues: YouthQuery) {
+export function getYouthTableData(filterValues: YouthTableQuery) {
   // 1. Restrict the canonical profile query to youth and the requested filters.
   const appliedFilters = buildYouthFilters(filterValues);
   const rowsQuery = getYouthRows(appliedFilters);

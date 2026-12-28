@@ -20,6 +20,7 @@ Match each service function to a route:
 
 | Route | Service function | Responds with |
 |---|---|---|
+| `GET /` | `get<Domain>TableData(user, query)` | 200 and one page of the table |
 | `POST /` | `set<Domain>(body, user)` | 201 and the new record |
 | `PATCH /:id` | `set<Domain>(body, user, id)` | 200 and the record; updates only the fields sent |
 | `PUT /:id` | `set<Domain>(body, user, id)` | 200 and the record; replaces every field |
@@ -27,6 +28,9 @@ Match each service function to a route:
 | `PATCH /:id/<change>` | `set<Domain><Change>` | 200; one change with its own rules, such as `/:id/status` |
 | `DELETE /:id` | `delete<Domain>` | 204 and no body |
 
+- A feature's table is always `GET /`, with its schema named
+  `<domain>TableQuerySchema`. Give its other reads a named path, such as
+  `/calendar` or `/assigned`.
 - Use `PATCH /:id` for normal edits; it leaves fields the user didn't touch
   alone.
 - A `PATCH /:id/<change>` body carries the new value (`{ status: 'closed' }`), so

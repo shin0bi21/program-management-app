@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { commaSeparated, cursorListFields, cursorPageSchema } from '../../../../common/contracts/validation/queryParams.ts';
+import { commaSeparated } from '../../../../common/contracts/validation/queryParams.ts';
 import { dateOfBirthSchema } from '../../../../common/contracts/validation/dateOfBirth.ts';
 import { contactRelationshipSchema, emailSchema, phoneNumberSchema } from '../../../../common/contracts/validation/contact.ts';
 import { accountStatusSchema } from '../../../admin/accounts/common/contracts/account.schemas.ts';
@@ -46,28 +46,15 @@ export const setYouthContactsSchema = {
 
 export type SetYouthContactsInput = z.infer<typeof setYouthContactsSchema.body>;
 
-export const youthSortKeySchema = z.enum(['firstName', 'lastName', 'dateOfBirth', 'school', 'activeProgram']);
-
-const youthFiltersSchema = z.object({
+export const youthFiltersSchema = z.object({
   search: z.string().trim().max(120).optional().default(''),
   programIds: commaSeparated(z.string().uuid('Invalid program ID'), 20),
   cycleIds: commaSeparated(z.string().uuid('Invalid cycle ID'), 20),
   schoolIds: commaSeparated(z.string().uuid('Invalid school ID'), 20),
 });
 
-export const youthQuerySchema = {
-  querystring: youthFiltersSchema.extend({
-    id: z.string().uuid('Invalid youth ID').optional(),
-    ...cursorListFields(youthSortKeySchema.options, 'firstName', 'asc'),
-  }),
-  // A selected ID returns that profile; otherwise the filtered page.
-  response: { 200: z.union([youthProfileSchema, cursorPageSchema(youthProfileSchema)]) },
-};
-
 export type YouthProfile = z.infer<typeof youthProfileSchema>;
 export type YouthFilters = z.infer<typeof youthFiltersSchema>;
-export type YouthSortKey = z.infer<typeof youthSortKeySchema>;
-export type YouthQuery = z.infer<typeof youthQuerySchema.querystring>;
 
 export const setYouthSchema = {
   body: z.object({

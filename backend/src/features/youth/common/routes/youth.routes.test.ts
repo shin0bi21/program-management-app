@@ -105,10 +105,6 @@ describe('Youth API', () => {
       expect(res.json().id).toBeDefined();
       createdIds.push(res.json().id);
 
-      const direct = await app.inject({ method: 'GET', url: `/api/youth?id=${res.json().id}`, headers: { authorization: `Bearer ${adminToken}` } });
-      expect(direct.statusCode).toBe(200);
-      expect(direct.json()).toEqual(res.json());
-
       const listed = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, query: { search: lastName } });
       expect(listed.statusCode).toBe(200);
       expect(listed.json().rows).toEqual([res.json()]);
@@ -162,16 +158,6 @@ describe('Youth API', () => {
     });
   });
 
-  // GET /api/youth?id=uuid
-
-  describe('GET /api/youth?id=uuid', () => {
-    it('should reject a nonexistent required profile (404)', async () => {
-      const res = await app.inject({ method: 'GET', url: '/api/youth?id=00000000-0000-0000-0000-000000000000', headers: { authorization: `Bearer ${adminToken}` } });
-      expect(res.statusCode).toBe(404);
-      expect(res.json().error).toBe('Youth profile not found');
-    });
-  });
-
   // PUT /api/youth/:id
 
   describe('PUT /api/youth/:id', () => {
@@ -187,13 +173,13 @@ describe('Youth API', () => {
     });
 
     it('should update an existing youth profile (200)', async () => {
-      const updateRes = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, firstName: 'Updated', lastName: 'Name' } });
+      const lastName = `Updated${Date.now()}`;
+      const updateRes = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, firstName: 'Updated', lastName } });
       expect(updateRes.statusCode).toBe(200);
-      expect(updateRes.json().id).toBe(youthId);
+      expect(updateRes.json()).toEqual(expect.objectContaining({ id: youthId, firstName: 'Updated', lastName }));
 
-      // Verify the change persisted
-      const getRes = await app.inject({ method: 'GET', url: `/api/youth?id=${youthId}`, headers: { authorization: `Bearer ${adminToken}` } });
-      expect(getRes.json().firstName).toBe('Updated');
+      const listed = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, query: { search: lastName } });
+      expect(listed.json().rows).toEqual([updateRes.json()]);
     });
 
     it('should add addresses on update (200)', async () => {
@@ -204,12 +190,7 @@ describe('Youth API', () => {
           ],
         } });
       expect(updateRes.statusCode).toBe(200);
-
-      const getRes = await app.inject({ method: 'GET', url: `/api/youth?id=${youthId}`, headers: { authorization: `Bearer ${adminToken}` } });
-      expect(getRes.json().addresses).toHaveLength(1);
-      expect(getRes.json().addresses[0]).toEqual(expect.objectContaining({
-        address: '456 Oak Ave',
-      }));
+      expect(updateRes.json().addresses).toEqual([expect.objectContaining({ address: '456 Oak Ave' })]);
     });
 
     it('should add contacts on update (200)', async () => {
@@ -220,13 +201,7 @@ describe('Youth API', () => {
           ],
         } });
       expect(updateRes.statusCode).toBe(200);
-
-      const getRes = await app.inject({ method: 'GET', url: `/api/youth?id=${youthId}`, headers: { authorization: `Bearer ${adminToken}` } });
-      expect(getRes.json().contacts).toHaveLength(1);
-      expect(getRes.json().contacts[0]).toEqual(expect.objectContaining({
-        phoneNumber: '4165559999',
-        type: 'guardian',
-      }));
+      expect(updateRes.json().contacts).toEqual([expect.objectContaining({ phoneNumber: '4165559999', type: 'guardian' })]);
     });
 
     it('should remove addresses when synced with empty array (200)', async () => {
@@ -239,9 +214,7 @@ describe('Youth API', () => {
       // Then sync with empty — should clear addresses
       const updateRes = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, addresses: [] } });
       expect(updateRes.statusCode).toBe(200);
-
-      const getRes = await app.inject({ method: 'GET', url: `/api/youth?id=${youthId}`, headers: { authorization: `Bearer ${adminToken}` } });
-      expect(getRes.json().addresses).toBeNull();
+      expect(updateRes.json().addresses).toBeNull();
     });
 
     it('rejects a create request that names an existing youth', async () => {
@@ -509,8 +482,8 @@ describe('Youth API', () => {
           expect(focused.json()[field]).toEqual(authoritative.json()[field]);
         }
         expect(focused.json().contacts).toEqual([expect.objectContaining({ phoneNumber: '4165550200' })]);
-        const reread = await app.inject({ method: 'GET', url: `/api/youth?id=${targetId}`, headers: { authorization: `Bearer ${adminToken}` } });
-        expect(reread.json()).toEqual(focused.json());
+        const listed = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, query: { schoolIds: schoolId } });
+        expect(listed.json().rows).toContainEqual(focused.json());
       });
     });
   });

@@ -1,9 +1,9 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, requirePermission } from '../../../../../common/http/authHooks.ts';
 import { deleteLead, setLead, setLeadStatus, signUpLead } from '../services/lead.service.ts';
-import { getLeadTableData } from '../../table/services/leadTable.service.ts';
+import leadTableRoutes from '../../table/routes/leadTable.routes.ts';
 import { deleteLeadNote, getLeadNotes, setLeadNote } from '../../notes/services/leadNote.service.ts';
-import { leadParamsSchema, leadQuerySchema, setLeadSchema, setLeadStatusSchema, signUpLeadSchema } from '../contracts/lead.schemas.ts';
+import { leadParamsSchema, setLeadSchema, setLeadStatusSchema, signUpLeadSchema } from '../contracts/lead.schemas.ts';
 import { leadNoteParamsSchema, leadNotesSchema, setLeadNoteSchema } from '../../notes/contracts/leadNote.schemas.ts';
 
 /**
@@ -19,7 +19,8 @@ const leadRoutes: FastifyPluginAsyncZod = async app => {
     app.limits.general,
   ];
 
-  app.get('/', { preValidation: read, schema: leadQuerySchema }, request => getLeadTableData(request.query));
+  app.register(leadTableRoutes);
+
   app.post('/', { preValidation: write, schema: setLeadSchema }, async (request, reply) => (
     reply.code(201).send(await setLead(request.body, request.user))
   ));

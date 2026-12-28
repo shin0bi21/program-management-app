@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { commaSeparated, cursorListFields, cursorPageSchema } from '../../../../../common/contracts/validation/queryParams.ts';
+import { commaSeparated } from '../../../../../common/contracts/validation/queryParams.ts';
 import { emailSchema } from '../../../../../common/contracts/validation/contact.ts';
 import { optionSchema } from '../../../../../common/referenceData/contracts/referenceData.schemas.ts';
 
@@ -7,16 +7,14 @@ export const staffRoleSchema = z.enum(['staff', 'project_manager', 'admin'], { e
 export const accountRoleSchema = z.enum([...staffRoleSchema.options, 'youth']);
 export const accountStatusSchema = z.enum(['invited', 'active', 'inactive']);
 
-export const accountSortKeySchema = z.enum(['name', 'email', 'role', 'status', 'createdAt']);
-
-const accountFiltersSchema = z.object({
+export const accountFiltersSchema = z.object({
   search: z.string().trim().max(120).optional().default(''),
   roles: commaSeparated(accountRoleSchema, 10),
   statuses: commaSeparated(accountStatusSchema, 10),
 });
 
 /** An account with its login email, role, status and program assignments. */
-const accountSchema = z.object({
+export const accountSchema = z.object({
   id: z.string(),
   firstName: z.string(),
   lastName: z.string(),
@@ -36,11 +34,6 @@ export const accountReferenceDataSchema = {
       statuses: z.array(optionSchema(accountStatusSchema)),
     }),
   },
-};
-
-export const accountQuerySchema = {
-  querystring: accountFiltersSchema.extend(cursorListFields(accountSortKeySchema.options, 'name', 'asc')),
-  response: { 200: cursorPageSchema(accountSchema) },
 };
 
 export const setAccountSchema = {
@@ -71,9 +64,7 @@ export type AccountRole = z.infer<typeof accountRoleSchema>;
 export type AccountStatus = z.infer<typeof accountStatusSchema>;
 export type Account = z.infer<typeof accountSchema>;
 export type AccountFilters = z.infer<typeof accountFiltersSchema>;
-export type AccountSortKey = z.infer<typeof accountSortKeySchema>;
 export type SetAccountInput = z.infer<typeof setAccountSchema.body>;
-export type AccountQuery = z.infer<typeof accountQuerySchema.querystring>;
 
 export const accountParamsSchema = {
   params: z.object({ id: z.string().uuid('Invalid account ID') }),

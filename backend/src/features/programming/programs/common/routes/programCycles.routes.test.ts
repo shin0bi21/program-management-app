@@ -130,7 +130,7 @@ describe('Program cycle assignments', () => {
   it('allows project managers to discover and manage unassigned programs, rosters and sessions', async () => {
     const [firstCycle] = cycleIds;
     if (!firstCycle) throw new Error('Expected seeded cycle');
-    const scopedPrograms = await app.inject({ method: 'GET', url: '/api/programs/list?scope=assigned', headers: { authorization: `Bearer ${managerToken}` } });
+    const scopedPrograms = await app.inject({ method: 'GET', url: '/api/programs?scope=assigned', headers: { authorization: `Bearer ${managerToken}` } });
     expect(scopedPrograms.statusCode).toBe(200);
     expect(scopedPrograms.json().rows).toEqual(expect.arrayContaining([expect.objectContaining({ id: programId })]));
 

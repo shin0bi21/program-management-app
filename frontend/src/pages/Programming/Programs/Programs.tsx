@@ -2,8 +2,9 @@ import { useCallback, useState } from 'react';
 import { useAuth } from '../../../auth/authContext';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Button from '../../../common/components/Button/Button';
+import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
 import type { Program } from '../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
-import type { ProgramTableRow } from '../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
+import { programSortKeySchema, type ProgramTableRow } from '../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
 import ProgramTable from './components/ProgramTable/ProgramTable';
 import ProgramOverviewDashboard from './components/ProgramOverviewDashboard/ProgramOverviewDashboard';
 import useProgramsActions from './hooks/actions/useProgramsActions';
@@ -21,6 +22,11 @@ export default function Programs() {
   const canManageRoster = permissions.includes('write:enrollments') && permissions.includes('read:youth_profiles');
   const canViewYouthReport = permissions.includes('read:attendance') && permissions.includes('read:sessions');
 
+  const tablePreferences = useTablePreferences({
+    key: 'program-preferences',
+    sortKeys: programSortKeySchema.options,
+    defaultSorting: [{ id: 'title', desc: false }],
+  });
   const assignments = useProgramCycleAssignments(undefined, true, canWritePrograms);
 
   const [selectedProgram, setSelectedProgram] = useState<ProgramTableRow | null>(null);
@@ -54,6 +60,7 @@ export default function Programs() {
       actions={actions}
       queryKey={PROGRAM_TABLE_QUERY_KEY}
       scope="assigned"
+      preferences={tablePreferences}
       selectedProgramId={selectedProgram?.id}
       onProgramSelect={setSelectedProgram}
     />}
