@@ -1,9 +1,10 @@
+import type { ComponentProps } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { makeProgramSession } from '../../../../../tests/factories/session';
-import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
+import type ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
 import type { SessionAttendanceModalProps } from '../../components/SessionAttendanceModal/SessionAttendanceModal';
 import type { SessionModalProps } from '../../components/SessionModal/SessionModal';
 import useSessionActions from './useSessionActions';
@@ -63,7 +64,7 @@ describe('useSessionActions', () => {
     api.deleteSession.mockResolvedValue(undefined);
 
     act(() => result.current.delete(session));
-    await act(() => (openModal.mock.lastCall?.[1] as ConfirmAction).onConfirm());
+    await act(() => (openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>).onConfirm());
 
     expect(calendar.remove).toHaveBeenCalledWith(session.id);
     expect(onSessionRemoved).toHaveBeenCalledWith(session.id);
@@ -134,7 +135,7 @@ describe('useSessionActions', () => {
     api.deleteSession.mockRejectedValueOnce(new Error('Delete failed'));
 
     act(() => result.current.delete(makeProgramSession()));
-    await act(async () => { await expect((openModal.mock.lastCall?.[1] as ConfirmAction).onConfirm()).rejects.toThrow('Delete failed'); });
+    await act(async () => { await expect((openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>).onConfirm()).rejects.toThrow('Delete failed'); });
 
     expect(onSessionRemoved).not.toHaveBeenCalled();
     expect(calendar.remove).not.toHaveBeenCalled();

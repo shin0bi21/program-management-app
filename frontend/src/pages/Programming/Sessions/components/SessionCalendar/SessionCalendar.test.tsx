@@ -1,4 +1,4 @@
-import type { MutableRefObject, ReactElement } from 'react';
+import type { ComponentProps, ReactElement } from 'react';
 import { act, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -10,7 +10,6 @@ import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import type { CycleReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import type { Session, SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import type { SessionCalendarCache } from '../../types';
 import { getSessionsCalendarData } from './api/sessionCalendar.api';
 import SessionCalendar from './SessionCalendar';
 import type SessionItem from './SessionItem/SessionItem';
@@ -162,7 +161,7 @@ function renderCalendar(
     selectSession: vi.fn(),
     syncSelectedSession: vi.fn(),
   };
-  const calendarCacheRef: MutableRefObject<SessionCalendarCache | null> = { current: null };
+  const calendarCacheRef: ComponentProps<typeof SessionCalendar>['calendarCacheRef'] = { current: null };
   const rendered = render(<SessionCalendar
     calendarCacheRef={calendarCacheRef}
     filters={{ ...defaultFilters, ...filters }}

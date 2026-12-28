@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type MutableRefObject } from 'react';
+import { useEffect, useMemo } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import type {
   BuildItemContext,
@@ -9,7 +9,6 @@ import type { Program } from '../../../../../../../backend/src/features/programm
 import type { CycleReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Session, SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import type { SessionCalendarCache } from '../../types';
 import useSessionCalendarData, { getSessionId, getSessionRange } from './hooks/useSessionCalendarData';
 import SessionItem from './SessionItem/SessionItem';
 import type useSessionActions from '../../hooks/actions/useSessionActions';
@@ -27,7 +26,7 @@ interface SessionCalendarProps {
   canWrite: boolean;
   actions: Pick<ReturnType<typeof useSessionActions>, 'add' | 'edit' | 'delete' | 'move'>;
   selection: Pick<ReturnType<typeof useSessionSelection>, 'selectedProgramId' | 'selectedSessionId' | 'selectProgram' | 'selectSession' | 'syncSelectedSession'>;
-  calendarCacheRef: MutableRefObject<SessionCalendarCache | null>;
+  calendarCacheRef: ReturnType<typeof useSessionActions>['calendarCacheRef'];
 }
 
 /**

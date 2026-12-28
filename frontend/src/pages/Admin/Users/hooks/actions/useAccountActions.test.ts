@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -5,7 +6,7 @@ import type { Account } from '../../../../../../../backend/src/features/admin/ac
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { revokeAccountInvite, setAccount, setAccountStatus } from '../../api/accounts.api';
 import { setYouth } from '../../../../Youth/api/youth.api';
-import type { ConfirmAction } from '../../../../../common/components/ConfirmModal/types';
+import type ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
 import type { UseAccountModalOptions } from '../../components/AccountModal/hooks/useAccountModal';
 import type { UseYouthModalOptions } from '../../../../Youth/components/YouthModal/hooks/useYouthModal';
 import useAccountActions from './useAccountActions';
@@ -42,7 +43,7 @@ describe('useAccountActions', () => {
     const { result } = renderActions();
 
     act(() => result.current.revoke(account));
-    const action = openModal.mock.lastCall?.[1] as ConfirmAction;
+    const action = openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>;
     expect(action).toMatchObject({
       title: 'Revoke Invitation',
       confirmVariant: 'danger',
@@ -60,7 +61,7 @@ describe('useAccountActions', () => {
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue(undefined);
 
     act(() => result.current.setStatus(account, 'inactive'));
-    const action = openModal.mock.lastCall?.[1] as ConfirmAction;
+    const action = openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>;
     expect(action).toMatchObject({
       title: 'Deactivate Account',
       confirmVariant: 'danger',
@@ -79,7 +80,7 @@ describe('useAccountActions', () => {
     const { result } = renderActions();
 
     act(() => result.current.setStatus({ ...account, status: 'inactive' }, 'active'));
-    const action = openModal.mock.lastCall?.[1] as ConfirmAction;
+    const action = openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>;
     expect(action).toMatchObject({
       title: 'Activate Account',
       confirmVariant: 'primary',

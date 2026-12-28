@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import type { HeroImage } from './types';
+import type { HomepageImage } from '../../../../../../../backend/src/features/homepage/common/contracts/homepage.schemas';
 
 const HERO_PHOTO_INTERVAL_MS = 10000;
 
 interface UseHeroPhotoCarouselOptions {
-  photos: HeroImage[];
+  photos: HomepageImage[];
 }
 
 /**

@@ -75,7 +75,7 @@ export function frontendStructureViolation(path: string): string | undefined {
 function isValidPageEntry(parts: string[]): boolean {
   const isAllowedLeaf = (owner: string, entry: string | undefined): boolean => {
     if (!entry) return false;
-    if (PAGE_ROOT_DIRS.has(entry) || entry === 'types.ts') return true;
+    if (PAGE_ROOT_DIRS.has(entry)) return true;
     if (owner === 'common') return entry.endsWith('.ts') || entry.endsWith('.tsx');
     return entry === `${owner}.tsx` || entry === `${owner}.css` || new RegExp(`^${owner}\\.(?:test|spec|story)\\.tsx?$`).test(entry);
   };
