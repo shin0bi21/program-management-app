@@ -22,9 +22,8 @@ export const FORM_MODAL_HOOK_FILE = /\/hooks\/use[A-Z]\w*Modal\.tsx?$/;
 export const FORM_MODAL_VIEW_FILE = /\/([A-Z]\w*Modal)\.tsx$/;
 export const MODAL_SCAFFOLD_COMMAND = 'npm run scaffold:frontend -- modal <owner-path> <NameModal>';
 
-export const FRONTEND_API_FILE = /^frontend\/src\/(.+)\.api(\.(?:test|spec))?\.tsx?$/;
+export const FRONTEND_API_FILE = /^frontend\/src\/(.+)\.api\.tsx?$/;
 export const FRONTEND_API_ADAPTER = /^frontend\/src\/(?:auth|(?:common\/features|pages)\/(?!.*\/(?:hooks|utils)\/).+)\/api\/[a-z][A-Za-z0-9]*\.api\.ts$/;
-const FRONTEND_API_TEST = /^frontend\/src\/(?:auth|(?:common\/features|pages)\/(?!.*\/(?:hooks|utils)\/).+)\/api\/[a-z][A-Za-z0-9]*\.api\.(?:test|spec)\.ts$/;
 const TEST_OR_STORY_SUFFIX = /\.(?:test|spec|story)\.tsx?$/;
 const PAGE_ROOT_DIRS = new Set(['api', 'components', 'hooks', 'utils']);
 
@@ -33,12 +32,8 @@ const PAGE_ROOT_DIRS = new Set(['api', 'components', 'hooks', 'utils']);
  * @example frontendStructureViolation('frontend/src/pages/Staff/Hours/components/HoursTable/HoursTable.tsx') // undefined
  */
 export function frontendStructureViolation(path: string): string | undefined {
-  const apiMatch = FRONTEND_API_FILE.exec(path);
-  if (apiMatch) {
-    const valid = apiMatch[2] ? FRONTEND_API_TEST.test(path) : FRONTEND_API_ADAPTER.test(path);
-    if (!valid) {
-      return 'Place API adapters and their tests as <camelName>.api.ts inside a colocated api/ directory under auth/, pages/, or common/features/.';
-    }
+  if (FRONTEND_API_FILE.test(path) && !FRONTEND_API_ADAPTER.test(path)) {
+    return 'Place API adapters as <camelName>.api.ts inside a colocated api/ directory under auth/, pages/, or common/features/.';
   }
 
   const parts = path.split('/');

@@ -1,6 +1,6 @@
 import type { SetHomepageImageInput, HomepageImage, HomepageImageList } from '../../../../../../backend/src/features/homepage/common/contracts/homepage.schemas';
-import { apiClient } from '../../../../http/client';
-import type { RequestOptions } from '../../../../http/client';
+import { apiClient, type RequestOptions } from '../../../../http/client';
+import { uploadFormData } from '../../../../http/upload';
 import { normalizeHomepageImage } from '../../common/homepageImage';
 
 /**
@@ -21,11 +21,8 @@ export type SaveHomepageImageInput = CreateHomepageImageInput | SetHomepageImage
  * @param data - Selected upload file and its validated caption.
  * @example await createHomepageImage({ image: file, caption: 'Community event.' }) // saved image
  */
-export async function createHomepageImage(data: CreateHomepageImageInput): Promise<HomepageImage> {
-  const body = new FormData();
-  body.set('file', data.image);
-  body.set('caption', data.caption);
-  const saved = await apiClient.post<HomepageImage>('/homepage/images', body);
+export async function createHomepageImage({ image, ...fields }: CreateHomepageImageInput): Promise<HomepageImage> {
+  const saved = await apiClient.post<HomepageImage>('/homepage/images', uploadFormData(image, fields));
   return normalizeHomepageImage(saved);
 }
 
