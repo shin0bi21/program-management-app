@@ -6,6 +6,9 @@ import {
   getHomepageSectionByPath,
 } from '../utils/homepageSections';
 
+/** Height of the sticky top bar in pixels; PublicHomepage passes it to CSS as --home-top-bar-height. */
+export const TOP_BAR_HEIGHT = 52;
+
 interface UseSectionRoutingOptions {
   disabled?: boolean;
 }
@@ -19,8 +22,7 @@ export function scrollToHomepageSection(sectionId: string) {
   const el = document.getElementById(sectionId);
   if (!el) return;
 
-  const topBarHeight = document.querySelector<HTMLElement>('.public-topbar')?.offsetHeight ?? 0;
-  const top = el.getBoundingClientRect().top + window.scrollY - topBarHeight;
+  const top = el.getBoundingClientRect().top + window.scrollY - TOP_BAR_HEIGHT;
   window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
 }
 
@@ -81,8 +83,7 @@ export function useSectionRouting({ disabled = false }: UseSectionRoutingOptions
     let frameId: number | null = null;
     const updateActiveSection = () => {
       frameId = null;
-      const topBarHeight = document.querySelector<HTMLElement>('.public-topbar')?.offsetHeight ?? 0;
-      const anchorY = topBarHeight + window.innerHeight * 0.25;
+      const anchorY = TOP_BAR_HEIGHT + window.innerHeight * 0.25;
       let activeSection = sectionElements[0];
 
       for (const section of sectionElements) {

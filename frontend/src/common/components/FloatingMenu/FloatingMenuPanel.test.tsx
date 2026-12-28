@@ -1,8 +1,9 @@
-import { createRef, type ComponentProps } from 'react';
+import { createRef, useRef, type ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import FloatingMenuPanel from './FloatingMenuPanel';
+import { useFloatingMenu } from './hooks/useFloatingMenu';
 
 describe('FloatingMenuPanel', () => {
   it('portals the positioned menu to the document body and contains pointer events', () => {
@@ -14,6 +15,19 @@ describe('FloatingMenuPanel', () => {
 
     fireEvent.pointerDown(menu);
     expect(onPointerDown).not.toHaveBeenCalled();
+  });
+
+  it('keeps the parent menu open for presses in a nested menu and closes both for presses on the page', () => {
+    render(<NestedMenus />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open parent' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Open nested' }));
+
+    fireEvent.pointerDown(screen.getByRole('menuitem', { name: 'Nested action' }));
+    expect(screen.getByRole('menu', { name: 'Parent' })).toBeInTheDocument();
+    expect(screen.getByRole('menu', { name: 'Nested' })).toBeInTheDocument();
+
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
   it('cycles enabled menu-item focus with arrow, Home, and End keys', () => {
@@ -58,6 +72,27 @@ describe('floating form keyboard interaction', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 });
+
+function NestedMenus() {
+  const parentTriggerRef = useRef<HTMLButtonElement>(null);
+  const nestedTriggerRef = useRef<HTMLButtonElement>(null);
+  const parent = useFloatingMenu(parentTriggerRef);
+  const nested = useFloatingMenu(nestedTriggerRef);
+
+  return <>
+    <button ref={parentTriggerRef} type="button" onClick={parent.open}>Open parent</button>
+    {parent.position && (
+      <FloatingMenuPanel menuRef={parent.menuRef} position={parent.position} onClose={parent.close} ariaLabel="Parent">
+        <button ref={nestedTriggerRef} type="button" role="menuitem" onClick={nested.open}>Open nested</button>
+      </FloatingMenuPanel>
+    )}
+    {nested.position && (
+      <FloatingMenuPanel menuRef={nested.menuRef} position={nested.position} onClose={nested.close} ariaLabel="Nested">
+        <button type="button" role="menuitem">Nested action</button>
+      </FloatingMenuPanel>
+    )}
+  </>;
+}
 
 function renderPanel(onClose = vi.fn<ComponentProps<typeof FloatingMenuPanel>['onClose']>()) {
   const menuRef = createRef<HTMLDivElement>();

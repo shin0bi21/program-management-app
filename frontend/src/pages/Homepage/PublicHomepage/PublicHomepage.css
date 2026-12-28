@@ -68,7 +68,7 @@
 /* The title stays pinned below the top bar until its section scrolls past. */
 .homepage-theme .section-heading {
   position: sticky;
-  top: 52px;
+  top: var(--home-top-bar-height);
   z-index: 2;
   max-width: none;
   margin-block: -14px 16px;

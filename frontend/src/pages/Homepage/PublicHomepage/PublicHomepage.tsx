@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 
 import FooterSection from './components/FooterSection/FooterSection';
 import HeroSection from './components/HeroSection/HeroSection';
@@ -10,9 +11,11 @@ import TeamSection from './components/TeamSection/TeamSection';
 
 import { useHomepageImages } from './hooks/useHomepageImages';
 import { useHomepagePrograms } from './hooks/useHomepagePrograms';
-import { useSectionRouting } from './hooks/useSectionRouting';
+import { TOP_BAR_HEIGHT, useSectionRouting } from './hooks/useSectionRouting';
 
 import './PublicHomepage.css';
+
+const themeStyle = { '--home-top-bar-height': `${TOP_BAR_HEIGHT}px` } as CSSProperties;
 
 /**
  * Composes the public homepage and its managed images and programming sections.
@@ -47,7 +50,7 @@ export default function PublicHomepage() {
   );
 
   return (
-    <div className="homepage-theme">
+    <div className="homepage-theme" style={themeStyle}>
       <PublicTopBar />
       <main className="homepage-container">
         {body}
