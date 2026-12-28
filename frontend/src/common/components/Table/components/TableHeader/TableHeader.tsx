@@ -1,17 +1,17 @@
 import { flexRender, type Header, type RowData } from '@tanstack/react-table';
 import type { KeyboardEvent, PointerEvent } from 'react';
-import type { AppTableFeatures } from '../../table.utils';
+import type { TABLE_FEATURES } from '../../table.utils';
 
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
 
 interface TableHeaderProps<T extends RowData> {
-  headers: Header<AppTableFeatures, T, unknown>[];
-  onResizeDrag: (header: Header<AppTableFeatures, T, unknown>, event: PointerEvent<HTMLButtonElement>) => void;
-  onResizeKeyDown: (header: Header<AppTableFeatures, T, unknown>, event: KeyboardEvent<HTMLButtonElement>) => void;
+  headers: Header<typeof TABLE_FEATURES, T, unknown>[];
+  onResizeDrag: (header: Header<typeof TABLE_FEATURES, T, unknown>, event: PointerEvent<HTMLButtonElement>) => void;
+  onResizeKeyDown: (header: Header<typeof TABLE_FEATURES, T, unknown>, event: KeyboardEvent<HTMLButtonElement>) => void;
 }
 
 interface TableHeaderCellProps<T extends RowData> extends Omit<TableHeaderProps<T>, 'headers'> {
-  header: Header<AppTableFeatures, T, unknown>;
+  header: Header<typeof TABLE_FEATURES, T, unknown>;
 }
 
 /**

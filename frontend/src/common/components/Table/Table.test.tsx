@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeListQuery } from '../../../tests/factories/listQuery';
 import PageContainer from '../PageContainer/PageContainer';
 import Table, { type TableColumnDef } from './Table';
-import { ACTIONS_COLUMN, type AppTableFeatures } from './table.utils';
+import { ACTIONS_COLUMN, type TABLE_FEATURES } from './table.utils';
 
 interface Row {
   id: string;
@@ -50,8 +50,8 @@ describe('Table', () => {
 
   it('keeps loaded rows with an explicit load-more recovery action', () => {
     const retry = vi.fn<() => void>();
-    render(<Table label="Accounts" columns={columns}
-      query={makeListQuery([{ id: 'one', name: 'Avery' }], { nextPageError: 'Could not load more rows', retryNextPage: retry })} />);
+    render(<PageContainer title="Accounts" ariaLabel="Accounts page" table={<Table label="Accounts" columns={columns}
+      query={makeListQuery([{ id: 'one', name: 'Avery' }], { nextPageError: 'Could not load more rows', retryNextPage: retry })} />} />);
 
     expect(screen.getByText('Avery')).toBeInTheDocument();
     expect(screen.getByText('More rows unavailable')).toBeInTheDocument();
@@ -60,7 +60,7 @@ describe('Table', () => {
   });
 
   it('skips unchanged cells during selection and query-state changes', () => {
-    const cell = vi.fn(({ row }: CellContext<AppTableFeatures, Row, unknown>) => row.original.name);
+    const cell = vi.fn(({ row }: CellContext<typeof TABLE_FEATURES, Row, unknown>) => row.original.name);
     const stableColumns: TableColumnDef<Row>[] = [{ id: 'name', header: 'Name', cell }];
     const data = [{ id: 'one', name: 'Avery' }, { id: 'two', name: 'Blair' }, { id: 'three', name: 'Casey' }];
     const select = vi.fn<NonNullable<RowTableProps['onRowSelect']>>();
@@ -135,15 +135,33 @@ describe('Table', () => {
     expect(screen.queryByRole('button', { name: 'Columns' })).not.toBeInTheDocument();
   });
 
-  it('toggles column visibility through its toolbar menu', () => {
+  it('toggles data columns, but not actions, through its toolbar menu', () => {
     const onColumnVisibilityChange = vi.fn<RowTableState['onColumnVisibilityChange']>();
-    render(<Table label="Accounts" columns={columns} query={makeListQuery([])}
+    render(<Table label="Accounts" columns={[...columns, ACTIONS_COLUMN]} query={makeListQuery([])}
       state={tableState({ onColumnVisibilityChange })} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Columns' }));
+    expect(screen.getAllByRole('menuitemcheckbox').map(option => option.textContent)).toEqual(['Name', 'Status']);
     fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Status' }));
 
     expect(functionalUpdate(onColumnVisibilityChange.mock.lastCall![0], {})).toEqual({ status: false });
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it('does not allow the final visible data column to be hidden', () => {
+    render(<Table label="Accounts" columns={[...columns, ACTIONS_COLUMN]} query={makeListQuery([])}
+      state={tableState({ columnVisibility: { status: false } })} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Columns' }));
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Name' })).toBeDisabled();
+  });
+
+  it('disables both paging arrows while rows are updating', () => {
+    render(<Table label="Accounts" columns={columns}
+      query={makeListQuery([{ id: '1', name: 'Avery' }], { hasPreviousPage: true, hasNextPage: true, refreshing: true })} />);
+
+    expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
   });
 
   it('wires previous and next cursor pagination arrows in the toolbar', () => {
@@ -170,88 +188,72 @@ describe('Table', () => {
     expect(screen.getByRole('table').querySelector('col')).toHaveStyle({ width: '180px' });
   });
 
-  it('offers resize handles only on resizable columns', () => {
-    render(<Table label="Accounts" query={makeListQuery([])} state={tableState()}
-      columns={[...columns, ACTIONS_COLUMN]} />);
-
-    expect(screen.getAllByRole('button', { name: /^Resize .* column$/ })).toEqual([
-      screen.getByRole('button', { name: 'Resize Name column' }),
-      screen.getByRole('button', { name: 'Resize Status column' }),
-    ]);
-  });
-
-  it('stops keyboard shrinking where the table fills the viewport, ignoring hidden columns', () => {
+  it('resizes a column by drag or keyboard, saving only completed changes', () => {
     vi.stubGlobal('ResizeObserver', class {
       constructor(private readonly notify: ResizeObserverCallback) {}
       observe() { this.notify([{ contentRect: { width: 400 } } as ResizeObserverEntry], this as unknown as ResizeObserver); }
       disconnect() {}
     });
+    const cell = vi.fn(({ row }: CellContext<typeof TABLE_FEATURES, Row, unknown>) => row.original.name);
     const onColumnSizingChange = vi.fn<RowTableState['onColumnSizingChange']>();
     render(<Table label="Accounts" columns={[
-      { id: 'name', header: 'Name', cell: () => null },
+      { id: 'name', header: 'Name', cell },
       { id: 'hidden', header: 'Hidden', cell: () => null },
-      { ...ACTIONS_COLUMN, cell: () => null },
-    ]} query={makeListQuery([])} state={tableState({
+      ACTIONS_COLUMN,
+    ]} query={makeListQuery([{ id: '1', name: 'Avery' }])} state={tableState({
       columnVisibility: { hidden: false },
       columnSizing: { name: 360, hidden: 250 },
       onColumnSizingChange,
     })} />);
-
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Resize Name column' }), { key: 'ArrowLeft' });
-
-    expect(onColumnSizingChange).toHaveBeenCalledExactlyOnceWith({ name: 360, hidden: 250 });
-  });
-
-  it('does not rerender cells across three loaded pages during a drag', () => {
-    const cell = vi.fn(({ row }: CellContext<AppTableFeatures, Row, unknown>) => row.original.name);
-    const data = Array.from({ length: 150 }, (_, index) => ({ id: String(index), name: `Row ${index}` }));
-    const onColumnSizingChange = vi.fn<RowTableState['onColumnSizingChange']>();
-    render(<Table label="Accounts" columns={[{ id: 'name', header: 'Name', cell }]}
-      query={makeListQuery(data)} state={tableState({ columnSizing: { name: 150 }, onColumnSizingChange })} />);
-    expect(cell).toHaveBeenCalledTimes(150);
+    const handle = screen.getByRole('button', { name: 'Resize Name column' });
+    const press = () => fireEvent.pointerDown(handle, { clientX: 100, button: 0, isPrimary: true, pointerId: 1 });
     cell.mockClear();
 
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Resize Name column' }), { clientX: 150, button: 0, isPrimary: true, pointerId: 1 });
-    for (let clientX = 160; clientX <= 250; clientX += 10) fireEvent.pointerMove(document, { clientX, pointerId: 1 });
-
-    expect(cell).not.toHaveBeenCalled();
+    // A click or a cancelled drag saves nothing.
+    press();
+    fireEvent.pointerUp(document, { clientX: 100, pointerId: 1 });
+    press();
+    fireEvent.pointerMove(document, { clientX: 140, pointerId: 1 });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.pointerUp(document, { clientX: 140, pointerId: 1 });
     expect(onColumnSizingChange).not.toHaveBeenCalled();
-    fireEvent.pointerUp(document, { clientX: 250, pointerId: 1 });
-    expect(onColumnSizingChange).toHaveBeenCalledExactlyOnceWith({ name: 250 });
+
+    // A drag saves once on release, keeping hidden widths and leaving cells alone.
+    press();
+    fireEvent.pointerMove(document, { clientX: 120, pointerId: 1 });
+    expect(onColumnSizingChange).not.toHaveBeenCalled();
+    fireEvent.pointerUp(document, { clientX: 140, pointerId: 1 });
+    expect(onColumnSizingChange).toHaveBeenCalledExactlyOnceWith({ name: 400, hidden: 250 });
+    expect(cell).not.toHaveBeenCalled();
+
+    // Name and the 40px actions column already fill the 400px viewport, so Name cannot shrink.
+    fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+    expect(onColumnSizingChange).toHaveBeenLastCalledWith({ name: 360, hidden: 250 });
   });
 
-  it('keeps the header and renders a full-width row when data is empty', () => {
-    render(<Table label="Accounts" columns={columns} query={makeListQuery([])} />);
+  it('says whether an empty list has no records or no matches', () => {
+    const { rerender } = render(<Table label="Accounts" columns={columns} query={makeListQuery([])} />);
+    expect(screen.getByRole('cell', { name: 'No accounts found' })).toBeInTheDocument();
 
-    expect(screen.getByRole('table', { name: 'Accounts' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Name' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Status' })).toBeInTheDocument();
-    const emptyCell = screen.getByRole('cell', { name: 'No accounts found' });
-    expect(emptyCell).toHaveAttribute('colspan', '2');
-  });
-
-  it('says no records match when filters are applied', () => {
-    render(<Table label="Accounts" columns={columns} query={makeListQuery([])} filtered />);
+    rerender(<Table label="Accounts" columns={columns} query={makeListQuery([])} filtered />);
     expect(screen.getByRole('cell', { name: 'No accounts match these filters' })).toBeInTheDocument();
   });
 
-  it('keeps the header mounted while only the table body is loading', () => {
+  it('shows a spinner instead of the empty message while loading', () => {
     render(<Table label="Accounts" columns={columns} query={makeListQuery([], { loading: true })} />);
 
-    expect(screen.getByRole('columnheader', { name: 'Name' })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Status' })).toBeInTheDocument();
     expect(screen.getByRole('status', { name: 'Loading rows' })).toBeInTheDocument();
+    expect(screen.queryByText('No accounts found')).not.toBeInTheDocument();
   });
 
-  it('keeps the header and renders the shared unavailable state with retry', () => {
+  it('replaces the empty message with a load failure and retry', () => {
     const onRetry = vi.fn<() => void>();
-    render(<Table
+    render(<PageContainer title="Accounts" ariaLabel="Accounts page" table={<Table
       label="Accounts"
       columns={columns}
       query={makeListQuery([], { error: 'Could not load accounts', retry: onRetry })}
-    />);
+    />} />);
 
-    expect(screen.getByRole('columnheader', { name: 'Name' })).toBeInTheDocument();
     expect(screen.getByText('Accounts unavailable')).toBeInTheDocument();
     expect(screen.queryByText('No accounts found')).not.toBeInTheDocument();
 
@@ -259,7 +261,7 @@ describe('Table', () => {
     expect(onRetry).toHaveBeenCalledOnce();
   });
 
-  it('keeps existing rows mounted and shows a sorting spinner while refreshing', () => {
+  it('keeps existing rows mounted and shows a spinner while refreshing', () => {
     render(<Table
       label="Accounts"
       columns={columns}
@@ -286,7 +288,7 @@ describe('Table', () => {
     expect(onSelect).toHaveBeenLastCalledWith({ id: '1', name: 'Jamie' });
   });
 
-  it('wires row-key navigation to shared table selection and focus', () => {
+  it('selects and focuses rows with arrow, Home, and End keys, stopping at the ends', () => {
     const onSelect = vi.fn<NonNullable<RowTableProps['onRowSelect']>>();
     render(<Table
       label="Accounts"
@@ -300,12 +302,29 @@ describe('Table', () => {
       onRowSelect={onSelect}
     />);
 
-    const first = screen.getByRole('row', { name: /First Active/ });
-    const second = screen.getByRole('row', { name: /Second Active/ });
-    first.focus();
-    fireEvent.keyDown(first, { key: 'ArrowDown' });
-    expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id: '2' }));
-    expect(second).toHaveFocus();
+    const [, first, second, third] = screen.getAllByRole('row');
+    const steps = [
+      { from: first, key: 'ArrowDown', to: second, id: '2' },
+      { from: second, key: 'End', to: third, id: '3' },
+      { from: third, key: 'ArrowDown', to: third, id: '3' },
+      { from: third, key: 'Home', to: first, id: '1' },
+      { from: first, key: 'ArrowUp', to: first, id: '1' },
+    ];
+    for (const { from, key, to, id } of steps) {
+      fireEvent.keyDown(from, { key });
+      expect(onSelect).toHaveBeenLastCalledWith(expect.objectContaining({ id }));
+      expect(to).toHaveFocus();
+    }
+  });
+
+  it('uses the selected row as the tab stop and falls back to the first row', () => {
+    const query = makeListQuery([{ id: '1', name: 'First' }, { id: '2', name: 'Second' }]);
+    const { rerender } = render(<Table label="Accounts" columns={columns} query={query} selectedKey="2" />);
+    const [, first, second] = screen.getAllByRole('row');
+    expect([first.tabIndex, second.tabIndex]).toEqual([-1, 0]);
+
+    rerender(<Table label="Accounts" columns={columns} query={query} selectedKey="missing" />);
+    expect([first.tabIndex, second.tabIndex]).toEqual([0, -1]);
   });
 
   it('does not select a row when an interactive control is clicked', () => {

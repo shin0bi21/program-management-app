@@ -1,58 +1,64 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, type KeyboardEvent } from 'react';
 import type { Row, RowData } from '@tanstack/react-table';
 import LoadingSpinner from '../../../LoadingSpinner/LoadingSpinner';
-import type { AppTableFeatures } from '../../table.utils';
+import type { TABLE_FEATURES } from '../../table.utils';
 import TableRow from '../TableRow/TableRow';
-import useTableNavigation from './hooks/useTableNavigation/useTableNavigation';
 
 interface TableBodyProps<T extends RowData> {
-  data: T[];
-  rows: Row<AppTableFeatures, T>[];
+  rows: Row<typeof TABLE_FEATURES, T>[];
   visibleColumnCount: number;
   loading: boolean;
-  refreshing: boolean;
-  unavailable?: boolean;
+  updating: boolean;
+  unavailable: boolean;
   emptyMessage: string;
   selectedKey?: string | null;
-  scrollToSelected: boolean;
-  wrapperRef: RefObject<HTMLDivElement>;
   onRowSelect?: (item: T) => void;
 }
 
 /**
- * Displays rows, the loading indicator, or the empty state. Table displays load errors.
- * Refreshing retains the current content and makes the body inert until refreshing ends.
- * @param props.rows - Loaded model rows in display order for keyboard navigation.
+ * Displays rows, the loading indicator, or the empty state, and moves selection and focus between rows.
+ * Table displays load errors. Updating retains the current rows and makes the body inert until it ends.
+ * @param props.rows - Loaded model rows in display order.
  * @example Two records render two rows; loading replaces both with a spinner spanning the visible columns.
  */
-export default function TableBody<T extends { id: string }>({
-  data,
+export default function TableBody<T extends RowData>({
   rows,
   visibleColumnCount,
   loading,
-  refreshing,
+  updating,
   unavailable,
   emptyMessage,
   selectedKey,
-  scrollToSelected,
-  wrapperRef,
   onRowSelect,
 }: TableBodyProps<T>) {
   const bodyRef = useRef<HTMLTableSectionElement>(null);
-  const { navigateRows, tabbableIndex } = useTableNavigation({
-    data,
-    selectedKey,
-    scrollToSelected,
-    onRowSelect,
-    wrapperRef,
-  });
+  const tabbableIndex = Math.max(0, rows.findIndex(row => row.id === selectedKey));
 
   useEffect(() => {
     const body = bodyRef.current;
     if (!body) return;
-    if (refreshing) body.setAttribute('inert', '');
+    if (updating) body.setAttribute('inert', '');
     else body.removeAttribute('inert');
-  }, [refreshing]);
+  }, [updating]);
+
+  /**
+   * Selects and focuses the row an arrow, Home, or End key leads to, stopping at the first and last rows.
+   * Memoized so selecting a row does not rerender the unchanged rows.
+   * @example ArrowDown on the first row selects and focuses the second row.
+   */
+  const navigateRows = useCallback((currentIndex: number, event: KeyboardEvent<HTMLTableRowElement>) => {
+    const lastIndex = rows.length - 1;
+    let nextIndex: number;
+    if (event.key === 'ArrowUp') nextIndex = Math.max(0, currentIndex - 1);
+    else if (event.key === 'ArrowDown') nextIndex = Math.min(lastIndex, currentIndex + 1);
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = lastIndex;
+    else return;
+
+    event.preventDefault();
+    onRowSelect?.(rows[nextIndex].original);
+    bodyRef.current?.rows[nextIndex]?.focus();
+  }, [onRowSelect, rows]);
 
   let content;
   if (loading) {
@@ -74,19 +80,18 @@ export default function TableBody<T extends { id: string }>({
       </tr>
     );
   } else {
-    content = rows.map((row, index) => (
+    content = rows.map(row => (
       <TableRow
         key={row.id}
         row={row}
         cells={row.getVisibleCells()}
         selected={selectedKey === row.id}
-        tabbable={index === tabbableIndex}
-        rowIndex={index}
+        tabbable={row.index === tabbableIndex}
         onSelect={onRowSelect}
         onNavigate={navigateRows}
       />
     ));
   }
 
-  return <tbody ref={bodyRef} aria-busy={loading || refreshing || undefined}>{content}</tbody>;
+  return <tbody ref={bodyRef}>{content}</tbody>;
 }
