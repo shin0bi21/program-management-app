@@ -24,7 +24,7 @@
 - Before developing or changing a frontend feature, follow [scripts/architecture/frontend.ts](scripts/architecture/frontend.ts), `npm run scaffold:frontend -- --help`, ESLint rules, coding standards, and the affected components' source contracts and colocated tests.
 - Read `docs/backend/README.md` before changing backend behavior, then follow its numbered development flow: database, access (authentication, roles, permissions, and policies), services, routes, errors, and testing, plus the reference-data and integrations guides.
 - Choose the workflow category from `README.md`; use `docs/local-development/setup/04-containers.md` for Docker, dependency, and restart procedures; use `docs/backend/01-database.md` for migrations and `docs/local-development/setup/06-troubleshooting.md` for local diagnostics.
-- Read `docs/local-development/workflows/ci.md` for GitHub Actions, test-runner composition, required checks, sharding, caching, CI architecture, and workflow-speed investigations.
+- Read `docs/local-development/workflows/ci.md` for pull-request checks, fixing a failed check, and changing CI.
 
 ## Stable invariants
 
@@ -38,4 +38,4 @@
 
 ## Testing
 
-- Use `docs/local-development/workflows/testing.md` as the canonical repository testing guide. Follow its suite ownership, focused/full runner selection, evidence-reuse, CI-gate, browser-test, and shell-check rules together with the affected backend owner guide or colocated frontend tests.
+- Use `docs/local-development/workflows/testing.md` to place tests and choose the checks a change needs, with `docs/backend/06-testing.md` for backend test cases.

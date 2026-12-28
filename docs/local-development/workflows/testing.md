@@ -1,34 +1,67 @@
 # Testing
 
-Run checks from the project root. Import Vitest APIs from `vitest` in each test.
+Tests sit beside the code they test. CI runs the affected ones on every pull
+request; run them yourself to try a change or reproduce a failed check.
 
-## Choose a Runner
+This guide walks you through placing a test, finding what your change affects,
+and running the matching checks. Backend test cases are covered in
+[6. Test the Change](../../backend/06-testing.md).
 
-Start with the diff. The change report includes committed and working-tree changes against `origin/develop`, including untracked files.
+## Step 1: Place the Test
+
+Put each test beside the file it tests, named after it (`Table.tsx` →
+`Table.test.tsx`). Test each behavior where it's built:
+
+| Behavior | Tested in |
+|---|---|
+| A shared component's own behavior | That component's test |
+| A page's data, actions, and permissions | That page's or feature's test |
+| API contracts, permissions, and saved data | The backend tests |
+| Layout, scrolling, and browser focus | A Playwright browser test |
+| Everything else in the UI or logic | A Vitest test |
+
+Add a test when it covers something existing tests miss. For tests that need
+real query state, use the isolated query client from
+`frontend/src/tests/queryClientTestUtils.tsx`.
+
+## Step 2: See What Your Change Affects
+
+From the project root:
 
 ```bash
 npm run report:changes
 ```
 
-Use `-- --json` for the complete report or `-- --base <ref>` to change the comparison base. Run the checks selected for the change. See [Changed-Path Routing](ci.md#changed-path-routing) for CI selection.
+It lists your committed and uncommitted changes against `origin/develop` and the
+checks they select, the same way CI does. Add `-- --base <ref>` to compare with
+another branch.
 
-| Change | Focused check |
+## Step 3: Run the Checks
+
+Run the ones your change selected:
+
+| Check | Command |
 |---|---|
-| Frontend source | `npm --prefix frontend test -- --changed origin/develop` or pass affected test paths after `--` |
-| Backend source | `docker compose exec -T -e NODE_ENV=test backend npm run test:related -- <changed backend paths>` |
-| Browser behavior | `npm --prefix frontend run test:browser -- <affected spec>` |
-| Static checks | `npm run lint && npm run typecheck` (plus `bash -n` and `shellcheck` on `scripts/**/*.sh`) |
-| Deployment checks | `bash scripts/ci/test-deploy.sh` |
-| Migration history | `node scripts/ci/check-migrations.ts` when `backend/db` changes |
+| Frontend tests | `npm --prefix frontend test -- --changed origin/develop` |
+| Backend tests | `docker compose exec -T -e NODE_ENV=test backend npm run test:related -- <paths>` |
+| Browser tests | `npm --prefix frontend run test:browser -- <spec>` |
+| Lint and types | `npm run lint && npm run typecheck` |
+| Shell scripts | `bash -n <script>` and `shellcheck <script>` |
+| Migration history | `node scripts/ci/check-migrations.ts` |
+| Deploy planning | `bash scripts/ci/test-deploy.sh` |
 
-Pass backend paths relative to the backend directory. Start the backend and `db_test` services before running backend tests and migrate `db_test` with `docker compose exec -T backend npm run db:migrate:test`. Install Chromium once with `npm --prefix frontend run test:browser:install` when browser checks are needed.
+Pass backend paths relative to `backend/`, and frontend test paths after `--` to
+run specific files.
 
-Before review or handoff, run the affected suites and static, deployment, or migration checks. Reuse results while the tested diff and environment are unchanged. Report the checks run and any unverified boundaries.
+**First-time setup:**
+
+- Backend tests need the `backend` and `db_test` containers running and the test
+  database migrated:
+  `docker compose exec -T backend npm run db:migrate:test`.
+- Browser tests need Chromium once: `npm --prefix frontend run test:browser:install`.
 
 ## Test Ownership
 
-- Test behavior where it is implemented. Add a case when it covers an outcome or regression that existing tests miss.
-- Shared component tests cover shared behavior. Feature and page tests cover the data, actions, and permissions they own.
-- API and integration tests cover contracts, permissions, and persistence. See [Backend Testing](../../backend/06-testing.md).
-- Colocate tests with their owner. Use [isolated query clients](../../../frontend/src/tests/queryClientTestUtils.tsx) when exercising real query state.
-- Use Vitest for logic and UI behavior. Use Playwright for layout, scrolling, and browser focus.
+Each test covers what its own file is responsible for. A shared component's test
+proves the shared behavior once, and page tests don't repeat it. A test that
+spans several features only checks how they connect.
