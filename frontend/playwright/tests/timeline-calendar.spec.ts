@@ -112,7 +112,11 @@ test('anchors an item menu after horizontal scrolling and dismisses it on the ne
   const item = component.getByRole('button', { name: 'Movable entry. Open actions' });
   const initialScroll = await viewport.evaluate(element => element.scrollLeft);
 
-  await viewport.evaluate(element => { element.scrollLeft += 35; });
+  // A queued scroll event would dismiss the menu if it arrived after the click.
+  await viewport.evaluate(element => new Promise<void>(resolve => {
+    element.addEventListener('scroll', () => resolve(), { once: true });
+    element.scrollLeft += 35;
+  }));
   await expect.poll(() => viewport.evaluate(element => element.scrollLeft)).toBeGreaterThan(initialScroll);
   const anchor = await itemAnchor(item, .65);
   await page.mouse.click(anchor.pointerX, anchor.pointerY);
@@ -248,14 +252,14 @@ test('moves an item to a valid day and records the drop', async ({ page, mount }
 
   await expect(component.getByTestId('drop-record')).toHaveValue('staff-1:2026-08-09->staff-1:2026-08-10');
   await expect(component.locator(
-    '[data-item-row-id="staff-1"][data-item-start="2026-08-10"]',
+    '[data-row-id="staff-1"] [data-item-start="2026-08-10"]',
   ).getByRole('button', { name: 'Movable entry' })).toBeVisible();
   await expect(page.locator('.timeline-calendar-portal .item-move-preview')).toHaveCount(0);
 });
 
 test('rejects a cross-row drop and always removes the drag overlay', async ({ page, mount }) => {
   const component = await mount(storyId);
-  const sourceSlot = component.locator('[data-item-row-id="staff-1"][data-item-start="2026-08-09"]');
+  const sourceSlot = component.locator('[data-row-id="staff-1"] [data-item-start="2026-08-09"]');
   const target = component.locator('[data-row-id="staff-2"][data-period="2026-08-10"]');
 
   await drag(page, sourceSlot.getByRole('button', { name: 'Movable entry' }), target);

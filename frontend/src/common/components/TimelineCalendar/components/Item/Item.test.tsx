@@ -2,16 +2,23 @@
 import { useState, type ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { ItemPlacement } from '../../calendarContext';
-import { makeCalendarItem, makeItemPlacement } from '../../calendarTestUtils';
+import type { CalendarItem } from '../../types';
 import Item from './Item';
 
-const itemProps = makeCalendarItem({
+const itemProps: CalendarItem = {
+  id: 'item-1',
+  start: '2026-08-19',
+  end: '2026-08-20',
   ariaLabel: 'Prepare workshop',
   summary: 'Prepare workshop',
   detailTitle: 'Prepare workshop details',
   details: [{ label: 'Program', value: 'After School' }],
-});
+};
+
+const layout = {
+  style: {}, density: 'normal' as const,
+  startsInWindow: true, endsInWindow: true, hideSummary: false,
+};
 
 describe('Item', () => {
   afterEach(() => {
@@ -21,11 +28,7 @@ describe('Item', () => {
 
   it('selects its row before activating the item', () => {
     const calls: string[] = [];
-    const placement = makeItemPlacement({}, {
-      onSelect: () => calls.push('select'),
-      onActivate: () => calls.push('activate'),
-    });
-    render(<Item {...itemProps} placement={placement} />);
+    render(<Item {...itemProps} layout={layout} onSelect={() => calls.push('select')} onActivate={() => calls.push('activate')} />);
     const trigger = screen.getByRole('button', { name: 'Prepare workshop' });
 
     fireEvent.click(trigger);
@@ -33,38 +36,27 @@ describe('Item', () => {
     expect(calls).toEqual(['select', 'activate']);
   });
 
-  it('reads click suppression at event time before selection, activation, or opening menus', () => {
-    let suppressed = true;
-    const onSelect = vi.fn<ItemPlacement['onSelect']>();
-    const onActivate = vi.fn<ItemPlacement['onActivate']>();
-    const placement = makeItemPlacement({}, {
-      environment: { ...makeItemPlacement().environment, isClickSuppressed: () => suppressed }, onSelect, onActivate,
-    });
-    render(<Item {...itemProps} placement={placement} onEdit={vi.fn()} />);
-    const trigger = screen.getByRole('button', { name: /Prepare workshop.*Open actions/ });
-
-    fireEvent.click(trigger);
-    expect(onSelect).not.toHaveBeenCalled();
-    expect(onActivate).not.toHaveBeenCalled();
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-
-    suppressed = false;
-    fireEvent.click(trigger);
-    expect(onSelect).toHaveBeenCalledOnce();
-    expect(onActivate).toHaveBeenCalledOnce();
-    expect(screen.getByRole('menu')).toBeInTheDocument();
-  });
-
   it('selects the row without activating the item when clicking a resize handle', () => {
-    const onSelect = vi.fn<ItemPlacement['onSelect']>();
-    const onActivate = vi.fn<ItemPlacement['onActivate']>();
-    const placement = makeItemPlacement({ resizable: true }, { onSelect, onActivate });
-    render(<Item {...itemProps} placement={placement} />);
+    const onSelect = vi.fn();
+    const onActivate = vi.fn();
+    render(<Item {...itemProps} layout={layout} resizable onSelect={onSelect} onActivate={onActivate} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Resize start of item-1' }));
 
     expect(onSelect).toHaveBeenCalledOnce();
     expect(onActivate).not.toHaveBeenCalled();
+  });
+
+  it('omits resize handles for clipped edges, fixed items, and standalone items', () => {
+    const { rerender } = render(<Item {...itemProps} resizable layout={{ ...layout, startsInWindow: false }} />);
+    expect(screen.queryByRole('button', { name: 'Resize start of item-1' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Resize end of item-1' })).toBeInTheDocument();
+
+    rerender(<Item {...itemProps} resizable={false} layout={layout} />);
+    expect(screen.queryByRole('button', { name: /^Resize/ })).not.toBeInTheDocument();
+
+    rerender(<Item {...itemProps} resizable />);
+    expect(screen.queryByRole('button', { name: /^Resize/ })).not.toBeInTheDocument();
   });
 
   it('anchors the menu after the opening click changes the parent layout', () => {

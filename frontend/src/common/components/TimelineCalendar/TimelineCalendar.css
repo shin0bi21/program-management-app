@@ -221,13 +221,13 @@
   z-index: 1;
 }
 
-.timeline-calendar > .body.item-move,
-.timeline-calendar > .body.item-move * {
+.timeline-calendar > .body:has(> .item-move),
+.timeline-calendar > .body:has(> .item-move) * {
   cursor: grabbing !important;
 }
 
-.timeline-calendar > .body.item-resize,
-.timeline-calendar > .body.item-resize * {
+.timeline-calendar > .body:has(> .item-resize),
+.timeline-calendar > .body:has(> .item-resize) * {
   cursor: ew-resize !important;
 }
 

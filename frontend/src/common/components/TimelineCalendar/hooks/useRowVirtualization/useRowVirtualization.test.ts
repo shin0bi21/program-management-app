@@ -10,7 +10,7 @@ vi.mock('@tanstack/react-virtual', () => ({ useVirtualizer: vi.fn() }));
 describe('useRowVirtualization', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('returns the row slice represented by the virtual rows', () => {
+  it('returns the bounds represented by the virtual rows', () => {
     vi.mocked(useVirtualizer).mockReturnValue({
       getVirtualItems: () => [
         { index: 1, key: '1', start: ROW_HEIGHT, end: 2 * ROW_HEIGHT, size: ROW_HEIGHT, lane: 0 },
@@ -20,9 +20,9 @@ describe('useRowVirtualization', () => {
     const rows = ['Alex', 'Bilal', 'Zoe', 'Mina'];
     const viewportRef = { current: document.createElement('div') };
 
-    const { result } = renderHook(() => useRowVirtualization(rows, viewportRef));
+    const { result } = renderHook(() => useRowVirtualization(rows.length, viewportRef));
 
-    expect(result.current).toEqual({ first: 1, last: 3, rows: ['Bilal', 'Zoe'] });
+    expect(result.current).toEqual({ first: 1, last: 3 });
     expect(useVirtualizer).toHaveBeenCalledWith(expect.objectContaining({
       count: 4,
       overscan: 3,
@@ -34,8 +34,8 @@ describe('useRowVirtualization', () => {
   it('returns an empty slice before the virtualizer exposes rows', () => {
     vi.mocked(useVirtualizer).mockReturnValue({ getVirtualItems: () => [] } as never);
 
-    const { result } = renderHook(() => useRowVirtualization(['Alex'], { current: null }));
+    const { result } = renderHook(() => useRowVirtualization(1, { current: null }));
 
-    expect(result.current).toEqual({ first: 0, last: 0, rows: [] });
+    expect(result.current).toEqual({ first: 0, last: 0 });
   });
 });

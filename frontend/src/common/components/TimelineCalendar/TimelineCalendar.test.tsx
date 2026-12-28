@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getDate } from '../../utils/date';
 import TimelineCalendar from './TimelineCalendar';
-import type { CalendarItem, TimelineCalendarProps } from './types';
+import { PERIOD_WIDTH, type CalendarItem, type TimelineCalendarProps } from './types';
 import { addDays } from './utils/periods';
 
 interface TestRow { id: string; name: string }
@@ -188,6 +188,17 @@ describe('TimelineCalendar', () => {
     expect(onPositionChange).toHaveBeenLastCalledWith({ date: '2026-08-05', offset: 0 });
   });
 
+  it('moves from the scrolled position rather than the last date navigated to', () => {
+    const onPositionChange = vi.fn<NonNullable<CalendarProps['onPositionChange']>>();
+    renderCalendar({ dateRange: { start: '2026-08-05', end: '2026-08-31' }, onPositionChange });
+
+    // Ten columns past August 5 is August 15.
+    screen.getByRole('grid').scrollLeft = 10 * PERIOD_WIDTH;
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+
+    expect(onPositionChange).toHaveBeenLastCalledWith({ date: '2026-08-22', offset: 0 });
+  });
+
   it('shows the load failure and retries from the calendar', () => {
     const onRetry = vi.fn<NonNullable<CalendarProps['onRetry']>>();
     const { rerender } = renderCalendar({ error: 'Load failed', errorTitle: 'Hours calendar unavailable', onRetry });
@@ -201,6 +212,19 @@ describe('TimelineCalendar', () => {
     rerender(buildCalendar({ errorTitle: 'Hours calendar unavailable', onRetry }));
     expect(screen.getByRole('grid', { name: 'Timeline calendar' })).toBeInTheDocument();
     expect(screen.queryByText('Hours calendar unavailable')).not.toBeInTheDocument();
+  });
+
+  it('updates the corner heading without rendering resource rows again', () => {
+    const renderRow = vi.fn(({ row }: { row: TestRow }) => row.name);
+    const props = { rows, renderRow };
+    const { rerender } = renderCalendar({ ...props, rowHeader: 'Staff' });
+    expect(screen.getByRole('columnheader', { name: 'Staff' })).toBeInTheDocument();
+    renderRow.mockClear();
+
+    rerender(buildCalendar({ ...props, rowHeader: 'Team' }));
+
+    expect(screen.getByRole('columnheader', { name: 'Team' })).toBeInTheDocument();
+    expect(renderRow).not.toHaveBeenCalled();
   });
 
   it('re-renders only affected rows on item updates and selection changes', () => {
