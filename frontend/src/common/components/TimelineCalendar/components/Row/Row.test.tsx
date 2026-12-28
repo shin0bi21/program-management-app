@@ -1,14 +1,30 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { TimelineCalendarContext } from '../../calendarContext';
-import { makeCalendarContext, makeCalendarItem } from '../../calendarTestUtils';
-import type { CalendarPeriod } from '../../types';
+import type { CalendarItem, CalendarPeriod } from '../../types';
 import Row from './Row';
 
 const period: CalendarPeriod = {
   key: '2026-08-19',
   start: '2026-08-19',
   end: '2026-08-20',
+};
+
+const item: CalendarItem = {
+  id: 'task-1',
+  start: period.key,
+  end: period.key,
+  ariaLabel: 'Task item',
+  summary: 'Task item',
+  details: [],
+};
+
+const periodProps = {
+  periods: [period],
+  gridColumns: '150px 0px 150px',
+  leadingPeriodWidth: 0,
+  rowSelectable: false,
+  cellsActivatable: false,
+  renderRow: () => 'Staff member',
 };
 
 describe('Row', () => {
@@ -20,16 +36,16 @@ describe('Row', () => {
   ] as const)('marks clipped edges for %s through %s', (start, end, before, after) => {
     const row = { id: 'staff-1' };
     const record = { id: 'task-1' };
-    const context = makeCalendarContext({
-      periods: [period],
-      renderRow: () => 'Staff member',
-      getItem: ({ id }) => makeCalendarItem({ id, start, end, ariaLabel: 'Task item' }),
-    });
 
     render(
-      <TimelineCalendarContext.Provider value={context}>
-        <Row row={row} records={[record]} selected={false} selectedItemId={null} />
-      </TimelineCalendarContext.Provider>,
+      <Row
+        {...periodProps}
+        row={row}
+        records={[record]}
+        selected={false}
+        selectedItemId={null}
+        getItem={() => ({ ...item, start, end })}
+      />,
     );
 
     const positioned = screen.getByRole('button', { name: 'Task item' }).parentElement!;
@@ -41,22 +57,22 @@ describe('Row', () => {
     const onItemActivate = vi.fn();
     const onRowSelect = vi.fn();
     const record = { id: 'task-1' };
-    const item = makeCalendarItem({ id: record.id, start: period.key, end: period.key, ariaLabel: 'Prepare workshop' });
-    const context = makeCalendarContext({
-      periods: [period],
-      renderRow: () => 'Staff member',
-      rowSelectable: true,
-      getItem: () => item,
-    });
-    Object.assign(context.stateRef.current, { onRowSelect, onItemActivate });
 
     render(
-      <TimelineCalendarContext.Provider value={context}>
-        <Row row={{ id: 'staff-1' }} records={[record]} selected={false} selectedItemId={null} />
-      </TimelineCalendarContext.Provider>,
+      <Row
+        {...periodProps}
+        row={{ id: 'staff-1' }}
+        records={[record]}
+        selected={false}
+        selectedItemId={null}
+        getItem={() => item}
+        onRowSelect={onRowSelect}
+        onItemActivate={onItemActivate}
+        rowSelectable
+      />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Prepare workshop' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Task item' }));
 
     expect(onRowSelect).toHaveBeenCalledWith({ id: 'staff-1' }, 'item');
     expect(onItemActivate).toHaveBeenCalledWith({
@@ -69,21 +85,21 @@ describe('Row', () => {
   it('positions draggable items directly inside the row item layer', () => {
     const record = { id: 'task-1' };
     const row = { id: 'staff-1' };
-    const context = makeCalendarContext({
-      periods: [period],
-      renderRow: () => 'Staff member',
-      getItem: ({ id }) => makeCalendarItem({ id, start: period.key, end: period.key, ariaLabel: 'Task item', draggable: true }),
-    });
 
     render(
-      <TimelineCalendarContext.Provider value={context}>
-        <Row row={row} records={[record]} selected={false} selectedItemId={null} />
-      </TimelineCalendarContext.Provider>,
+      <Row
+        {...periodProps}
+        row={row}
+        records={[record]}
+        selected={false}
+        selectedItemId={null}
+        getItem={() => ({ ...item, draggable: true })}
+      />,
     );
 
     const positioned = screen.getByRole('button', { name: 'Task item' }).parentElement!;
     expect(positioned).toHaveClass('positioned-item', 'draggable');
-    expect(positioned).toHaveAttribute('data-item-row-id', row.id);
+    expect(positioned).toHaveAttribute('data-item-id', record.id);
     expect(positioned).toHaveStyle({ gridColumn: '3 / 4', gridRow: '1', top: '8px', height: '26px' });
   });
 });

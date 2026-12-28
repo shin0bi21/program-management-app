@@ -1,12 +1,15 @@
-import { memo, useMemo } from 'react';
-import {
-  useTimelineCalendarContext,
-  type ItemPlacement,
-  type TimelineCalendarContextValue,
-} from '../../calendarContext';
+import { memo, useMemo, type ReactNode } from 'react';
 import Cell from '../Cell/Cell';
 import Item from '../Item/Item';
-import type { CalendarCellContext, CalendarItemContext, CalendarRecord } from '../../types';
+import {
+  ROW_HEIGHT,
+  type CalendarCellContext,
+  type CalendarItem,
+  type CalendarItemContext,
+  type CalendarPeriod,
+  type CalendarRecord,
+  type RenderRowContext,
+} from '../../types';
 import { getItemDensity, positionItems, type ItemDensity, type PositionedItem } from './utils/itemPosition';
 
 const HIDE_ITEM_SUMMARIES_AT = 8;
@@ -18,11 +21,30 @@ const ITEM_SPACING = {
 
 type RowItem = CalendarItemContext<CalendarRecord, CalendarRecord>;
 
+/** Page callbacks use method syntax so pages' narrower row and record types are assignable without casts. */
 interface RowProps {
+  // Row data and selection
   row: CalendarRecord;
   records: readonly CalendarRecord[];
   selected: boolean;
   selectedItemId: string | null;
+
+  // Visible dates and columns
+  periods: readonly CalendarPeriod[];
+  gridColumns: string;
+  leadingPeriodWidth: number;
+
+  // Rendering
+  renderRow(context: RenderRowContext<CalendarRecord>): ReactNode;
+  getItem(record: CalendarRecord, row: CalendarRecord): CalendarItem;
+
+  // Selection and activation
+  rowSelectable: boolean;
+  onRowSelect?(row: CalendarRecord, source: 'row' | 'item'): void;
+  onItemActivate?(target: RowItem): void;
+  cellsActivatable: boolean;
+  canActivateRowCells?(row: CalendarRecord): boolean;
+  onCellActivate?(context: CalendarCellContext<CalendarRecord>): void;
 }
 
 /**
@@ -35,27 +57,32 @@ const Row = memo(function Row({
   records,
   selected,
   selectedItemId,
+  periods,
+  gridColumns,
+  leadingPeriodWidth,
+  renderRow,
+  getItem,
+  rowSelectable,
+  onRowSelect,
+  onItemActivate,
+  cellsActivatable,
+  canActivateRowCells,
+  onCellActivate,
 }: RowProps) {
-  const calendar = useTimelineCalendarContext();
-  const {
-    periods, leadingPeriodWidth, gridColumns, rowHeight,
-    renderRow, rowSelectable, canActivateRowCells, cellsActivatable,
-    getItem, stateRef,
-  } = calendar;
   const cellActivate = cellsActivatable && canActivateRowCells?.(row) !== false
-    ? (context: CalendarCellContext<CalendarRecord>) => stateRef.current.onCellActivate?.(context)
+    ? onCellActivate
     : undefined;
 
   const selectRow = () => {
-    if (!selected) stateRef.current.onRowSelect?.(row, 'item');
+    if (!selected) onRowSelect?.(row, 'item');
   };
 
   const rowItems = useMemo(
     () => records.map((record): RowItem => ({ row, record, item: getItem(record, row) })),
     [records, row, getItem],
   );
-  const placements = buildItemPlacements(positionItems(rowItems, periods), calendar, selectRow);
-  const rowStyle = { gridTemplateColumns: gridColumns, height: rowHeight };
+  const positionedItems = positionItems(rowItems, periods);
+  const rowStyle = { gridTemplateColumns: gridColumns, height: ROW_HEIGHT };
   const itemLayerStyle = { gridTemplateColumns: gridColumns };
   const leadingPeriodStyle = { width: leadingPeriodWidth };
 
@@ -72,7 +99,7 @@ const Row = memo(function Row({
             type="button"
             className="row-select"
             aria-pressed={selected}
-            onClick={() => stateRef.current.onRowSelect?.(row, 'row')}
+            onClick={() => onRowSelect?.(row, 'row')}
           >
             {renderRow({ row })}
           </button>
@@ -86,12 +113,29 @@ const Row = memo(function Row({
           onCellActivate={cellActivate}
         />
       ))}
-      {placements.length > 0 && (
+      {positionedItems.length > 0 && (
         <div className="item-layer" style={itemLayerStyle}>
-          {placements.map(placement => {
-            const { item } = placement.target;
+          {positionedItems.map(position => {
+            const { target, startIndex, endIndex, laneCount } = position;
+            const { item } = target;
+            const density = getItemDensity(laneCount);
 
-            return <Item key={item.id} {...item} placement={placement} selected={item.id === selectedItemId} />;
+            return (
+              <Item
+                key={item.id}
+                {...item}
+                selected={item.id === selectedItemId}
+                layout={{
+                  density,
+                  style: getItemStyle(position, density),
+                  hideSummary: laneCount >= HIDE_ITEM_SUMMARIES_AT,
+                  startsInWindow: item.start === periods[startIndex].key,
+                  endsInWindow: item.end === periods[endIndex].key,
+                }}
+                onSelect={selectRow}
+                onActivate={() => onItemActivate?.(target)}
+              />
+            );
           })}
         </div>
       )}
@@ -102,41 +146,12 @@ const Row = memo(function Row({
 export default Row;
 
 /**
- * Builds each positioned item's layout and interaction wiring.
- * @param onSelect - Selects the owning row when one of its items is clicked.
- * @example An item starting before the first visible period gets startsInWindow false.
+ * Fits an item into its row lane and spans the visible date columns it occupies.
+ * @example An item in the first visible period starts at grid line 3, after the header and spacer.
  */
-function buildItemPlacements(
-  positionedItems: readonly PositionedItem<RowItem>[],
-  { periods, rowHeight, itemEnvironment, stateRef }: TimelineCalendarContextValue,
-  onSelect: () => void,
-) {
-  return positionedItems.map((positionedItem): ItemPlacement => {
-    const { target, startIndex, endIndex, laneCount } = positionedItem;
-    const density = getItemDensity(laneCount);
-
-    return {
-      target,
-      stateRef,
-      layout: {
-        rowId: target.row.id,
-        style: getItemStyle(positionedItem, density, rowHeight),
-        density,
-        hideSummary: laneCount >= HIDE_ITEM_SUMMARIES_AT,
-        startsInWindow: target.item.start === periods[startIndex].key,
-        endsInWindow: target.item.end === periods[endIndex].key,
-      },
-      environment: itemEnvironment,
-      onSelect,
-      onActivate: () => stateRef.current.onItemActivate?.(target),
-    };
-  });
-}
-
 function getItemStyle(
   { startIndex, endIndex, lane, laneCount }: PositionedItem<RowItem>,
   density: ItemDensity,
-  rowHeight: number,
 ) {
   const { padding, gap } = ITEM_SPACING[density];
   let height = 26;
@@ -144,7 +159,7 @@ function getItemStyle(
   if (density !== 'normal') {
     const totalPadding = padding * 2;
     const totalGaps = gap * (laneCount - 1);
-    const availableHeight = rowHeight - totalPadding - totalGaps;
+    const availableHeight = ROW_HEIGHT - totalPadding - totalGaps;
     height = availableHeight / laneCount;
   }
 

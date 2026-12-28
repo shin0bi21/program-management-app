@@ -1,5 +1,6 @@
 // This suite owns TimelineCalendar's real-browser layout, focus, pointer, scrolling, and portal lifecycles.
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { PERIOD_WIDTH, ROW_HEADER_WIDTH } from '../../src/common/components/TimelineCalendar/types';
 import type {} from '../gallery/window';
 
 const storyId = 'TimelineCalendar/Interactive';
@@ -7,8 +8,6 @@ const interactiveItemsStoryId = 'TimelineCalendar/InteractiveItems';
 const rangeLaneSizingStoryId = 'TimelineCalendar/RangeLaneSizing';
 const itemDensityStoryId = 'TimelineCalendar/ItemDensity';
 const persistedPositionStoryId = 'TimelineCalendar/PersistedPosition';
-const periodWidth = 150;
-const rowWidth = 150;
 
 async function drag(page: Page, source: Locator, target: Locator) {
   const sourceBox = await source.boundingBox();
@@ -97,7 +96,7 @@ for (const { mode, label, id } of [
 
     await page.mouse.down();
     await expect(tooltip).toBeHidden();
-    await page.mouse.move(anchor.box.x + anchor.box.width * .8 + periodWidth, anchor.pointerY, { steps: 8 });
+    await page.mouse.move(anchor.box.x + anchor.box.width * .8 + PERIOD_WIDTH, anchor.pointerY, { steps: 8 });
     await expect(page.locator('.timeline-calendar-portal .item-move-preview')).toBeVisible();
     await expect(tooltip).toBeHidden();
     await page.mouse.up();
@@ -113,7 +112,11 @@ test('anchors an item menu after horizontal scrolling and dismisses it on the ne
   const item = component.getByRole('button', { name: 'Movable entry. Open actions' });
   const initialScroll = await viewport.evaluate(element => element.scrollLeft);
 
-  await viewport.evaluate(element => { element.scrollLeft += 35; });
+  // A queued scroll event would dismiss the menu if it arrived after the click.
+  await viewport.evaluate(element => new Promise<void>(resolve => {
+    element.addEventListener('scroll', () => resolve(), { once: true });
+    element.scrollLeft += 35;
+  }));
   await expect.poll(() => viewport.evaluate(element => element.scrollLeft)).toBeGreaterThan(initialScroll);
   const anchor = await itemAnchor(item, .65);
   await page.mouse.click(anchor.pointerX, anchor.pointerY);
@@ -143,8 +146,8 @@ test('restores the exact left day and offset after scrolling through the right e
   const component = await mount(persistedPositionStoryId);
   const viewport = component.getByLabel('Persisted-position row calendar');
 
-  await viewport.evaluate((element, width) => { element.scrollLeft += 8 * width + 37; }, periodWidth);
-  const leftOffset = await viewport.evaluate((element, width) => element.scrollLeft % width, periodWidth);
+  await viewport.evaluate((element, width) => { element.scrollLeft += 8 * width + 37; }, PERIOD_WIDTH);
+  const leftOffset = await viewport.evaluate((element, width) => element.scrollLeft % width, PERIOD_WIDTH);
   await expect(component.getByTestId('saved-offset')).toHaveValue(String(leftOffset));
   const scrollLeftBeforeRemount = await viewport.evaluate(element => element.scrollLeft);
   const visibleBeforeRemount = await fullyVisiblePeriodKeys(component);
@@ -156,7 +159,7 @@ test('restores the exact left day and offset after scrolling through the right e
   const scrollLeftAfterRemount = await viewport.evaluate(element => element.scrollLeft);
 
   expect(visibleAfterRemount).toEqual(visibleBeforeRemount);
-  expect(scrollLeftAfterRemount % periodWidth).toBeCloseTo(scrollLeftBeforeRemount % periodWidth, 0);
+  expect(scrollLeftAfterRemount % PERIOD_WIDTH).toBeCloseTo(scrollLeftBeforeRemount % PERIOD_WIDTH, 0);
 });
 
 test('virtualizes a large staff list while preserving sticky headers', async ({ mount }) => {
@@ -180,7 +183,7 @@ test('updates the centered toolbar year as the visible timeline crosses a year b
   const viewport = component.getByLabel('Browser-tested row calendar');
 
   await expect(component.getByLabel('Calendar year 2026')).toBeVisible();
-  await viewport.evaluate((element, width) => { element.scrollLeft += 365 * width; }, periodWidth);
+  await viewport.evaluate((element, width) => { element.scrollLeft += 365 * width; }, PERIOD_WIDTH);
   await expect(component.getByLabel('Calendar year 2027')).toBeVisible();
 });
 
@@ -249,14 +252,14 @@ test('moves an item to a valid day and records the drop', async ({ page, mount }
 
   await expect(component.getByTestId('drop-record')).toHaveValue('staff-1:2026-08-09->staff-1:2026-08-10');
   await expect(component.locator(
-    '[data-item-row-id="staff-1"][data-item-start="2026-08-10"]',
+    '[data-row-id="staff-1"] [data-item-start="2026-08-10"]',
   ).getByRole('button', { name: 'Movable entry' })).toBeVisible();
   await expect(page.locator('.timeline-calendar-portal .item-move-preview')).toHaveCount(0);
 });
 
 test('rejects a cross-row drop and always removes the drag overlay', async ({ page, mount }) => {
   const component = await mount(storyId);
-  const sourceSlot = component.locator('[data-item-row-id="staff-1"][data-item-start="2026-08-09"]');
+  const sourceSlot = component.locator('[data-row-id="staff-1"] [data-item-start="2026-08-09"]');
   const target = component.locator('[data-row-id="staff-2"][data-period="2026-08-10"]');
 
   await drag(page, sourceSlot.getByRole('button', { name: 'Movable entry' }), target);
@@ -387,7 +390,7 @@ test('resizes a ranged item with a clipped geometry-only preview', async ({ page
 
   await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
   await page.mouse.down();
-  await page.mouse.move(handleBox.x + handleBox.width / 2 + periodWidth - 1, handleBox.y + handleBox.height / 2, { steps: 6 });
+  await page.mouse.move(handleBox.x + handleBox.width / 2 + PERIOD_WIDTH - 1, handleBox.y + handleBox.height / 2, { steps: 6 });
   const preview = page.locator('.timeline-calendar-portal .item-resize-preview');
   await expect(preview).toBeVisible();
   await expect(preview.getByText('Ranged task')).toBeHidden();
@@ -398,7 +401,7 @@ test('resizes a ranged item with a clipped geometry-only preview', async ({ page
   await expect(component.getByTestId('resize-record')).toHaveValue('end:2026-08-08:2026-08-12->2026-08-08:2026-08-13');
   await expect(component.getByTestId('activation-record')).toHaveValue('');
   const after = await item.locator('xpath=ancestor::div[contains(@class, "positioned-item")]').boundingBox();
-  expect((after?.width ?? 0) - before.width).toBeCloseTo(periodWidth, 0);
+  expect((after?.width ?? 0) - before.width).toBeCloseTo(PERIOD_WIDTH, 0);
   await expect(page.locator('.timeline-calendar-portal')).toHaveCount(0);
 });
 
@@ -529,7 +532,7 @@ test('recovers resize when viewport capture is lost before pointerup', async ({ 
 
   await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
   await page.mouse.down();
-  await page.mouse.move(handleBox.x + handleBox.width / 2 + 150, handleBox.y + handleBox.height / 2, { steps: 4 });
+  await page.mouse.move(handleBox.x + handleBox.width / 2 + PERIOD_WIDTH, handleBox.y + handleBox.height / 2, { steps: 4 });
   await component.getByRole('grid').evaluate(element => element.releasePointerCapture(1));
   await page.mouse.move(handleBox.x + 170, handleBox.y + handleBox.height / 2);
   await page.mouse.up();
@@ -552,7 +555,7 @@ test('keeps range movement locked out while a resize pointer owns the calendar',
   await wrapper.dispatchEvent('pointerdown', {
     pointerId: 32, button: 0, clientX: itemBox.x + itemBox.width / 2, clientY: itemBox.y + itemBox.height / 2,
   });
-  await page.mouse.move(handleBox.x + handleBox.width / 2 + periodWidth, handleBox.y + handleBox.height / 2, { steps: 6 });
+  await page.mouse.move(handleBox.x + handleBox.width / 2 + PERIOD_WIDTH, handleBox.y + handleBox.height / 2, { steps: 6 });
   await page.mouse.up();
 
   await expect(component.getByTestId('resize-record')).not.toHaveValue('');
@@ -572,7 +575,7 @@ test('keeps range resize locked out while a move pointer owns the calendar', asy
   await handle.dispatchEvent('pointerdown', {
     pointerId: 42, button: 0, clientX: handleBox.x + handleBox.width / 2, clientY: handleBox.y + handleBox.height / 2,
   });
-  await page.mouse.move(itemBox.x + itemBox.width / 2 + periodWidth, itemBox.y + itemBox.height / 2, { steps: 6 });
+  await page.mouse.move(itemBox.x + itemBox.width / 2 + PERIOD_WIDTH, itemBox.y + itemBox.height / 2, { steps: 6 });
   await page.mouse.up();
 
   await expect(component.getByTestId('range-move-record')).not.toHaveValue('');
@@ -598,7 +601,7 @@ test('cancels ranged movement and resize without committing', async ({ page, mou
 
   await page.mouse.move(itemBox.x + itemBox.width / 2, itemBox.y + itemBox.height / 2);
   await page.mouse.down();
-  await page.mouse.move(itemBox.x + itemBox.width / 2 + periodWidth, itemBox.y + itemBox.height / 2, { steps: 6 });
+  await page.mouse.move(itemBox.x + itemBox.width / 2 + PERIOD_WIDTH, itemBox.y + itemBox.height / 2, { steps: 6 });
   await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1 })));
   await expect(component.getByTestId('range-move-record')).toHaveValue('');
   await expect(page.locator('.timeline-calendar-portal')).toHaveCount(0);
@@ -608,7 +611,7 @@ test('cancels ranged movement and resize without committing', async ({ page, mou
   if (!handleBox) throw new Error('Range resize cancellation geometry is unavailable');
   await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
   await page.mouse.down();
-  await page.mouse.move(handleBox.x + handleBox.width / 2 + periodWidth, handleBox.y + handleBox.height / 2, { steps: 6 });
+  await page.mouse.move(handleBox.x + handleBox.width / 2 + PERIOD_WIDTH, handleBox.y + handleBox.height / 2, { steps: 6 });
   await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1 })));
   await expect(component.getByTestId('resize-record')).toHaveValue('');
   await expect(page.locator('.timeline-calendar-portal')).toHaveCount(0);
@@ -662,7 +665,7 @@ test('moves a ranged item while preserving its duration and suppressing activati
 
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + periodWidth, box.y + box.height / 2, { steps: 6 });
+  await page.mouse.move(box.x + box.width / 2 + PERIOD_WIDTH, box.y + box.height / 2, { steps: 6 });
   await expect(page.locator('.timeline-calendar-portal .item-preview')).toBeVisible();
   await expect.poll(() => viewport.evaluate(element => getComputedStyle(element).cursor)).toBe('grabbing');
   await expect(page.locator('.timeline-calendar-portal .item-move-preview').getByText('Ranged task')).toBeVisible();
@@ -787,7 +790,7 @@ test('keeps moving a ranged task after its original periods leave the virtualize
   await expect.poll(
     () => viewport.evaluate(element => element.scrollLeft),
     { timeout: 10_000 },
-  ).toBeGreaterThan(initialLeft + 18 * periodWidth);
+  ).toBeGreaterThan(initialLeft + 18 * PERIOD_WIDTH);
   await page.mouse.up();
 
   const record = await component.getByTestId('range-move-record').inputValue();
@@ -810,7 +813,7 @@ test('uses the period-zone edge for ranged drag autoscroll', async ({ page, moun
   await page.mouse.move(itemBox.x + itemBox.width / 2, itemBox.y + itemBox.height / 2);
   await page.mouse.down();
   try {
-    await page.mouse.move(viewportBox.x + rowWidth + 8, itemBox.y + itemBox.height / 2, { steps: 8 });
+    await page.mouse.move(viewportBox.x + ROW_HEADER_WIDTH + 8, itemBox.y + itemBox.height / 2, { steps: 8 });
     await expect.poll(() => viewport.evaluate(element => element.scrollLeft)).toBeLessThan(initialLeft);
   } finally {
     await page.mouse.up();
@@ -830,7 +833,7 @@ test('auto-scrolls while resizing a ranged task near the horizontal edge', async
   await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
   await page.mouse.down();
   try {
-    await page.mouse.move(viewportBox.x + rowWidth + 8, handleBox.y + handleBox.height / 2, { steps: 8 });
+    await page.mouse.move(viewportBox.x + ROW_HEADER_WIDTH + 8, handleBox.y + handleBox.height / 2, { steps: 8 });
     await expect.poll(() => viewport.evaluate(element => element.scrollLeft)).toBeLessThan(initialLeft);
   } finally {
     await page.mouse.up();

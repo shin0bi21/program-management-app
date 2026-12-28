@@ -20,7 +20,6 @@ import {
   DEFAULT_COLUMN,
   TABLE_FEATURES,
   resolveColumnWidths,
-  type AppTableFeatures,
 } from './table.utils';
 import './Table.css';
 
@@ -29,7 +28,7 @@ import './Table.css';
  * A column sorts when its ID is one of the state's sort keys; headers also label visibility and resize controls.
  * Column size/minSize/maxSize values are CSS pixels.
  */
-export type TableColumnDef<T extends RowData, TValue = unknown> = ColumnDef<AppTableFeatures, T, TValue> & {
+export type TableColumnDef<T extends RowData> = ColumnDef<typeof TABLE_FEATURES, T, unknown> & {
   id: string;
   header: string;
   columns?: never;
@@ -38,7 +37,7 @@ export type TableColumnDef<T extends RowData, TValue = unknown> = ColumnDef<AppT
 interface TableProps<T extends { id: string }> {
   /** Plural record name, such as "Hours"; names the table and its empty and unavailable messages. */
   label: string;
-  columns: TableColumnDef<T, unknown>[];
+  columns: TableColumnDef<T>[];
 
   // Rows, loading, and failure
   /**
@@ -52,7 +51,6 @@ interface TableProps<T extends { id: string }> {
   // Selection
   /** Selected row ID. */
   selectedKey?: string | null;
-  scrollToSelected?: boolean;
   /** Reports the original record from row activation or navigation; the caller updates selectedKey. */
   onRowSelect?: (item: T) => void;
 
@@ -70,14 +68,9 @@ interface TableProps<T extends { id: string }> {
   };
 }
 
-const EMPTY_SORT_KEYS: readonly string[] = [];
-const EMPTY_SORTING: SortingState = [];
-const EMPTY_SIZING: ColumnSizingState = {};
-const EMPTY_VISIBILITY: ColumnVisibilityState = {};
-
 /**
  * Displays a cursor list using TanStack Table directly for sorting, visibility, and column sizing.
- * Displays load failures and keeps refresh warnings alongside the affected rows.
+ * Reports load failures and refresh warnings in the surrounding PageContainer's message area.
  * Sorting requests go to the state's owner; this component does not fetch or sort records.
  * @param props.label - Plural record name; "Hours" names the table, "Hours unavailable", and "No hours found".
  * @param props.columns - Flat columns with unique IDs and string headers.
@@ -91,19 +84,14 @@ export default function Table<T extends { id: string }>({
   query,
   filtered = false,
   selectedKey,
-  scrollToSelected = false,
   onRowSelect,
   state,
 }: TableProps<T>) {
-  const sortKeys = state?.sortKeys ?? EMPTY_SORT_KEYS;
-  const sorting = state?.sorting ?? EMPTY_SORTING;
-  const columnSizing = state?.columnSizing ?? EMPTY_SIZING;
-  const columnVisibility = state?.columnVisibility ?? EMPTY_VISIBILITY;
-  const { rows: data, loading, refreshing, loadingNextPage, nextPageError, refreshNotice } = query;
-  const updating = refreshing || loadingNextPage;
-  const unavailable = Boolean(query.error && data.length === 0);
-  const records = label.toLowerCase();
-  const emptyMessage = filtered ? `No ${records} match these filters` : `No ${records} found`;
+  const sortKeys = state?.sortKeys;
+  const data = query.rows;
+  const updating = query.refreshing || query.loadingNextPage;
+
+  // Viewport and page message area
   const wrapperRef = useRef<HTMLDivElement>(null);
   const previousPageIndexRef = useRef(query.pageIndex);
   const [viewportWidth, setViewportWidth] = useState(0);
@@ -112,16 +100,17 @@ export default function Table<T extends { id: string }>({
   useEffect(() => {
     if (previousPageIndexRef.current === query.pageIndex) return;
     previousPageIndexRef.current = query.pageIndex;
-    wrapperRef.current?.scrollTo?.({ top: 0 });
+    if (wrapperRef.current) wrapperRef.current.scrollTop = 0;
   }, [query.pageIndex]);
 
   useLayoutEffect(() => {
     const page = wrapperRef.current?.closest('main');
     setMessageArea(page?.querySelector<HTMLElement>(':scope > [data-page-messages]') ?? null);
   }, []);
+
   useLayoutEffect(() => {
     const wrapper = wrapperRef.current;
-    if (!wrapper || typeof ResizeObserver === 'undefined') return;
+    if (!wrapper) return;
 
     // clientWidth rounds fractional CSS pixels and can create a scrollbar with no usable scroll range.
     const observer = new ResizeObserver(([entry]) => setViewportWidth(entry.contentRect.width));
@@ -129,27 +118,18 @@ export default function Table<T extends { id: string }>({
     return () => observer.disconnect();
   }, []);
 
+  // Table model
   const tanstackColumns = useMemo(
-    () => columns.map(column => ({ ...column, enableSorting: sortKeys.includes(column.id) })),
+    () => columns.map(column => ({ ...column, enableSorting: sortKeys?.includes(column.id) ?? false })),
     [columns, sortKeys],
   );
-  const resize = useTableResize({
-    viewportRef: wrapperRef,
-    viewportWidth,
-    widths: columnSizing,
-    onCommit: state?.onColumnSizingChange,
-  });
-
   const table = useTable({
     features: TABLE_FEATURES,
     data,
     columns: tanstackColumns,
     defaultColumn: DEFAULT_COLUMN,
-    state: {
-      sorting,
-      columnSizing,
-      columnVisibility,
-    },
+    state,
+    getRowId: row => row.id,
     manualSorting: true,
     enableMultiSort: false,
     // Headers request ascending first, then toggle; a sorted column never returns to unsorted.
@@ -158,53 +138,62 @@ export default function Table<T extends { id: string }>({
     // Header sort requests go straight to the caller, which validates them and reloads ordered rows.
     onSortingChange: state?.onSortingChange,
     onColumnVisibilityChange: state?.onColumnVisibilityChange,
+    // TanStack decides which columns can resize and resets widths; useTableResize owns drags and key steps.
     enableColumnResizing: Boolean(state),
     onColumnSizingChange: state?.onColumnSizingChange,
-    getRowId: row => row.id,
   });
-
-  const leafColumns = table.getAllLeafColumns();
-  const { widths: resolvedColumnWidths, totalWidth } = resolveColumnWidths(leafColumns, viewportWidth);
   const headers = table.getHeaderGroups()[0].headers;
   const rows = table.getRowModel().rows;
 
+  // Column widths
+  const { widths: resolvedColumnWidths, totalWidth } = resolveColumnWidths(table.getVisibleLeafColumns(), viewportWidth);
+  const resize = useTableResize({ table, viewportRef: wrapperRef, viewportWidth });
+
+  // Messages
+  const unavailable = Boolean(query.error && data.length === 0);
+  const records = label.toLowerCase();
+  const emptyMessage = filtered ? `No ${records} match these filters` : `No ${records} found`;
   const messages = <MessageOverlay inline messages={[
     query.error && {
       message: unavailable ? `${label} unavailable` : query.error,
       details: unavailable ? query.error : undefined,
       action: { label: 'Retry', onClick: query.retry },
     },
-    nextPageError && !loadingNextPage && {
+    query.nextPageError && !query.loadingNextPage && {
       message: 'More rows unavailable',
-      details: nextPageError,
+      details: query.nextPageError,
       action: { label: 'Retry', onClick: query.retryNextPage },
     },
-    refreshNotice && {
+    query.refreshNotice && {
       severity: 'warning',
       message: 'This table’s data is out of order.',
-      action: { label: 'Refresh', onClick: refreshNotice.onRefresh, disabled: refreshNotice.refreshing },
+      action: {
+        label: 'Refresh',
+        onClick: query.refreshNotice.onRefresh,
+        disabled: query.refreshNotice.refreshing,
+      },
     },
   ]} />;
 
   return (
     <div className="table-container">
       <TableToolbar
-        columns={state ? leafColumns : undefined}
+        columns={state ? table.getAllLeafColumns() : undefined}
         hasPreviousPage={query.hasPreviousPage}
         hasNextPage={query.hasNextPage}
-        pagingDisabled={loading || updating}
+        pagingDisabled={query.loading || updating}
         onPreviousPage={query.previousPage}
         onNextPage={query.nextPage}
       />
       <div
         ref={wrapperRef}
-        className={`table-wrapper${resize.isResizing ? ' resizing' : ''}`}
+        className={`table-wrapper${resize.guide ? ' resizing' : ''}`}
       >
-        {messageArea ? createPortal(messages, messageArea) : messages}
+        {messageArea && createPortal(messages, messageArea)}
         <table
-          className={`table${loading ? ' loading' : ''}`}
+          className={`table${query.loading ? ' loading' : ''}`}
           aria-label={label}
-          aria-busy={loading || updating || undefined}
+          aria-busy={query.loading || updating || undefined}
           style={{ width: totalWidth, minWidth: totalWidth }}
         >
           <colgroup>
@@ -221,16 +210,13 @@ export default function Table<T extends { id: string }>({
             onResizeKeyDown={resize.resizeByStep}
           />
           <TableBody
-            data={data}
             rows={rows}
             visibleColumnCount={headers.length}
-            loading={loading}
-            refreshing={updating}
+            loading={query.loading}
+            updating={updating}
             unavailable={unavailable}
             emptyMessage={emptyMessage}
             selectedKey={selectedKey}
-            scrollToSelected={scrollToSelected}
-            wrapperRef={wrapperRef}
             onRowSelect={onRowSelect}
           />
         </table>

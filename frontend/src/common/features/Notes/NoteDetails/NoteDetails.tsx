@@ -8,13 +8,12 @@ interface NoteDetailsProps {
   categoryLabel: ReactNode;
   createdAt: string;
   createdBy: string | null;
-  context?: ReactNode;
   details?: string | null;
   children?: ReactNode;
 }
 
 /**
- * Displays a note's category, author, and date above its optional context, details, and actions.
+ * Displays a note's category, author, and date above its optional details and additional content.
  * @param props.createdBy - Author's display name; shows "Staff" when the author is unavailable.
  * @example <NoteDetails categoryLabel={label} createdAt={note.createdAt} createdBy={note.createdBy} details={note.details} />
  */
@@ -22,7 +21,6 @@ export default function NoteDetails({
   categoryLabel,
   createdAt,
   createdBy,
-  context,
   details,
   children,
 }: NoteDetailsProps) {
@@ -39,7 +37,6 @@ export default function NoteDetails({
           {formatShortDate(createdAt)}
         </span>
       </div>
-      {context && <div className="context">{context}</div>}
       {details && <div className="note-body"><p>{details}</p></div>}
       {children}
     </div>

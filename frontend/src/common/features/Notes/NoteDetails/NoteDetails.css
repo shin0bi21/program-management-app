@@ -22,11 +22,6 @@
   color: var(--ink-40);
 }
 
-.note-details .context {
-  color: var(--color-body);
-  font-size: 0.875rem;
-}
-
 .note-details .note-body {
   padding: var(--space-4);
   border: var(--border-line-soft);

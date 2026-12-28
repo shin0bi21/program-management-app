@@ -1,24 +1,21 @@
 import { flexRender, type Cell, type Row, type RowData } from '@tanstack/react-table';
 import { memo, type KeyboardEvent, type MouseEvent } from 'react';
-import type { AppTableFeatures } from '../../table.utils';
-import type { TableNavigationKey } from '../TableBody/hooks/useTableNavigation/useTableNavigation';
+import type { TABLE_FEATURES } from '../../table.utils';
 
 interface TableRowProps<T extends RowData> {
-  row: Row<AppTableFeatures, T>;
-  cells: Cell<AppTableFeatures, T, unknown>[];
+  row: Row<typeof TABLE_FEATURES, T>;
+  cells: Cell<typeof TABLE_FEATURES, T, unknown>[];
   selected: boolean;
   tabbable: boolean;
-  rowIndex: number;
   onSelect?: (item: T) => void;
-  onNavigate: (rowIndex: number, key: TableNavigationKey) => void;
+  onNavigate: (rowIndex: number, event: KeyboardEvent<HTMLTableRowElement>) => void;
 }
 
 /**
  * Displays one record's visible cells and supports selecting or navigating its row.
- * @param props.row - Table row containing the original record.
+ * @param props.row - Table row containing the original record and its zero-based position.
  * @param props.cells - Cells for columns that are currently visible.
- * @param props.rowIndex - Zero-based position in the displayed records, used by the navigation callback.
- * @param props.onNavigate - Handles focus and optional selection after a row navigation key is pressed.
+ * @param props.onNavigate - Receives this row's index and every key press that does not select the row.
  * @example Pressing Enter on the row selects its record; Enter on its Edit button does not.
  */
 function TableRowComponent<T extends RowData>({
@@ -26,7 +23,6 @@ function TableRowComponent<T extends RowData>({
   cells,
   selected,
   tabbable,
-  rowIndex,
   onSelect,
   onNavigate,
 }: TableRowProps<T>) {
@@ -47,9 +43,9 @@ function TableRowComponent<T extends RowData>({
   };
 
   /**
-   * Selects on Enter or Space, or delegates arrow/Home/End navigation, after preventing the default action.
+   * Selects on Enter or Space and passes other keys to the navigation callback.
    * Keys from nested native controls and menu items are left untouched.
-   * @example ArrowDown requests navigation from this rowIndex to the next row.
+   * @example ArrowDown reports this row's index so the table can move to the next row.
    */
   const handleKeyDown = (event: KeyboardEvent<HTMLTableRowElement>) => {
     if (isInteractiveTarget(event.target as HTMLElement)) return;
@@ -60,10 +56,7 @@ function TableRowComponent<T extends RowData>({
       return;
     }
 
-    if (event.key === 'ArrowUp' || event.key === 'ArrowDown' || event.key === 'Home' || event.key === 'End') {
-      event.preventDefault();
-      onNavigate(rowIndex, event.key);
-    }
+    onNavigate(row.index, event);
   };
 
   return (
@@ -73,7 +66,6 @@ function TableRowComponent<T extends RowData>({
         onSelect ? 'selectable' : '',
       ].filter(Boolean).join(' ') || undefined}
       aria-selected={onSelect ? selected : undefined}
-      data-table-row-index={rowIndex}
       tabIndex={tabbable ? 0 : -1}
       onClick={onSelect ? handleClick : undefined}
       onKeyDown={handleKeyDown}
