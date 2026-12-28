@@ -97,12 +97,10 @@ export function Interactive({ withItemShell = false }: { withItemShell?: boolean
           summary: item.label,
           detailTitle: item.label,
           details: [{ label: 'Details', value: 'Calendar item details' }],
-          onEdit: withItemShell ? () => setItemAction(`edit:${item.id}`) : undefined,
-          onDelete: withItemShell ? () => setItemAction(`delete:${item.id}`) : undefined,
-        })}
-        getItemCapabilities={({ data: item }) => ({
           draggable: true,
           resizable: item.start !== item.end,
+          onEdit: withItemShell ? () => setItemAction(`edit:${item.id}`) : undefined,
+          onDelete: withItemShell ? () => setItemAction(`delete:${item.id}`) : undefined,
         })}
         onItemActivate={({ data: item }) => setActivationRecord(item.id)}
         onItemResize={onResize}

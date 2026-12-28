@@ -57,16 +57,13 @@ export default function SessionCalendar({
     return programs.filter(program => programIds.includes(program.id));
   }, [programIds, programs]);
 
-  const getItem = useCallback(({ data: session }: CalendarItemContext<Program, Session>) => (
-    buildSessionItem(session, {
+  const getItem = useCallback(({ data: session }: CalendarItemContext<Program, Session>) => ({
+    ...buildSessionItem(session, {
       onEdit: canWrite ? () => edit(session) : undefined,
       onDelete: canWrite ? () => remove(session) : undefined,
-    })
-  ), [canWrite, edit, remove]);
-
-  const getItemCapabilities = useCallback(() => (
-    { draggable: canWrite, resizable: false }
-  ), [canWrite]);
+    }),
+    draggable: canWrite,
+  }), [canWrite, edit, remove]);
 
   /**
    * Reports the requested date to the session mutation owner.
@@ -102,7 +99,6 @@ export default function SessionCalendar({
       getItem={getItem}
       selectedItemId={selectedSessionId}
 
-      getItemCapabilities={getItemCapabilities}
       onItemActivate={({ data: session }) => selectSession(session)}
       onItemMove={canWrite ? moveSession : undefined}
       canItemMove={canMoveWithinProgram}

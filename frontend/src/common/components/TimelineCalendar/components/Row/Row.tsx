@@ -41,7 +41,7 @@ const Row = memo(function Row<TRow, TItemData>({
   const {
     periods, leadingPeriodWidth, gridColumns, rowHeight,
     renderRow, rowSelectable, canActivateRowCells, cellsActivatable,
-    getItemRange, getItem, itemState,
+    getItemRange, itemState,
   } = calendar;
   const cellActivate = cellsActivatable && canActivateRowCells?.(row) !== false
     ? (context: CalendarCellContext<TRow, TItemData>) => itemState.current.onCellActivate?.(context)
@@ -88,18 +88,15 @@ const Row = memo(function Row<TRow, TItemData>({
       ))}
       {rowItems.length > 0 && (
         <div className="item-layer" style={itemLayerStyle}>
-          {rowItems.map(({ id, context, placement }) => {
-            const item = getItem(context);
-            return (
-              <Item
-                key={id}
-                id={id}
-                placement={placement as ItemPlacement}
-                {...item}
-                selected={item.selected || id === selectedItemId}
-              />
-            );
-          })}
+          {rowItems.map(({ id, item, placement }) => (
+            <Item
+              key={id}
+              id={id}
+              placement={placement as ItemPlacement}
+              {...item}
+              selected={item.selected || id === selectedItemId}
+            />
+          ))}
         </div>
       )}
     </div>
@@ -133,7 +130,7 @@ function buildRowItems<TRow, TItemData>(
 ) {
   const {
     periods, rowHeight,
-    getItemId, getItemCapabilities,
+    getItemId, getItem,
     itemsMovable, itemsResizable, itemEnvironment, itemState,
   } = calendar;
 
@@ -141,7 +138,7 @@ function buildRowItems<TRow, TItemData>(
     const { item, range, startIndex, endIndex, laneCount } = positionedItem;
     const id = getItemId(item);
     const context: CalendarItemContext<TRow, TItemData> = { row, data: item, range };
-    const capabilities = getItemCapabilities?.(context);
+    const itemContent = getItem(context);
     const startsInWindow = range.start === periods[startIndex].key;
     const endsInWindow = range.end === periods[endIndex].key;
     const density = getItemDensity(laneCount);
@@ -157,14 +154,14 @@ function buildRowItems<TRow, TItemData>(
         startsInWindow,
         endsInWindow,
       },
-      movable: itemsMovable && (capabilities?.draggable ?? false),
-      resizable: itemsResizable && (capabilities?.resizable ?? false),
+      movable: itemsMovable && Boolean(itemContent.draggable),
+      resizable: itemsResizable && Boolean(itemContent.resizable),
       environment: itemEnvironment,
       onSelect,
       onActivate: () => itemState.current.onItemActivate?.(context),
     };
 
-    return { id, context, placement };
+    return { id, item: itemContent, placement };
   });
 }
 

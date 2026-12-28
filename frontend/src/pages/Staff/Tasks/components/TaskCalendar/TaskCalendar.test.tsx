@@ -170,14 +170,15 @@ describe('TaskCalendar', () => {
     const closed = { ...task, status: 'closed' as const, schedule: null, scheduleLabel: null };
     const readOnlyRow = makeStaffReference({ id: 'staff-3', writable: false });
 
-    expect(calendarState.props?.getItemCapabilities?.({ row: staffMember, data: task, range })).toEqual({
+    expect(calendarState.props?.getItem({ row: staffMember, data: task, range })).toEqual(expect.objectContaining({
       draggable: true,
       resizable: true,
-    });
-    expect(calendarState.props?.getItemCapabilities?.({ row: staffMember, data: closed, range })).toEqual({
+    }));
+    const closedItem = calendarState.props!.getItem({ row: staffMember, data: closed, range });
+    expect(closedItem).toEqual(expect.objectContaining({
       draggable: true,
       resizable: true,
-    });
+    }));
     expect(calendarState.props?.canItemMove?.({
       row: staffMember,
       destinationRow: coworker,
@@ -199,12 +200,6 @@ describe('TaskCalendar', () => {
       originalRange: range,
       nextRange: range,
     })).toBe(false);
-
-    const closedItem = calendarState.props!.getItem({
-      row: staffMember,
-      data: closed,
-      range,
-    });
 
     act(() => closedItem.onEdit!());
     act(() => closedItem.actions!.find(action => action.id === 'reopen')!.onClick());

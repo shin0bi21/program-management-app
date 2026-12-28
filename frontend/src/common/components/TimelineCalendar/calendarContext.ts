@@ -6,7 +6,6 @@ import type {
   CalendarItem,
   CalendarItemContext,
   CalendarPeriod,
-  ItemCapabilities,
   ItemMoveContext,
   ItemRange,
   ItemResizeContext,
@@ -75,7 +74,6 @@ export interface TimelineCalendarContextValue<TRow = unknown, TItemData = unknow
   getItemId: (item: TItemData) => string;
   getItemRange: (item: TItemData) => ItemRange;
   getItem: (context: CalendarItemContext<TRow, TItemData>) => CalendarItem;
-  getItemCapabilities?: (context: CalendarItemContext<TRow, TItemData>) => ItemCapabilities;
   itemsMovable: boolean;
   itemsResizable: boolean;
 

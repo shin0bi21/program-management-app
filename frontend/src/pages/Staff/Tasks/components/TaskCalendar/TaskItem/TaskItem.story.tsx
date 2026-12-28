@@ -32,9 +32,12 @@ export function InteractiveTaskItem() {
       getRowId={item => item.id}
       getItemId={item => item.id}
       getItemRange={item => ({ start: item.startDate, end: item.dueDate })}
-      getItemCapabilities={() => ({ draggable: true, resizable: true })}
       renderRow={({ row: item }) => item.name}
-      getItem={({ data: item }) => buildTaskItem(item, { onCloseTask: () => setAction('close'), onEdit: () => setAction('edit'), onDelete: () => setAction('delete') })}
+      getItem={({ data: item }) => ({
+        ...buildTaskItem(item, { onCloseTask: () => setAction('close'), onEdit: () => setAction('edit'), onDelete: () => setAction('delete') }),
+        draggable: true,
+        resizable: true,
+      })}
       onItemActivate={({ data: item }) => setActivatedTaskId(item.id)}
       onItemMove={({ nextRange }) => { setRangeChange(`move:${nextRange.start}:${nextRange.end}`); setTask(current => ({ ...current, startDate: nextRange.start, dueDate: nextRange.end })); }}
       onItemResize={({ nextRange }) => { setRangeChange(`resize:${nextRange.start}:${nextRange.end}`); setTask(current => ({ ...current, startDate: nextRange.start, dueDate: nextRange.end })); }}

@@ -58,15 +58,14 @@ export default function HoursCalendar({
   const getItem = useCallback(({ row, data }: CalendarItemContext<StaffReference, Hours>) => {
     const canModifyEntry = canWrite && row.writable;
 
-    return buildHoursItem(data, {
-      onEdit: canModifyEntry ? () => edit(data) : undefined,
-      onDelete: canModifyEntry ? () => deleteHours(data) : undefined,
-    });
+    return {
+      ...buildHoursItem(data, {
+        onEdit: canModifyEntry ? () => edit(data) : undefined,
+        onDelete: canModifyEntry ? () => deleteHours(data) : undefined,
+      }),
+      draggable: canModifyEntry,
+    };
   }, [canWrite, deleteHours, edit]);
-
-  const getItemCapabilities = useCallback(({ row }: CalendarItemContext<StaffReference, Hours>) => (
-    { draggable: canWrite && row.writable }
-  ), [canWrite]);
 
   /**
    * Sends the destination day to page-owned placement actions.
@@ -109,7 +108,6 @@ export default function HoursCalendar({
       getItemRange={getHoursItemRange}
       getItem={getItem}
 
-      getItemCapabilities={getItemCapabilities}
       onItemMove={canWrite ? moveHours : undefined}
       canItemMove={canMoveWithinStaff}
 
