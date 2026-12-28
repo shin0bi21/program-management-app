@@ -1,4 +1,4 @@
-import { FlexRender, type Header, type RowData } from '@tanstack/react-table';
+import { flexRender, type Header, type RowData } from '@tanstack/react-table';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import type { TABLE_FEATURES } from '../../table.utils';
 
@@ -52,7 +52,7 @@ function TableHeaderCell<T extends RowData>({
 }: TableHeaderCellProps<T>) {
   const column = header.column.columnDef;
   const sortDirection = header.column.getIsSorted();
-  const headerLabel = <FlexRender header={header} />;
+  const headerLabel = flexRender(header.column.columnDef.header, header.getContext());
 
   return (
     <th

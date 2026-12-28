@@ -1,4 +1,4 @@
-import { FlexRender, type Cell, type Row, type RowData } from '@tanstack/react-table';
+import { flexRender, type Cell, type Row, type RowData } from '@tanstack/react-table';
 import { memo, type KeyboardEvent, type MouseEvent } from 'react';
 import type { TABLE_FEATURES } from '../../table.utils';
 
@@ -75,7 +75,7 @@ function TableRowComponent<T extends RowData>({
           key={cell.id}
           data-column-id={cell.column.id}
         >
-          <FlexRender cell={cell} />
+          {flexRender(cell.column.columnDef.cell, cell.getContext())}
         </td>
       ))}
     </tr>
