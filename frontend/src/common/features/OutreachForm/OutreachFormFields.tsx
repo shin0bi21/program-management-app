@@ -1,5 +1,4 @@
 import { Controller, type Control, type FieldErrors, type FieldValues, type Path, type UseFormRegister } from 'react-hook-form';
-import type { ReactNode } from 'react';
 import FloatingSelect from '../../components/FloatingSelect/FloatingSelect';
 import FormField from '../../components/FormField/FormField';
 import type { z } from 'zod';
@@ -28,16 +27,15 @@ interface OutreachFormFieldsProps<T extends OutreachFormValues, TOutput extends 
   register: UseFormRegister<T>;
   control: Control<T, unknown, TOutput>;
   errors: FieldErrors<T>;
-  programField?: ReactNode;
   disabled?: boolean;
 }
 
 /**
  * Displays intake fields with supplied form registration, validation, and submission locking.
- * @param props - Form controls, ID namespace, optional program choice, and locked state.
+ * @param props - Form controls, ID namespace, and locked state.
  * @example <OutreachFormFields idPrefix="lead" register={register} control={control} errors={errors} disabled />
  */
-export default function OutreachFormFields<T extends OutreachFormValues, TOutput extends FieldValues>({ idPrefix, register, control, errors, programField, disabled = false }: OutreachFormFieldsProps<T, TOutput>) {
+export default function OutreachFormFields<T extends OutreachFormValues, TOutput extends FieldValues>({ idPrefix, register, control, errors, disabled = false }: OutreachFormFieldsProps<T, TOutput>) {
   /** Namespaces a field's DOM ID. @example id('school') // lead-school */
   const id = (field: keyof OutreachFormValues) => `${idPrefix}-${field}`;
   /** Restricts registration to intake fields shared by the supplied form. @example field('school') // school */
@@ -54,7 +52,6 @@ export default function OutreachFormFields<T extends OutreachFormValues, TOutput
         <FormField id={id('dateOfBirth')} label="Date of Birth *" error={errors.dateOfBirth?.message as string | undefined}><input id={id('dateOfBirth')} type="date" max={getDate(-1)} required disabled={disabled} {...register(field('dateOfBirth'))} /></FormField>
         <FormField id={id('school')} label="School *" error={errors.school?.message as string | undefined}><input id={id('school')} disabled={disabled} {...register(field('school'))} /></FormField>
       </div>
-      {programField && <div className="form-row">{programField}</div>}
     </section>
 
     <section className="outreach-form-section" aria-labelledby={`${idPrefix}-contact-title`}>

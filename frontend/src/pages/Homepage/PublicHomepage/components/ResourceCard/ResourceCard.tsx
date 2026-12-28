@@ -11,7 +11,6 @@ interface ResourceCardProps {
   school?: string;
   imageSrc?: string;
   imageMobileSrc?: string;
-  imageAlt?: string;
 }
 
 /**
@@ -30,7 +29,6 @@ export default function ResourceCard({
   school,
   imageSrc,
   imageMobileSrc,
-  imageAlt,
 }: ResourceCardProps) {
   const initial = name.charAt(0).toUpperCase();
   const bioId = useId();
@@ -46,7 +44,7 @@ export default function ResourceCard({
               <img
                 className="resource-photo"
                 src={imageSrc}
-                alt={imageAlt ?? ''}
+                alt=""
                 loading="lazy"
                 decoding="async"
               />
