@@ -54,8 +54,7 @@ describe('Row', () => {
       getItemId: value => value.id,
       getItemRange: value => ({ start: value.start, end: value.end }),
       renderRow: () => 'Staff member',
-      onRowSelect,
-      onItemActivate,
+      rowSelectable: true,
       getItem: () => ({
         ariaLabel: 'Prepare workshop',
         summary: 'Prepare workshop',
@@ -63,6 +62,7 @@ describe('Row', () => {
         details: [],
       }),
     });
+    Object.assign(context.itemState.current, { onRowSelect, onItemActivate });
 
     render(
       <TimelineCalendarContext.Provider value={context as TimelineCalendarContextValue}>
@@ -90,7 +90,7 @@ describe('Row', () => {
       renderRow: () => 'Staff member',
       getItem: () => ({ ariaLabel: 'Task item', summary: 'Task item', details: [] }),
       getItemCapabilities: () => ({ draggable: true }),
-      onItemMove: vi.fn(),
+      itemsMovable: true,
     });
 
     render(

@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { getErrorMessage } from '../../../../../http/errors';
 import { DataBuffer, type PeriodRange, type RowPeriodData } from './DataBuffer';
 import type { CalendarPeriod } from '../../types';
@@ -47,7 +47,10 @@ export function useDataBuffer<TItem>({
   getItemRange,
 }: UseDataBufferOptions<TItem>) {
   // 1. State and refs.
-  const [data, setData] = useState<RowPeriodData<TItem>>({});
+  const [snapshot, setSnapshot] = useState<{
+    data: RowPeriodData<TItem>;
+    items: Record<string, readonly TItem[] | undefined>;
+  }>({ data: {}, items: {} });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -91,7 +94,10 @@ export function useDataBuffer<TItem>({
     if (!bufferRef.current) {
       bufferRef.current = new DataBuffer({
         load: (range, signal) => loadRef.current(range, signal),
-        onData: setData,
+        onData: nextData => setSnapshot(prev => ({
+          data: nextData,
+          items: mergeRowItems(nextData, prev.data, prev.items, item => getItemIdRef.current(item)),
+        })),
         getItemId: item => getItemIdRef.current(item),
         getItemRange: getItemRangeRef.current ? item => getItemRangeRef.current!(item) : undefined,
       });
@@ -186,7 +192,7 @@ export function useDataBuffer<TItem>({
     if (!enabled) {
       initialPeriodsRef.current = [];
     } else if (rangeChanged || resetChanged) {
-      setData({});
+      setSnapshot({ data: {}, items: {} });
       setError(null);
       setLoading(true);
       if (rangeChanged) initialPeriodsRef.current = [];
@@ -275,11 +281,9 @@ export function useDataBuffer<TItem>({
     getBuffer().removeItem(itemId);
   }, [getBuffer]);
 
-  const items = useMemo(() => getItems(data, getItemId), [data, getItemId]);
-
   return {
-    data,
-    items,
+    data: snapshot.data,
+    items: snapshot.items,
     loading,
     error,
     initialize,
@@ -292,31 +296,31 @@ export function useDataBuffer<TItem>({
 }
 
 /**
- * Flattens each row's buffered periods by stable ID; later occurrences win within a row.
- * @param data - Immutable row/period buckets; empty rows are retained.
- * @param getItemId - Stable record identity used to collapse repeated period placements.
- * @returns One array per row, ordered by first ID encounter, with each ID's last encountered record.
- * @example A row with [{ id: 'a', value: 1 }] then [{ id: 'a', value: 2 }] yields [{ id: 'a', value: 2 }].
+ * Flattens each row's buffered periods by stable ID while reusing untouched row arrays.
+ * @example Updating staff-1 preserves the flattened array reference for staff-2.
  */
-function getItems<TItem>(
-  data: RowPeriodData<TItem>,
+function mergeRowItems<TItem>(
+  nextData: RowPeriodData<TItem>,
+  previousData: RowPeriodData<TItem>,
+  previousItems: Record<string, readonly TItem[] | undefined>,
   getItemId: (item: TItem) => string,
 ) {
   const itemsByRow: Record<string, readonly TItem[] | undefined> = {};
 
-  // Collect each row independently so items stay with their owning row.
-  for (const [rowId, periods] of Object.entries(data)) {
+  for (const [rowId, periods] of Object.entries(nextData)) {
+    if (previousData[rowId] === periods && rowId in previousItems) {
+      itemsByRow[rowId] = previousItems[rowId];
+      continue;
+    }
+
     const itemsById = new Map<string, TItem>();
 
-    // Merge the row's periods; later occurrences replace earlier items with the same ID.
     for (const periodItems of Object.values(periods)) {
       for (const item of periodItems) {
-        const itemId = getItemId(item);
-        itemsById.set(itemId, item);
+        itemsById.set(getItemId(item), item);
       }
     }
 
-    // Return a flat array for this row, including an empty array when it has no items.
     itemsByRow[rowId] = [...itemsById.values()];
   }
 

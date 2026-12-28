@@ -127,17 +127,10 @@ describe('TaskCalendar', () => {
     expect(rendered.onTaskSelect).toHaveBeenCalledWith(task);
   });
 
-  it('marks only the task matching the selected ID as selected', () => {
-    const tasks = [task, { ...task, id: 'task-2' }];
+  it('forwards the selected task ID to TimelineCalendar', () => {
     renderCalendar({ selectedTaskId: task.id });
 
-    const selectedFlags = tasks.map(data => calendarState.props!.getItem({
-      row: staffMember,
-      data,
-      range: { start: data.startDate, end: data.dueDate },
-    }).selected);
-
-    expect(selectedFlags).toEqual([true, false]);
+    expect(calendarState.props?.selectedItemId).toBe(task.id);
   });
 
   it('keeps the current selection when a range mutation fails', async () => {

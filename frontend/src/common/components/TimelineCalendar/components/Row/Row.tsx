@@ -1,3 +1,4 @@
+import { memo, type ReactNode } from 'react';
 import {
   useTimelineCalendarContext,
   type ItemPlacement,
@@ -5,7 +6,7 @@ import {
 } from '../../calendarContext';
 import Cell from '../Cell/Cell';
 import Item from '../Item/Item';
-import type { CalendarItemContext, CalendarPeriod } from '../../types';
+import type { CalendarCellContext, CalendarItemContext, CalendarPeriod } from '../../types';
 import { getItemDensity, positionItems, type ItemDensity, type PositionedItem } from './utils/itemPosition';
 
 const HIDE_ITEM_SUMMARIES_AT = 8;
@@ -20,29 +21,34 @@ interface RowProps<TRow, TItemData> {
   rowId: string;
   rowIndex: number;
   items: readonly TItemData[];
+  selected?: boolean;
+  selectedItemId?: string | null;
 }
 
 /**
  * Displays one resource's date cells and items, stacking overlapping items in separate lanes.
  * @example A two-day item renders once across two columns and appears in both cell contexts.
  */
-export default function Row<TRow, TItemData>({
+const Row = memo(function Row<TRow, TItemData>({
   row,
   rowId,
   rowIndex,
   items,
+  selected = false,
+  selectedItemId = null,
 }: RowProps<TRow, TItemData>) {
   const calendar = useTimelineCalendarContext<TRow, TItemData>();
   const {
     periods, leadingPeriodWidth, gridColumns, rowHeight,
-    renderRow, selectedRowId, onRowSelect, canActivateRowCells,
-    getItemRange, getItem, onCellActivate,
+    renderRow, rowSelectable, canActivateRowCells, cellsActivatable,
+    getItemRange, getItem, itemState,
   } = calendar;
-  const selected = selectedRowId === rowId;
-  const cellActivate = canActivateRowCells?.(row) === false ? undefined : onCellActivate;
+  const cellActivate = cellsActivatable && canActivateRowCells?.(row) !== false
+    ? (context: CalendarCellContext<TRow, TItemData>) => itemState.current.onCellActivate?.(context)
+    : undefined;
 
   const selectRow = () => {
-    if (!selected) onRowSelect?.(row, 'item');
+    if (!selected) itemState.current.onRowSelect?.(row, 'item');
   };
 
   const positionedItems = positionItems(items, periods, getItemRange);
@@ -60,12 +66,12 @@ export default function Row<TRow, TItemData>({
       style={rowStyle}
     >
       <div className="row-header" role="rowheader">
-        {onRowSelect ? (
+        {rowSelectable ? (
           <button
             type="button"
             className="row-select"
             aria-pressed={selected}
-            onClick={() => onRowSelect?.(row, 'row')}
+            onClick={() => itemState.current.onRowSelect?.(row, 'row')}
           >
             {renderRow({ row, index: rowIndex })}
           </button>
@@ -82,14 +88,25 @@ export default function Row<TRow, TItemData>({
       ))}
       {rowItems.length > 0 && (
         <div className="item-layer" style={itemLayerStyle}>
-          {rowItems.map(({ id, context, placement }) => (
-            <Item key={id} id={id} placement={placement as ItemPlacement} {...getItem(context)} />
-          ))}
+          {rowItems.map(({ id, context, placement }) => {
+            const item = getItem(context);
+            return (
+              <Item
+                key={id}
+                id={id}
+                placement={placement as ItemPlacement}
+                {...item}
+                selected={item.selected || id === selectedItemId}
+              />
+            );
+          })}
         </div>
       )}
     </div>
   );
-}
+}) as <TRow, TItemData>(props: RowProps<TRow, TItemData>) => ReactNode;
+
+export default Row;
 
 function buildCellContexts<TRow, TItemData>(
   row: TRow,
@@ -117,8 +134,7 @@ function buildRowItems<TRow, TItemData>(
   const {
     periods, rowHeight,
     getItemId, getItemCapabilities,
-    itemEnvironment, itemState,
-    onItemActivate, onItemMove, onItemResize,
+    itemsMovable, itemsResizable, itemEnvironment, itemState,
   } = calendar;
 
   return positionedItems.map(positionedItem => {
@@ -141,11 +157,11 @@ function buildRowItems<TRow, TItemData>(
         startsInWindow,
         endsInWindow,
       },
-      movable: Boolean(onItemMove) && (capabilities?.draggable ?? false),
-      resizable: Boolean(onItemResize) && (capabilities?.resizable ?? false),
+      movable: itemsMovable && (capabilities?.draggable ?? false),
+      resizable: itemsResizable && (capabilities?.resizable ?? false),
       environment: itemEnvironment,
       onSelect,
-      onActivate: () => onItemActivate?.(context),
+      onActivate: () => itemState.current.onItemActivate?.(context),
     };
 
     return { id, context, placement };

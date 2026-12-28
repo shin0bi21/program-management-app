@@ -26,6 +26,9 @@ export interface ItemInteractionState<TRow = unknown, TItemData = unknown> {
   readonly periods: readonly CalendarPeriod[];
   readonly rows: readonly TRow[];
   readonly getRowId: (row: TRow) => string;
+  readonly onRowSelect?: (row: TRow, source?: 'row' | 'item') => void;
+  readonly onItemActivate?: (context: CalendarItemContext<TRow, TItemData>) => void;
+  readonly onCellActivate?: (context: CalendarCellContext<TRow, TItemData>) => void;
   readonly canItemMove?: (context: ItemMoveContext<TRow, TItemData>) => boolean;
   readonly onItemMove?: (context: ItemMoveContext<TRow, TItemData>) => void | Promise<void>;
   readonly onItemResize?: (context: ItemResizeContext<TRow, TItemData>) => void | Promise<void>;
@@ -65,21 +68,19 @@ export interface TimelineCalendarContextValue<TRow = unknown, TItemData = unknow
   rowHeader: ReactNode;
   getRowId: (row: TRow) => string;
   renderRow: (context: RenderRowContext<TRow>) => ReactNode;
-  selectedRowId?: string | null;
-  onRowSelect?: (row: TRow, source?: 'row' | 'item') => void;
+  rowSelectable: boolean;
   canActivateRowCells?: (row: TRow) => boolean;
+  cellsActivatable: boolean;
 
   getItemId: (item: TItemData) => string;
   getItemRange: (item: TItemData) => ItemRange;
   getItem: (context: CalendarItemContext<TRow, TItemData>) => CalendarItem;
   getItemCapabilities?: (context: CalendarItemContext<TRow, TItemData>) => ItemCapabilities;
+  itemsMovable: boolean;
+  itemsResizable: boolean;
 
   itemEnvironment: ItemEnvironment;
   itemState: Readonly<MutableRefObject<ItemInteractionState<TRow, TItemData>>>;
-  onItemActivate?: (context: CalendarItemContext<TRow, TItemData>) => void;
-  onItemMove?: (context: ItemMoveContext<TRow, TItemData>) => void | Promise<void>;
-  onItemResize?: (context: ItemResizeContext<TRow, TItemData>) => void | Promise<void>;
-  onCellActivate?: (context: CalendarCellContext<TRow, TItemData>) => void;
 }
 
 export const TimelineCalendarContext = createContext<TimelineCalendarContextValue | null>(null);

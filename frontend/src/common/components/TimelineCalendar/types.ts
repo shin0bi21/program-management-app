@@ -118,6 +118,7 @@ export interface TimelineCalendarProps<TRow, TItemData> {
   getItemRange: (item: TItemData) => ItemRange;
   getItem: (context: CalendarItemContext<TRow, TItemData>) => CalendarItem;
   getItemCapabilities?: (context: CalendarItemContext<TRow, TItemData>) => ItemCapabilities;
+  selectedItemId?: string | null;
 
   onItemActivate?: (context: CalendarItemContext<TRow, TItemData>) => void;
   canItemMove?: (context: ItemMoveContext<TRow, TItemData>) => boolean;

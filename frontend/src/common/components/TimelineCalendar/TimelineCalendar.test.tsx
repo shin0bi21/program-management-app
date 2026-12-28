@@ -193,6 +193,64 @@ describe('TimelineCalendar', () => {
     expect(screen.getByRole('grid', { name: 'Timeline calendar' })).toBeInTheDocument();
     expect(screen.queryByText('Hours calendar unavailable')).not.toBeInTheDocument();
   });
+
+  it('re-renders only affected rows on item updates and selection changes', () => {
+    const allRows: TestRow[] = [...rows, { id: 'staff-3', name: 'Sam Patel' }];
+    const rowTwo = [pointItem('task-2', '2026-08-09')];
+    const rowThree = [pointItem('task-3', '2026-08-09')];
+    const renderRow = vi.fn(({ row }: { row: TestRow }) => row.name);
+    const getItem = vi.fn(({ data }: { data: TestItem }) => ({
+      ariaLabel: data.id, summary: data.id, detailTitle: data.id, details: [],
+    }));
+    const onRowSelectFirst = vi.fn<NonNullable<CalendarProps['onRowSelect']>>();
+    const onRowSelectLatest = vi.fn<NonNullable<CalendarProps['onRowSelect']>>();
+    const base: Partial<CalendarProps> = {
+      rows: allRows, renderRow, getItem,
+      getRowId: row => row.id, getItemId: item => item.id, getItemRange: item => ({ start: item.start, end: item.end }),
+    };
+
+    const { rerender } = renderCalendar({
+      ...base, selectedRowId: 'staff-1', selectedItemId: null,
+      items: { 'staff-1': [pointItem('task-1', '2026-08-09')], 'staff-2': rowTwo, 'staff-3': rowThree },
+      onRowSelect: (row, source) => onRowSelectFirst(row, source),
+    });
+
+    // Updating staff-1 only re-renders staff-1.
+    renderRow.mockClear();
+    getItem.mockClear();
+    const updatedRowOne = [pointItem('task-1', '2026-08-10')];
+    rerender(buildCalendar({
+      ...base, selectedRowId: 'staff-1', selectedItemId: null,
+      items: { 'staff-1': updatedRowOne, 'staff-2': rowTwo, 'staff-3': rowThree },
+      onRowSelect: (row, source) => onRowSelectLatest(row, source),
+    }));
+    expect(renderRow.mock.calls.map(([ctx]) => ctx.row.id)).toEqual(['staff-1']);
+    expect(getItem.mock.calls.map(([ctx]) => ctx.data.id)).toEqual(['task-1']);
+
+    // Selecting an item in staff-2 only re-renders staff-2.
+    renderRow.mockClear();
+    rerender(buildCalendar({
+      ...base, selectedRowId: 'staff-1', selectedItemId: 'task-2',
+      items: { 'staff-1': updatedRowOne, 'staff-2': rowTwo, 'staff-3': rowThree },
+      onRowSelect: (row, source) => onRowSelectLatest(row, source),
+    }));
+    expect(renderRow.mock.calls.map(([ctx]) => ctx.row.id)).toEqual(['staff-2']);
+    expect(screen.getByRole('button', { name: 'task-2' })).toHaveClass('selected');
+    expect(screen.getByRole('button', { name: 'task-1' })).not.toHaveClass('selected');
+
+    // Moving row selection from staff-1 to staff-2 skips staff-3, yet staff-3 calls the latest handler.
+    renderRow.mockClear();
+    rerender(buildCalendar({
+      ...base, selectedRowId: 'staff-2', selectedItemId: 'task-2',
+      items: { 'staff-1': updatedRowOne, 'staff-2': rowTwo, 'staff-3': rowThree },
+      onRowSelect: (row, source) => onRowSelectLatest(row, source),
+    }));
+    expect(renderRow.mock.calls.map(([ctx]) => ctx.row.id)).toEqual(['staff-1', 'staff-2']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sam Patel' }));
+    expect(onRowSelectFirst).not.toHaveBeenCalled();
+    expect(onRowSelectLatest).toHaveBeenCalledWith(allRows[2], 'row');
+  });
 });
 
 function renderCalendar(overrides: Partial<CalendarProps> = {}) {

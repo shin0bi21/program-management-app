@@ -5,6 +5,8 @@ interface GridProps<TRow, TItemData> {
   rows: readonly TRow[];
   firstRowIndex: number;
   items: Record<string, readonly TItemData[] | undefined>;
+  selectedRowId?: string | null;
+  selectedItemId?: string | null;
   topSpacerHeight: number;
   bottomSpacerHeight: number;
 }
@@ -23,6 +25,8 @@ export default function Grid<TRow, TItemData>({
   rows,
   firstRowIndex,
   items,
+  selectedRowId,
+  selectedItemId,
   topSpacerHeight,
   bottomSpacerHeight,
 }: GridProps<TRow, TItemData>) {
@@ -34,6 +38,7 @@ export default function Grid<TRow, TItemData>({
     today,
     rowHeader,
     getRowId,
+    getItemId,
   } = useTimelineCalendarContext<TRow, TItemData>();
   const currentPeriodKey = periods.find(period => today >= period.start && today < period.end)?.key;
 
@@ -57,13 +62,20 @@ export default function Grid<TRow, TItemData>({
       <div style={{ height: topSpacerHeight }} aria-hidden="true" />
       {rows.map((row, visibleIndex) => {
         const rowId = getRowId(row);
+        const rowItems = items[rowId] ?? EMPTY_ITEMS;
+        const rowSelectedItemId = selectedItemId != null
+          && rowItems.some(item => getItemId(item) === selectedItemId)
+          ? selectedItemId
+          : null;
         return (
           <Row
             key={rowId}
             row={row}
             rowId={rowId}
             rowIndex={firstRowIndex + visibleIndex}
-            items={items[rowId] ?? EMPTY_ITEMS}
+            items={rowItems}
+            selected={selectedRowId === rowId}
+            selectedItemId={rowSelectedItemId}
           />
         );
       })}

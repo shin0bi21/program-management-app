@@ -331,4 +331,26 @@ describe('useDataBuffer', () => {
     expect(result.current.items).toBe(items);
     expect(result.current.items.staff).toBe(items.staff);
   });
+
+  it('reuses untouched row arrays when another row is upserted or removed', async () => {
+    const load = vi.fn<BufferOptions['load']>().mockResolvedValue({
+      'staff-1': { '2026-08-09': [{ id: 'task-1' }] },
+      'staff-2': { '2026-08-09': [{ id: 'task-2' }] },
+    });
+    const { result } = renderHook(() => useDataBuffer<Item>({ load, getItemId: value => value.id }));
+
+    act(() => result.current.initialize(buildInitialDayPeriods('2026-08-09', 1)));
+    await waitFor(() => expect(result.current.items['staff-2']).toEqual([{ id: 'task-2' }]));
+    const staffTwoItems = result.current.items['staff-2'];
+
+    const updated = { id: 'task-1' };
+    act(() => result.current.upsertItem('staff-1', '2026-08-09', updated));
+    expect(result.current.items['staff-1']).toEqual([updated]);
+    expect(result.current.items['staff-1']?.[0]).toBe(updated);
+    expect(result.current.items['staff-2']).toBe(staffTwoItems);
+
+    act(() => result.current.removeItem('task-1'));
+    expect(result.current.items['staff-1']).toEqual([]);
+    expect(result.current.items['staff-2']).toBe(staffTwoItems);
+  });
 });
