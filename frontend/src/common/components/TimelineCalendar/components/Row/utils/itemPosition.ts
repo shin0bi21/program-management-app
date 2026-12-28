@@ -1,8 +1,9 @@
-import type { CalendarPeriod, ItemRange } from '../../../types';
+import type { DateRange } from '../../../../../utils/dateRange';
+import type { CalendarPeriod } from '../../../types';
 
 /** Anything carrying a calendar item, whose inclusive start and end decide its placement. */
 interface ItemTarget {
-  item: ItemRange;
+  item: DateRange;
 }
 
 export interface PositionedItem<TTarget> {

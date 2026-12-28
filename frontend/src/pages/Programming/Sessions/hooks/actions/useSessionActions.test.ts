@@ -66,7 +66,7 @@ describe('useSessionActions', () => {
     act(() => result.current.delete(session));
     await act(() => (openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>).onConfirm());
 
-    expect(calendar.remove).toHaveBeenCalledWith(session.id);
+    expect(calendar.remove).toHaveBeenCalledWith(session);
     expect(onSessionRemoved).toHaveBeenCalledWith(session.id);
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(result.current.calendarRevision).toBe(0);

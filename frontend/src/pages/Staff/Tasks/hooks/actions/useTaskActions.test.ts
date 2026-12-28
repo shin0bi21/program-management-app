@@ -85,7 +85,7 @@ describe('useTaskActions', () => {
     await act(async () => (openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>).onConfirm());
 
     expect(deleteTask).toHaveBeenCalledWith('task-1');
-    expect(rendered.calendar.remove).toHaveBeenCalledWith('task-1');
+    expect(rendered.calendar.remove).toHaveBeenCalledWith(task);
     expect(rendered.onTaskRemoved).toHaveBeenCalledWith('task-1');
     expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['tasks', 'table'] });
   });

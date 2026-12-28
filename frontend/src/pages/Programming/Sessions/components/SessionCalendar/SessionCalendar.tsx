@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
+import useCalendarPreference from '../../../../../common/features/Preferences/device/calendar/useCalendarPreference';
 import type {
   ItemMoveContext,
   RenderRowContext,
@@ -12,8 +13,6 @@ import useSessionCalendarData from './hooks/useSessionCalendarData';
 import buildSessionItem from './SessionItem/SessionItem';
 import type useSessionActions from '../../hooks/actions/useSessionActions';
 import type useSessionSelection from '../../hooks/selection/useSessionSelection';
-
-const SESSION_CALENDAR_POSITION_KEY = 'resource-calendar:sessions:position';
 
 interface SessionCalendarProps {
   ready?: boolean;
@@ -48,6 +47,7 @@ export default function SessionCalendar({
   const { add, edit, delete: remove, move } = actions;
   const { selectedProgramId, selectedSessionId, selectProgram, selectSession } = selection;
 
+  const { position, setPosition } = useCalendarPreference('session-preferences');
   const calendar = useSessionCalendarData(filters, dateRange, cycles, calendarCacheRef, ready, revision);
 
   const visiblePrograms = useMemo(() => {
@@ -76,7 +76,8 @@ export default function SessionCalendar({
     <TimelineCalendar
       ariaLabel="Sessions calendar"
       dateRange={dateRange ?? undefined}
-      positionStorageKey={SESSION_CALENDAR_POSITION_KEY}
+      position={position}
+      onPositionChange={setPosition}
       onPeriodsBuilt={calendar.onPeriodsBuilt}
       onInitialPeriods={calendar.initialize}
       onPeriodsReset={calendar.reset}

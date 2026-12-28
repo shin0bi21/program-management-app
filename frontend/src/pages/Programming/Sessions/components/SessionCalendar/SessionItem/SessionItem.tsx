@@ -4,6 +4,7 @@ import SessionTypeLabel from '../../SessionTypeLabel/SessionTypeLabel';
 import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import { formatShortDate } from '../../../../../../common/utils/date';
 import { formatSessionTime } from '../../../utils/sessionSchedule';
+import { getSessionRange } from '../hooks/useSessionCalendarData';
 import './SessionItem.css';
 
 interface SessionItemOptions {
@@ -25,8 +26,7 @@ export default function buildSessionItem(
 
   return {
     id: session.id,
-    start: session.date,
-    end: session.date,
+    ...getSessionRange(session),
     className: `session-item ${session.status}`,
     ariaLabel: `${session.title}, ${session.program}, ${session.cycle ?? 'Outside cycle dates'}, ${session.sessionType}, ${date}, ${startTime} to ${endTime}, ${session.statusLabel}`,
     summary: session.title,

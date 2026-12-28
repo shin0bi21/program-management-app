@@ -1,10 +1,10 @@
 import { useTimelineCalendarContext } from '../../calendarContext';
-import type { CalendarRecord } from '../../types';
+import type { CalendarRecord, RowRecords } from '../../types';
 import Row from '../Row/Row';
 
 interface GridProps {
   rows: readonly CalendarRecord[];
-  records: Record<string, readonly CalendarRecord[] | undefined>;
+  records: RowRecords<CalendarRecord>;
   selectedRowId?: string | null;
   selectedItemId?: string | null;
   topSpacerHeight: number;

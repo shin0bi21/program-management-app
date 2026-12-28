@@ -1,7 +1,7 @@
 import { useRef, type PointerEvent as ReactPointerEvent } from 'react';
 import { Temporal } from 'temporal-polyfill';
 import type { ItemEnvironment, ItemPlacement } from '../../../../calendarContext';
-import type { ItemRange } from '../../../../types';
+import type { DateRange } from '../../../../../../utils/dateRange';
 import { getEdgeScrollDelta, getPeriodZoneBounds } from '../../utils/edgeAutoScroll';
 import { createItemPreview } from '../../utils/itemPreview';
 
@@ -13,10 +13,10 @@ interface ActiveMove {
   startScrollLeft: number;
 
   // Original period placement
-  originalRange: ItemRange;
+  originalRange: DateRange;
 
   // Pending move result
-  nextRange: ItemRange;
+  nextRange: DateRange;
   delta: number;
   destinationRowId?: string;
 

@@ -2,6 +2,7 @@ import type { CalendarItem } from '../../../../../../common/components/TimelineC
 import { formatShortDate } from '../../../../../../common/utils/date';
 import TaskStatusLabel from '../../TaskStatusLabel/TaskStatusLabel';
 import type { Task } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
+import { getTaskRange } from '../hooks/useTaskCalendarData';
 import './TaskItem.css';
 
 interface TaskItemOptions {
@@ -24,8 +25,7 @@ export default function buildTaskItem(
 
   return {
     id: task.id,
-    start: task.startDate,
-    end: task.dueDate,
+    ...getTaskRange(task),
     className: `task-item ${task.schedule ?? task.status}`,
     ariaLabel: `${task.title}, ${task.statusLabel}, ${startDate} to ${dueDate}`,
     summary: <>{task.title} · {task.categoryLabel}</>,

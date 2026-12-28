@@ -1,20 +1,10 @@
 import { useCallback, useEffect } from 'react';
 import { useDataBuffer } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer';
-import type { PeriodRange } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/DataBuffer';
 import type { Session, SessionFilters } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import type { CycleReference } from '../../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import type useSessionActions from '../../../hooks/actions/useSessionActions';
 import { getSessionsCalendarData } from '../api/sessionCalendar.api';
-
-/**
- * Places a single-day session directly on its saved business date.
- * @param session - Canonical session with a validated date.
- * @example getSessionRange(session) // { start: session.date, end: session.date }
- */
-function getSessionRange(session: Session) {
-  return { start: session.date, end: session.date };
-}
 
 /**
  * Loads complete sessions into the calendar range buffer and binds mutation cache callbacks.
@@ -34,35 +24,22 @@ export default function useSessionCalendarData(
   ready = true,
   revision = 0,
 ) {
-  const loadRange = useCallback(async ({ start, end }: PeriodRange, signal: AbortSignal) => {
-    if (!dateRange) return {};
+  const loadRange = useCallback(async (range: DateRange, signal: AbortSignal) => {
+    if (!dateRange) return [];
 
-    const sessions = await getSessionsCalendarData(
-      { filters, dateRange },
-      { start: start.key, end: end.key },
-      { signal },
-    );
-
-    signal.throwIfAborted();
-    const data: Record<string, Record<string, Session[]>> = {};
-    for (const session of sessions) {
-      data[session.programId] ??= {};
-      data[session.programId][start.key] ??= [];
-      data[session.programId][start.key].push(session);
-    }
-
-    return data;
+    return getSessionsCalendarData({ filters, dateRange }, range, { signal });
   }, [filters, dateRange]);
 
   const calendar = useDataBuffer({
     load: loadRange,
-    getItemRange: getSessionRange,
+    getRowId: session => session.programId,
+    getRange: getSessionRange,
     enabled: ready && Boolean(dateRange),
     rangeKey: dateRange ? `${dateRange.start}:${dateRange.end}` : '',
     resetKey: JSON.stringify([filters, revision]),
     errorMessage: 'Unable to load sessions calendar data',
   });
-  const { upsertItem, removeItem } = calendar;
+  const { upsertRecord, removeRecord } = calendar;
 
   useEffect(() => {
     const selectedCycles = cycles.filter(cycle => filters.cycleIds.includes(cycle.id));
@@ -72,19 +49,28 @@ export default function useSessionCalendarData(
           && !selectedCycles.some(cycle => cycle.startsOn <= session.date && session.date <= cycle.endsOn);
 
         if (outsideSelectedCycles) {
-          removeItem(session.id);
+          removeRecord(session);
           return;
         }
 
-        upsertItem(session.programId, session.date, session);
+        upsertRecord(session);
       },
-      remove: removeItem,
+      remove: removeRecord,
     };
 
     return () => {
       calendarCacheRef.current = null;
     };
-  }, [calendarCacheRef, cycles, filters.cycleIds, removeItem, upsertItem]);
+  }, [calendarCacheRef, cycles, filters.cycleIds, removeRecord, upsertRecord]);
 
   return calendar;
+}
+
+/**
+ * Places a single-day session directly on its saved business date.
+ * @param session - Canonical session with a validated date.
+ * @example getSessionRange(session) // { start: session.date, end: session.date }
+ */
+export function getSessionRange(session: Session) {
+  return { start: session.date, end: session.date };
 }

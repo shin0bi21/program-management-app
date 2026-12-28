@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import TimelineCalendar from './TimelineCalendar';
-import type { ItemMoveContext, ItemResizeContext } from './types';
+import type { CalendarPosition, ItemMoveContext, ItemResizeContext } from './types';
 
 interface StoryRow {
   id: string;
@@ -178,17 +178,27 @@ export function ItemDensity() {
   </div>;
 }
 
+// Survives remounting the story, like a page's saved preference.
+const saved: { position: CalendarPosition | null } = { position: null };
+
 export function PersistedPosition() {
+  const [position, setPosition] = useState(saved.position);
+  useEffect(() => {
+    saved.position = position;
+  }, [position]);
+
   return <div style={{ height: '420px', padding: '16px' }}>
     <TimelineCalendar<StoryRow, StoryItem>
       rows={rows.slice(0, 3)}
       records={{}}
       initialDate={'2026-08-08'}
-      positionStorageKey="timeline-calendar:playwright-position"
+      position={position}
+      onPositionChange={setPosition}
       ariaLabel="Persisted-position row calendar"
       rowHeader="Staff member"
       renderRow={({ row }) => <span>{row.name}</span>}
       getItem={item => ({ ...item, ariaLabel: item.label, summary: item.label, details: [] })}
     />
+    <input hidden readOnly data-testid="saved-offset" value={position?.offset ?? ''} />
   </div>;
 }

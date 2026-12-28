@@ -14,7 +14,6 @@ const scrollToOffset = vi.fn<ReturnType<typeof useVirtualizer>['scrollToOffset']
 describe('usePeriodVirtualization', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    localStorage.clear();
     mockWindow([1, 2, 3]);
   });
 
@@ -68,6 +67,7 @@ describe('usePeriodVirtualization', () => {
 
   it('scrolls to a requested date and resets data around that target', () => {
     const onPeriodsReset = vi.fn<NonNullable<PeriodVirtualizationOptions['onPeriodsReset']>>();
+    const onPositionChange = vi.fn<NonNullable<PeriodVirtualizationOptions['onPositionChange']>>();
     const { result } = renderHook(() => usePeriodVirtualization({
       periodDefinition: dayPeriodDefinition,
       initialDate: '2026-08-10',
@@ -76,13 +76,14 @@ describe('usePeriodVirtualization', () => {
       overscan: 1,
       periodWidth: 100,
       coveredLeftWidth: 25,
-      positionStorageKey: 'calendar:test-position',
+      onPositionChange,
       onPeriodsReset,
     }));
 
     act(() => result.current.goToDate('2026-08-11'));
 
     expect(scrollToOffset).toHaveBeenCalledWith(300, { align: 'start' });
+    expect(onPositionChange).toHaveBeenCalledWith({ date: '2026-08-11', offset: 0 });
     expect(onPeriodsReset).toHaveBeenCalledWith([
       expect.objectContaining({ key: '2026-08-10' }),
       expect.objectContaining({ key: '2026-08-11' }),

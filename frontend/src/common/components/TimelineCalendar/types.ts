@@ -13,10 +13,13 @@ export interface CalendarPeriod {
   end: string;
 }
 
-/** Inclusive period key range (`start === end` for single-period items). */
-export interface ItemRange {
-  start: string;
-  end: string;
+/** Resource row ID → that row's source records. */
+export type RowRecords<TRecord> = Record<string, readonly TRecord[] | undefined>;
+
+/** Horizontal scroll position: the first visible day and the pixels scrolled into it. */
+export interface CalendarPosition {
+  date: string;
+  offset: number;
 }
 
 export interface CalendarItemDetail {
@@ -37,7 +40,7 @@ export interface CalendarItemAction {
  * Everything the calendar needs to place, show, and interact with one record.
  * Pages build it from their own records; leaving out an optional field leaves out that display or interaction.
  */
-export interface CalendarItem extends CalendarRecord, ItemRange {
+export interface CalendarItem extends CalendarRecord, DateRange {
   ariaLabel: string;
   draggable?: boolean;
   resizable?: boolean;
@@ -62,17 +65,17 @@ export interface CalendarItemContext<TRow, TRecord> {
 export interface ItemResizeContext<TRow, TRecord> {
   row: TRow;
   record: TRecord;
-  originalRange: ItemRange;
-  nextRange: ItemRange;
+  originalRange: DateRange;
+  nextRange: DateRange;
   edge: 'start' | 'end';
 }
 
 export interface ItemMoveContext<TRow, TRecord> {
   row: TRow;
   record: TRecord;
-  originalRange: ItemRange;
+  originalRange: DateRange;
   destinationRow: TRow;
-  nextRange: ItemRange;
+  nextRange: DateRange;
 }
 
 export interface PeriodDefinition {
@@ -97,7 +100,8 @@ export interface TimelineCalendarProps<TRow extends CalendarRecord, TRecord exte
 
   periodDefinition?: PeriodDefinition;
   initialDate?: string;
-  positionStorageKey?: string;
+  position?: CalendarPosition | null;
+  onPositionChange?: (position: CalendarPosition) => void;
   periodCount?: number;
   dateRange?: DateRange;
   overscanPeriods?: number;
@@ -115,7 +119,7 @@ export interface TimelineCalendarProps<TRow extends CalendarRecord, TRecord exte
   selectedRowId?: string | null;
   onRowSelect?: (row: TRow, source?: 'row' | 'item') => void;
 
-  records: Record<string, readonly TRecord[] | undefined>;
+  records: RowRecords<TRecord>;
   getItem: (record: TRecord, row: TRow) => CalendarItem;
   selectedItemId?: string | null;
 

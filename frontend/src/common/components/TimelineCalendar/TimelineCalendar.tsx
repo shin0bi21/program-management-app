@@ -17,7 +17,6 @@ import {
   type TimelineCalendarContextValue,
 } from './calendarContext';
 import type { CalendarRecord, TimelineCalendarProps } from './types';
-import { loadCalendarPosition } from './utils/calendarPosition';
 import './TimelineCalendar.css';
 
 const PERIOD_WIDTH = 150;
@@ -26,13 +25,14 @@ const HEADER_HEIGHT = 40;
 
 /**
  * Displays items across date columns and resource rows, rendering only the nearby rows/columns.
- * Initial position is read once on mount; callers own item updates and handle rejected save requests.
+ * The position is read once on mount; callers own item updates and handle rejected save requests.
  * @param props.rows - Resources shown down the calendar, such as staff members or programs.
  * @param props.records - Source records grouped by resource row ID, such as each staff member's tasks.
  * @param props.getItem - Converts a record into the item the calendar shows; keep it stable so unchanged rows are not rebuilt.
  * @param props.dateRange - Earliest/latest dates the user may navigate to; both included.
  * @param props.periodDefinition - Builds a nonempty chronological window containing the restored or initial anchor; dateRange always builds days.
- * @param props.positionStorageKey - Browser storage key for remembering scroll position.
+ * @param props.position - Saved position to open at instead of initialDate.
+ * @param props.onPositionChange - Reports the position to save after horizontal scrolling or navigation; keep it stable.
  * @param props.onRowSelect - Reports the selected resource and whether a row header or item selected it.
  * @param props.onItemMove - Saves an item's new date range and destination resource.
  * @param props.onItemResize - Saves an item's changed start or end date.
@@ -48,7 +48,8 @@ export default function TimelineCalendar<TRow extends CalendarRecord, TRecord ex
   // Periods and range loading
   periodDefinition = dayPeriodDefinition,
   initialDate = getDate(),
-  positionStorageKey,
+  position,
+  onPositionChange,
   periodCount = 2500,
   dateRange,
   overscanPeriods = 14,
@@ -91,14 +92,14 @@ export default function TimelineCalendar<TRow extends CalendarRecord, TRecord ex
   errorTitle = 'Calendar unavailable',
   onRetry,
 }: TimelineCalendarProps<TRow, TRecord>) {
-  const [initialPosition] = useState(() => loadCalendarPosition(positionStorageKey, initialDate));
+  const [initialPosition] = useState(() => position ?? { date: initialDate, offset: 0 });
   const [navigationAnchor, setNavigationAnchor] = useState(() => initialPosition.date);
 
   const { periods, allPeriods, viewportRef, goToDate, visibleYear, leadingPeriodWidth, trailingPeriodWidth } = usePeriodVirtualization({
     periodDefinition,
     initialDate: initialPosition.date,
     initialOffset: initialPosition.offset,
-    positionStorageKey,
+    onPositionChange,
     periodCount,
     dateRange,
     overscan: overscanPeriods,

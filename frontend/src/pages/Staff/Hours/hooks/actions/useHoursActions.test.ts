@@ -103,7 +103,7 @@ describe('useHoursActions', () => {
     await act(async () => (openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>).onConfirm());
 
     expect(deleteHours).toHaveBeenCalledWith('entry-1');
-    expect(rendered.calendar.remove).toHaveBeenCalledWith('entry-1');
+    expect(rendered.calendar.remove).toHaveBeenCalledWith(entry);
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
       ['hours', 'dashboard'],
     ]);
