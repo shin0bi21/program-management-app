@@ -1,25 +1,15 @@
-import { getBoundedDate } from '../../utils/dateRange';
 import { getDate } from '../../utils/date';
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useState } from 'react';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import MessageOverlay from '../MessageOverlay/MessageOverlay';
 import { usePeriodVirtualization } from './hooks/usePeriodVirtualization/usePeriodVirtualization';
-import { usePointerSession } from './hooks/usePointerSession/usePointerSession';
-import { useRowVirtualization } from './hooks/useRowVirtualization/useRowVirtualization';
 import { useToday } from './hooks/useToday/useToday';
 import Toolbar from './components/Toolbar/Toolbar';
 import Grid from './components/Grid/Grid';
-import { addDays } from './utils/periods';
-import {
-  TimelineCalendarContext,
-  type ItemEnvironment,
-  type ItemInteractionState,
-  type TimelineCalendarContextValue,
-} from './calendarContext';
-import { PERIOD_WIDTH, ROW_HEADER_WIDTH, ROW_HEIGHT, type CalendarRecord, type TimelineCalendarProps } from './types';
+import GridBody from './components/GridBody/GridBody';
+import GridHeader from './components/GridHeader/GridHeader';
+import { PERIOD_WIDTH, ROW_HEADER_WIDTH, type CalendarRecord, type TimelineCalendarProps } from './types';
 import './TimelineCalendar.css';
-
-const NAVIGATION_DAYS = 7;
 
 /**
  * Displays items across date columns and resource rows, rendering only the nearby rows/columns.
@@ -49,38 +39,31 @@ export default function TimelineCalendar<TRow extends CalendarRecord, TRecord ex
   onPeriodsBuilt,
   onPeriodsReset,
 
-  // Rows and selection
+  // Rows
   rows,
   rowHeader = 'Row',
-  renderRow,
-  selectedRowId,
-  onRowSelect,
-
-  // Item data and rendering
-  records,
-  getItem,
-  selectedItemId,
-
-  // Item interactions
-  onItemActivate,
-  canItemMove,
-  onItemMove,
-  onItemResize,
-
-  // Cell actions
-  onCellActivate,
-  canActivateRowCells,
 
   // Availability and error reporting
   loading = false,
   error = null,
   errorTitle = 'Calendar unavailable',
   onRetry,
+
+  // Row, item, and cell props that only GridBody uses
+  ...bodyProps
 }: TimelineCalendarProps<TRow, TRecord>) {
   const [initialPosition] = useState(() => position ?? { date: initialDate, offset: 0 });
-  const [navigationAnchor, setNavigationAnchor] = useState(() => initialPosition.date);
 
-  const { periods, allPeriods, viewportRef, goToDate, visibleYear, leadingPeriodWidth, trailingPeriodWidth } = usePeriodVirtualization({
+  const {
+    periods,
+    allPeriods,
+    viewportRef,
+    getFirstVisibleDate,
+    goToDate,
+    visibleYear,
+    leadingPeriodWidth,
+    trailingPeriodWidth,
+  } = usePeriodVirtualization({
     initialDate: initialPosition.date,
     initialOffset: initialPosition.offset,
     onPositionChange,
@@ -90,68 +73,8 @@ export default function TimelineCalendar<TRow extends CalendarRecord, TRecord ex
     onPeriodsReset,
   });
 
-  const visibleRows = useRowVirtualization(rows, viewportRef);
-
   const gridColumns = `${ROW_HEADER_WIDTH}px ${leadingPeriodWidth}px repeat(${periods.length}, ${PERIOD_WIDTH}px) ${trailingPeriodWidth}px`;
   const { today, refreshDate } = useToday();
-  const todayIsInRange = today >= allPeriods[0].start && today < allPeriods[allPeriods.length - 1].end;
-
-  const pointer = usePointerSession();
-  const latestState: ItemInteractionState = {
-    periods: allPeriods, rows,
-    onRowSelect, onItemActivate, onCellActivate,
-    canItemMove, onItemMove, onItemResize,
-  };
-  const stateRef = useRef(latestState);
-  useLayoutEffect(() => {
-    // Active sessions and event handlers always read committed props without re-rendering rows.
-    stateRef.current = latestState;
-  });
-
-  const itemEnvironment = useMemo<ItemEnvironment>(() => ({
-    viewportRef,
-    onPointerSessionRequest: pointer.startPointerSession,
-    onClickSuppressionRequest: pointer.suppressNextClick,
-    isClickSuppressed: pointer.isClickSuppressed,
-  }), [viewportRef, pointer.startPointerSession, pointer.suppressNextClick, pointer.isClickSuppressed]);
-
-  const rowSelectable = Boolean(onRowSelect);
-  const cellsActivatable = Boolean(onCellActivate);
-
-  const calendarContext = useMemo<TimelineCalendarContextValue>(() => ({
-    gridColumns, leadingPeriodWidth, periods, today,
-    rowHeader, renderRow, rowSelectable, canActivateRowCells, cellsActivatable,
-    getItem, itemEnvironment, stateRef,
-  }), [
-    gridColumns, leadingPeriodWidth, periods, today,
-    rowHeader, renderRow, rowSelectable, canActivateRowCells, cellsActivatable,
-    getItem, itemEnvironment,
-  ]);
-
-  /**
-   * Moves the navigation anchor one week and clamps it to the applied range before scrolling.
-   * @example Navigating beyond an applied May 1–3 range stops at May 3.
-   */
-  function navigateCalendar(direction: 'previous' | 'next') {
-    const currentAnchor = getBoundedDate(navigationAnchor, dateRange);
-    const requestedAnchor = addDays(currentAnchor, direction === 'previous' ? -NAVIGATION_DAYS : NAVIGATION_DAYS);
-    const nextAnchor = getBoundedDate(requestedAnchor, dateRange);
-
-    setNavigationAnchor(nextAnchor);
-    goToDate(nextAnchor);
-  }
-
-  /**
-   * Refreshes the clock and navigates only when today belongs to the built period range.
-   * @example Today outside the selected cycle bounds leaves the viewport unchanged.
-   */
-  function goToToday() {
-    const today = refreshDate();
-    if (today < allPeriods[0].start || today >= allPeriods[allPeriods.length - 1].end) return;
-
-    setNavigationAnchor(today);
-    goToDate(today);
-  }
 
   if (error) {
     return <MessageOverlay inline messages={[{
@@ -170,28 +93,40 @@ export default function TimelineCalendar<TRow extends CalendarRecord, TRecord ex
       )}
       <Toolbar
         year={visibleYear}
-        onToday={goToToday}
-        todayDisabled={!todayIsInRange}
-        onPrevious={() => navigateCalendar('previous')}
-        onNext={() => navigateCalendar('next')}
+        allPeriods={allPeriods}
+        today={today}
+        refreshDate={refreshDate}
+        getFirstVisibleDate={getFirstVisibleDate}
+        goToDate={goToDate}
       />
-      <div
-        ref={viewportRef}
-        className={`body${pointer.activeType ? ` ${pointer.activeType}` : ''}`}
-        role="grid"
-        aria-label={ariaLabel}
-      >
-        <TimelineCalendarContext.Provider value={calendarContext}>
-          <Grid
-            rows={visibleRows.rows}
-            records={records}
-            selectedRowId={selectedRowId}
-            selectedItemId={selectedItemId}
-            topSpacerHeight={visibleRows.first * ROW_HEIGHT}
-            bottomSpacerHeight={(rows.length - visibleRows.last) * ROW_HEIGHT}
+      <Grid
+        viewportRef={viewportRef}
+        ariaLabel={ariaLabel}
+        rowCount={rows.length}
+        header={(
+          <GridHeader
+            periods={periods}
+            today={today}
+            rowHeader={rowHeader}
+            gridColumns={gridColumns}
+            leadingPeriodWidth={leadingPeriodWidth}
           />
-        </TimelineCalendarContext.Provider>
-      </div>
+        )}
+      >
+        {({ first, last }) => (
+          <GridBody
+            {...bodyProps}
+            rows={rows}
+            first={first}
+            last={last}
+            viewportRef={viewportRef}
+            periods={periods}
+            allPeriods={allPeriods}
+            gridColumns={gridColumns}
+            leadingPeriodWidth={leadingPeriodWidth}
+          />
+        )}
+      </Grid>
     </div>
   );
 }

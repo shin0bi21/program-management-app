@@ -46,7 +46,7 @@ export interface CalendarItemAction {
 }
 
 /**
- * Everything the calendar needs to place, show, and interact with one record.
+ * Everything the calendar needs to place, show, and interact with one record; its `id` is the record's `id`.
  * Pages build it from their own records; leaving out an optional field leaves out that display or interaction.
  */
 export interface CalendarItem extends CalendarRecord, DateRange {

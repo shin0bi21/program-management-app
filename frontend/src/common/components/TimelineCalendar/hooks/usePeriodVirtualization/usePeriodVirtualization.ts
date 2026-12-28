@@ -1,5 +1,5 @@
 import { Temporal } from 'temporal-polyfill';
-import { isDateRange, type DateRange } from '../../../../utils/dateRange';
+import { getBoundedDate, isDateRange, type DateRange } from '../../../../utils/dateRange';
 import { addDays, buildDayPeriod, buildInitialDayPeriods } from '../../utils/periods';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
@@ -106,9 +106,7 @@ export function usePeriodVirtualization({
    * @example goToDate('2026-08-19') // scrolls to Aug 19 and reports the periods around it
    */
   const goToDate = useCallback((date: string) => {
-    const boundedDate = dateRange
-      ? [allPeriods[0].start, date, allPeriods[allPeriods.length - 1].start].sort()[1]
-      : date;
+    const boundedDate = getBoundedDate(date, dateRange);
     const targetIndex = allPeriods.findIndex(period => boundedDate >= period.start && boundedDate < period.end);
 
     if (targetIndex < 0) throw new Error('Calendar target date is outside its virtual period range');
@@ -121,6 +119,18 @@ export function usePeriodVirtualization({
 
     onPeriodsReset?.(allPeriods.slice(resetStart, resetEnd));
   }, [allPeriods, dateRange, onPeriodsReset, onPositionChange, virtualizer]);
+
+  /**
+   * Reads the leftmost day beside the row header, including one that is partly scrolled past.
+   * @example At scrollLeft 350, returns the third day.
+   */
+  function getFirstVisibleDate() {
+    // Zoomed browsers can settle a fraction of a pixel short of the requested scroll position.
+    const scrollLeft = Math.round(viewportRef.current?.scrollLeft ?? 0);
+    const periodIndex = Math.min(allPeriods.length - 1, Math.floor(scrollLeft / PERIOD_WIDTH));
+
+    return allPeriods[periodIndex].key;
+  }
 
   const rangeKey = dateRange ? `${dateRange.start}:${dateRange.end}` : '';
   const previousRangeKey = useRef(rangeKey);
@@ -203,6 +213,7 @@ export function usePeriodVirtualization({
     periods,
     allPeriods,
     viewportRef,
+    getFirstVisibleDate,
     goToDate,
     visibleYear,
     leadingPeriodWidth,

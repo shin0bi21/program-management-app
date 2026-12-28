@@ -1,28 +1,42 @@
-import { useRef, type MouseEvent } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import FloatingMenuPanel from '../../../FloatingMenu/FloatingMenuPanel';
-import type { ItemPlacement } from '../../calendarContext';
+import type { ItemDensity } from '../Row/utils/itemPosition';
 import type { CalendarItem } from '../../types';
 import useItemDetails from './hooks/useItemDetails/useItemDetails';
 import useItemMenu from './hooks/useItemMenu/useItemMenu';
-import useItemMove from './hooks/useItemMove/useItemMove';
-import useItemResize from './hooks/useItemResize/useItemResize';
 import './Item.css';
 
 interface ItemProps extends CalendarItem {
-  placement?: ItemPlacement;
+  /** Row-calculated placement; leave it out to show the item on its own, outside a calendar row. */
+  layout?: {
+    style: CSSProperties;
+    density: ItemDensity;
+    startsInWindow: boolean;
+    endsInWindow: boolean;
+    hideSummary: boolean;
+  };
+  onSelect?: () => void;
+  onActivate?: () => void;
   selected?: boolean;
 }
 
 /**
- * Displays one calendar item with hover/focus details and optional actions, moving, and resizing.
+ * Displays one calendar item with hover/focus details, optional actions, and resize handles.
+ * GridBody runs moves and resizes; it finds the pressed item and handle by their data attributes.
  * @example A three-day task shows one title across its date columns and its full schedule on hover.
  */
 export default function Item({
   id,
-  placement,
-  ariaLabel,
+  start,
+  end,
+  layout,
   selected = false,
+  onSelect,
+  onActivate,
+  draggable,
+  resizable,
+  ariaLabel,
   className = '',
   leading,
   summary,
@@ -39,26 +53,22 @@ export default function Item({
   const itemDetails = useItemDetails(triggerRef);
   const menu = useItemMenu({ triggerRef, hasActions, hideDetails: itemDetails.hideDetails, showDetails: itemDetails.showDetails });
 
-  const move = useItemMove(placement, itemDetails.hideDetails);
-  const resize = useItemResize(id, placement, itemDetails.hideDetails);
-
   /**
-   * Ignores the click left by a drag; ordinary clicks select the item's row before activation.
-   * @example A completed drag cannot also select or open the underlying item.
+   * Shows the handle for one edge; its click selects the row but stops before activating the item.
+   * @example resizeHandle('end') // a button labelled "Resize end of task-1"
    */
-  const handleClickCapture = (event: MouseEvent<HTMLDivElement>) => {
-    if (!placement) return;
+  function resizeHandle(edge: 'start' | 'end') {
+    return (
+      <button
+        type="button"
+        className={`resize-handle ${edge}`}
+        data-resize-edge={edge}
+        aria-label={`Resize ${edge} of ${id}`}
+        onClick={event => event.stopPropagation()}
+      />
+    );
+  }
 
-    if (placement.environment.isClickSuppressed()) {
-      event.preventDefault();
-      event.stopPropagation();
-      return;
-    }
-
-    placement.onSelect();
-  };
-
-  const handleActivate = () => placement?.onActivate();
   const content = (
     <>
       <button
@@ -163,25 +173,23 @@ export default function Item({
     </>
   );
 
-  if (!placement) return content;
-
-  const { layout, target } = placement;
+  if (!layout) return content;
 
   return (
     <div
-      className={getPositionedItemClassName(placement)}
+      className={getPositionedItemClassName(layout, draggable, resizable)}
+      data-item-id={id}
       data-item-density={layout.density}
-      data-item-row-id={layout.rowId}
-      data-item-start={target.item.start}
-      data-item-end={target.item.end}
+      data-item-start={start}
+      data-item-end={end}
       style={layout.style}
-      onPointerDown={move.onPointerDown}
-      onClickCapture={handleClickCapture}
-      onClick={handleActivate}
+      onPointerDownCapture={itemDetails.hideDetails}
+      onClickCapture={onSelect}
+      onClick={onActivate}
     >
-      {resize.startHandle && <button {...resize.startHandle} />}
+      {resizable && layout.startsInWindow && resizeHandle('start')}
       {content}
-      {resize.endHandle && <button {...resize.endHandle} />}
+      {resizable && layout.endsInWindow && resizeHandle('end')}
     </div>
   );
 }
@@ -191,13 +199,13 @@ export default function Item({
  * @returns Space-separated CSS classes for placement, clipping, and enabled interactions.
  * @example A compact item clipped at its start includes "compact continues-before".
  */
-function getPositionedItemClassName({ layout, target }: ItemPlacement) {
+function getPositionedItemClassName(layout: NonNullable<ItemProps['layout']>, draggable?: boolean, resizable?: boolean) {
   return [
     'item', 'positioned-item', layout.density,
     !layout.startsInWindow ? 'continues-before' : '',
     !layout.endsInWindow ? 'continues-after' : '',
     layout.hideSummary ? 'summaries-hidden' : '',
-    target.item.draggable ? 'draggable' : '',
-    target.item.resizable ? 'resizable' : '',
+    draggable ? 'draggable' : '',
+    resizable ? 'resizable' : '',
   ].filter(Boolean).join(' ');
 }

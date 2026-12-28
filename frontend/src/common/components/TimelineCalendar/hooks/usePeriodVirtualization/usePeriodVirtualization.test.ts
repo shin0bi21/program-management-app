@@ -65,6 +65,22 @@ describe('usePeriodVirtualization', () => {
     expect(resetPeriods[28].key).toBe('2026-08-25');
   });
 
+  it.each([
+    [0, '2026-08-08'],
+    [2 * PERIOD_WIDTH + 50, '2026-08-10'],
+    // Zoomed browsers can stop just short of a column's edge.
+    [2 * PERIOD_WIDTH - 0.4, '2026-08-10'],
+    [9 * PERIOD_WIDTH, '2026-08-12'],
+  ])('at scroll position %s reads %s as the first visible date', (scrollLeft, date) => {
+    const { result } = renderHook(() => usePeriodVirtualization({
+      initialDate: '2026-08-10', initialOffset: 0,
+      dateRange: { start: '2026-08-08', end: '2026-08-12' },
+    }));
+    Object.assign(result.current.viewportRef, { current: { scrollLeft } });
+
+    expect(result.current.getFirstVisibleDate()).toBe(date);
+  });
+
   it('uses inclusive selected dates, including leap day, and clamps restored positions and navigation', () => {
     mockWindow([0, 1, 2]);
     const { result } = renderHook(() => usePeriodVirtualization({
