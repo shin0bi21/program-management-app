@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import Label, { type LabelTone } from '../../../../../common/components/Label/Label';
 import ActionsMenu, { type ActionItem } from '../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table';
+import { ACTIONS_COLUMN } from '../../../../../common/components/Table/table.utils';
 import { formatShortDate } from '../../../../../common/utils/date';
 import { editableLeadStatusSchema, type LeadOrigin, type LeadStatus, type Lead } from '../../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import { formatLeadLabel } from '../../../utils/leadLabels';
@@ -57,11 +58,7 @@ export default function useLeadTable({
     },
     { id: 'created', header: 'Created', size: 130, accessorFn: lead => formatShortDate(lead.createdAt) },
     ...(canWrite ? [{
-      id: 'actions',
-      size: 40,
-      enableResizing: false,
-      enableHiding: false,
-      header: '',
+      ...ACTIONS_COLUMN,
       cell: ({ row: { original: lead } }) => {
         const items: ActionItem[] = [
           { id: 'edit', label: 'Edit', onClick: () => edit(lead) },

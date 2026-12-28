@@ -1,4 +1,4 @@
-import { functionalUpdate, type ColumnSizingState, type ColumnVisibilityState, type OnChangeFn, type SortingState } from '@tanstack/react-table';
+import { functionalUpdate, type ColumnSizingState, type OnChangeFn, type SortingState, type ColumnVisibilityState } from '@tanstack/react-table';
 import type { PreferenceKey } from '../../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
 import { isPreferenceObject, preferenceOption } from '../../preferences.utils';
 import useDevicePreferences from '../useDevicePreferences';

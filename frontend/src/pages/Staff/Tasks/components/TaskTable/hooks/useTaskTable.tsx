@@ -2,6 +2,7 @@ import { useMemo, type ComponentProps } from 'react';
 
 import Label from '../../../../../../common/components/Label/Label';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table';
+import { ACTIONS_COLUMN } from '../../../../../../common/components/Table/table.utils';
 import { formatShortDate } from '../../../../../../common/utils/date';
 
 import TaskStatusLabel from '../../TaskStatusLabel/TaskStatusLabel';
@@ -83,11 +84,7 @@ export default function useTaskTable({
       cell: ({ row }) => <TaskStatusLabel task={row.original} />,
     },
     ...(canWrite ? [{
-      id: 'actions',
-      header: '',
-      size: 40,
-      enableResizing: false,
-      enableHiding: false,
+      ...ACTIONS_COLUMN,
       cell: ({ row }) => <TaskActionsMenu task={row.original} actions={menuActions} />,
     } satisfies TableColumnDef<Task>] : []),
   ], [canWrite, menuActions]);

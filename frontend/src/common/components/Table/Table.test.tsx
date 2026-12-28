@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeListQuery } from '../../../tests/factories/listQuery';
 import PageContainer from '../PageContainer/PageContainer';
 import Table, { type TableColumnDef } from './Table';
-import type { AppTableFeatures } from './table.utils';
+import { ACTIONS_COLUMN, type AppTableFeatures } from './table.utils';
 
 interface Row {
   id: string;
@@ -82,7 +82,7 @@ describe('Table', () => {
     const onSortingChange = vi.fn<RowTableState['onSortingChange']>();
     const props = {
       label: 'Accounts',
-      columns: [{ accessorKey: 'name', header: 'Name' }, { accessorKey: 'id', header: 'ID' }] satisfies TableColumnDef<Row>[],
+      columns: [{ id: 'name', header: 'Name', accessorFn: row => row.name }, { id: 'id', header: 'ID', accessorFn: row => row.id }] satisfies TableColumnDef<Row>[],
       query: makeListQuery<Row>([]),
     };
     const sorted = (sorting: RowTableState['sorting']) => tableState({ sortKeys: ['name', 'id'], sorting, onSortingChange });
@@ -99,8 +99,8 @@ describe('Table', () => {
 
   it('offers sorting only on columns whose ids are sort keys', () => {
     render(<Table label="Accounts" columns={[
-      { accessorKey: 'name', header: 'Name' },
-      { accessorKey: 'id', header: 'Status' },
+      { id: 'name', header: 'Name', accessorFn: row => row.name },
+      { id: 'id', header: 'Status', accessorFn: row => row.id },
     ]} query={makeListQuery<Row>([])} state={tableState({ sortKeys: ['name'] })} />);
 
     expect(screen.getByRole('button', { name: 'Name' })).toBeInTheDocument();
@@ -112,14 +112,14 @@ describe('Table', () => {
       label: 'Accounts',
       columns: [
         ...columns,
-        { id: 'actions', header: '', cell: () => 'Actions', size: 40, enableResizing: false, enableHiding: false },
+        { ...ACTIONS_COLUMN, cell: () => 'Actions' },
       ] satisfies TableColumnDef<Row>[],
       query: makeListQuery([{ id: 'one', name: 'Avery' }]),
     };
     const { rerender } = render(<Table {...props} />);
     expect(screen.getByRole('cell', { name: 'Active' })).toBeInTheDocument();
 
-    rerender(<Table {...props} state={tableState({ columnVisibility: { status: false, actions: false } })} />);
+    rerender(<Table {...props} state={tableState({ columnVisibility: { status: false } })} />);
 
     expect(screen.queryByRole('columnheader', { name: 'Status' })).not.toBeInTheDocument();
     expect(screen.queryByRole('cell', { name: 'Active' })).not.toBeInTheDocument();
@@ -172,7 +172,7 @@ describe('Table', () => {
 
   it('offers resize handles only on resizable columns', () => {
     render(<Table label="Accounts" query={makeListQuery([])} state={tableState()}
-      columns={[...columns, { id: 'actions', header: 'Actions', enableResizing: false }]} />);
+      columns={[...columns, ACTIONS_COLUMN]} />);
 
     expect(screen.getAllByRole('button', { name: /^Resize .* column$/ })).toEqual([
       screen.getByRole('button', { name: 'Resize Name column' }),
@@ -190,7 +190,7 @@ describe('Table', () => {
     render(<Table label="Accounts" columns={[
       { id: 'name', header: 'Name', cell: () => null },
       { id: 'hidden', header: 'Hidden', cell: () => null },
-      { id: 'actions', header: '', size: 40, enableResizing: false, cell: () => null },
+      { ...ACTIONS_COLUMN, cell: () => null },
     ]} query={makeListQuery([])} state={tableState({
       columnVisibility: { hidden: false },
       columnSizing: { name: 360, hidden: 250 },

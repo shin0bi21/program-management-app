@@ -1,5 +1,4 @@
 import {
-  useCallback,
   useEffect,
   useRef,
   useState,
@@ -12,10 +11,7 @@ import { MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH, RESIZE_KEYBOARD_STEP, clampColumnWi
 
 interface ResizeSession {
   id: string;
-  pointerId: number;
-  widths: ColumnSizingState;
   width: number;
-  startX: number;
   deltaX: number;
   left: number;
   scrollLeft: number;
@@ -32,7 +28,6 @@ interface UseTableResizeOptions {
   /** Rendered viewport width used to keep visible columns filling the viewport. */
   viewportWidth: number;
   onCommit: ((widths: ColumnSizingState) => void) | undefined;
-  enabled?: boolean;
 }
 
 /**
@@ -46,7 +41,6 @@ export default function useTableResize({
   widths,
   viewportWidth,
   onCommit,
-  enabled = true,
 }: UseTableResizeOptions) {
   const session = useRef<ResizeSession | null>(null);
   const [isResizing, setIsResizing] = useState(false);
@@ -66,15 +60,14 @@ export default function useTableResize({
     });
   }
 
-  const cancel = useCallback(() => {
+  function cancel() {
     session.current?.controller.abort();
     session.current = null;
     setIsResizing(false);
     setGuide(undefined);
-  }, []);
+  }
 
   useEffect(() => () => { session.current?.controller.abort(); }, []);
-  useEffect(() => { if (!enabled) cancel(); }, [enabled, cancel]);
 
   /**
    * Captures a resize's starting widths: the saved widths, with each visible resizable column at
@@ -85,10 +78,9 @@ export default function useTableResize({
    */
   function lockWidths<T extends RowData>(header: Header<AppTableFeatures, T, unknown>, cell: HTMLTableCellElement) {
     const cells = cell.parentElement?.children;
-    const siblingHeaders = header.headerGroup?.headers ?? [];
     return {
       ...widths,
-      ...Object.fromEntries(siblingHeaders.flatMap((sibling, index) => sibling.column.getCanResize()
+      ...Object.fromEntries((header.headerGroup?.headers ?? []).flatMap((sibling, index) => sibling.column.getCanResize()
         ? [[sibling.column.id, cells?.[index]?.getBoundingClientRect().width || sibling.getSize()]]
         : [])),
     };
@@ -99,8 +91,7 @@ export default function useTableResize({
    * @example With 40px of fixed columns in a 400px viewport, Name cannot shrink below 360px.
    */
   function clampFor<T extends RowData>(header: Header<AppTableFeatures, T, unknown>, locked: ColumnSizingState) {
-    const siblingHeaders = header.headerGroup?.headers ?? [];
-    const siblingWidth = siblingHeaders.reduce((sum, sibling) => {
+    const siblingWidth = (header.headerGroup?.headers ?? []).reduce((sum, sibling) => {
       if (sibling.column.id === header.column.id) return sum;
       const width = sibling.column.getCanResize()
         ? locked[sibling.column.id] ?? sibling.column.getSize()
@@ -112,22 +103,23 @@ export default function useTableResize({
     return (width: number) => clampColumnWidth(width, minimum, maxSize);
   }
 
+  /**
+   * Starts a drag from the primary mouse button, a touch, or a pen; releasing saves the previewed width once.
+   * Escape, window blur, or an interrupted pointer discards it.
+   * @example Pressing Name's handle and releasing 40px to the right saves Name 40px wider.
+   */
   function startResize<T extends RowData>(header: Header<AppTableFeatures, T, unknown>, event: PointerEvent<HTMLButtonElement>) {
     const viewport = viewportRef.current;
-    if (!viewport || session.current || event.isPrimary === false || event.button !== 0) return;
+    if (!viewport || session.current || !event.isPrimary || event.button !== 0) return;
     const cell = event.currentTarget.closest('th');
     if (!cell) return;
 
-    event.preventDefault();
     const locked = lockWidths(header, cell);
     const controller = new AbortController();
     const ownerDocument = cell.ownerDocument;
-    session.current = {
+    const current: ResizeSession = {
       id: header.column.id,
-      pointerId: event.pointerId,
-      widths: locked,
       width: locked[header.column.id],
-      startX: event.clientX,
       deltaX: 0,
       left: cell.getBoundingClientRect().left - viewport.getBoundingClientRect().left - viewport.clientLeft + viewport.scrollLeft,
       scrollLeft: viewport.scrollLeft,
@@ -135,31 +127,26 @@ export default function useTableResize({
       controller,
       clamp: clampFor(header, locked),
     };
+    session.current = current;
     setIsResizing(true);
     updateGuide();
 
-    const onMove = (moveEvent: globalThis.PointerEvent) => {
-      const current = session.current;
-      if (!current || moveEvent.pointerId !== current.pointerId) return;
-      current.deltaX = moveEvent.clientX - current.startX;
+    // Other fingers and pointers must not move or end this drag.
+    const onDragPointer = (type: 'pointermove' | 'pointerup' | 'pointercancel', listener: (event: globalThis.PointerEvent) => void) => {
+      ownerDocument.addEventListener(type, pointerEvent => {
+        if (pointerEvent.pointerId === event.pointerId) listener(pointerEvent);
+      }, { signal: controller.signal });
+    };
+    onDragPointer('pointermove', moveEvent => {
+      current.deltaX = moveEvent.clientX - event.clientX;
       updateGuide();
-    };
-    const onUp = (upEvent: globalThis.PointerEvent) => {
-      const current = session.current;
-      if (!current || upEvent.pointerId !== current.pointerId) return;
-      const nextWidths = { ...current.widths, [current.id]: previewWidth(current) };
+    });
+    onDragPointer('pointerup', upEvent => {
+      current.deltaX = upEvent.clientX - event.clientX;
       cancel();
-      onCommit?.(nextWidths);
-    };
-    const onCancel = (cancelEvent: globalThis.PointerEvent) => {
-      const current = session.current;
-      if (!current || cancelEvent.pointerId !== current.pointerId) return;
-      cancel();
-    };
-
-    ownerDocument.addEventListener('pointermove', onMove, { signal: controller.signal });
-    ownerDocument.addEventListener('pointerup', onUp, { signal: controller.signal });
-    ownerDocument.addEventListener('pointercancel', onCancel, { signal: controller.signal });
+      onCommit?.({ ...locked, [current.id]: previewWidth(current) });
+    });
+    onDragPointer('pointercancel', cancel);
     ownerDocument.addEventListener('keydown', keyEvent => {
       if (keyEvent.key === 'Escape') cancel();
     }, { signal: controller.signal });
