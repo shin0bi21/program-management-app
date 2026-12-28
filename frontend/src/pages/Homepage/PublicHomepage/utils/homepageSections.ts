@@ -1,3 +1,6 @@
+/** Height of the sticky top bar in pixels; PublicHomepage passes it to CSS as --home-top-bar-height. */
+export const TOP_BAR_HEIGHT = 52;
+
 export const HOMEPAGE_SECTIONS = [
   { id: 'home', path: '/', label: 'Home', showInNav: false },
   { id: 'programming', path: '/programming', label: 'Programming', showInNav: true },

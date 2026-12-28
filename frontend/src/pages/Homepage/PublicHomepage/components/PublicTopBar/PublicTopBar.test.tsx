@@ -18,7 +18,7 @@ describe('PublicTopBar', () => {
     vi.restoreAllMocks();
   });
 
-  it('scrolls the existing homepage route back to the hero', async () => {
+  it('scrolls the existing homepage route back to the hero, just below the top bar', async () => {
     const user = userEvent.setup();
     const hero = document.createElement('section');
     hero.id = 'home';
@@ -30,7 +30,7 @@ describe('PublicTopBar', () => {
     renderTopBar();
     await user.click(screen.getByRole('link', { name: 'Be Original Youth Group' }));
 
-    expect(scrollTo).toHaveBeenCalledWith({ top: 100, behavior: 'smooth' });
+    expect(scrollTo).toHaveBeenCalledWith({ top: 48, behavior: 'smooth' });
     hero.remove();
   });
 

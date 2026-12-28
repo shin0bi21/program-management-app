@@ -12,6 +12,18 @@ const UNBUILT_STUB_RULE = {
   selector: 'ThrowStatement > NewExpression[callee.name="Error"][arguments.0.value=/is not built yet\\.$/]',
   message: 'Replace scaffold stubs before committing.',
 };
+// Matches a class name anywhere in a selector, ignoring dots inside [attribute] values.
+const CLASS_SELECTOR = String.raw`/^(?:[^\[]|\[[^\]]*\])*\.-?[_a-zA-Z]/`;
+const ELEMENT_LOOKUP = 'CallExpression[callee.property.name=/^(closest|matches|querySelector|querySelectorAll)$/]';
+const CLASS_LOOKUP_RULES = [
+  `${ELEMENT_LOOKUP} > Literal.arguments[value=${CLASS_SELECTOR}]`,
+  `${ELEMENT_LOOKUP} > TemplateLiteral.arguments > TemplateElement[value.raw=${CLASS_SELECTOR}]`,
+  'CallExpression[callee.property.name="getElementsByClassName"]',
+  'CallExpression[callee.object.property.name="classList"][callee.property.name="contains"]',
+].map(selector => ({
+  selector,
+  message: 'Find elements by id, role, or data attribute; CSS classes are for styling only.',
+}));
 
 /** Every linted file: ignores, recommended presets, the local plugin, and naming rules. */
 const sharedConfig = [
@@ -156,6 +168,7 @@ const frontendConfig = [
     ignores: ['**/*.{test,spec,story}.{ts,tsx}'],
     rules: {
       'local/reference-labels': 'error',
+      'no-restricted-syntax': ['error', UNBUILT_STUB_RULE, ...CLASS_LOOKUP_RULES],
     },
   },
 ];

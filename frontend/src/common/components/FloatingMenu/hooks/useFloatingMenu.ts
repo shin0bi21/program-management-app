@@ -155,7 +155,8 @@ export function useFloatingMenu(
     if (!isOpen) return;
 
     /**
-     * Closes for pointer presses outside the trigger, this menu, and any floating panel.
+     * Closes for pointer presses outside the trigger and this menu.
+     * FloatingMenuPanel stops its own presses, so those inside a nested panel never arrive here.
      * @param event - Document pointer press whose target is checked for containment.
      * @example Clicking a nested popup leaves its parent open; clicking the page dismisses it.
      */
@@ -163,7 +164,6 @@ export function useFloatingMenu(
       const target = event.target as Node;
       if (triggerRef.current?.contains(target)) return;
       if (menuRef.current?.contains(target)) return;
-      if (target instanceof Element && target.closest('.floating-menu-panel')) return;
 
       close();
     };
