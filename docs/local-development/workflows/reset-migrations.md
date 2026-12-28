@@ -1,86 +1,71 @@
 # Reset Migrations
 
-Resetting migrations collapses accumulated schema and data migration files into
-fresh `schema/init.sql` and `data/init.sql` files built from the current SQL
-catalog. Existing databases whose migration history matches the retired set
-adopt the new baseline automatically on their next `db:migrate` — no manual
-server intervention or database rebuild is required.
+Every database change adds a migration file, and over time they pile up. A reset
+folds them all into two starting files, `schema/init.sql` and `data/init.sql`,
+that build the same database in one go. Existing databases, production included,
+switch over on their own the next time they migrate.
 
-## Prerequisite: Deploy Before Collapsing
+This guide walks you through checking it's safe, running the reset, and shipping
+it.
 
-Only collapse migrations that have **already been applied to production**.
-Because `db:migrate` replaces the ledger only when a database's
-`public.schema_migrations` matches every retired file in `baseline.json.replaces`,
-collapsing an unapplied migration would leave production without the SQL it
-needs to reach the new baseline.
+## Step 1: Confirm Production Is Caught Up
 
-## Collapse Migrations Locally
+:::danger[Only reset what production has already run]
+A database switches to the new starting files only when it has run every
+migration being folded in. If production hasn't run one of them yet, it can't
+catch up, because that file is gone. Deploy first, then reset.
+:::
 
-Requires local Docker with the `backend` and `db` containers running. From the
-repository root (run `--help` for all options):
+Check that the latest production deployment includes every file in
+`backend/db/schema/migrations/` and `backend/db/data/migrations/`.
+
+## Step 2: Run the Reset
+
+With the `backend` and `db` containers running, from the project root:
 
 ```bash
 bash scripts/dev/reset-migrations.sh
 ```
 
-Or inside the backend container directly:
+Your working database isn't touched. The script builds the result in throwaway
+databases:
 
-```bash
-docker compose exec backend npm run db:reset-migrations
-```
+1. It replays the current starting files and every migration into a temporary
+   database.
+2. It writes that database's structure to `schema/init.sql`, and its required
+   seed rows (roles, permissions, and the Operations program) to `data/init.sql`.
+3. It builds a second database from just the new files and checks it matches the
+   first exactly.
+4. It records the folded-in migrations and their checksums in
+   `backend/db/baseline.json`, deletes those migration files, and drops both
+   temporary databases.
 
-The script never stops, freezes, or modifies your running application database.
-Instead, it:
+## Step 3: Review the Changes
 
-1. Builds a disposable temporary database (`collapse_build_*`) from `template0`
-   by replaying the current `init.sql` and incremental migration files in order.
-2. Dumps `--schema-only` into `backend/db/schema/init.sql` and dumps the
-   fresh-install lookup tables (`user_roles`, `user_permissions`,
-   `user_role_has_permissions`) plus the Operations program seed block into
-   `backend/db/data/init.sql`.
-3. Replays the new `init.sql` files onto a second disposable database
-   (`collapse_verify_*`) and verifies both the normalized schema and seed row
-   contents match identically.
-4. Writes `backend/db/baseline.json` with the retired `{ version, checksum }`
-   `replaces` list, removes the retired incremental `.sql` files from
-   `schema/migrations/` and `data/migrations/`, and drops both temporary
-   databases in `finally`.
-
-Output layout:
+You should see:
 
 ```text
 backend/db/
-  baseline.json
+  baseline.json       updated: lists the migrations that were folded in
   schema/
-    init.sql
-    migrations/
+    init.sql          rewritten
+    migrations/       emptied
   data/
-    init.sql
-    migrations/
+    init.sql          rewritten
+    migrations/       emptied
 ```
 
-## How Existing Databases Adopt the New Baseline
+Delete any tests that only exercised the removed migrations in the same change.
 
-Every database — local dev, local test (`npm run db:migrate:test`), and
-production during a normal deployment — adopts the collapsed baseline
-automatically on its next `db:migrate`:
+## Step 4: Ship It
 
-- `update-schemas.ts` checks `public.schema_migrations` against the current
-  files on disk.
-- If the applied rows no longer exist on disk **and** match
-  `backend/db/baseline.json`'s `replaces` list 1-for-1 (exact same versions and
-  checksums), `update-schemas.ts` swaps `public.schema_migrations` in a single
-  transaction to `schema/init.sql` and `data/init.sql` (using their on-disk
-  checksums), then continues applying any newer migrations added after the
-  collapse.
-- If any retired migration is missing or has a different checksum, `db:migrate`
-  refuses and aborts with drift errors.
+Open a pull request as usual. CI normally rejects deleted migrations, but allows
+these because `baseline.json` lists each one with its checksum.
 
-## Subsequent Changes
+After it merges, add new migrations as usual. Each database switches over the
+next time it runs `db:migrate`:
 
-Add new [schema or data migrations](../../backend/01-database.md#create-a-migration)
-as usual. The CI immutability check in `scripts/ci/check-migrations.ts`
-uses `baseline.json.replaces` to allow retiring only checksum-verified files
-during a collapse PR while rejecting accidental edits or deletions. Include
-retirement of any tests that execute only covered historical migrations in the
-reviewed change; do not retain retired SQL as test fixtures.
+- **It has run every folded-in migration:** its migration history is replaced
+  with the two starting files, then any newer migrations run.
+- **It's missing one, or one doesn't match:** `db:migrate` stops with an error,
+  and nothing changes.
