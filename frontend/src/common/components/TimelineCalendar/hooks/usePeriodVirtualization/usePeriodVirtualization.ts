@@ -28,6 +28,7 @@ interface UsePeriodVirtualizationOptions {
  * the horizontal position. Reports the first window once, then the new edge period whenever the window moves.
  * @param options.dateRange - Applied range of valid, ordered dates; its days replace the window centered on initialDate.
  * @param options.initialOffset - Saved pixel offset into the initial period; ignored when initialDate is out of range.
+ * @param options.onInitialPeriods - Receives the first window; when supplied late, receives the window shown at that point.
  * @param options.onPositionChange - Receives the position after navigation, or 100 ms after horizontal scrolling stops.
  * @example usePeriodVirtualization({ ...options, dateRange: { start: '2026-08-01', end: '2026-08-31' } }) // 31 day periods; scrolling right reports the newly mounted last day
  */
@@ -153,8 +154,11 @@ export function usePeriodVirtualization({
     previousRange.current = { first, last };
 
     if (!didInitialize.current) {
+      // Without a receiver yet, wait: these days may scroll away before loading can start.
+      if (!onInitialPeriods) return;
+
       didInitialize.current = true;
-      onInitialPeriods?.(periods);
+      onInitialPeriods(periods);
       return;
     }
 

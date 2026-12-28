@@ -44,6 +44,26 @@ describe('usePeriodVirtualization', () => {
     ], 'right');
   });
 
+  it('announces the window on screen when the initial callback arrives late', () => {
+    const onInitialPeriods = vi.fn<NonNullable<PeriodVirtualizationOptions['onInitialPeriods']>>();
+    const onPeriodsBuilt = vi.fn<NonNullable<PeriodVirtualizationOptions['onPeriodsBuilt']>>();
+    const options: PeriodVirtualizationOptions = {
+      initialDate: '2026-08-10',
+      initialOffset: 0,
+      dateRange: { start: '2026-08-08', end: '2026-08-12' },
+      onPeriodsBuilt,
+    };
+    mockWindow([3, 4]);
+    const { rerender } = renderHook(props => usePeriodVirtualization(props), { initialProps: options });
+
+    mockWindow([0, 1]);
+    rerender({ ...options, onInitialPeriods });
+
+    expect(onPeriodsBuilt).not.toHaveBeenCalled();
+    expect(onInitialPeriods).toHaveBeenCalledOnce();
+    expect(onInitialPeriods.mock.calls[0]![0].map(period => period.key)).toEqual(['2026-08-08', '2026-08-09']);
+  });
+
   it('scrolls to a requested date and resets data around that target', () => {
     const onPeriodsReset = vi.fn<NonNullable<PeriodVirtualizationOptions['onPeriodsReset']>>();
     const onPositionChange = vi.fn<NonNullable<PeriodVirtualizationOptions['onPositionChange']>>();

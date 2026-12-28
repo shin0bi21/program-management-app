@@ -24,7 +24,7 @@ interface UseDataBufferOptions<TRecord extends CalendarRecord>
  * @param options.getRowId - Resource row that shows a record, such as its assigned staff ID.
  * @param options.getRange - Ordered first and last days a record occupies, both included.
  * @param options.errorMessage - Fallback when a failure supplies no message.
- * @param options.enabled - Gates requests until true; ignored periods are not replayed on enable.
+ * @param options.enabled - Gates requests until true; initialize is undefined until then, so the calendar reports the days it shows at that point.
  * @param options.rangeKey - Identifies the calendar's date bounds; changing it waits for fresh periods.
  * @param options.resetKey - Changing this value within the same rangeKey clears data and reloads the window.
  * The buffer keeps at most 250 days, so the rendered range plus its 84 extra days must fit.
@@ -148,8 +148,6 @@ export function useDataBuffer<TRecord extends CalendarRecord>({
    * @example Replaying mount effects restarts an interrupted initialization of these periods.
    */
   const initialize = useCallback((periods: readonly CalendarPeriod[]) => {
-    if (!enabledRef.current) return;
-
     initialPeriodsRef.current = periods;
     void loadBuffer('initial', () => getBuffer().initialize(periods));
   }, [getBuffer, loadBuffer]);
@@ -266,7 +264,7 @@ export function useDataBuffer<TRecord extends CalendarRecord>({
     records,
     loading,
     error,
-    initialize,
+    initialize: enabled ? initialize : undefined,
     onPeriodsBuilt,
     reset,
     retry,
