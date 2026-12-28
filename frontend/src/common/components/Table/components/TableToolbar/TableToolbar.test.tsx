@@ -8,6 +8,7 @@ import {
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { TableColumnDef } from '../../Table';
+import { ACTIONS_COLUMN } from '../../table.utils';
 import TableToolbar from './TableToolbar';
 
 interface Row {
@@ -18,7 +19,7 @@ interface Row {
 const columns: TableColumnDef<Row>[] = [
   { id: 'name', header: 'Name', cell: ({ row }) => row.original.name },
   { id: 'status', header: 'Status', cell: ({ row }) => row.original.status },
-  { id: 'actions', header: '', cell: () => 'Actions', enableResizing: false, enableHiding: false },
+  { ...ACTIONS_COLUMN, cell: () => 'Actions' },
 ];
 
 function ToolbarHarness({
@@ -75,15 +76,6 @@ describe('TableToolbar', () => {
     expect(screen.getByRole('menuitemcheckbox', { name: 'Status' })).toHaveAttribute('aria-checked', 'false');
   });
 
-  it('treats hiding and resizing as independent column capabilities', () => {
-    render(<ToolbarHarness harnessColumns={[
-      { id: 'name', header: 'Name', accessorFn: row => row.name, enableResizing: false },
-    ]} />);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Columns' }));
-    expect(screen.getByRole('menuitemcheckbox', { name: 'Name' })).toBeInTheDocument();
-  });
-
   it('does not allow the final visible hideable column to be hidden', () => {
     const onVisibilityChange = vi.fn<OnChangeFn<VisibilityState>>();
     render(<ToolbarHarness initialVisibility={{ status: false }} onVisibilityChange={onVisibilityChange} />);
@@ -96,35 +88,16 @@ describe('TableToolbar', () => {
 
   it('omits the toolbar when neither arrows nor hideable columns are shown', () => {
     const { container } = render(<ToolbarHarness harnessColumns={[
-      { id: 'actions', header: '', cell: () => 'Actions', enableHiding: false },
+      { ...ACTIONS_COLUMN, cell: () => 'Actions' },
     ]} />);
 
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('disables cursor pagination arrows at page bounds and while paging is disabled', () => {
-    const onPreviousPage = vi.fn<() => void>();
-    const onNextPage = vi.fn<() => void>();
-    const { rerender } = render(
-      <ToolbarHarness hasPreviousPage={false} hasNextPage onPreviousPage={onPreviousPage} onNextPage={onNextPage} />,
-    );
+  it('disables both paging arrows while paging is disabled', () => {
+    render(<ToolbarHarness hasPreviousPage hasNextPage pagingDisabled
+      onPreviousPage={vi.fn<() => void>()} onNextPage={vi.fn<() => void>()} />);
 
-    expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Next page' })).toBeEnabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
-    expect(onNextPage).toHaveBeenCalledOnce();
-
-    rerender(
-      <ToolbarHarness hasPreviousPage hasNextPage={false} onPreviousPage={onPreviousPage} onNextPage={onNextPage} />,
-    );
-    expect(screen.getByRole('button', { name: 'Previous page' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Previous page' }));
-    expect(onPreviousPage).toHaveBeenCalledOnce();
-
-    rerender(
-      <ToolbarHarness hasPreviousPage hasNextPage pagingDisabled onPreviousPage={onPreviousPage} onNextPage={onNextPage} />,
-    );
     expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled();
   });

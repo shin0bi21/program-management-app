@@ -3,6 +3,7 @@ import useInfiniteListQuery from '../../../query/hooks/useInfiniteListQuery';
 import { useCallback, useRef, useState, type ComponentProps } from 'react';
 import type { ColumnSizingState, VisibilityState } from '@tanstack/react-table';
 import Table, { type TableColumnDef } from './Table';
+import { ACTIONS_COLUMN } from './table.utils';
 import '../PageContainer/PageContainer.css';
 import { makeListQuery } from '../../../tests/factories/listQuery';
 
@@ -39,19 +40,20 @@ export function CursorPagination() {
 
   return (
     <div style={{ padding: 24, width: 760 }}>
-      <Table
-        label="Browser-tested paginated table"
-        columns={columns}
-        query={makeListQuery(rows, {
-          pageIndex: page,
-          hasPreviousPage: page > 0,
-          hasNextPage: page === 0,
-          previousPage,
-          nextPage,
-        })}
-        maxHeight="320px"
-        state={state}
-      />
+      <div style={{ height: 320 }}>
+        <Table
+          label="Browser-tested paginated table"
+          columns={columns}
+          query={makeListQuery(rows, {
+            pageIndex: page,
+            hasPreviousPage: page > 0,
+            hasNextPage: page === 0,
+            previousPage,
+            nextPage,
+          })}
+          state={state}
+        />
+      </div>
       <output data-testid="load-count">{loadCount}</output>
     </div>
   );
@@ -86,8 +88,9 @@ function FailingCollection() {
   });
 
   return <div style={{ padding: 24, width: 760 }}>
-    <Table label="Recoverable table" columns={columns} query={query}
-      maxHeight="320px" />
+    <div style={{ height: 320 }}>
+      <Table label="Recoverable table" columns={columns} query={query} />
+    </div>
     <output data-testid="pagination-attempts">{attempts.current}</output>
   </div>;
 }
@@ -111,7 +114,7 @@ const resizeColumns: TableColumnDef<StoryRow>[] = [
   { id: 'name', header: 'Name', size: 180, cell: ({ row }) => row.original.name },
   { id: 'status', header: 'Status', size: 180, cell: ({ row }) => row.original.status },
   { id: 'notes', header: 'Notes', size: 280, cell: ({ row }) => row.original.notes },
-  { id: 'actions', header: '', size: 40, enableResizing: false, enableHiding: false, cell: () => '…' },
+  { ...ACTIONS_COLUMN, cell: () => '…' },
 ];
 const resizeRows = makeRows(1, 100);
 
@@ -127,9 +130,10 @@ export function ResizePreview() {
   return <div style={{ padding: 24, width: narrow ? 540 : 820 }}>
     <button onClick={() => setNarrow(value => !value)}>Toggle viewport width</button>
     <button onClick={() => state.onColumnVisibilityChange(state.columnVisibility.notes === false ? {} : { notes: false })}>Toggle notes</button>
-    <Table label="Resize preview table" columns={resizeColumns} query={makeListQuery(resizeRows)}
-      maxHeight="320px" selectedKey="1"
-      state={state} />
+    <div style={{ height: 320 }}>
+      <Table label="Resize preview table" columns={resizeColumns} query={makeListQuery(resizeRows)}
+        selectedKey="1" state={state} />
+    </div>
     <output data-testid="resize-commits">{commits}</output>
     <output data-testid="saved-widths">{JSON.stringify(state.columnSizing)}</output>
   </div>;

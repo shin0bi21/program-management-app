@@ -1,12 +1,11 @@
 import { flexRender, type Header } from '@tanstack/react-table';
-import type { KeyboardEvent } from 'react';
-import type { ResizeEvent } from '../../hooks/useTableResize/useTableResize';
+import type { KeyboardEvent, PointerEvent } from 'react';
 
 const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
 
 interface TableHeaderProps<T> {
   headers: Header<T, unknown>[];
-  onResizeDrag: (header: Header<T, unknown>, event: ResizeEvent) => void;
+  onResizeDrag: (header: Header<T, unknown>, event: PointerEvent<HTMLButtonElement>) => void;
   onResizeKeyDown: (header: Header<T, unknown>, event: KeyboardEvent<HTMLButtonElement>) => void;
 }
 
@@ -70,8 +69,7 @@ function TableHeaderCell<T>({
           type="button"
           className="table-resize-handle"
           aria-label={`Resize ${typeof column.header === 'string' ? column.header : header.column.id} column`}
-          onMouseDown={event => onResizeDrag(header, event)}
-          onTouchStart={event => onResizeDrag(header, event)}
+          onPointerDown={event => onResizeDrag(header, event)}
           onDoubleClick={() => header.column.resetSize()}
           onKeyDown={event => onResizeKeyDown(header, event)}
         />
