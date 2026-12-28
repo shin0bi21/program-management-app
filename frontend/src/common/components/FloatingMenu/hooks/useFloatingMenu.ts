@@ -185,6 +185,7 @@ export function useFloatingMenu(
     if (!trigger || !menu) return undefined;
 
     reposition();
+    if (typeof ResizeObserver === 'undefined') return undefined;
 
     const observer = new ResizeObserver(reposition);
     observer.observe(trigger);

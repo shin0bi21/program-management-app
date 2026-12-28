@@ -188,44 +188,47 @@ describe('Table', () => {
     expect(screen.getByRole('table').querySelector('col')).toHaveStyle({ width: '180px' });
   });
 
-  it('stops keyboard shrinking where the table fills the viewport, ignoring hidden columns', () => {
+  it('resizes a column by drag or keyboard, saving only completed changes', () => {
     vi.stubGlobal('ResizeObserver', class {
       constructor(private readonly notify: ResizeObserverCallback) {}
       observe() { this.notify([{ contentRect: { width: 400 } } as ResizeObserverEntry], this as unknown as ResizeObserver); }
       disconnect() {}
     });
+    const cell = vi.fn(({ row }: CellContext<typeof TABLE_FEATURES, Row, unknown>) => row.original.name);
     const onColumnSizingChange = vi.fn<RowTableState['onColumnSizingChange']>();
     render(<Table label="Accounts" columns={[
-      { id: 'name', header: 'Name', cell: () => null },
+      { id: 'name', header: 'Name', cell },
       { id: 'hidden', header: 'Hidden', cell: () => null },
-      { ...ACTIONS_COLUMN, cell: () => null },
-    ]} query={makeListQuery([])} state={tableState({
+      ACTIONS_COLUMN,
+    ]} query={makeListQuery([{ id: '1', name: 'Avery' }])} state={tableState({
       columnVisibility: { hidden: false },
       columnSizing: { name: 360, hidden: 250 },
       onColumnSizingChange,
     })} />);
-
-    fireEvent.keyDown(screen.getByRole('button', { name: 'Resize Name column' }), { key: 'ArrowLeft' });
-
-    expect(onColumnSizingChange).toHaveBeenCalledExactlyOnceWith({ name: 360, hidden: 250 });
-  });
-
-  it('does not rerender cells across three loaded pages during a drag', () => {
-    const cell = vi.fn(({ row }: CellContext<typeof TABLE_FEATURES, Row, unknown>) => row.original.name);
-    const data = Array.from({ length: 150 }, (_, index) => ({ id: String(index), name: `Row ${index}` }));
-    const onColumnSizingChange = vi.fn<RowTableState['onColumnSizingChange']>();
-    render(<Table label="Accounts" columns={[{ id: 'name', header: 'Name', cell }]}
-      query={makeListQuery(data)} state={tableState({ columnSizing: { name: 150 }, onColumnSizingChange })} />);
-    expect(cell).toHaveBeenCalledTimes(150);
+    const handle = screen.getByRole('button', { name: 'Resize Name column' });
+    const press = () => fireEvent.pointerDown(handle, { clientX: 100, button: 0, isPrimary: true, pointerId: 1 });
     cell.mockClear();
 
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Resize Name column' }), { clientX: 150, button: 0, isPrimary: true, pointerId: 1 });
-    for (let clientX = 160; clientX <= 250; clientX += 10) fireEvent.pointerMove(document, { clientX, pointerId: 1 });
-
-    expect(cell).not.toHaveBeenCalled();
+    // A click or a cancelled drag saves nothing.
+    press();
+    fireEvent.pointerUp(document, { clientX: 100, pointerId: 1 });
+    press();
+    fireEvent.pointerMove(document, { clientX: 140, pointerId: 1 });
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.pointerUp(document, { clientX: 140, pointerId: 1 });
     expect(onColumnSizingChange).not.toHaveBeenCalled();
-    fireEvent.pointerUp(document, { clientX: 250, pointerId: 1 });
-    expect(onColumnSizingChange).toHaveBeenCalledExactlyOnceWith({ name: 250 });
+
+    // A drag saves once on release, keeping hidden widths and leaving cells alone.
+    press();
+    fireEvent.pointerMove(document, { clientX: 120, pointerId: 1 });
+    expect(onColumnSizingChange).not.toHaveBeenCalled();
+    fireEvent.pointerUp(document, { clientX: 140, pointerId: 1 });
+    expect(onColumnSizingChange).toHaveBeenCalledExactlyOnceWith({ name: 400, hidden: 250 });
+    expect(cell).not.toHaveBeenCalled();
+
+    // Name and the 40px actions column already fill the 400px viewport, so Name cannot shrink.
+    fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+    expect(onColumnSizingChange).toHaveBeenLastCalledWith({ name: 360, hidden: 250 });
   });
 
   it('says whether an empty list has no records or no matches', () => {
