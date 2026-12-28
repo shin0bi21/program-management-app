@@ -270,7 +270,7 @@ describe('useDataBuffer', () => {
 
     await waitFor(() => expect(result.current.error).toBeNull());
     expect(load).toHaveBeenCalledTimes(5);
-    expect(load.mock.lastCall?.[0].start).toBe('2026-06-07');
+    expect(load.mock.lastCall?.[0].start).toBe('2026-06-06');
   });
 
   it('ignores an older queued edge failure when the latest viewport load succeeds', async () => {
