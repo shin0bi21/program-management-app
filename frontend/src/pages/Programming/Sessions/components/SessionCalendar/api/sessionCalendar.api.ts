@@ -1,7 +1,7 @@
-import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { Session, SessionFilters } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import { intersectDateRanges, type DateRange } from '../../../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
-import { applySessionFilters, type SessionQueryInput } from '../../../api/sessions.api';
+import { applySessionFilters } from '../../../api/sessions.api';
 
 /**
  * Loads sessions within the visible calendar buffer clipped to the applied cycle date bounds.
@@ -11,7 +11,7 @@ import { applySessionFilters, type SessionQueryInput } from '../../../api/sessio
  * @example getSessionsCalendarData({ filters, dateRange }, range, { signal })
  */
 export function getSessionsCalendarData(
-  { filters, dateRange }: SessionQueryInput,
+  { filters, dateRange }: { filters: SessionFilters; dateRange: DateRange },
   range: DateRange,
   opts?: RequestOptions,
 ): Promise<Session[]> {

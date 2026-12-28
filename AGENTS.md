@@ -21,7 +21,7 @@
 - Individual phase requests invoke only that skill. Follow each skill's procedure.
 - Never commit, push, open/merge a PR, or deploy without explicit approval; stop at the requested phase.
 - Start application work at the routing overview in `README.md`.
-- Before developing or changing a frontend feature, follow the existing frontend scaffolds, ESLint rules, coding standards, and the affected components' source contracts and colocated tests.
+- Before developing or changing a frontend feature, follow [scripts/architecture/frontend.ts](scripts/architecture/frontend.ts), `npm run scaffold:frontend -- --help`, ESLint rules, coding standards, and the affected components' source contracts and colocated tests.
 - Read `docs/backend/README.md` before changing backend behavior, then follow its numbered development flow: database, access (authentication, roles, permissions, and policies), services, routes, errors, and testing, plus the reference-data and integrations guides.
 - Choose the workflow category from `README.md`; use `docs/local-development/setup/04-containers.md` for Docker, dependency, and restart procedures; use `docs/backend/01-database.md` for migrations and `docs/local-development/setup/06-troubleshooting.md` for local diagnostics.
 - Read `docs/local-development/workflows/ci.md` for GitHub Actions, test-runner composition, required checks, sharding, caching, CI architecture, and workflow-speed investigations.

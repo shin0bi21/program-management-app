@@ -64,6 +64,60 @@ export default function FilterCard({ categories, values, loading = false, onAppl
     0,
   );
 
+  let menuContent;
+  if (loading) {
+    menuContent = (
+      <div className="filter-card-loading" role="status">
+        <LoadingSpinner size="sm" label="Loading…" />
+      </div>
+    );
+  } else if (activeCategory) {
+    menuContent = (
+      <FilterCategoryCard
+        key={activeCategory.id}
+        category={activeCategory}
+        value={values[activeCategory.id] ?? []}
+        onBack={() => setActiveCategoryId(null)}
+        onApply={selected => onApply(activeCategory.id, selected)}
+      />
+    );
+  } else {
+    menuContent = <>
+      <div className="filter-card-title">Filters</div>
+      {categories.map(category => {
+        const count = values[category.id]?.length ?? 0;
+
+        return (
+          <button
+            key={category.id}
+            type="button"
+            role="menuitem"
+            className="filter-card-category"
+            onClick={() => setActiveCategoryId(category.id)}
+          >
+            <span>{category.label}</span>
+            <span className="filter-card-category-meta">
+              {count > 0 && <span>{count}</span>}
+              <FontAwesomeIcon icon={faChevronRight} />
+            </span>
+          </button>
+        );
+      })}
+      {onClearAll && (
+        <div className="filter-card-root-footer">
+          <Button
+            role="menuitem"
+            size="sm"
+            onClick={onClearAll}
+            disabled={appliedCount === 0}
+          >
+            Clear all
+          </Button>
+        </div>
+      )}
+    </>;
+  }
+
   return <>
     <Button
       ref={triggerRef}
@@ -85,52 +139,7 @@ export default function FilterCard({ categories, values, loading = false, onAppl
 
     {position && (
       <FloatingMenuPanel menuRef={menuRef} position={position} onClose={close} className="filter-card">
-        {loading ? (
-          <div className="filter-card-loading" role="status">
-            <LoadingSpinner size="sm" label="Loading…" />
-          </div>
-        ) : activeCategory ? (
-          <FilterCategoryCard
-            key={activeCategory.id}
-            category={activeCategory}
-            value={values[activeCategory.id] ?? []}
-            onBack={() => setActiveCategoryId(null)}
-            onApply={selected => onApply(activeCategory.id, selected)}
-          />
-        ) : <>
-          <div className="filter-card-title">Filters</div>
-          {categories.map(category => {
-            const count = values[category.id]?.length ?? 0;
-
-            return (
-              <button
-                key={category.id}
-                type="button"
-                role="menuitem"
-                className="filter-card-category"
-                onClick={() => setActiveCategoryId(category.id)}
-              >
-                <span>{category.label}</span>
-                <span className="filter-card-category-meta">
-                  {count > 0 && <span>{count}</span>}
-                  <FontAwesomeIcon icon={faChevronRight} />
-                </span>
-              </button>
-            );
-          })}
-          {onClearAll && (
-            <div className="filter-card-root-footer">
-              <Button
-                role="menuitem"
-                size="sm"
-                onClick={onClearAll}
-                disabled={appliedCount === 0}
-              >
-                Clear all
-              </Button>
-            </div>
-          )}
-        </>}
+        {menuContent}
       </FloatingMenuPanel>
     )}
   </>;

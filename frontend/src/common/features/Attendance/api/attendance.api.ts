@@ -14,7 +14,7 @@ import type {
 export function getAttendance(
   filters: AttendanceQuery & ({ youthIds: string[] } | { programId: string; cycleId: string }),
   options?: RequestOptions,
-) {
+): Promise<Attendance> {
   const params = new URLSearchParams();
   const path = filters.youthIds !== undefined
     ? '/youth/attendance'
@@ -35,7 +35,7 @@ export function getAttendance(
  * @param options - Request options, including cancellation when the viewer closes.
  * @example getAttendanceReportPdf(data, { signal }) // PDF without another attendance read
  */
-export function getAttendanceReportPdf(data: AttendanceReport, options?: RequestOptions) {
+export function getAttendanceReportPdf(data: AttendanceReport, options?: RequestOptions): Promise<Blob> {
   const { programId, cycleId } = data.programCycle;
   return apiClient.postDownload(`/programs/${programId}/cycles/${cycleId}/reports/youth.pdf`, data, options);
 }

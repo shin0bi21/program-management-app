@@ -1,163 +1,127 @@
-// Build the path and source-formatting context shared by frontend presets.
-import { isAbsolute, join, relative, resolve, sep } from 'node:path';
-import process from 'node:process';
-import { Project, QuoteKind } from 'ts-morph';
-import { isDashboardOwner, isDirectPageComponentsOwner, isFeatureModalOwner, isPageModalOwner, isPascalCase } from './structure.ts';
+// Owner paths, backend-contract lookup, and live-reference stubs shared by frontend scaffold presets.
+import { existsSync, readdirSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
+import { BACKEND_FEATURE_ROOT, featureStructureViolation, isCamelCase, isPascalCase } from '../../architecture/backend.ts';
+import { FRONTEND_PAGES_ROOT } from '../../architecture/frontend.ts';
+import { createWorkspace, toCamelCase, toPosix, type ScaffoldWorkspace } from '../shared/workspace.ts';
 
-const FORMAT_SETTINGS = {
-  convertTabsToSpaces: true,
-  ensureNewLineAtEndOfFile: true,
-  indentSize: 2,
-};
-
-export interface ScaffoldPlan {
-  files: Map<string, string>;
+/** A backend contract file the new frontend code is typed from. */
+export interface BackendContract {
+  /** Singular camelCase domain, such as budget. */
+  domain: string;
+  /** Repository-relative path of the contract's common schemas file. */
+  path: string;
 }
 
 export interface ScaffoldContext {
-  repoRoot: string;
+  workspace: ScaffoldWorkspace;
   frontendRoot: string;
-  assertInside: (path: string, boundary: string, label: string) => void;
-  assertPascalCase: (name: string, label: string) => void;
-  componentOwner: (owner: string, name: string, suffix: string, label: string) => string;
-  dashboardOwner: (ownerPath: string) => string;
-  modalOwner: (ownerPath: string) => string;
-  pageComponentsOwner: (ownerPath: string, label: string) => string;
-  relativeImport: (fromDirectory: string, target: string) => string;
-  sourceFile: (path: string, text: string) => string;
+  /** Resolves an owner folder, which must stay inside frontend/src. */
+  owner: (ownerPath: string, label: string) => string;
+  /** Checks a PascalCase name that ends with `suffix` and names something before it. */
+  assertName: (name: string, label: string, suffix?: string) => void;
+  /** Finds the existing backend contract for a page or owner path, or throws with the fix. */
+  contract: (ownerOrPagePath: string, domainName: string, backendPath?: string) => BackendContract;
+  /** Builds a stub module whose JSDoc points at a live reference file, which must still exist. */
+  stub: (filePath: string, stub: Stub) => string;
+}
+
+export interface Stub {
+  /** Default export name; names starting with `use` become hooks. */
+  name: string;
+  /** One-sentence JSDoc summary. */
+  summary: string;
+  /** Repository-relative live file to build this one like. */
+  reference: string;
+  contract?: BackendContract;
 }
 
 /**
- * Builds guarded frontend destinations and in-memory formatting helpers for the configured repository root.
- * @example createContext().relativeImport('/repo/a', '/repo/b') // '../b'
+ * Builds the frontend scaffold context. Exact folder placement is checked by `frontendStructureViolation` in `publishPlan`.
+ * @example createContext().contract('Admin/Budgets', 'Budget')
  */
 export function createContext(): ScaffoldContext {
-  // 1. Resolve repository and frontend boundaries for every planned destination.
-  const repoRoot = resolve(process.env.SCAFFOLD_REPO_ROOT ?? resolve(import.meta.dirname, '../../..'));
+  const workspace = createWorkspace();
+  const { repoRoot } = workspace;
   const frontendRoot = join(repoRoot, 'frontend/src');
-  const project = new Project({
-    manipulationSettings: { quoteKind: QuoteKind.Single },
-    skipAddingFilesFromTsConfig: true,
-    useInMemoryFileSystem: true,
-  });
+  const repoPath = (path: string) => toPosix(relative(repoRoot, path));
 
-  // 2. Define shared path and naming guards before resolving owners.
-  /**
-   * Rejects a resolved destination outside its boundary; label identifies the invalid request in errors.
-   * @example assertInside('/repo/frontend/src/Page.tsx', '/repo/frontend/src', 'Page') // returns normally
-   */
-  const assertInside = (path: string, boundary: string, label: string): void => {
-    const pathFromBoundary = relative(boundary, path);
-    if (pathFromBoundary === '..' || pathFromBoundary.startsWith(`..${sep}`) || isAbsolute(pathFromBoundary)) {
-      throw new Error(`${label} must stay inside ${toPosix(relative(repoRoot, boundary))}.`);
-    }
-  };
-
-  /**
-   * Rejects a name that is not PascalCase, using label to identify its role.
-   * @example assertPascalCase('HourTable', 'Table name') // returns normally
-   */
-  const assertPascalCase = (name: string, label: string): void => {
-    if (!isPascalCase(name)) throw new Error(`${label} must use PascalCase.`);
-  };
-
-  /**
-   * Resolves a repository-relative owner and rejects paths outside frontend source.
-   * @example resolveOwner('frontend/src/pages', 'Page owner') // absolute frontend pages path
-   */
-  const resolveOwner = (ownerPath: string, label: string): string => {
-    const owner = resolve(repoRoot, ownerPath);
-    assertInside(owner, frontendRoot, label);
-    return owner;
-  };
-
-  // 3. Validate preset-specific owners against the supported page and feature layouts.
-  /**
-   * Resolves a root or route-family page components owner, rejecting other directory layouts.
-   * @example pageComponentsOwner('frontend/src/pages/Staff/Hours/components', 'Table') // absolute owner path
-   */
-  const pageComponentsOwner = (ownerPath: string, label: string): string => {
-    const owner = resolveOwner(ownerPath, `${label} owner`);
-    const parts = toPosix(relative(repoRoot, owner)).split('/');
-    if (!isDirectPageComponentsOwner(parts)) {
-      throw new Error(`${label} owner must be a root or route-family page components directory.`);
-    }
-    return owner;
-  };
-
-  /**
-   * Resolves a page components or domain dashboard directory for a dashboard.
-   * @example dashboardOwner('frontend/src/pages/Programming/Sessions/components/SessionDashboard') // absolute owner path
-   */
-  const dashboardOwner = (ownerPath: string): string => {
-    const owner = resolveOwner(ownerPath, 'Dashboard owner');
-    const parts = toPosix(relative(repoRoot, owner)).split('/');
-    if (!isDashboardOwner(parts)) {
-      throw new Error('Dashboard owner must be a page components directory or a PascalCase dashboard directory beneath it.');
-    }
-    return owner;
-  };
-
-  /**
-   * Resolves a supported page or shared-feature modal owner; unsupported layouts throw.
-   * @example modalOwner('frontend/src/common/features') // absolute common-features path
-   */
-  const modalOwner = (ownerPath: string): string => {
-    const owner = resolveOwner(ownerPath, 'Modal owner');
-    const parts = toPosix(relative(repoRoot, owner)).split('/');
-    if (!isPageModalOwner(parts) && !isFeatureModalOwner(parts)) {
-      throw new Error('Modal owner must be inside a page, page-family common, the common-features root, or a common-feature components owner.');
-    }
-    return owner;
-  };
-
-  // 4. Supply guarded paths, relative imports, and in-memory source formatting.
   return {
-    repoRoot,
+    workspace,
     frontendRoot,
-    assertInside,
-    assertPascalCase,
-    /**
-     * Validates a PascalCase domain name and required suffix, then returns its directory under owner.
-     * @example context.componentOwner('/repo/components', 'HourTable', 'Table', 'Table') // '/repo/components/HourTable'
-     */
-    componentOwner(owner, name, suffix, label) {
-      // 1. Require a domain name with the preset suffix before choosing its directory.
-      assertPascalCase(name, `${label} name`);
-      if (!name.endsWith(suffix)) throw new Error(`${label} name must end with ${suffix}.`);
-      if (name === suffix) {
-        throw new Error(`${label} name must include a domain name before ${suffix}.`);
+    owner(ownerPath, label) {
+      const owner = resolve(repoRoot, ownerPath);
+      workspace.assertInside(owner, frontendRoot, label);
+      return owner;
+    },
+    assertName(name, label, suffix = '') {
+      if (!isPascalCase(name)) throw new Error(`${label} must use PascalCase.`);
+      if (!name.endsWith(suffix)) throw new Error(`${label} must end with ${suffix}.`);
+      if (suffix && name === suffix) throw new Error(`${label} must name a domain before ${suffix}.`);
+    },
+    contract(ownerOrPagePath, domainName, backendPath) {
+      const fallback = toCamelCase(domainName);
+      const featurePath = backendPath ?? backendFeaturePath(ownerOrPagePath);
+      const layoutError = featureStructureViolation(`${BACKEND_FEATURE_ROOT}/${featurePath}/common/contracts/${fallback}.schemas.ts`);
+      if (!isCamelCase(fallback) || layoutError) {
+        throw new Error(`Backend feature path "${featurePath}" must be <feature> or <product-area>/<feature> in camelCase.`);
       }
-      // 2. Place the component directly under the validated owner.
-      return join(owner, name);
+
+      const contractsDir = join(repoRoot, BACKEND_FEATURE_ROOT, ...featurePath.split('/'), 'common/contracts');
+      const domain = singleContractDomain(contractsDir) ?? fallback;
+      const path = join(contractsDir, `${domain}.schemas.ts`);
+      if (!existsSync(path)) {
+        throw new Error(`No backend contract at ${repoPath(path)}. Create the backend feature first (npm run scaffold:backend -- feature ...) or pass --backend <feature-path>.`);
+      }
+      return { domain, path: repoPath(path) };
     },
-    dashboardOwner,
-    modalOwner,
-    pageComponentsOwner,
-    /**
-     * Returns a relative module path with forward slashes and an explicit relative prefix.
-     * @example context.relativeImport('/repo/a', '/repo/a/Modal') // './Modal'
-     */
-    relativeImport(fromDirectory, target) {
-      const path = toPosix(relative(fromDirectory, target));
-      return path.startsWith('.') ? path : `./${path}`;
-    },
-    /**
-     * Formats supplied TypeScript source in memory; path labels the source without creating a disk file.
-     * @example context.sourceFile('/repo/example.ts', 'export const count=1;') // formatted source text
-     */
-    sourceFile(path, text) {
-      const file = project.createSourceFile(toPosix(path), text, { overwrite: true });
-      file.formatText(FORMAT_SETTINGS);
-      return file.getFullText();
+    stub(filePath, { name, summary, reference, contract }) {
+      if (!existsSync(join(repoRoot, reference))) {
+        throw new Error(`Scaffold reference ${reference} no longer exists; point the preset at its new location.`);
+      }
+
+      const isHook = name.startsWith('use');
+      const typedFrom = contract ? `, typed from ${contract.path}` : '';
+      return workspace.sourceFile(filePath, `
+        /**
+         * ${summary}
+         * Build it like the reference${typedFrom}.
+         * @see ${reference}
+         * @example ${isHook ? `const value = ${name}()` : `<${name} />`}
+         */
+        export default function ${name}() {
+          throw new Error('${name} is not built yet.');
+        }
+      `);
     },
   };
 }
 
 /**
- * Converts platform path separators to forward slashes for imports and CLI output.
- * @example toPosix('frontend/src') // 'frontend/src'
+ * Guesses the backend feature path from a page path or page-owned folder; the contract lookup checks it exists.
+ * @example backendFeaturePath('frontend/src/pages/Staff/Hours/components') // 'staff/hours'
  */
-export function toPosix(path: string): string {
-  return path.split(sep).join('/');
+function backendFeaturePath(ownerOrPagePath: string): string {
+  const normalized = toPosix(ownerOrPagePath);
+  const pagePath = normalized.startsWith(`${FRONTEND_PAGES_ROOT}/`)
+    ? normalized.slice(FRONTEND_PAGES_ROOT.length + 1)
+    : normalized;
+  const segments = pagePath.split('/');
+  const components = segments.indexOf('components');
+  return (components >= 0 ? segments.slice(0, components) : segments)
+    .filter(segment => segment !== 'common')
+    .map(toCamelCase)
+    .join('/');
+}
+
+/**
+ * Reads the domain stem of the only `*.schemas.ts` in a contracts folder.
+ * @example singleContractDomain('/repo/backend/src/features/staff/tasks/common/contracts') // 'task'
+ */
+function singleContractDomain(contractsDir: string): string | undefined {
+  if (!existsSync(contractsDir)) return undefined;
+  const domains = readdirSync(contractsDir)
+    .filter(name => name.endsWith('.schemas.ts'))
+    .map(name => name.slice(0, -'.schemas.ts'.length));
+  return domains.length === 1 ? domains[0] : undefined;
 }

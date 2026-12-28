@@ -3,7 +3,7 @@ import { useAuth } from '../../auth/authContext';
 import Button from '../../common/components/Button/Button';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import ContactDashboard from '../../common/features/ContactDashboard/ContactDashboard';
-import IntakeInformationDashboard from './components/LeadDashboard/IntakeInformationDashboard';
+import IntakeInformationDashboard from './components/LeadDashboard/IntakeInformationDashboard/IntakeInformationDashboard';
 import LeadNotesDashboard from './components/LeadDashboard/LeadNotesDashboard/LeadNotesDashboard';
 import LeadTable from './components/LeadTable/LeadTable';
 import useLeadActions from './hooks/actions/useLeadActions';

@@ -70,12 +70,9 @@ The quality job runs `bash -n` and `shellcheck` on `scripts/**/*.sh`,
 `npm run lint`, `npm run typecheck`, the
 [migration history check](../../../scripts/ci/check-migrations.ts), and
 [deployment planning tests](../../../scripts/ci/test-deploy.sh). Within the
-static checks, [ESLint](../../../eslint.config.js) enforces import direction,
-centralized frontend HTTP, modal contracts, cursor sort keys, reference-label
-ownership, data-service transactions, banned focused/skipped test markers, and
-[backend feature layout](../../backend/README.md#feature-structure). See
-[eslint.config.js](../../../eslint.config.js) for the full rule set. These
-checks do not enforce all architecture conventions or require test files.
+static checks, [ESLint](../../../eslint.config.js) and the scaffolds share
+structural rules from `scripts/architecture/`. See
+[eslint.config.js](../../../eslint.config.js) for the full rule set.
 
 ## Diagnose a Failed Check
 

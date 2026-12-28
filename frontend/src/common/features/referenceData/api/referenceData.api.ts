@@ -15,7 +15,7 @@ import type {
  * @param opts - Request cancellation options.
  * @example getCycleReferences({ signal }) // [{ id, title: 'Fall 2026', startsOn, endsOn, status: 'active' }]
  */
-export function getCycleReferences(opts?: RequestOptions) {
+export function getCycleReferences(opts?: RequestOptions): Promise<CycleReference[]> {
   return apiClient.get<CycleReference[]>('/reference-data/cycles', opts);
 }
 
@@ -37,7 +37,7 @@ export function getProgramCategoryReferences(programId?: string, opts?: RequestO
  * @param opts - Request cancellation options.
  * @example getProgramReferences({ scope: 'assigned' }, { signal }) // the user's assigned program titles
  */
-export function getProgramReferences({ scope, includeInternal }: Partial<ProgramReferenceQuery> = {}, opts?: RequestOptions) {
+export function getProgramReferences({ scope, includeInternal }: Partial<ProgramReferenceQuery> = {}, opts?: RequestOptions): Promise<ProgramReference[]> {
   const params = new URLSearchParams();
   if (scope) params.set('scope', scope);
   if (includeInternal) params.set('includeInternal', 'true');
@@ -51,7 +51,7 @@ export function getProgramReferences({ scope, includeInternal }: Partial<Program
  * @param opts - Request cancellation options.
  * @example getStaffReferences('hours', { signal }) // [{ id, firstName: 'Avery', lastName: 'Lee', role: 'staff', writable: true }]
  */
-export function getStaffReferences(feature: StaffReferenceFeature, opts?: RequestOptions) {
+export function getStaffReferences(feature: StaffReferenceFeature, opts?: RequestOptions): Promise<StaffReference[]> {
   return apiClient.get<StaffReference[]>(`/reference-data/staff?feature=${feature}`, opts);
 }
 
@@ -60,7 +60,7 @@ export function getStaffReferences(feature: StaffReferenceFeature, opts?: Reques
  * @param opts - Request cancellation options.
  * @example getSchoolReferences({ signal }) // [{ id, name: 'Central High' }]
  */
-export function getSchoolReferences(opts?: RequestOptions) {
+export function getSchoolReferences(opts?: RequestOptions): Promise<SchoolReference[]> {
   return apiClient.get<SchoolReference[]>('/reference-data/schools', opts);
 }
 
@@ -69,6 +69,6 @@ export function getSchoolReferences(opts?: RequestOptions) {
  * @param opts - Request cancellation options.
  * @example getYouthReferences({ signal }) // [{ id, firstName: 'Avery', lastName: 'Lee' }]
  */
-export function getYouthReferences(opts?: RequestOptions) {
+export function getYouthReferences(opts?: RequestOptions): Promise<YouthReference[]> {
   return apiClient.get<YouthReference[]>('/reference-data/youth', opts);
 }

@@ -1,4 +1,9 @@
-import type { PublicLeadInput, PublicLeadResult, HomepageProgram, HomepageTeamMember } from '../../../../../../backend/src/features/homepage/common/contracts/public.schemas';
+import type {
+  HomepageProgramList,
+  HomepageTeamList,
+  PublicLeadInput,
+  PublicLeadResult,
+} from '../../../../../../backend/src/features/homepage/common/contracts/public.schemas';
 import { apiClient } from '../../../../http/client';
 import type { RequestOptions } from '../../../../http/client';
 import { normalizeHomepageImage } from '../../common/homepageImage';
@@ -33,8 +38,8 @@ export async function getPublicHomepageImages(opts: RequestOptions = {}): Promis
  * @param opts - HTTP options and cancellation signal supplied by the query owner.
  * @example await getPublicHomepagePrograms({ signal }) // public program summaries
  */
-export function getPublicHomepagePrograms(opts: RequestOptions = {}): Promise<{ programs: HomepageProgram[] }> {
-  return apiClient.get<{ programs: HomepageProgram[] }>('/public/homepage/programs', {
+export function getPublicHomepagePrograms(opts: RequestOptions = {}): Promise<HomepageProgramList> {
+  return apiClient.get<HomepageProgramList>('/public/homepage/programs', {
     ...opts,
     auth: false,
   });
@@ -45,8 +50,8 @@ export function getPublicHomepagePrograms(opts: RequestOptions = {}): Promise<{ 
  * @param opts - HTTP options and cancellation signal supplied by the query owner.
  * @example await getPublicHomepageTeam({ signal }) // ordered team members
  */
-export function getPublicHomepageTeam(opts: RequestOptions = {}): Promise<{ members: HomepageTeamMember[] }> {
-  return apiClient.get<{ members: HomepageTeamMember[] }>('/public/homepage/team', {
+export function getPublicHomepageTeam(opts: RequestOptions = {}): Promise<HomepageTeamList> {
+  return apiClient.get<HomepageTeamList>('/public/homepage/team', {
     ...opts,
     auth: false,
   });

@@ -46,85 +46,92 @@ export default function HomepageImageList({
     setDragOverImageId(null);
   };
 
+  let content;
+  if (loading) {
+    content = <p className="homepage-management-empty">Loading images…</p>;
+  } else if (error) {
+    content = (
+      <MessageOverlay inline messages={[{
+        message: 'Homepage images unavailable',
+        action: { label: 'Retry', onClick: onRetry },
+      }]} />
+    );
+  } else if (!images.length) {
+    content = <p className="homepage-management-empty">No homepage images</p>;
+  } else {
+    content = (
+      <>
+        <div className="header" aria-hidden="true">
+          <span />
+          <span>Image</span>
+          <span>Caption</span>
+          <span />
+        </div>
+        {images.map((image) => (
+          <div
+            key={image.id}
+            role="listitem"
+            className={`homepage-image-row${
+              draggedImageId === image.id ? ' dragging' : ''
+            }${dragOverImageId === image.id ? ' drag-over' : ''}`}
+            draggable={canWrite && !mutationsPending}
+            onDragStart={(event) => {
+              if (!canWrite || mutationsPending) return;
+              event.dataTransfer.effectAllowed = 'move';
+              event.dataTransfer.setData('text/plain', image.id);
+              setDraggedImageId(image.id);
+            }}
+            onDragEnter={() => {
+              if (canWrite && !mutationsPending) setDragOverImageId(image.id);
+            }}
+            onDragOver={(event) => {
+              if (!canWrite || mutationsPending) return;
+              event.preventDefault();
+              event.dataTransfer.dropEffect = 'move';
+            }}
+            onDrop={(event) => {
+              if (!canWrite || mutationsPending) return;
+              event.preventDefault();
+              const sourceImageId = event.dataTransfer.getData('text/plain') || draggedImageId;
+              if (sourceImageId) void onReorder(sourceImageId, image.id);
+              clearDragState();
+            }}
+            onDragEnd={clearDragState}
+          >
+            <span className="drag-handle" aria-hidden="true">
+              <FontAwesomeIcon icon={faGripVertical} />
+            </span>
+            <img
+              className="thumbnail"
+              src={image.thumbnailUrl}
+              alt=""
+              draggable={false}
+            />
+            <span className="caption" title={image.caption}>
+              {image.caption}
+            </span>
+            {canWrite && <ActionsMenu
+              ariaLabel={`More actions for ${image.caption}`}
+              disabled={mutationsPending}
+              items={[
+                { id: 'edit', label: 'Edit Image', onClick: () => onEdit(image) },
+                {
+                  id: 'delete',
+                  label: 'Delete Image',
+                  variant: 'danger',
+                  onClick: () => onDelete(image),
+                },
+              ]}
+            />}
+          </div>
+        ))}
+      </>
+    );
+  }
+
   return (
     <div className="homepage-image-list" role="list" aria-label="Homepage hero images">
-      {loading ? (
-        <p className="homepage-management-empty">Loading images…</p>
-      ) : error ? (
-        <MessageOverlay inline messages={[{
-          message: 'Homepage images unavailable',
-          action: { label: 'Retry', onClick: onRetry },
-        }]} />
-      ) : images.length ? (
-        <>
-          <div className="header" aria-hidden="true">
-            <span />
-            <span>Image</span>
-            <span>Caption</span>
-            <span />
-          </div>
-          {images.map((image) => (
-            <div
-              key={image.id}
-              role="listitem"
-              className={`homepage-image-row${
-                draggedImageId === image.id ? ' dragging' : ''
-              }${dragOverImageId === image.id ? ' drag-over' : ''}`}
-              draggable={canWrite && !mutationsPending}
-              onDragStart={(event) => {
-                if (!canWrite || mutationsPending) return;
-                event.dataTransfer.effectAllowed = 'move';
-                event.dataTransfer.setData('text/plain', image.id);
-                setDraggedImageId(image.id);
-              }}
-              onDragEnter={() => {
-                if (canWrite && !mutationsPending) setDragOverImageId(image.id);
-              }}
-              onDragOver={(event) => {
-                if (!canWrite || mutationsPending) return;
-                event.preventDefault();
-                event.dataTransfer.dropEffect = 'move';
-              }}
-              onDrop={(event) => {
-                if (!canWrite || mutationsPending) return;
-                event.preventDefault();
-                const sourceImageId = event.dataTransfer.getData('text/plain') || draggedImageId;
-                if (sourceImageId) void onReorder(sourceImageId, image.id);
-                clearDragState();
-              }}
-              onDragEnd={clearDragState}
-            >
-              <span className="drag-handle" aria-hidden="true">
-                <FontAwesomeIcon icon={faGripVertical} />
-              </span>
-              <img
-                className="thumbnail"
-                src={image.thumbnailUrl}
-                alt=""
-                draggable={false}
-              />
-              <span className="caption" title={image.caption}>
-                {image.caption}
-              </span>
-              {canWrite && <ActionsMenu
-                ariaLabel={`More actions for ${image.caption}`}
-                disabled={mutationsPending}
-                items={[
-                  { id: 'edit', label: 'Edit Image', onClick: () => onEdit(image) },
-                  {
-                    id: 'delete',
-                    label: 'Delete Image',
-                    variant: 'danger',
-                    onClick: () => onDelete(image),
-                  },
-                ]}
-              />}
-            </div>
-          ))}
-        </>
-      ) : (
-        <p className="homepage-management-empty">No homepage images</p>
-      )}
+      {content}
     </div>
   );
 }

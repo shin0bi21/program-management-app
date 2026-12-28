@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import queryClient from '../query/queryClient';
-import { logout as logoutRequest } from './auth.api';
+import { logout as logoutRequest } from './api/auth.api';
 import { AuthContext, type Permission, type UserRole } from './authContext';
 import { decodeToken, isTokenExpired } from './jwt';
 import { clearAuthData, getToken, STORAGE_KEYS } from './storage';

@@ -85,7 +85,7 @@ const taskRoutes: FastifyPluginAsyncZod = async app => {
 ```
 
 For `DELETE /:id` handlers (which always return 204 with no body), use the
-[mutation delete preset](../../scripts/scaffold/backend/mutation/presets.ts)
+[mutation delete preset](../../scripts/scaffold/backend/mutation.ts)
 (`npm run scaffold:backend -- mutation delete <table>`).
 
 A read route may reuse another feature's query service when both share the same
