@@ -1,5 +1,8 @@
 import type { FilterCardCategory } from '../../components/FilterCard/types';
-import type { CycleReference, ProgramReference, SchoolReference, StaffReference } from '../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
+import type { SchoolReference } from '../../../../../backend/src/common/referenceData/schools/contracts/schoolReferenceData.schemas';
+import type { StaffReference } from '../../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';
+import type { CycleReference } from '../../../../../backend/src/common/referenceData/cycles/contracts/cycleReferenceData.schemas';
+import type { ProgramReference } from '../../../../../backend/src/common/referenceData/programs/contracts/programReferenceData.schemas';
 
 /**
  * Builds the shared Program filter category from program reference items.

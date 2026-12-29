@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { clockTimeSchema } from '../../../../../common/contracts/validation/dateRange.ts';
-import { programCategorySchema } from '../../../../../common/referenceData/contracts/referenceData.schemas.ts';
+import { programCategorySchema } from '../../../../../common/referenceData/programs/contracts/programCategoryReferenceData.schemas.ts';
 import { youthProfileSchema } from '../../../../youth/common/contracts/youth.schemas.ts';
 import { programCycleAssignmentSchema, programCycleKeySchema } from './programCycle.schemas.ts';
 

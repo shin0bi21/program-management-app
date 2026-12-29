@@ -1,8 +1,8 @@
-import { sql } from '../../db/client.ts';
-import { ForbiddenError } from '../../errors.ts';
-import { programAccessScope } from '../../policies/program.policies.ts';
-import type { SessionUser } from '../../types/auth.ts';
-import type { ProgramReference, ProgramReferenceQuery } from '../contracts/referenceData.schemas.ts';
+import { sql } from '../../../db/client.ts';
+import { ForbiddenError } from '../../../errors.ts';
+import { programAccessScope } from '../../../policies/program.policies.ts';
+import type { SessionUser } from '../../../types/auth.ts';
+import type { ProgramReference, ProgramReferenceQuery } from '../contracts/programReferenceData.schemas.ts';
 
 /**
  * Loads program titles under the requested assignment and program-type filters.

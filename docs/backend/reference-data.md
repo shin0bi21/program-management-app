@@ -1,8 +1,8 @@
 # Shared Reference Data
 
 Reference data is the small option lists that filters and selectors load. Shared
-lookups each have one query under `backend/src/common/referenceData/services/`;
-feature reference endpoints call those queries.
+lookups live in `backend/src/common/referenceData/`, where each resource has a
+folder with its route, contract, and query. Feature reference endpoints call those queries.
 
 ## Projections and Access
 

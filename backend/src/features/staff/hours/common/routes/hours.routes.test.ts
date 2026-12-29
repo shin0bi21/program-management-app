@@ -4,7 +4,7 @@ import { createTestSession } from '../../../../../common/test/fixtures/authFixtu
 import {
   createHoursFixture, clearHoursRecords, deleteHoursFixture, hoursInput, type HoursFixture,
 } from '../../../../../common/test/fixtures/hoursFixtures.ts';
-import { getProgramCategories } from '../../../../../common/referenceData/services/programCategoryReferenceData.service.ts';
+import { getProgramCategories } from '../../../../../common/referenceData/programs/services/programCategoryReferenceData.service.ts';
 
 const app = buildApp();
 
@@ -24,6 +24,7 @@ describe('Hours HTTP boundary', () => {
     const referenceData = await app.inject({ method: 'GET', url: '/api/hours/reference-data', cookies: { session: readOnly } });
     expect(referenceData.statusCode).toBe(200);
     expect(referenceData.json()).toEqual({ categories: await getProgramCategories() });
+    expect((await app.inject({ method: 'GET', url: '/api/hours/reference-data', cookies: { session: writeOnly } })).statusCode).toBe(403);
     expect((await app.inject({ method: 'GET', url: '/api/hours', cookies: { session: writeOnly } })).statusCode).toBe(403);
     expect((await app.inject({ method: 'POST', url: '/api/hours', cookies: { session: readOnly }, payload: hoursInput(fixture) })).statusCode).toBe(403);
   });

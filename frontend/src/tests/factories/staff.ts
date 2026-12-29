@@ -1,4 +1,4 @@
-import type { StaffReference } from '../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
+import type { StaffReference } from '../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';
 
 /**
  * Builds a complete staff reference with scenario overrides.

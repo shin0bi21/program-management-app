@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { getCycleDateRange } from '../../../../../common/utils/cycleDateRange';
 import type { ReferenceDataQuery } from '../../../../../common/features/referenceData/hooks/useReferenceData';
-import type { CycleReference, ProgramReference, StaffReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
+import type { StaffReference } from '../../../../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';
+import type { CycleReference } from '../../../../../../../backend/src/common/referenceData/cycles/contracts/cycleReferenceData.schemas';
+import type { ProgramReference } from '../../../../../../../backend/src/common/referenceData/programs/contracts/programReferenceData.schemas';
 
 import useFilterPreferences from '../../../../../common/features/Preferences/account/filters/useFilterPreferences';
 import useSearchPreference from '../../../../../common/features/Preferences/account/search/useSearchPreference';
@@ -13,7 +15,7 @@ import {
   availableIds,
   preferenceList,
 } from '../../../../../common/features/Preferences/preferences.utils';
-import { programCategorySchema } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
+import { programCategorySchema } from '../../../../../../../backend/src/common/referenceData/programs/contracts/programCategoryReferenceData.schemas';
 import { taskStatusSchema, type TaskFilters, type TaskReferenceData } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 export interface SavedTaskPreferences {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { useDataBuffer } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer';
 import type { Session, SessionFilters } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import type { CycleReference } from '../../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
+import type { CycleReference } from '../../../../../../../../backend/src/common/referenceData/cycles/contracts/cycleReferenceData.schemas';
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import type useSessionActions from '../../../hooks/actions/useSessionActions';
 import { getSessionsCalendarData } from '../api/sessionCalendar.api';

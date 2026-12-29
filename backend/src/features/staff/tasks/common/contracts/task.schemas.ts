@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { optionSchema, programCategorySchema } from '../../../../../common/referenceData/contracts/referenceData.schemas.ts';
+import { optionSchema } from '../../../../../common/referenceData/contracts/option.schemas.ts';
+import { programCategorySchema } from '../../../../../common/referenceData/programs/contracts/programCategoryReferenceData.schemas.ts';
 import { calendarDateSchema } from '../../../../../common/contracts/validation/dateRange.ts';
 import { commaSeparated } from '../../../../../common/contracts/validation/queryParams.ts';
 
