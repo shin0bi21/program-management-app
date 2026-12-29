@@ -14,7 +14,7 @@ it('requires the matching capability on task reads and writes', async () => {
     const endpoint = `/api/tasks/${crypto.randomUUID()}`;
 
     const deniedRead = await app.inject({ method: 'GET', url: '/api/tasks', cookies: { session: writeOnly } });
-    const deniedWrite = await app.inject({ method: 'PATCH', url: endpoint, cookies: { session: readOnly }, payload: { startDate: '2026-08-10', dueDate: '2026-08-10' } });
+    const deniedWrite = await app.inject({ method: 'PUT', url: endpoint, cookies: { session: readOnly }, payload: { startDate: '2026-08-10', dueDate: '2026-08-10' } });
 
     expect(deniedRead.statusCode).toBe(403);
     expect(deniedWrite.statusCode).toBe(403);

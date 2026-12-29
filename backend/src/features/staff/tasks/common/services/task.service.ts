@@ -1,6 +1,6 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import { ConflictError, type ConstraintErrors } from '../../../../../common/errors.ts';
-import { assertStaffActive, staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
+import { assertStaffChoice, staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
 import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
@@ -122,54 +122,20 @@ export function buildTaskFilters(filterValues: TaskFilters) {
 }
 
 /**
- * Creates a task or updates an existing task's provided fields.
- * @param input - Validated task details on create, or fields to change on edit.
+ * Creates an open task, or updates a task while keeping its status, and returns the saved record.
+ * @param input - Complete task fields.
  * @param user - User whose write access is checked.
  * @param id - Existing task to update; omit to create. Unknown or inaccessible IDs are 404.
- * @example setTask({ startDate, dueDate }, user, taskId) // moves only the task dates
+ * @example await setTask(input, user, taskId) // replaces the task's saved fields
  */
-export function setTask(input: SetTaskInput, user: SessionUser): Promise<Task>;
-export function setTask(input: Partial<SetTaskInput>, user: SessionUser, id: string): Promise<Task>;
-export function setTask(
-  ...args:
-    | [input: SetTaskInput, user: SessionUser]
-    | [input: Partial<SetTaskInput>, user: SessionUser, id: string]
-) {
-  if (args.length === 3) {
-    const [input, user, id] = args;
-    return transaction(user.userId, async trx => {
-      const previous = await lockTask(trx, id, user);
-
-      // 1. Validate any reassigned staff member and merged date order.
-      if (input.staffId && input.staffId !== previous.staffId) {
-        await assertStaffActive(input.staffId, trx);
-      }
-      const startDate = input.startDate ?? previous.startDate;
-      const dueDate = input.dueDate ?? previous.dueDate;
-      if (startDate > dueDate) {
-        throw new ConflictError('Due date must be on or after start date');
-      }
-
-      // 2. Save only provided fields; omitted fields and status stay as they were.
-      const row = await setRow(trx, TASK_TABLE, input, id);
-      return validateRow(await getTaskRows(user, trx`task.id = ${row.id}`, trx), TASK_TABLE);
-    }, TASK_CONSTRAINTS);
-  }
-
-  const [input, user] = args;
+export function setTask(input: SetTaskInput, user: SessionUser, id?: string): Promise<Task> {
   return transaction(user.userId, async trx => {
-    await assertStaffActive(input.staffId, trx);
+    let previous: Task | undefined;
+    if (id) previous = await lockTask(trx, id, user);
+    await assertStaffChoice(input.staffId, previous?.staffId, trx);
 
-    const row = await setRow(trx, TASK_TABLE, {
-      staffId: input.staffId,
-      title: input.title,
-      programId: input.programId,
-      category: input.category,
-      startDate: input.startDate,
-      dueDate: input.dueDate,
-      details: input.details,
-      status: 'open',
-    });
+    const values = id ? input : { ...input, status: 'open' };
+    const row = await setRow(trx, TASK_TABLE, values, id);
     return validateRow(await getTaskRows(user, trx`task.id = ${row.id}`, trx), TASK_TABLE);
   }, TASK_CONSTRAINTS);
 }

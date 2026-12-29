@@ -66,12 +66,18 @@ export default function useHoursActions({
     setActionError(null);
 
     try {
-      const updated = await setHours({ date }, item.id);
-      syncHours(updated, updated.date !== item.date);
+      await saveHours({
+        staffId: item.staffId,
+        programId: item.programId,
+        category: item.category,
+        date,
+        hours: item.hours,
+        note: item.note,
+      }, item);
     } catch {
       setActionError('Unable to move logged hours.');
     }
-  }, [syncHours]);
+  }, [saveHours]);
 
   // Delete workflow (confirmation and removal).
   const deleteHoursAction = useCallback(async (target: Hours) => {

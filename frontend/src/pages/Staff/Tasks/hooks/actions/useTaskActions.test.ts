@@ -23,7 +23,7 @@ const task = makeTask();
 describe('useTaskActions', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('uses narrow placement and status actions then synchronizes task consumers', async () => {
+  it('saves the full task on a move, changes status, and synchronizes task consumers', async () => {
     const moved = { ...task, startDate: '2026-08-11', dueDate: '2026-08-13' };
     vi.mocked(setTask).mockResolvedValue(moved);
     const closed = { ...moved, status: 'closed' as const, schedule: null, scheduleLabel: null, statusLabel: 'Closed' };
@@ -40,6 +40,7 @@ describe('useTaskActions', () => {
     await act(async () => rendered.result.current.setStatus(moved, 'closed'));
 
     expect(setTask).toHaveBeenCalledWith({
+      title: task.title, details: task.details, programId: task.programId, category: task.category,
       startDate: '2026-08-11', dueDate: '2026-08-13', staffId: 'staff-2',
     }, 'task-1');
     expect(setTaskStatus).toHaveBeenCalledWith('task-1', 'closed');

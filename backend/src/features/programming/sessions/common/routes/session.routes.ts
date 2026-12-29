@@ -11,7 +11,7 @@ import { deleteSession, getSessionReferenceData, setSession } from '../services/
 
 /**
  * Registers session and capability routes under `/api/sessions`.
- * PATCH updates only the fields sent; omitted fields keep their saved values.
+ * PUT replaces every field except the program, which is fixed once a session is created.
  * @example await app.register(sessionRoutes, { prefix: '/api/sessions' });
  */
 const sessionRoutes: FastifyPluginAsyncZod = async app => {
@@ -28,15 +28,7 @@ const sessionRoutes: FastifyPluginAsyncZod = async app => {
   app.post('/', { preValidation: write, preHandler: sessionProgramGuard, schema: createSessionSchema }, async (request, reply) => (
     reply.code(201).send(await setSession(request.body, request.user))
   ));
-  app.patch('/:sessionId', {
-    preValidation: write,
-    preHandler: sessionGuard,
-    schema: {
-      params: setSessionSchema.params,
-      body: setSessionSchema.patchBody,
-      response: setSessionSchema.response,
-    },
-  }, request => (
+  app.put('/:sessionId', { preValidation: write, preHandler: sessionGuard, schema: setSessionSchema }, request => (
     setSession(request.body, request.user, request.params.sessionId)
   ));
   app.delete('/:sessionId', { preValidation: write, preHandler: sessionGuard, schema: sessionParamsSchema }, async (request, reply) => {

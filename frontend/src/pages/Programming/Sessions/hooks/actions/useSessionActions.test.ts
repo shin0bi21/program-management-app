@@ -37,7 +37,10 @@ describe('useSessionActions', () => {
 
     await act(async () => { await result.current.move(session, '2027-01-12'); });
 
-    expect(api.setSession).toHaveBeenCalledExactlyOnceWith({ date: '2027-01-12' }, session.id);
+    expect(api.setSession).toHaveBeenCalledExactlyOnceWith({
+      sessionType: session.sessionType, title: session.title, date: '2027-01-12',
+      startTime: session.startTime, endTime: session.endTime, description: session.description,
+    }, session.id);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(calendar.upsert).toHaveBeenCalledWith(saved);
     expect(onSessionSynced).toHaveBeenCalledWith(saved);

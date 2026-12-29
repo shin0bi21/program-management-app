@@ -37,14 +37,14 @@ describe('Hours HTTP boundary', () => {
     expect(table.json().rows).toEqual([created.json()]);
 
     const updated = await app.inject({
-      method: 'PATCH',
+      method: 'PUT',
       url: `/api/hours/${id}`,
       cookies: { session: token },
-      payload: { note: '  HTTP edit  ' },
+      payload: hoursInput(fixture, { note: '  HTTP edit  ' }),
     });
     expect(updated.statusCode).toBe(200);
     expect(updated.json()).toEqual({ ...created.json(), note: 'HTTP edit' });
-    const moved = await app.inject({ method: 'PATCH', url: `/api/hours/${id}`, cookies: { session: token }, payload: { date: fixture.placementDate } });
+    const moved = await app.inject({ method: 'PUT', url: `/api/hours/${id}`, cookies: { session: token }, payload: hoursInput(fixture, { date: fixture.placementDate, note: 'HTTP edit' }) });
     expect(moved.statusCode).toBe(200);
     expect(moved.json()).toEqual(expect.objectContaining({ id, date: fixture.placementDate, note: 'HTTP edit' }));
     const deleted = await app.inject({ method: 'DELETE', url: `/api/hours/${id}`, cookies: { session: token } });
@@ -52,17 +52,16 @@ describe('Hours HTTP boundary', () => {
     expect(deleted.body).toBe('');
   });
 
-  it('rejects empty edits and fields outside the save contract', async () => {
+  it('rejects incomplete edits and fields outside the save contract', async () => {
     const endpoint = `/api/hours/${crypto.randomUUID()}`;
     const invalidEdits = [
-      {},
-      { id: crypto.randomUUID() },
-      { cycleId: fixture.activeCycleId },
-      { type: 'session' },
-      { sessionId: crypto.randomUUID() },
+      { date: fixture.placementDate },
+      { ...hoursInput(fixture), id: crypto.randomUUID() },
+      { ...hoursInput(fixture), cycleId: fixture.activeCycleId },
+      { ...hoursInput(fixture), type: 'session' },
     ];
     for (const input of invalidEdits) {
-      const response = await app.inject({ method: 'PATCH', url: endpoint, cookies: { session: token }, payload: input });
+      const response = await app.inject({ method: 'PUT', url: endpoint, cookies: { session: token }, payload: input });
       expect(response.statusCode).toBe(400);
     }
 

@@ -146,10 +146,6 @@ function addCommonFiles(
 
     export const set${Domain}Schema = {
       body: ${domain}Fields,
-      patchBody: ${domain}Fields.partial().refine(
-        input => Object.keys(input).length > 0,
-        { message: 'Include at least one change in the edit request.' },
-      ),
       response: { 200: ${domain}Schema, 201: ${domain}Schema },
     };
 
@@ -189,7 +185,7 @@ function addCommonFiles(
      * @example await set${Domain}({ title: 'FY27' }, user)
      */
     export async function set${Domain}(
-      _input: Set${Domain}Input | Partial<Set${Domain}Input>,
+      _input: Set${Domain}Input,
       _user: SessionUser,
       _id?: ${Domain}['id'],
     ): Promise<${Domain}> {
@@ -237,14 +233,9 @@ function addCommonFiles(
       app.post('/', { preValidation: write, schema: set${Domain}Schema }, async (request, reply) => (
         reply.code(201).send(await set${Domain}(request.body, request.user))
       ));
-      app.patch('/:id', {
-        preValidation: write,
-        schema: {
-          ...${domain}ParamsSchema,
-          body: set${Domain}Schema.patchBody,
-          response: { 200: set${Domain}Schema.response[200] },
-        },
-      }, request => set${Domain}(request.body, request.user, request.params.id));
+      app.put('/:id', { preValidation: write, schema: { ...${domain}ParamsSchema, ...set${Domain}Schema } }, request => (
+        set${Domain}(request.body, request.user, request.params.id)
+      ));
       app.delete('/:id', { preValidation: write, schema: ${domain}ParamsSchema }, async (request, reply) => {
         await delete${Domain}(request.params.id, request.user);
         return reply.code(${DELETE_STATUS_CODE}).send();

@@ -51,7 +51,7 @@ const sessionFields = z.strictObject({
   date: dateSchema,
   startTime: clockTimeSchema,
   endTime: clockTimeSchema,
-  description: z.string().trim().max(5000).nullable().optional(),
+  description: z.string().trim().max(5000).nullable(),
 });
 
 const sessionId = z.string().uuid('Invalid session ID');
@@ -64,25 +64,16 @@ const sessionTimeOrder = {
   issue: { message: 'End time must be after start time', path: ['endTime'] },
 };
 
-const createSessionBody = sessionFields.partial({ date: true, startTime: true, endTime: true })
+const createSessionBody = sessionFields.partial({ date: true, startTime: true, endTime: true, description: true })
   .extend({ programId: z.string().min(1, 'Select a program').uuid('Invalid program ID') })
   .refine(sessionTimeOrder.check, sessionTimeOrder.issue);
 
-const setSessionBody = sessionFields
-  .refine(sessionTimeOrder.check, sessionTimeOrder.issue);
-
-const patchSessionBody = sessionFields.partial()
-  .refine(
-    input => Object.keys(input).length > 0,
-    { message: 'Include at least one change in the edit request.' },
-  )
-  .refine(sessionTimeOrder.check, sessionTimeOrder.issue);
+const setSessionBody = sessionFields.refine(sessionTimeOrder.check, sessionTimeOrder.issue);
 
 export const createSessionSchema = { body: createSessionBody, response: { 201: sessionSchema } };
 export const setSessionSchema = {
   ...sessionParamsSchema,
   body: setSessionBody,
-  patchBody: patchSessionBody,
   response: { 200: sessionSchema },
 };
 

@@ -22,15 +22,13 @@ export function getTaskReferenceData(opts?: RequestOptions): Promise<TaskReferen
 }
 
 /**
- * Creates a task or updates an existing task's provided fields and returns the complete saved task.
- * @param input - Full task fields on create, or fields to change on edit.
+ * Creates or updates a task and returns the complete saved task.
+ * @param input - Complete task fields.
  * @param id - Existing task ID; omit to create.
- * @example setTask({ startDate: '2026-08-10', dueDate: '2026-08-12' }, 'task-1') // moves only the task dates
+ * @example setTask(input, 'task-1') // replaces the task's saved fields
  */
-export function setTask(input: SetTaskInput, id?: Task['id']): Promise<Task>;
-export function setTask(input: Partial<SetTaskInput>, id: Task['id']): Promise<Task>;
-export function setTask(input: SetTaskInput | Partial<SetTaskInput>, id?: Task['id']): Promise<Task> {
-  return id ? apiClient.patch<Task>(`/tasks/${id}`, input) : apiClient.post<Task>('/tasks', input);
+export function setTask(input: SetTaskInput, id?: Task['id']): Promise<Task> {
+  return id ? apiClient.put<Task>(`/tasks/${id}`, input) : apiClient.post<Task>('/tasks', input);
 }
 
 /**

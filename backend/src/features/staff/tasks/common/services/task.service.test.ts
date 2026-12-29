@@ -43,10 +43,10 @@ describe('Task service', () => {
     });
 
     it('keeps staff writes self-scoped even when the task is readable', async () => {
-      const { firstStaff, secondStaff, date } = fixture;
+      const { firstStaff, secondStaff } = fixture;
       const id = await seedTask(fixture);
 
-      await expect(setTask({ startDate: date, dueDate: date }, secondStaff.auth, id))
+      await expect(setTask(taskInput(fixture), secondStaff.auth, id))
         .rejects.toBeInstanceOf(NotFoundError);
       await expect(setTaskStatus(id, 'closed', secondStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
       await expect(deleteTask(id, secondStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
@@ -64,29 +64,24 @@ describe('Task service', () => {
   });
 
   describe('Placement', () => {
-    it('preserves newer task content and status when placement changes', async () => {
+    it('updates the schedule when a task moves', async () => {
       const { admin, nextDate } = fixture;
-      const id = await seedTask(fixture, { title: 'Original task', details: 'Original details' });
-      const input = taskInput(fixture, {
-        title: 'Newer task title', details: 'Newer task details', category: 'planning_prep',
-      });
-      const updated = await setTask(input, admin.auth, id);
+      const created = await setTask(taskInput(fixture), admin.auth);
+      const { id } = created;
 
-      const moved = await setTask({ startDate: nextDate, dueDate: nextDate }, admin.auth, id);
+      const moved = await setTask(taskInput(fixture, { startDate: nextDate, dueDate: nextDate }), admin.auth, id);
 
       expect(moved).toEqual({
-        ...updated, startDate: nextDate, dueDate: nextDate, schedule: 'upcoming', scheduleLabel: 'Upcoming', statusLabel: 'Open',
+        ...created, startDate: nextDate, dueDate: nextDate, schedule: 'upcoming', scheduleLabel: 'Upcoming', statusLabel: 'Open',
       });
       await expect(getTaskRows(admin.auth, sql`task.id = ${id}`)).resolves.toEqual([moved]);
     });
 
     it('allows administrators to reassign an open task before time is logged', async () => {
-      const { admin, secondStaff, date } = fixture;
+      const { admin, secondStaff } = fixture;
       const id = await seedTask(fixture);
 
-      const reassigned = await setTask({
-        startDate: date, dueDate: date, staffId: secondStaff.userId,
-      }, admin.auth, id);
+      const reassigned = await setTask(taskInput(fixture, { staffId: secondStaff.userId }), admin.auth, id);
 
       expect(reassigned).toMatchObject({ staffId: secondStaff.userId, firstName: 'Alex', lastName: 'Smith' });
       await expect(getTaskRows(secondStaff.auth, sql`task.id = ${id}`)).resolves.toEqual([reassigned]);
@@ -102,11 +97,12 @@ describe('Task service', () => {
       const edited = await setTask(taskInput(fixture, { title: 'Edited closed task' }), admin.auth, id);
       expect(edited).toMatchObject({ title: 'Edited closed task', status: 'closed' });
 
-      const moved = await setTask({
+      const moved = await setTask(taskInput(fixture, {
+        title: 'Edited closed task',
         startDate: nextDate,
         dueDate: nextDate,
         staffId: secondStaff.userId,
-      }, admin.auth, id);
+      }), admin.auth, id);
       expect(moved).toMatchObject({
         title: 'Edited closed task',
         startDate: nextDate,

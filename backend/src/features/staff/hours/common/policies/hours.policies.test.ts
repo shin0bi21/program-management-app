@@ -11,10 +11,8 @@ describe('Hours policies', () => {
   it('limits staff writes to their own hours while administrators write for anyone', async () => {
     const { firstStaff, secondStaff, admin } = fixture;
     await expect(hoursBodyStaffGuard({ user: firstStaff.auth, body: { staffId: firstStaff.userId } })).resolves.toBeUndefined();
-    await expect(hoursBodyStaffGuard({ user: firstStaff.auth, body: {} })).resolves.toBeUndefined();
     await expect(hoursBodyStaffGuard({ user: firstStaff.auth, body: { staffId: secondStaff.userId } })).rejects.toBeInstanceOf(ForbiddenError);
     await expect(hoursBodyStaffGuard({ user: admin.auth, body: { staffId: secondStaff.userId } })).resolves.toBeUndefined();
-    await expect(hoursBodyStaffGuard({ user: admin.auth, body: { staffId: crypto.randomUUID() } })).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it('shows dashboards for shared staff and conceals unreadable staff', async () => {

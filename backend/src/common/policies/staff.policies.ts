@@ -58,12 +58,20 @@ export function assertSelfOrAdmin(user: SessionUser, permission: Permission, sta
 }
 
 /**
- * Requires an active staff account for logged time or task assignment.
- * @param staffId - Staff member to check; unavailable accounts raise 404.
- * @param query - Database connection or existing write transaction.
- * @example await assertStaffActive(staffId) // throws NotFoundError for inactive accounts
+ * Checks the staff member chosen on a save is an active staff account. A record keeps its saved
+ * staff member even after their account is deactivated.
+ * @param staffId - Submitted staff member.
+ * @param savedStaffId - The record's current staff member; undefined when creating.
+ * @param query - The save's open transaction.
+ * @example await assertStaffChoice(input.staffId, previous?.staffId, trx) // 404 for a newly chosen inactive account
  */
-export async function assertStaffActive(staffId: string, query: QuerySql = sql): Promise<void> {
+export async function assertStaffChoice(
+  staffId: string,
+  savedStaffId: string | undefined,
+  query: QuerySql,
+): Promise<void> {
+  if (staffId === savedStaffId) return;
+
   const rows = await query<{ id: string }[]>`
     SELECT
       staff.id

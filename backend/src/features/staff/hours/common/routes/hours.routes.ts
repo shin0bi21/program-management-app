@@ -10,7 +10,7 @@ import hoursTableRoutes from '../../table/routes/hoursTable.routes.ts';
 
 /**
  * Registers entry and capability routes under `/api/hours`.
- * PATCH keeps omitted fields and returns 404 for a missing entry.
+ * PUT replaces every field and returns 404 for a missing entry.
  * @example await app.register(hoursRoutes, { prefix: '/api/hours' });
  */
 const hoursRoutes: FastifyPluginAsyncZod = async app => {
@@ -28,15 +28,7 @@ const hoursRoutes: FastifyPluginAsyncZod = async app => {
   app.post('/', { preValidation: write, preHandler: hoursBodyStaffGuard, schema: setHoursSchema }, async (request, reply) => (
     reply.code(201).send(await setHours(request.body, request.user))
   ));
-  app.patch('/:id', {
-    preValidation: write,
-    preHandler: hoursBodyStaffGuard,
-    schema: {
-      ...hoursParamsSchema,
-      body: setHoursSchema.patchBody,
-      response: { 200: setHoursSchema.response[200] },
-    },
-  }, request => (
+  app.put('/:id', { preValidation: write, preHandler: hoursBodyStaffGuard, schema: { ...hoursParamsSchema, ...setHoursSchema } }, request => (
     setHours(request.body, request.user, request.params.id)
   ));
   app.delete('/:id', { preValidation: write, schema: hoursParamsSchema }, async (request, reply) => {

@@ -73,9 +73,13 @@ export default function useTaskActions({
 
     try {
       const updatedTask = await setTask({
+        title: task.title,
+        details: task.details,
+        programId: task.programId,
+        category: task.category,
+        staffId,
         startDate: nextRange.start,
         dueDate: nextRange.end,
-        ...(staffId !== task.staffId ? { staffId } : {}),
       }, task.id);
 
       syncTask(updatedTask);

@@ -253,35 +253,30 @@ export async function getSessionReferenceData(user: SessionUser) {
 }
 
 /**
- * Creates a session (filling omitted date/times from program defaults) or updates an existing session's provided fields.
- * @param input - Program ID and creation fields (schedule optional when the program has defaults), or fields to change on edit.
+ * Creates a session (filling omitted date/times from program defaults) or updates an existing session, keeping its program and cancellation.
+ * @param input - Program ID and creation fields (schedule optional when the program has defaults), or every editable field on edit.
  * @param user - User whose access is checked and whose ID is recorded on the write.
  * @param id - Existing session to update; omit to create.
  * @returns The saved session in the same shape as the session list.
- * @example await setSession({ date: '2030-03-10' }, user, sessionId) // moves only the session date
+ * @example await setSession(input, user, sessionId) // replaces the session's saved fields
  */
 export function setSession(input: CreateSessionInput, user: SessionUser): Promise<Session>;
-export function setSession(input: Partial<SetSessionInput>, user: SessionUser, id: string): Promise<Session>;
+export function setSession(input: SetSessionInput, user: SessionUser, id: string): Promise<Session>;
 export function setSession(
   ...args:
     | [input: CreateSessionInput, user: SessionUser]
-    | [input: Partial<SetSessionInput>, user: SessionUser, id: string]
+    | [input: SetSessionInput, user: SessionUser, id: string]
 ): Promise<Session> {
   if (args.length === 3) {
     const [input, user, id] = args;
     return transaction(user.userId, async trx => {
-      const readSession = (sessionId: string) => buildSessionFilters(getSessionRows(user, trx), { ids: [sessionId] }, trx);
       await lockSession(trx, id, user);
-      const [previous] = await readSession(id);
-      if (!previous) throw new InternalServerError('Locked session is unavailable');
 
-      const startTime = input.startTime ?? previous.startTime;
-      const endTime = input.endTime ?? previous.endTime;
-      if (endTime <= startTime) throw new ConflictError('End time must be after start time');
-
-      // Save only provided fields; omitted fields and cancellation stay as they were.
       const row = await setRow(trx, SESSION_TABLE, input, id);
-      return validateRow(await readSession(row.id), SESSION_TABLE);
+      return validateRow(
+        await buildSessionFilters(getSessionRows(user, trx), { ids: [row.id] }, trx),
+        SESSION_TABLE,
+      );
     }, SESSION_CONSTRAINTS);
   }
 

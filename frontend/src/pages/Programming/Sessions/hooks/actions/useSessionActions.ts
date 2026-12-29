@@ -123,7 +123,14 @@ export default function useSessionActions({
     setActionError(null);
 
     try {
-      const saved = await setSession({ date }, session.id);
+      const saved = await setSession({
+        sessionType: session.sessionType,
+        title: session.title,
+        date,
+        startTime: session.startTime,
+        endTime: session.endTime,
+        description: session.description,
+      }, session.id);
       syncUpdatedSession(saved, session.date);
       return saved;
     } catch (cause) {
