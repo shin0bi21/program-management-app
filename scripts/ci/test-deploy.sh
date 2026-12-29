@@ -70,7 +70,8 @@ test_deploy_exports() {
     apply_migrations \
     restart_backend \
     restart_frontend \
-    record_all_revisions \
+    write_revision \
+    restore_database \
     cleanup; do
     declare -F "$required_function" > /dev/null \
       || fail "deploy component did not define $required_function"
@@ -154,13 +155,13 @@ test_change_classification() {
 test_service_orchestration() {
   # Flags: frontend, backend, migrations.
   assert_deploy_steps "frontend" true false false \
-    "pull diff build-nginx frontend record-frontend record-all"
+    "pull diff build-nginx frontend record-frontend record-infrastructure"
   assert_deploy_steps "backend" false true false \
-    "pull diff build-backend database status backend record-backend record-all"
+    "pull diff build-backend database status backend record-backend record-infrastructure"
   assert_deploy_steps "infrastructure" true true true \
-    "pull diff build-backend build-nginx snapshot status migrate status backend record-backend frontend record-frontend record-all"
+    "pull diff build-backend build-nginx snapshot status migrate status backend record-backend frontend record-frontend record-infrastructure"
   assert_deploy_steps "unchanged" false false false \
-    "pull diff record-all"
+    "pull diff record-infrastructure"
 }
 
 # Verify backend restart retries health polling when Docker initially reports unhealthy.
@@ -309,7 +310,7 @@ assert_plan() {
 }
 
 # Run the deploy entrypoint with stubbed steps and assert the order they ran in.
-# Example: assert_deploy_steps frontend true false false "pull diff build-nginx frontend record-frontend record-all"
+# Example: assert_deploy_steps frontend true false false "pull diff build-nginx frontend record-frontend record-infrastructure"
 assert_deploy_steps() (
   local label="$1"
   local frontend="$2"
@@ -339,7 +340,6 @@ assert_deploy_steps() (
     restart_backend() { steps+=(backend); }
     restart_frontend() { steps+=(frontend); }
     write_revision() { steps+=("record-$1"); }
-    record_all_revisions() { steps+=(record-all); }
     docker() { fail "unexpected Docker call: $*"; }
   }
 

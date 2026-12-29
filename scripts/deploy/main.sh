@@ -22,10 +22,10 @@ main() {
   cd "$REPO_ROOT"
   export COMPOSE_FILE="docker-compose.prod.yml"
   initialize_process
+  load_environment
 
   # 2. Pull main; the script re-executes itself when the checkout advances.
   pull_main "$@"
-  load_environment
 
   # 3. Determine the diff. Infrastructure changes select every component.
   load_revision_state
@@ -55,7 +55,8 @@ main() {
     write_revision frontend "$TARGET_SHA"
   fi
 
-  record_all_revisions
+  # Recorded last, so a deploy that fails partway runs in full next time.
+  write_revision infrastructure "$TARGET_SHA"
 
   echo ""
   echo "=========================================="

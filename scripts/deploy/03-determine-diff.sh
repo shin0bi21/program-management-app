@@ -1,6 +1,17 @@
 # shellcheck shell=bash disable=SC2034
 # Compare the last deployed revisions with the target and flag what changed.
 
+# Last successfully deployed revision of each component.
+FRONTEND_REVISION=""
+BACKEND_REVISION=""
+INFRASTRUCTURE_REVISION=""
+
+# What changed since then; selects the steps to run.
+FRONTEND_CHANGED=false
+BACKEND_CHANGED=false
+MIGRATIONS_CHANGED=false
+INFRASTRUCTURE_CHANGED=false
+
 FRONTEND_PATHS=(
   frontend/src
   frontend/public

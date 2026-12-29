@@ -5,24 +5,6 @@ REPO_ROOT="${DEPLOY_REPO_ROOT:-$(cd "$DEPLOY_PARTS_DIR/../.." && pwd)}"
 LOCKFILE="${DEPLOY_LOCKFILE:-/tmp/myapp-deploy.lock}"
 LOGFILE="${DEPLOY_LOG:-./logs/deploy.log}"
 STATE_DIR="${DEPLOY_STATE_DIR:-./.deploy-state}"
-DB_CONTAINER="myapp_db"
-
-# Target and last successfully deployed component revisions.
-TARGET_SHA=""
-FRONTEND_REVISION=""
-BACKEND_REVISION=""
-INFRASTRUCTURE_REVISION=""
-
-# Change classification flags used to select deployment phases.
-FRONTEND_CHANGED=false
-BACKEND_CHANGED=false
-MIGRATIONS_CHANGED=false
-INFRASTRUCTURE_CHANGED=false
-
-# Temporary migration rollback state owned by cleanup.
-SNAPSHOT=""
-SNAPSHOT_TMP=""
-ROLLBACK_NEEDED=false
 
 # Validate CLI tokens before acquiring any deployment resources.
 # Example: parse_arguments --help
@@ -84,33 +66,27 @@ initialize_process() {
   echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] Deploy started"
 }
 
+# Load repository environment values and ensure the revision-marker directory exists.
+# Example: load_environment # prepares STATE_DIR
+load_environment() {
+  if [ -f .env ]; then
+    set -a
+    # shellcheck source=/dev/null
+    source .env
+    set +a
+  fi
+
+  mkdir -p "$STATE_DIR"
+}
+
 # Preserve exit status, attempt armed database rollback, and remove temporary snapshots.
 # Example: cleanup # invoked by the deployment EXIT trap
 cleanup() {
   local exit_code=$?
   trap - EXIT INT TERM
 
-  if [ "$ROLLBACK_NEEDED" = true ] && [ -n "$SNAPSHOT" ] && [ -s "$SNAPSHOT" ]; then
-    echo ""
-    echo "Migration failed — restoring database from pre-migration snapshot..." >&2
-
-    docker exec -i "$DB_CONTAINER" psql -X --set=ON_ERROR_STOP=1 -U "$DB_USER" -d postgres \
-      -v dbname="$DB_NAME" <<'SQL' > /dev/null 2>&1 || true
-SELECT pg_terminate_backend(pid)
-FROM pg_stat_activity
-WHERE datname = :'dbname'
-  AND pid <> pg_backend_pid();
-SQL
-
-    docker exec "$DB_CONTAINER" psql -U "$DB_USER" -d "$DB_NAME" \
-      -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" \
-      > /dev/null 2>&1 || true
-
-    if gunzip -c "$SNAPSHOT" | docker exec -i "$DB_CONTAINER" psql -X --set=ON_ERROR_STOP=1 -U "$DB_USER" -d "$DB_NAME"; then
-      echo "Database restored."
-    else
-      echo "ERROR: Restore failed — manual intervention required" >&2
-    fi
+  if [ "$ROLLBACK_NEEDED" = true ] && [ -s "$SNAPSHOT" ]; then
+    restore_database
   fi
 
   # Keep the flock target inode intact so the OS releases the lock on process exit.

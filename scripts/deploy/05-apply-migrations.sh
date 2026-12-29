@@ -2,6 +2,13 @@
 # Database migration phase: snapshot → status → apply → status.
 # ROLLBACK_NEEDED arms automatic restoration in cleanup around apply and post-status.
 
+DB_CONTAINER="myapp_db"
+
+# Temporary snapshot files, and whether cleanup must restore from them.
+SNAPSHOT=""
+SNAPSHOT_TMP=""
+ROLLBACK_NEEDED=false
+
 # Apply pending migrations with rollback armed, or only validate history when no migration files changed.
 # Example: apply_migrations # clears ROLLBACK_NEEDED only after post-status succeeds
 apply_migrations() {
@@ -28,6 +35,31 @@ apply_migrations() {
   echo "Checking migration status after apply..."
   run_migration_status
   ROLLBACK_NEEDED=false
+}
+
+# Rebuild the database from the pre-migration snapshot; a failed restore needs manual intervention.
+# Example: restore_database # called by cleanup while ROLLBACK_NEEDED is true
+restore_database() {
+  echo ""
+  echo "Migration failed — restoring database from pre-migration snapshot..." >&2
+
+  docker exec -i "$DB_CONTAINER" psql -X --set=ON_ERROR_STOP=1 -U "$DB_USER" -d postgres \
+    -v dbname="$DB_NAME" <<'SQL' > /dev/null 2>&1 || true
+SELECT pg_terminate_backend(pid)
+FROM pg_stat_activity
+WHERE datname = :'dbname'
+  AND pid <> pg_backend_pid();
+SQL
+
+  docker exec "$DB_CONTAINER" psql -U "$DB_USER" -d "$DB_NAME" \
+    -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" \
+    > /dev/null 2>&1 || true
+
+  if gunzip -c "$SNAPSHOT" | docker exec -i "$DB_CONTAINER" psql -X --set=ON_ERROR_STOP=1 -U "$DB_USER" -d "$DB_NAME"; then
+    echo "Database restored."
+  else
+    echo "ERROR: Restore failed — manual intervention required" >&2
+  fi
 }
 
 # Export and verify a private rollback archive; cleanup owns SNAPSHOT and SNAPSHOT_TMP.

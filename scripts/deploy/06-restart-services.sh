@@ -85,11 +85,3 @@ write_revision() {
   printf '%s\n' "$revision" > "$temp_marker"
   mv "$temp_marker" "$STATE_DIR/${component}-revision"
 }
-
-# Publish TARGET_SHA for every component after deployment succeeds.
-# Example: record_all_revisions
-record_all_revisions() {
-  write_revision backend "$TARGET_SHA"
-  write_revision frontend "$TARGET_SHA"
-  write_revision infrastructure "$TARGET_SHA"
-}
