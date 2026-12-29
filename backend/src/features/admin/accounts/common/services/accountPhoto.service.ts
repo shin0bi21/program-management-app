@@ -14,11 +14,10 @@ import {
   restoreQuarantinedUpload,
   validateImageUpload,
   writeUploadFile,
-  type ImageVariant,
   type QuarantinedUpload,
   type UploadedFile,
 } from '../../../../../common/services/uploadFileService.ts';
-import type { AccountPhoto } from '../contracts/account.schemas.ts';
+import type { AccountPhoto, UserPhotoVariant } from '../contracts/account.schemas.ts';
 
 /**
  * Returns the public, cache-busted URL for a user's profile photo, or null when none is set.
@@ -37,12 +36,12 @@ export async function getUserPhoto(userId: string): Promise<AccountPhoto> {
 /**
  * Resolves a user's profile photo file path, generating and caching the requested variant on demand.
  * @param userId - User whose photo is requested; missing users or photos are 404.
- * @param variant - Image size (`original`, `thumbnail`, `mobile`, or `display`).
- * @example await getUserPhotoFile(userId, 'thumbnail')
+ * @param variant - Size requested by the public photo URL.
+ * @example await getUserPhotoFile(userId, 'mobile')
  */
 export async function getUserPhotoFile(
   userId: string,
-  variant: 'original' | ImageVariant = 'display',
+  variant: UserPhotoVariant,
 ): Promise<string> {
   const [row] = await sql<{ storageKey: string | null }[]>`
     SELECT f.storage_key
@@ -51,7 +50,6 @@ export async function getUserPhotoFile(
     WHERE u.id = ${userId}
   `;
   if (!row?.storageKey) throw new NotFoundError('User photo not found');
-  if (variant === 'original') return resolveUploadPath(row.storageKey);
   return getOrCreateImageVariant(row.storageKey, variant);
 }
 

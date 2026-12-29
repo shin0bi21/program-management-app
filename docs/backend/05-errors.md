@@ -32,7 +32,6 @@ throw new NotFoundError('Task not found');
 | `PayloadTooLargeError` | 413 | The body or file is too big |
 | `LockedError` | 423 | The account or record is locked |
 | `TooManyRequestsError` | 429 | The caller hit a rate limit |
-| `ServiceUnavailableError` | 503 | The database or an outside service is down |
 | `InternalServerError` | 500 | Something unexpected happened |
 
 A few rules for choosing (following [Google AIP-193](https://google.aip.dev/193)):

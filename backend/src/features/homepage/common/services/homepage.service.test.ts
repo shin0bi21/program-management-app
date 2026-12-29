@@ -121,7 +121,7 @@ describe('homepageService', () => {
       expect(reordered).toEqual({ imageIds: reversedIds });
       expect((await getPublicHomepageImages()).images[0]?.id).toBe(reversedIds[0]);
 
-      for (const variant of ['original', 'thumbnail', 'mobile', 'display'] as const) {
+      for (const variant of ['thumbnail', 'mobile', 'display'] as const) {
         const filePath = await getHomepageImageFile(created.id, variant);
         await expect(access(filePath)).resolves.toBeUndefined();
       }
@@ -129,7 +129,7 @@ describe('homepageService', () => {
       await deleteHomepageImage(created.id, staffUser.userId);
       uploadedImageId = undefined;
 
-      for (const variant of ['original', 'thumbnail', 'display'] as const) {
+      for (const variant of ['thumbnail', 'mobile', 'display'] as const) {
         await expect(getHomepageImageFile(created.id, variant)).rejects.toBeInstanceOf(NotFoundError);
       }
     });

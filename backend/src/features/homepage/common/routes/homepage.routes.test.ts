@@ -92,14 +92,13 @@ describe('Homepage & public HTTP boundary', () => {
     const mobile = await app.inject({ method: 'GET', url: `/api/public/homepage/images/${uploadedImageId}/mobile` });
     const display = await app.inject({ method: 'GET', url: `/api/public/homepage/images/${uploadedImageId}/display` });
 
-    expect(file.statusCode).toBe(200);
+    expect(file.statusCode).toBe(400);
     expect(thumbnail.statusCode).toBe(200);
     expect(mobile.statusCode).toBe(200);
     expect(display.statusCode).toBe(200);
     expect(thumbnail.headers['content-type']).toBe('image/webp');
     expect(mobile.headers['content-type']).toBe('image/webp');
     expect(display.headers['content-type']).toBe('image/webp');
-    expect(file.headers['cross-origin-resource-policy']).toBe('cross-origin');
     expect(display.headers['cross-origin-resource-policy']).toBe('cross-origin');
 
     const deleted = await app.inject({ method: 'DELETE', url: `/api/homepage/images/${uploadedImageId}`, cookies: { session: staffToken } });
@@ -107,7 +106,7 @@ describe('Homepage & public HTTP boundary', () => {
     expect(deleted.body).toBe('');
     uploadedImageId = undefined;
 
-    const afterDelete = await app.inject({ method: 'GET', url: `/api/public/homepage/images/${created.json().id}/file` });
+    const afterDelete = await app.inject({ method: 'GET', url: `/api/public/homepage/images/${created.json().id}/mobile` });
     expect(afterDelete.statusCode).toBe(404);
     expect(afterDelete.headers['cache-control']).toBeUndefined();
     expect((await app.inject({ method: 'GET', url: `/api/public/homepage/images/${created.json().id}/thumbnail` })).statusCode).toBe(404);
