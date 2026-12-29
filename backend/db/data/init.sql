@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 1D0mEhTXufUszR1r9vhAe1I6kXWeM4Y3oNiC1gI3NI0vQmhlOs3NbtEOjnfa5NP
+\restrict fpg11yaE1VXSuEdaopCrp492UqbBmxdgeFCjjoGXBVb8ZcxNxaEUk5zNOkHy3SV
 
 -- Dumped from database version 18.7
 -- Dumped by pg_dump version 18.7
@@ -18,6 +18,21 @@ SET check_function_bodies = false;
 SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
+
+--
+-- Data for Name: program_categories; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+INSERT INTO public.program_categories VALUES ('session', 'Session', 1, NULL, '2026-12-29 06:00:48.779907+00');
+INSERT INTO public.program_categories VALUES ('planning_prep', 'Planning / Prep', 2, NULL, '2026-12-29 06:00:48.779907+00');
+INSERT INTO public.program_categories VALUES ('meeting', 'Meeting', 3, NULL, '2026-12-29 06:00:48.779907+00');
+INSERT INTO public.program_categories VALUES ('accounting', 'Accounting', 4, NULL, '2026-12-29 06:00:48.779907+00');
+INSERT INTO public.program_categories VALUES ('marketing', 'Marketing', 5, NULL, '2026-12-29 06:00:48.779907+00');
+INSERT INTO public.program_categories VALUES ('outreach', 'Outreach', 6, NULL, '2026-12-29 06:00:48.779907+00');
+INSERT INTO public.program_categories VALUES ('maintenance', 'Maintenance', 7, NULL, '2026-12-29 06:00:48.779907+00');
+INSERT INTO public.program_categories VALUES ('purchasing', 'Purchasing', 8, NULL, '2026-12-29 06:00:48.779907+00');
+INSERT INTO public.program_categories VALUES ('other', 'Other', 9, NULL, '2026-12-29 06:00:48.779907+00');
+
 
 --
 -- Data for Name: user_permissions; Type: TABLE DATA; Schema: public; Owner: -
@@ -46,6 +61,8 @@ INSERT INTO public.user_permissions VALUES ('d17f930a-4dbc-423e-9041-d50906b3f39
 INSERT INTO public.user_permissions VALUES ('f6f5464e-1e6d-41d5-aa9f-c154ef1ceb8a', 'read:hours', NULL, '2026-08-10 14:08:05.585638+00');
 INSERT INTO public.user_permissions VALUES ('c21cd811-4f98-4e4c-a719-be6dccc65628', 'write:hours', NULL, '2026-08-10 14:08:05.585638+00');
 INSERT INTO public.user_permissions VALUES ('23e92b95-e39f-4645-9a80-4f80a5bce1dc', 'write:enrollments', NULL, '2026-10-29 04:25:43.20804+00');
+INSERT INTO public.user_permissions VALUES ('2acc2e0c-1885-4b8c-a9ec-e43f220d094a', 'read:staff', NULL, '2026-12-29 06:00:48.928353+00');
+INSERT INTO public.user_permissions VALUES ('843a4ad9-9f01-42ec-bb7d-ee9a33aa16bf', 'read:enrollments', NULL, '2026-12-29 06:00:48.974945+00');
 
 
 --
@@ -130,15 +147,28 @@ INSERT INTO public.user_role_has_permissions VALUES ('5799be2a-a3c6-4185-8e1d-2a
 INSERT INTO public.user_role_has_permissions VALUES ('5799be2a-a3c6-4185-8e1d-2a15bf59315a', 'd17f930a-4dbc-423e-9041-d50906b3f39f', NULL, '2026-10-29 17:47:47.076196+00');
 INSERT INTO public.user_role_has_permissions VALUES ('5799be2a-a3c6-4185-8e1d-2a15bf59315a', '23e92b95-e39f-4645-9a80-4f80a5bce1dc', NULL, '2026-10-29 17:47:47.076196+00');
 INSERT INTO public.user_role_has_permissions VALUES ('5799be2a-a3c6-4185-8e1d-2a15bf59315a', '68390b8b-5bc9-4be5-956f-aa84e24e7189', NULL, '2026-10-29 17:47:47.076196+00');
+INSERT INTO public.user_role_has_permissions VALUES ('dc8e3fe7-69df-4b15-815d-e6b81b0304c4', '2acc2e0c-1885-4b8c-a9ec-e43f220d094a', NULL, '2026-12-29 06:00:48.928353+00');
+INSERT INTO public.user_role_has_permissions VALUES ('19dccf1c-85f2-40fb-9b3b-2abf95669f4e', '2acc2e0c-1885-4b8c-a9ec-e43f220d094a', NULL, '2026-12-29 06:00:48.928353+00');
+INSERT INTO public.user_role_has_permissions VALUES ('5799be2a-a3c6-4185-8e1d-2a15bf59315a', '2acc2e0c-1885-4b8c-a9ec-e43f220d094a', NULL, '2026-12-29 06:00:48.928353+00');
+INSERT INTO public.user_role_has_permissions VALUES ('dc8e3fe7-69df-4b15-815d-e6b81b0304c4', '843a4ad9-9f01-42ec-bb7d-ee9a33aa16bf', NULL, '2026-12-29 06:00:48.974945+00');
+INSERT INTO public.user_role_has_permissions VALUES ('19dccf1c-85f2-40fb-9b3b-2abf95669f4e', '843a4ad9-9f01-42ec-bb7d-ee9a33aa16bf', NULL, '2026-12-29 06:00:48.974945+00');
+INSERT INTO public.user_role_has_permissions VALUES ('5799be2a-a3c6-4185-8e1d-2a15bf59315a', '843a4ad9-9f01-42ec-bb7d-ee9a33aa16bf', NULL, '2026-12-29 06:00:48.974945+00');
 
 
 --
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 1D0mEhTXufUszR1r9vhAe1I6kXWeM4Y3oNiC1gI3NI0vQmhlOs3NbtEOjnfa5NP
+\unrestrict fpg11yaE1VXSuEdaopCrp492UqbBmxdgeFCjjoGXBVb8ZcxNxaEUk5zNOkHy3SV
 
 -- Seed required application records from tables that also hold business data.
 INSERT INTO public.programs (title, type, enrollment_required)
 VALUES ('Operations', 'internal', NULL)
 ON CONFLICT ((lower(title))) DO NOTHING;
+
+INSERT INTO public.program_has_categories (program_id, category_id)
+SELECT program.id, category.id
+FROM public.programs program
+CROSS JOIN public.program_categories category
+WHERE program.type = 'internal'
+ON CONFLICT (program_id, category_id) DO NOTHING;

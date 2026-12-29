@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict KbwRvHcYyBSRXmNS9p4XbmRVHCQBMhFsUcjV2Sm2OnQ6s95DN9g6PjCGBnq0hO6
+\restrict P1XrDumVmrL80Tzp1fbzjR1IYrD339o1lQLzvD8hsFpdBnYIXEvNlEyUABc48Gh
 
 -- Dumped from database version 18.7
 -- Dumped by pg_dump version 18.7
@@ -575,6 +575,22 @@ CREATE TABLE public.leads (
 
 
 --
+-- Name: program_categories; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.program_categories (
+    id text NOT NULL,
+    name text NOT NULL,
+    display_order smallint NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
+    CONSTRAINT program_categories_display_order_check CHECK ((display_order >= 0)),
+    CONSTRAINT program_categories_id_check CHECK ((length(TRIM(BOTH FROM id)) > 0)),
+    CONSTRAINT program_categories_name_check CHECK ((length(TRIM(BOTH FROM name)) > 0))
+);
+
+
+--
 -- Name: program_cycle_assignments; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -626,6 +642,18 @@ CREATE TABLE public.program_enrollments (
 --
 
 COMMENT ON COLUMN public.program_enrollments.effective_period IS 'Trigger-maintained enrollment/cycle date intersection; empty for open-attendance programs.';
+
+
+--
+-- Name: program_has_categories; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.program_has_categories (
+    program_id uuid NOT NULL,
+    category_id text NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL
+);
 
 
 --
@@ -801,21 +829,6 @@ CREATE TABLE public.staff_profiles (
 
 
 --
--- Name: system_revoked_tokens; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.system_revoked_tokens (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    jti character varying(255) NOT NULL,
-    user_id uuid NOT NULL,
-    token_hash character varying(255) NOT NULL,
-    expires_at timestamp with time zone NOT NULL,
-    blacklisted_at timestamp with time zone DEFAULT now(),
-    reason character varying(255)
-);
-
-
---
 -- Name: tasks; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -828,11 +841,9 @@ CREATE TABLE public.tasks (
     start_date date NOT NULL,
     due_date date NOT NULL,
     status text DEFAULT 'open'::text NOT NULL,
-    completed_at timestamp with time zone,
     details text,
     created_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    CONSTRAINT tasks_category_check CHECK ((category = ANY (ARRAY['session'::text, 'planning_prep'::text, 'meeting'::text, 'accounting'::text, 'marketing'::text, 'outreach'::text, 'maintenance'::text, 'other'::text]))),
     CONSTRAINT tasks_date_order_check CHECK ((start_date <= due_date)),
     CONSTRAINT tasks_status_check CHECK ((status = ANY (ARRAY['open'::text, 'closed'::text]))),
     CONSTRAINT tasks_title_check CHECK ((length(TRIM(BOTH FROM title)) > 0))
@@ -853,7 +864,6 @@ CREATE TABLE public.time_entries (
     note text NOT NULL,
     created_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null1 NOT NULL,
-    CONSTRAINT time_entries_category_check CHECK ((category = ANY (ARRAY['session'::text, 'planning_prep'::text, 'meeting'::text, 'accounting'::text, 'marketing'::text, 'outreach'::text, 'maintenance'::text, 'other'::text]))),
     CONSTRAINT time_entries_hours_check CHECK (((hours > (0)::numeric) AND (hours <= (24)::numeric))),
     CONSTRAINT time_entries_note_check CHECK ((length(TRIM(BOTH FROM note)) > 0))
 );
@@ -975,23 +985,6 @@ CREATE TABLE public.user_program_assignments (
 
 
 --
--- Name: user_refresh_tokens; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.user_refresh_tokens (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    user_id uuid NOT NULL,
-    jti character varying(255) NOT NULL,
-    token_hash character varying(255) NOT NULL,
-    token_family uuid NOT NULL,
-    expires_at timestamp with time zone NOT NULL,
-    revoked_at timestamp with time zone,
-    replaced_by uuid,
-    created_at timestamp with time zone DEFAULT now()
-);
-
-
---
 -- Name: user_role_has_permissions; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1012,6 +1005,19 @@ CREATE TABLE public.user_roles (
     name character varying(64) NOT NULL,
     created_by uuid,
     created_at timestamp with time zone DEFAULT now() CONSTRAINT base_table_created_at_not_null NOT NULL
+);
+
+
+--
+-- Name: user_sessions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_sessions (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid NOT NULL,
+    token_hash text NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 
@@ -1205,6 +1211,22 @@ ALTER TABLE ONLY public.leads
 
 
 --
+-- Name: program_categories program_categories_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.program_categories
+    ADD CONSTRAINT program_categories_name_key UNIQUE (name);
+
+
+--
+-- Name: program_categories program_categories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.program_categories
+    ADD CONSTRAINT program_categories_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: program_cycle_assignments program_cycle_assignments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1242,6 +1264,14 @@ ALTER TABLE ONLY public.program_cycles
 
 ALTER TABLE ONLY public.program_enrollments
     ADD CONSTRAINT program_enrollments_one_program_per_youth EXCLUDE USING gist (youth_id WITH =, program_id WITH <>, effective_period WITH &&);
+
+
+--
+-- Name: program_has_categories program_has_categories_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.program_has_categories
+    ADD CONSTRAINT program_has_categories_pkey PRIMARY KEY (program_id, category_id);
 
 
 --
@@ -1330,22 +1360,6 @@ ALTER TABLE ONLY public.staff_profiles
 
 ALTER TABLE ONLY public.staff_profiles
     ADD CONSTRAINT staff_profiles_user_id_key UNIQUE (user_id);
-
-
---
--- Name: system_revoked_tokens system_revoked_tokens_jti_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.system_revoked_tokens
-    ADD CONSTRAINT system_revoked_tokens_jti_key UNIQUE (jti);
-
-
---
--- Name: system_revoked_tokens system_revoked_tokens_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.system_revoked_tokens
-    ADD CONSTRAINT system_revoked_tokens_pkey PRIMARY KEY (id);
 
 
 --
@@ -1477,22 +1491,6 @@ ALTER TABLE ONLY public.user_program_assignments
 
 
 --
--- Name: user_refresh_tokens user_refresh_tokens_jti_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_refresh_tokens
-    ADD CONSTRAINT user_refresh_tokens_jti_key UNIQUE (jti);
-
-
---
--- Name: user_refresh_tokens user_refresh_tokens_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_refresh_tokens
-    ADD CONSTRAINT user_refresh_tokens_pkey PRIMARY KEY (id);
-
-
---
 -- Name: user_role_has_permissions user_role_has_permissions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1514,6 +1512,22 @@ ALTER TABLE ONLY public.user_roles
 
 ALTER TABLE ONLY public.user_roles
     ADD CONSTRAINT user_roles_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: user_sessions user_sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_sessions
+    ADD CONSTRAINT user_sessions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: user_sessions user_sessions_token_hash_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_sessions
+    ADD CONSTRAINT user_sessions_token_hash_key UNIQUE (token_hash);
 
 
 --
@@ -1712,6 +1726,13 @@ CREATE INDEX idx_program_enrollments_program_cycle ON public.program_enrollments
 
 
 --
+-- Name: idx_program_has_categories_category_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_program_has_categories_category_id ON public.program_has_categories USING btree (category_id);
+
+
+--
 -- Name: idx_program_sessions_date_time; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1758,34 +1779,6 @@ CREATE INDEX idx_session_note_has_youth_youth_id ON public.session_note_has_yout
 --
 
 CREATE INDEX idx_session_notes_session_id ON public.session_notes USING btree (session_id);
-
-
---
--- Name: idx_system_revoked_tokens_expires; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_system_revoked_tokens_expires ON public.system_revoked_tokens USING btree (expires_at);
-
-
---
--- Name: idx_system_revoked_tokens_jti; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_system_revoked_tokens_jti ON public.system_revoked_tokens USING btree (jti);
-
-
---
--- Name: idx_system_revoked_tokens_token_hash; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_system_revoked_tokens_token_hash ON public.system_revoked_tokens USING btree (token_hash);
-
-
---
--- Name: idx_system_revoked_tokens_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_system_revoked_tokens_user_id ON public.system_revoked_tokens USING btree (user_id);
 
 
 --
@@ -1936,41 +1929,6 @@ CREATE INDEX idx_user_program_assignments_program_id ON public.user_program_assi
 
 
 --
--- Name: idx_user_refresh_tokens_expires; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_user_refresh_tokens_expires ON public.user_refresh_tokens USING btree (expires_at);
-
-
---
--- Name: idx_user_refresh_tokens_family; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_user_refresh_tokens_family ON public.user_refresh_tokens USING btree (token_family);
-
-
---
--- Name: idx_user_refresh_tokens_jti; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_user_refresh_tokens_jti ON public.user_refresh_tokens USING btree (jti);
-
-
---
--- Name: idx_user_refresh_tokens_token_hash; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_user_refresh_tokens_token_hash ON public.user_refresh_tokens USING btree (token_hash);
-
-
---
--- Name: idx_user_refresh_tokens_user_id; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_user_refresh_tokens_user_id ON public.user_refresh_tokens USING btree (user_id);
-
-
---
 -- Name: idx_user_role_has_permissions_permission_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1989,6 +1947,13 @@ CREATE INDEX idx_user_role_has_permissions_role_id ON public.user_role_has_permi
 --
 
 CREATE INDEX idx_user_roles_created_by ON public.user_roles USING btree (created_by);
+
+
+--
+-- Name: idx_user_sessions_user_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_user_sessions_user_id ON public.user_sessions USING btree (user_id);
 
 
 --
@@ -2104,6 +2069,13 @@ CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.leads FOR
 
 
 --
+-- Name: program_categories audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.program_categories FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
 -- Name: program_cycle_assignments audit_change; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -2122,6 +2094,13 @@ CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.program_c
 --
 
 CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.program_enrollments FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
+
+
+--
+-- Name: program_has_categories audit_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_change AFTER INSERT OR DELETE OR UPDATE ON public.program_has_categories FOR EACH ROW EXECUTE FUNCTION public.record_audit_change();
 
 
 --
@@ -2314,6 +2293,13 @@ CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.leads FOR EACH ROW 
 
 
 --
+-- Name: program_categories audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.program_categories FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
 -- Name: program_cycle_assignments audit_stamp; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -2332,6 +2318,13 @@ CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.program_cycles FOR 
 --
 
 CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.program_enrollments FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
+
+
+--
+-- Name: program_has_categories audit_stamp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_stamp BEFORE INSERT OR UPDATE ON public.program_has_categories FOR EACH ROW EXECUTE FUNCTION public.stamp_audit_columns();
 
 
 --
@@ -2654,14 +2647,6 @@ ALTER TABLE ONLY public.session_notes
 
 
 --
--- Name: system_revoked_tokens fk_system_revoked_tokens_user; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.system_revoked_tokens
-    ADD CONSTRAINT fk_system_revoked_tokens_user FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
-
-
---
 -- Name: tasks fk_tasks_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2670,11 +2655,27 @@ ALTER TABLE ONLY public.tasks
 
 
 --
+-- Name: tasks fk_tasks_program_category; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tasks
+    ADD CONSTRAINT fk_tasks_program_category FOREIGN KEY (program_id, category) REFERENCES public.program_has_categories(program_id, category_id) ON DELETE RESTRICT;
+
+
+--
 -- Name: time_entries fk_time_entries_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.time_entries
     ADD CONSTRAINT fk_time_entries_created_by FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: time_entries fk_time_entries_program_category; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.time_entries
+    ADD CONSTRAINT fk_time_entries_program_category FOREIGN KEY (program_id, category) REFERENCES public.program_has_categories(program_id, category_id) ON DELETE RESTRICT;
 
 
 --
@@ -2814,6 +2815,14 @@ ALTER TABLE ONLY public.leads
 
 
 --
+-- Name: program_categories program_categories_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.program_categories
+    ADD CONSTRAINT program_categories_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
 -- Name: program_cycle_assignments program_cycle_assignments_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2835,6 +2844,30 @@ ALTER TABLE ONLY public.program_cycle_assignments
 
 ALTER TABLE ONLY public.program_cycle_assignments
     ADD CONSTRAINT program_cycle_assignments_program_id_fkey FOREIGN KEY (program_id) REFERENCES public.programs(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: program_has_categories program_has_categories_category_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.program_has_categories
+    ADD CONSTRAINT program_has_categories_category_id_fkey FOREIGN KEY (category_id) REFERENCES public.program_categories(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: program_has_categories program_has_categories_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.program_has_categories
+    ADD CONSTRAINT program_has_categories_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: program_has_categories program_has_categories_program_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.program_has_categories
+    ADD CONSTRAINT program_has_categories_program_id_fkey FOREIGN KEY (program_id) REFERENCES public.programs(id) ON DELETE CASCADE;
 
 
 --
@@ -3022,22 +3055,6 @@ ALTER TABLE ONLY public.user_preferences
 
 
 --
--- Name: user_refresh_tokens user_refresh_tokens_replaced_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_refresh_tokens
-    ADD CONSTRAINT user_refresh_tokens_replaced_by_fkey FOREIGN KEY (replaced_by) REFERENCES public.user_refresh_tokens(id) ON DELETE SET NULL;
-
-
---
--- Name: user_refresh_tokens user_refresh_tokens_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.user_refresh_tokens
-    ADD CONSTRAINT user_refresh_tokens_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
-
-
---
 -- Name: user_role_has_permissions user_role_has_permissions_permission_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3051,6 +3068,14 @@ ALTER TABLE ONLY public.user_role_has_permissions
 
 ALTER TABLE ONLY public.user_role_has_permissions
     ADD CONSTRAINT user_role_has_permissions_role_id_fkey FOREIGN KEY (role_id) REFERENCES public.user_roles(id) ON DELETE CASCADE;
+
+
+--
+-- Name: user_sessions user_sessions_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_sessions
+    ADD CONSTRAINT user_sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(id) ON DELETE CASCADE;
 
 
 --
@@ -3081,5 +3106,5 @@ ALTER TABLE ONLY public.youth_profile_notes
 -- PostgreSQL database dump complete
 --
 
-\unrestrict KbwRvHcYyBSRXmNS9p4XbmRVHCQBMhFsUcjV2Sm2OnQ6s95DN9g6PjCGBnq0hO6
+\unrestrict P1XrDumVmrL80Tzp1fbzjR1IYrD339o1lQLzvD8hsFpdBnYIXEvNlEyUABc48Gh
 
