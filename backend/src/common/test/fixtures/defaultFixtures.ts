@@ -1,5 +1,7 @@
 import { sql } from '../db.ts';
 
+const TEST_IMAGE_STORAGE_KEY = 'homepage/test-image.png';
+
 interface TestDefaults {
   programIds: string[];
   imageIds: string[];
@@ -18,15 +20,17 @@ export async function seedTestDefaults(): Promise<TestDefaults> {
     RETURNING id
   `;
 
+  await sql`
+    INSERT INTO files (storage_key, filename, mime_type, file_size)
+    VALUES (${TEST_IMAGE_STORAGE_KEY}, 'test-image.png', 'image/png', 1)
+    ON CONFLICT (storage_key) DO NOTHING
+  `;
+
   const images = await sql<{ id: string }[]>`
-    INSERT INTO homepage_images (id, public_path, alt_text, caption, display_order)
-    VALUES (
-      '00000000-0000-4000-8000-000000000100',
-      '/programming/adventure_bay.png',
-      'Test youth group trip',
-      'Test homepage image',
-      0
-    )
+    INSERT INTO homepage_images (id, file_id, alt_text, caption, display_order)
+    SELECT '00000000-0000-4000-8000-000000000100', file.id, 'Test youth group trip', 'Test homepage image', 0
+    FROM files file
+    WHERE file.storage_key = ${TEST_IMAGE_STORAGE_KEY}
     ON CONFLICT (id) DO NOTHING
     RETURNING id
   `;
@@ -39,5 +43,6 @@ export async function seedTestDefaults(): Promise<TestDefaults> {
 
 export async function deleteTestDefaults(fixtures: TestDefaults): Promise<void> {
   await sql`DELETE FROM homepage_images WHERE id = ANY(${sql.array(fixtures.imageIds)}::uuid[])`;
+  await sql`DELETE FROM files WHERE storage_key = ${TEST_IMAGE_STORAGE_KEY}`;
   await sql`DELETE FROM programs WHERE id = ANY(${sql.array(fixtures.programIds)}::uuid[])`;
 }

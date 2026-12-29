@@ -8,9 +8,9 @@ import type { HomepageImage } from '../../../../../../../backend/src/features/ho
 const photos: HomepageImage[] = [
   {
     id: 'image-1',
-    imageUrl: '/programming/photo-1.png',
-    mobileUrl: '/programming/photo-1-mobile.webp',
-    thumbnailUrl: '/programming/photo-1-thumb.webp',
+    imageUrl: '/photo-1.png',
+    mobileUrl: '/photo-1-mobile.webp',
+    thumbnailUrl: '/photo-1-thumb.webp',
     altText: 'First hero photo',
     caption: 'First caption.',
     displayOrder: 0,
@@ -18,9 +18,9 @@ const photos: HomepageImage[] = [
   },
   {
     id: 'image-2',
-    imageUrl: '/programming/photo-2.png',
-    mobileUrl: '/programming/photo-2-mobile.webp',
-    thumbnailUrl: '/programming/photo-2-thumb.webp',
+    imageUrl: '/photo-2.png',
+    mobileUrl: '/photo-2-mobile.webp',
+    thumbnailUrl: '/photo-2-thumb.webp',
     altText: 'Second hero photo',
     caption: 'Second caption.',
     displayOrder: 1,

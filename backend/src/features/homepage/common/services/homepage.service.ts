@@ -115,7 +115,7 @@ export async function getManagedHomepage() {
 
 /**
  * Resolves an image file, using the original when a generated variant is unavailable.
- * @param imageId - Image whose stored upload should be served; missing uploads are 404.
+ * @param imageId - Image whose stored upload should be served; missing images are 404.
  * @param variant - Requested image size; omitted for the original.
  * @example await getHomepageImageFile(imageId, 'thumbnail') // local thumbnail path or original fallback
  */
@@ -124,13 +124,13 @@ export async function getHomepageImageFile(
   variant: HomepageImageVariant = 'original',
 ) {
   // 1. Find the stored original upload.
-  const [row] = await sql<{ storageKey: string | null }[]>`
+  const [row] = await sql<{ storageKey: string }[]>`
     SELECT f.storage_key
     FROM homepage_images hi
-    LEFT JOIN files f ON f.id = hi.file_id
+    JOIN files f ON f.id = hi.file_id
     WHERE hi.id = ${imageId}
   `;
-  if (!row?.storageKey) {
+  if (!row) {
     throw new NotFoundError('Homepage image file not found');
   }
 
@@ -259,33 +259,31 @@ export async function reorderHomepageImages({ imageIds }: ReorderHomepageImagesI
  */
 export async function deleteHomepageImage(imageId: string, userId: string) {
   // 1. Move the image files aside while the record is locked, and restore them if the deletion fails.
-  const quarantined: Array<QuarantinedUpload | null> = [];
-  let deletedStorageKey: string | null = null;
+  let quarantined: QuarantinedUpload | null = null;
+  let deletedStorageKey: string;
   try {
-    await transaction(userId, async trx => {
-      const previous = await lockHomepageImage(trx, imageId, () => trx<{ id: string; fileId: string | null; storageKey: string | null }[]>`
+    deletedStorageKey = await transaction(userId, async trx => {
+      const previous = await lockHomepageImage(trx, imageId, () => trx<{ id: string; fileId: string; storageKey: string }[]>`
         SELECT hi.id, hi.file_id, f.storage_key
         FROM homepage_images hi
-        LEFT JOIN files f ON f.id = hi.file_id
+        JOIN files f ON f.id = hi.file_id
         WHERE hi.id = ${imageId}
       `);
 
-      deletedStorageKey = previous.storageKey;
-      if (previous.storageKey) {
-        quarantined.push(await quarantineUpload(resolveUploadPath(previous.storageKey)));
-      }
+      quarantined = await quarantineUpload(resolveUploadPath(previous.storageKey));
 
       await deleteRow(trx, HOMEPAGE_IMAGE_TABLE, previous.id);
-      if (previous.fileId) await deleteFileRecord(trx, previous.fileId);
+      await deleteFileRecord(trx, previous.fileId);
+      return previous.storageKey;
     });
   } catch (error) {
-    await Promise.all(quarantined.map(restoreQuarantinedUpload));
+    await restoreQuarantinedUpload(quarantined);
     throw error;
   }
 
   // 2. Remove the moved files and any cached variants once the deletion has committed.
-  await Promise.all(quarantined.map(finalizeQuarantinedUpload));
-  if (deletedStorageKey) await removeImageVariantCache(deletedStorageKey);
+  await finalizeQuarantinedUpload(quarantined);
+  await removeImageVariantCache(deletedStorageKey);
 }
 
 /**
@@ -402,22 +400,13 @@ function getHomepageImageRows(appliedFilters = sql`TRUE`, query: QuerySql = sql)
 }
 
 /**
- * Supplies a variant URL for a seeded public asset or an uploaded image.
+ * Builds the public route that serves one size of an uploaded image.
  * @param variant - Generated WebP size to link; display is the main image URL.
  * @param query - Database client used for SQL fragment interpolation.
- * @example imageVariantUrlSql('mobile') // public asset suffix or uploaded-image route
+ * @example imageVariantUrlSql('mobile') // '/public/homepage/images/<id>/mobile'
  */
 function imageVariantUrlSql(variant: 'thumbnail' | 'mobile' | 'display', query: QuerySql = sql) {
-  return query`
-    CASE
-      WHEN image.public_path IS NOT NULL THEN regexp_replace(
-        image.public_path,
-        '[.][^./]+$',
-        ${`-${variant}.webp`}
-      )
-      ELSE '/public/homepage/images/' || image.id::text || '/' || ${variant}
-    END
-  `;
+  return query`'/public/homepage/images/' || image.id::text || '/' || ${variant}`;
 }
 
 /**
