@@ -20,71 +20,38 @@ describe('Accounts API', () => {
     await deleteTestUser(adminUser.userId);
   });
 
-  describe('project manager role', () => {
-    it('grants exactly staff permissions plus program management', async () => {
-      const grants = await sql<{ role: string; permission: string }[]>`
-        SELECT role.name AS role, permission.name AS permission
-        FROM user_roles role
-        INNER JOIN user_role_has_permissions grant_row ON grant_row.role_id = role.id
-        INNER JOIN user_permissions permission ON permission.id = grant_row.permission_id
-        WHERE role.name IN ('staff', 'project_manager')
-      `;
-      const staffPermissions = grants.filter(grant => grant.role === 'staff').map(grant => grant.permission);
-      const managerPermissions = grants.filter(grant => grant.role === 'project_manager').map(grant => grant.permission);
-
-      expect(staffPermissions.length).toBeGreaterThan(0);
-      expect(managerPermissions.sort()).toEqual([...new Set([...staffPermissions, 'write:programs'])].sort());
-    });
-
-    it('lets administrators invite, filter and edit project managers without changing their role', async () => {
-      const email = `invite-manager-${Date.now()}@test.local`;
-      const created = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { firstName: 'Project', lastName: 'Manager', email, role: 'project_manager' } });
-
-      expect(created.statusCode).toBe(201);
-      try {
-        const listed = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session: adminToken }, query: { roles: 'project_manager', search: email } });
-        expect(listed.statusCode).toBe(200);
-        expect(listed.json().rows).toEqual([expect.objectContaining({ id: created.json().id, role: 'project_manager' })]);
-
-        const updated = await app.inject({ method: 'PUT', url: `/api/accounts/${created.json().id}`, cookies: { session: adminToken }, payload: { firstName: 'Updated', lastName: 'Manager', email, role: 'project_manager' } });
-        expect(updated.statusCode).toBe(200);
-        expect(updated.json()).toMatchObject({ firstName: 'Updated', role: 'project_manager' });
-      } finally {
-        await deleteTestUser(created.json().id);
-      }
-    });
-
-    it('limits managers to youth account results and youth account management', async () => {
-      const manager = await seedTestUser({ role: 'project_manager' });
+  describe('staff account access', () => {
+    it('limits staff to youth account results and youth account management', async () => {
+      const staff = await seedTestUser({ role: 'staff' });
       const youth = await seedTestUser({ role: 'youth' });
-      const managerToken = await createTestSession(manager.userId);
+      const staffToken = await createTestSession(staff.userId);
 
       try {
-        const listed = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session: managerToken } });
+        const listed = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session: staffToken } });
         expect(listed.statusCode).toBe(200);
         expect(listed.json().rows.every((account: { role: string }) => account.role === 'youth')).toBe(true);
 
-        const employeeResults = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session: managerToken }, query: { roles: 'admin,project_manager,staff' } });
+        const employeeResults = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session: staffToken }, query: { roles: 'admin,staff' } });
         expect(employeeResults.statusCode).toBe(200);
         expect(employeeResults.json().rows).toEqual([]);
 
-        const youthStatus = await app.inject({ method: 'PATCH', url: `/api/accounts/${youth.userId}/status`, cookies: { session: managerToken }, payload: { status: 'inactive' } });
+        const youthStatus = await app.inject({ method: 'PATCH', url: `/api/accounts/${youth.userId}/status`, cookies: { session: staffToken }, payload: { status: 'inactive' } });
         expect(youthStatus.statusCode).toBe(200);
         expect(youthStatus.json().status).toBe('inactive');
 
-        const employeeStatus = await app.inject({ method: 'PATCH', url: `/api/accounts/${manager.userId}/status`, cookies: { session: managerToken }, payload: { status: 'inactive' } });
+        const employeeStatus = await app.inject({ method: 'PATCH', url: `/api/accounts/${staff.userId}/status`, cookies: { session: staffToken }, payload: { status: 'inactive' } });
         expect(employeeStatus.statusCode).toBe(403);
 
-        for (const role of ['staff', 'project_manager', 'admin']) {
-          const denied = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: managerToken }, payload: { firstName: 'Denied', lastName: 'Employee', email: `denied-${role}-${Date.now()}@test.local`, role } });
+        for (const role of ['staff', 'admin']) {
+          const denied = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: staffToken }, payload: { firstName: 'Denied', lastName: 'Employee', email: `denied-${role}-${Date.now()}@test.local`, role } });
           expect(denied.statusCode).toBe(403);
         }
 
-        const deniedEdit = await app.inject({ method: 'PUT', url: `/api/accounts/${manager.userId}`, cookies: { session: managerToken }, payload: { firstName: 'Denied', lastName: 'Employee', email: manager.email, role: 'admin' } });
+        const deniedEdit = await app.inject({ method: 'PUT', url: `/api/accounts/${staff.userId}`, cookies: { session: staffToken }, payload: { firstName: 'Denied', lastName: 'Employee', email: staff.email, role: 'admin' } });
         expect(deniedEdit.statusCode).toBe(403);
       } finally {
         await deleteTestUser(youth.userId);
-        await deleteTestUser(manager.userId);
+        await deleteTestUser(staff.userId);
       }
     });
   });

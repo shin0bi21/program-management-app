@@ -9,10 +9,9 @@ const user = (role: string, permissions: Permission[] = ['write:tasks']): Sessio
   userId: staffId, email: 'staff@example.org', role, permissions,
 });
 
-it('limits staff and project managers to assigning themselves while administrators assign anyone', async () => {
+it('limits staff to assigning themselves while administrators assign anyone', async () => {
   await expect(taskAssigneeGuard({ user: user('staff'), body: { staffId } })).resolves.toBeUndefined();
   await expect(taskAssigneeGuard({ user: user('staff'), body: { staffId: otherStaffId } })).rejects.toBeInstanceOf(ForbiddenError);
-  await expect(taskAssigneeGuard({ user: user('project_manager'), body: { staffId: otherStaffId } })).rejects.toBeInstanceOf(ForbiddenError);
   await expect(taskAssigneeGuard({ user: user('admin'), body: { staffId: otherStaffId } })).resolves.toBeUndefined();
   await expect(taskAssigneeGuard({ user: user('admin', []), body: { staffId: otherStaffId } })).rejects.toBeInstanceOf(ForbiddenError);
 });

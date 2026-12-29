@@ -79,7 +79,7 @@ export async function assertStaffChoice(
     INNER JOIN user_roles role ON role.id = staff.role_id
     INNER JOIN user_credentials credentials ON credentials.user_id = staff.id
     WHERE staff.id = ${staffId}
-      AND role.name IN ('admin', 'project_manager', 'staff')
+      AND role.name IN ('admin', 'staff')
       AND credentials.status = 'active'
     LIMIT 1
   `;

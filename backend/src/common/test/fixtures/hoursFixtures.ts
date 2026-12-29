@@ -31,7 +31,7 @@ export const emptyHoursFilters: HoursFilters = {
  * Seeds a real account and supplies its service identity without passing through HTTP.
  * @example await seedHoursUser({ role: 'staff' }) // active staff account and auth context
  */
-export async function seedHoursUser(input: SeedOverrides): Promise<HoursTestUser> {
+async function seedHoursUser(input: SeedOverrides): Promise<HoursTestUser> {
   const user = await seedTestUser(input);
   return {
     ...user,

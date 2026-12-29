@@ -17,7 +17,7 @@ describe('Program authorization before missing-record responses', () => {
 
   beforeAll(async () => {
     for (const [name, role] of [
-      ['admin', 'admin'], ['manager', 'project_manager'], ['assigned', 'staff'], ['unassigned', 'staff'],
+      ['admin', 'admin'], ['assigned', 'staff'], ['unassigned', 'staff'],
     ] as const) {
       const user = await seedTestUser({ role });
       users.push(user.userId);
@@ -49,7 +49,7 @@ describe('Program authorization before missing-record responses', () => {
   });
 
   it.each([
-    ['admin', 404], ['manager', 404], ['assigned', 403], ['unassigned', 403],
+    ['admin', 404], ['assigned', 403], ['unassigned', 403],
   ])('returns the authorized missing-program result for %s', async (user, status) => {
     const response = await app.inject({ method: 'POST', url: '/api/sessions', cookies: { session: tokens[user]! }, payload: { programId: missingId, sessionType: 'Regular',
         title: 'Missing program', date: '2026-06-01' } });
@@ -58,7 +58,7 @@ describe('Program authorization before missing-record responses', () => {
   });
 
   it.each([
-    ['admin', 404], ['manager', 404], ['assigned', 404], ['unassigned', 403],
+    ['admin', 404], ['assigned', 404], ['unassigned', 403],
   ])('uses known parent authority for a missing cycle requested by %s', async (user, status) => {
     const response = await app.inject({ method: 'GET', url: `/api/programs/${programId}/cycles/${missingId}/enrollments`, cookies: { session: tokens[user]! } });
 
@@ -67,7 +67,7 @@ describe('Program authorization before missing-record responses', () => {
   });
 
   it.each([
-    ['admin', 200, 404], ['manager', 200, 404], ['assigned', 200, 403], ['unassigned', 403, 403],
+    ['admin', 200, 404], ['assigned', 200, 403], ['unassigned', 403, 403],
   ])('preserves session visibility and missing-parent authority for %s', async (user, existingStatus, missingStatus) => {
     const existing = await app.inject({ method: 'GET', url: `/api/sessions/${sessionId}/notes`, cookies: { session: tokens[user]! } });
     const missing = await app.inject({ method: 'GET', url: `/api/sessions/${missingId}/notes`, cookies: { session: tokens[user]! } });
