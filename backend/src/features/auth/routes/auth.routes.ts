@@ -1,7 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { UnauthorizedError } from '../../../common/errors.ts';
 import { authenticate } from '../../../common/http/authHooks.ts';
-import { SESSION_COOKIE, setSessionCookie } from '../../../common/http/sessionCookie.ts';
+import { clearSessionCookie, SESSION_COOKIE, setSessionCookie } from '../../../common/http/sessionCookie.ts';
 import {
   loginUser,
   logoutUser,
@@ -10,7 +9,6 @@ import {
   resetUserPassword,
   verify2FACode,
 } from '../services/auth.service.ts';
-import { getSession } from '../services/session.service.ts';
 import {
   currentSessionSchema,
   forgotPasswordSchema,
@@ -51,15 +49,13 @@ const authRoutes: FastifyPluginAsyncZod = async app => {
     return { message: 'New verification code sent to your email' };
   });
 
-  app.get('/me', { preValidation: [authenticate, app.limits.general], schema: currentSessionSchema }, async request => {
-    const session = await getSession(request.cookies[SESSION_COOKIE]!);
-    if (!session) throw new UnauthorizedError('Your session has expired. Please sign in again.');
-    return session;
-  });
+  app.get('/me', { preValidation: [authenticate, app.limits.general], schema: currentSessionSchema }, async request => (
+    request.session
+  ));
 
   app.post('/logout', { preValidation: [app.limits.general], schema: logoutSchema }, async (request, reply) => {
     await logoutUser(request.cookies[SESSION_COOKIE], request.ip);
-    reply.clearCookie(SESSION_COOKIE, { path: '/' });
+    clearSessionCookie(reply);
     return { message: 'Logged out successfully' };
   });
 

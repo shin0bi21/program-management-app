@@ -55,6 +55,7 @@ export function buildApp() {
   });
 
   server.decorateRequest('user', null as never);
+  server.decorateRequest('session', null as never);
   server.addHook('onRequest', async (request, reply) => {
     reply.header('X-Request-ID', request.id);
   });
