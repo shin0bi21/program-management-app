@@ -103,13 +103,14 @@ describe('Page-authorized reference data', () => {
     }
   });
 
-  it('serves only enabled categories when a program is supplied', async () => {
-    await sql`INSERT INTO program_has_categories (program_id, category_id) VALUES (${assignedProgramId}, 'meeting')`;
+  it('serves only the enabled categories of an accessible program when one is supplied', async () => {
+    await sql`INSERT INTO program_has_categories (program_id, category_id) VALUES (${assignedProgramId}, 'meeting'), (${otherProgramId}, 'meeting')`;
     const path = '/reference-data/program-categories';
     const matching = await get(`${path}?programId=${assignedProgramId}`, ['read:programs']);
     expect(matching.statusCode).toBe(200);
     expect(matching.json()).toEqual([{ id: 'meeting', name: 'Meeting' }]);
     expect((await get(`${path}?programId=${otherProgramId}`, ['read:programs'])).json()).toEqual([]);
+    expect((await get(`${path}?programId=${otherProgramId}`, ['read:programs'], adminId)).json()).toEqual([{ id: 'meeting', name: 'Meeting' }]);
     expect((await get(path, ['read:programs'])).json()).toContainEqual({ id: 'session', name: 'Session' });
     expect((await get(`${path}?programId=invalid`, ['read:programs'])).statusCode).toBe(400);
   });

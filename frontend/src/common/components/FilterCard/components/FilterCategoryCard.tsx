@@ -60,7 +60,7 @@ export default function FilterCategoryCard({
     </div>
     <Checklist
       options={category.options}
-      value={selected}
+      selectedIds={selected}
       onChange={setSelected}
       ariaLabel={category.label}
       selectionMode={category.selectionMode}

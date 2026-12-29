@@ -82,16 +82,17 @@ function YouthForm(props: ModalContentProps<UseYouthModalOptions, YouthInput>) {
             id="school"
             value={form.draft.schoolId ?? ''}
             options={form.schools.map(({ id, name }) => ({ id, label: name }))}
+            savedOption={data.youthData?.schoolId ? { id: data.youthData.schoolId, label: data.youthData.schoolName ?? '' } : undefined}
             onChange={form.selectSchoolId}
             placeholder="Select a school"
             loading={form.schoolsLoading}
             action={canManageSchools ? { label: '+ Add school', onSelect: () => openSchool({ type: 'add' }) } : undefined}
             optionActions={canManageSchools ? option => {
-              const school = form.schools.find(item => item.id === option.id)!;
-              return [
+              const school = form.schools.find(item => item.id === option.id);
+              return school ? [
                 { label: 'Edit', icon: <FontAwesomeIcon icon={faPen} />, onSelect: () => openSchool({ type: 'edit', school }) },
                 { label: 'Delete', icon: <FontAwesomeIcon icon={faTrash} />, variant: 'danger', onSelect: () => openSchool({ type: 'delete', school }) },
-              ];
+              ] : [];
             } : undefined}
           />
         </FormField>
@@ -140,6 +141,7 @@ function YouthForm(props: ModalContentProps<UseYouthModalOptions, YouthInput>) {
                     { id: 'guardian', label: 'Guardian' },
                     { id: 'sibling', label: 'Sibling' },
                   ]}
+                  savedOption={undefined}
                   onChange={field.onChange}
                 />
               )}

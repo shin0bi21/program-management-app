@@ -11,7 +11,7 @@ export function FormAndFilter() {
   return <div style={{ padding: 24 }}>
     <fieldset className="form-field-group">
       <legend>Assigned cycles</legend>
-      <Checklist variant="form" ariaLabel="Assigned cycles" options={options} value={selected} onChange={setSelected} />
+      <Checklist variant="form" ariaLabel="Assigned cycles" options={options} savedOptions={undefined} selectedIds={selected} onChange={setSelected} />
     </fieldset>
     <FilterCard categories={[{ id: 'cycle', label: 'Cycle', options }]} values={{ cycle: filters }}
       onApply={(_, value) => setFilters(value)} />
@@ -31,7 +31,8 @@ export function LongLabels() {
       variant="form"
       ariaLabel="People"
       options={longLabelOptions}
-      value={selected}
+      savedOptions={undefined}
+      selectedIds={selected}
       onChange={setSelected}
     />
   </div>;
@@ -46,6 +47,6 @@ export function SearchableDynamic({ variant = 'form', containerHeight }: {
   const [selected, setSelected] = useState<string[]>([]);
 
   return <div style={{ padding: 24, maxWidth: 400, height: containerHeight, display: 'grid' }}>
-    <Checklist options={longOptions} value={selected} ariaLabel="People" variant={variant} dynamicItems search onChange={setSelected} />
+    <Checklist options={longOptions} savedOptions={undefined} selectedIds={selected} ariaLabel="People" variant={variant} dynamicItems search onChange={setSelected} />
   </div>;
 }

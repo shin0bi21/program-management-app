@@ -73,6 +73,7 @@ function SignUpLeadForm(props: ModalContentProps<SignUpLeadModalProps, Enrollmen
         value={form.draft.programCycleKey}
         onChange={form.selectProgramCycleKey}
         options={programCycleOptions}
+        savedOption={undefined}
         loading={form.programCyclesLoading}
       />
       {form.programCyclesError && <p className="form-error" role="alert">{form.programCyclesError}</p>}

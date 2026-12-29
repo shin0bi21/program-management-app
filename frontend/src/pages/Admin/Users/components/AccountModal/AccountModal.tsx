@@ -19,6 +19,7 @@ export default function AccountModal(data: UseAccountModalOptions) {
 /** Validates the mounted account draft with its program selections. */
 function AccountForm(props: ModalContentProps<UseAccountModalOptions, SetAccountInput>) {
   const form = useAccountModal(props.data);
+  const { account } = props.data;
 
   return <form id={props.formId} ref={props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
     <div className="form-pair">
@@ -39,6 +40,7 @@ function AccountForm(props: ModalContentProps<UseAccountModalOptions, SetAccount
           ariaLabel="Role"
           value={form.draft.role ?? ''}
           options={form.roleOptions}
+          savedOption={account && { id: account.role, label: account.roleLabel }}
           onChange={form.selectRole}
         />
       </FormField>
@@ -49,7 +51,8 @@ function AccountForm(props: ModalContentProps<UseAccountModalOptions, SetAccount
         variant="form"
         ariaLabel="Programs"
         options={form.programs.map(({ id, title }) => ({ id, label: title }))}
-        value={form.draft.programIds ?? []}
+        savedOptions={undefined}
+        selectedIds={form.draft.programIds ?? []}
         onChange={form.selectProgramIds}
         loading={form.programsLoading}
         error={form.programsError}

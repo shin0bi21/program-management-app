@@ -20,6 +20,7 @@ it('reports category selection and submits the registered note text', async () =
       { id: 'general', name: 'General' },
       { id: 'health', name: 'Health' },
     ]}
+    savedCategory={undefined}
     onCategoryChange={onCategoryChange}
     onSubmit={onSubmit}
   />);

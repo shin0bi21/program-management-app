@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { NotFoundError } from '../../../../../common/errors.ts';
+import { ForbiddenError, NotFoundError } from '../../../../../common/errors.ts';
 import { deleteTestUser, sql } from '../../../../../common/test/db.ts';
 import {
   createHoursFixture, clearHoursRecords, deleteHoursFixture, emptyHoursFilters,
@@ -38,8 +38,7 @@ describe('Hours service', () => {
 
   it('keeps hours private between staff who share only an internal program', async () => {
     const { firstStaff, unrelatedStaff, programId, operationsId, date } = fixture;
-    await sql`INSERT INTO user_program_assignments (user_id, program_id)
-      VALUES (${firstStaff.userId}, ${operationsId}), (${unrelatedStaff.userId}, ${operationsId})`;
+    await sql`INSERT INTO user_program_assignments (user_id, program_id) VALUES (${unrelatedStaff.userId}, ${operationsId})`;
     await sql`INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
       VALUES (${unrelatedStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Unrelated')`;
 
@@ -47,7 +46,7 @@ describe('Hours service', () => {
       expect(await getHoursRows(firstStaff.auth)).toEqual([]);
     } finally {
       await sql`DELETE FROM user_program_assignments WHERE program_id = ${operationsId}
-        AND user_id IN (${firstStaff.userId}, ${unrelatedStaff.userId})`;
+        AND user_id = ${unrelatedStaff.userId}`;
     }
   });
 
@@ -182,6 +181,20 @@ describe('Hours service', () => {
         await expect(setHours(hoursInput(fixture, { staffId: firstStaff.userId, hours: 2 }), firstStaff.auth, entry.id))
           .rejects.toBeInstanceOf(NotFoundError);
       }
+    });
+
+    it('keeps a saved program the staff member has left, but requires access to choose one', async () => {
+      const { admin, secondStaff, programId, operationsId } = fixture;
+      const operations = hoursInput(fixture, { staffId: secondStaff.userId, programId: operationsId, category: 'other' });
+      await expect(setHours(operations, secondStaff.auth)).rejects.toBeInstanceOf(ForbiddenError);
+      const { id } = await setHours(operations, admin.auth);
+
+      const edited = await setHours({ ...operations, hours: 2 }, secondStaff.auth, id);
+      expect(edited).toMatchObject({ programId: operationsId, category: 'other', hours: 2 });
+
+      const moved = await setHours({ ...operations, programId, category: 'meeting' }, secondStaff.auth, id);
+      expect(moved).toMatchObject({ programId, category: 'meeting' });
+      await expect(setHours(operations, secondStaff.auth, id)).rejects.toBeInstanceOf(ForbiddenError);
     });
 
     it('keeps a deactivated staff member on saved hours, but rejects new hours for them', async () => {

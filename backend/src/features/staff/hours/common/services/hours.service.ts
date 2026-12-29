@@ -1,5 +1,6 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../../../common/errors.ts';
+import { assertProgramChoice } from '../../../../../common/policies/program.policies.ts';
 import { assertStaffChoice, staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
 import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
@@ -110,7 +111,7 @@ export function buildHoursFilters(filterValues: HoursFilters) {
 /**
  * Creates or updates an hours entry and returns the complete row.
  * @param input - Complete entry fields.
- * @param user - User whose access to the current and requested staff members is enforced; another staff member's entry is 404.
+ * @param user - User whose access to the staff members and to a newly chosen program is enforced; another staff member's entry is 404.
  * @param id - Existing entry to update; omit to create.
  * @example await setHours(input, user, id) // replaces the entry's saved fields
  */
@@ -118,6 +119,7 @@ export function setHours(input: SetHoursInput, user: SessionUser, id?: string): 
   return transaction(user.userId, async trx => {
     let previous: Hours | undefined;
     if (id) previous = await lockHours(trx, id, user);
+    await assertProgramChoice(user, input.programId, previous?.programId, trx);
     await assertStaffChoice(input.staffId, previous?.staffId, trx);
 
     const row = await setRow(trx, HOURS_TABLE, input, id);

@@ -60,7 +60,9 @@ function RosterForm(props: UseManageRosterModalOptions & {
         dynamicItems
         search
         options={options}
-        value={form.draft.youthIds}
+        // The server's list always includes the youth already enrolled.
+        savedOptions={undefined}
+        selectedIds={form.draft.youthIds}
         onChange={form.selectYouthIds}
         emptyMessage="No eligible youth found."
       />

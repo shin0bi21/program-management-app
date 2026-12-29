@@ -15,6 +15,7 @@ Paths are relative to `/api`.
 | `GET /reference-data/programs?includeInternal=true` | Youth and internal programs | `read:programs` |
 | `GET /reference-data/programs?scope=assigned` | Assigned programs | Any signed-in user |
 | `GET /reference-data/program-categories` | `id`, `name` | `read:programs` |
+| `GET /reference-data/program-categories?programId=` | Categories enabled for the program | `read:programs`; empty without access to the program |
 | `GET /reference-data/staff?feature=tasks` | Identity, display name, role, `writable` | `read:staff`, for visible staff |
 | `GET /reference-data/staff?feature=hours` | Identity, display name, role, `writable` | `read:staff`, for visible staff |
 | `GET /reference-data/schools` | `id`, `name` | `read:schools` |

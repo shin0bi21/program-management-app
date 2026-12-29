@@ -61,6 +61,6 @@ function DropdownContent() {
     <label htmlFor="editor-name">Name</label>
     <input id="editor-name" defaultValue="unfinished" />
     <FloatingSelect id="editor-choice" ariaLabel="Choice" value={value} onChange={setValue}
-      options={[{ id: 'one', label: 'One' }]} />
+      options={[{ id: 'one', label: 'One' }]} savedOption={undefined} />
   </>;
 }
