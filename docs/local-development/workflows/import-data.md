@@ -1,17 +1,16 @@
-# Refresh Local Data
+# Import Server Data
 
-Sometimes you need real records locally, to reproduce a bug or try a change on
-realistic data. You can replace your local database with a snapshot of
-production. The import deletes your old local database once the new one works.
+The following guide walks you through importing server data into your local
+development setup.
 
-This guide walks you through the import and checking the app. If you have SSH
-access to the server, the import downloads the snapshot for you. Otherwise, ask
-for a snapshot folder and import that.
+You'll need a snapshot that has already been downloaded and shared with you. It's
+a folder containing `database.dump`, and it should stay outside the repository
+because it holds real people's information. Downloading one from the server is
+covered in the private production docs.
 
-:::caution[Keep anything you need first]
-If your local database has data you want to keep,
-[save a snapshot of it](#save-a-snapshot-of-your-own-data) before you import. You
-can import that snapshot later to get it back.
+:::caution[This replaces your local database]
+Once the import succeeds, your old local database is deleted. If it has anything
+you want to keep, [save a copy](#save-a-copy-of-your-local-data) first.
 :::
 
 ## Step 1: Start the Database
@@ -27,15 +26,7 @@ Check that `.env` sets `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_FIRST_NAME`, and
 
 ## Step 2: Import the Data
 
-To download from production and import in one go, use your SSH alias for the
-server:
-
-```bash
-bash scripts/dev/import-server-data.sh --host SSH_ALIAS --apply
-```
-
-The downloaded copy is deleted when the import ends. To import a snapshot folder
-you already have, pass the folder instead; it is never changed or deleted:
+Point the import at your snapshot folder:
 
 ```bash
 bash scripts/dev/import-server-data.sh \
@@ -43,8 +34,9 @@ bash scripts/dev/import-server-data.sh \
   --apply
 ```
 
-Either way, the script restores the snapshot into a fresh database, runs your
-migrations on it, and only then swaps it in for your current one.
+The script loads the snapshot into a separate database, runs your migrations on
+it, and only then swaps it in for your current one. Your snapshot folder is never
+changed or deleted.
 
 When it prints `Local refresh complete`, the backend is healthy on the new data
 and your old database has been deleted.
@@ -70,23 +62,7 @@ If it failed while swapping the databases, the script tries to put your old one
 back. If it couldn't, it leaves the backend stopped and prints the names of the
 databases it kept. Sort those out before starting the backend again.
 
-## Keep a Production Snapshot
-
-To keep a snapshot instead of importing it straight away, download it to a folder
-outside the repository:
-
-```bash
-mkdir -p "$HOME/Desktop/my-webapp-snapshots"
-bash scripts/dev/download-server-data.sh \
-  --host SSH_ALIAS \
-  --destination "$HOME/Desktop/my-webapp-snapshots"
-```
-
-Each snapshot is a folder holding the database as `database.dump`, with a
-checksum the import verifies. If you have an older snapshot saved as a single
-`.dump` file, put it in a folder of its own and rename it to `database.dump`.
-
-## Save a Snapshot of Your Own Data
+## Save a Copy of Your Local Data
 
 To keep a copy of your local database, export it from the project root while the
 database is running:
@@ -104,3 +80,6 @@ database is running:
 ```
 
 When it prints `Saved`, you can import that folder with Step 2.
+
+If you have an older snapshot saved as a single `.dump` file, put it in a folder
+of its own and rename it to `database.dump` before importing it.
