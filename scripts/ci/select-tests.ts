@@ -141,7 +141,7 @@ function usage(): string {
 
 Read newline-delimited changed paths from stdin and plan checks without running them.
 
-  --base-ref REF       Target branch; main also selects production packaging checks.
+  --base-ref REF       Target branch; main also selects the deploy rehearsal and packaging checks.
   --commands           Print tab-delimited planned check commands.
   --github-output FILE Append job outputs to this GitHub Actions output file.
   -h, --help           Show this help.
@@ -172,7 +172,7 @@ async function readFiles(): Promise<string[]> {
 /**
  * Classifies repository-relative paths into local and CI checks; unknown owners select full application coverage.
  * @param files - Changed paths relative to the repository root.
- * @param options - Target branch; main always requires production packaging checks.
+ * @param options - Target branch; main always requires a deploy rehearsal and production packaging checks.
  * @example selectTests(['README.md']).backend // false
  */
 export function selectTests(files: string[], { baseRef = 'develop' }: TestSelectionOptions = {}): TestPlan {
@@ -185,8 +185,9 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
     // Documentation changes do not need application runners.
     if (file.startsWith('docs/') || file.endsWith('.md')) continue;
 
-    // Deployment inputs require both image builds and Compose validation.
-    if (file.startsWith('scripts/deploy/') || file === 'scripts/ci/test-deploy.sh'
+    // Deployment inputs require a deploy rehearsal, both image builds, and Compose validation.
+    if (file.startsWith('scripts/deploy/') || file === '.github/workflows/deploy.yml'
+      || file === 'scripts/ci/test-deploy.sh' || file === 'scripts/ci/rehearse-deploy.sh'
       || file === 'docker-compose.prod.yml' || file === 'nginx.conf') {
       plan.deploy = true;
       plan.static = true;
@@ -289,9 +290,10 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
     plan.backendChangedPaths = [...backendChangedPaths];
   }
 
-  // Step 4. Release pull requests always validate production packaging, even when the
+  // Step 4. Release pull requests always rehearse the deploy and validate packaging, even when the
   // individual changed paths would not select it for a feature pull request.
   if (baseRef === 'main') {
+    plan.deploy = true;
     plan.backendImage = true;
     plan.frontendImage = true;
     plan.compose = true;
