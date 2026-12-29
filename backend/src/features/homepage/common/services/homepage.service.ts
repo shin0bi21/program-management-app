@@ -22,14 +22,13 @@ import {
   restoreQuarantinedUpload,
   validateImageUpload,
   writeUploadFile,
+  type ImageVariant,
   type QuarantinedUpload,
   type UploadedFile,
 } from '../../../../common/services/uploadFileService.ts';
 
 const HOMEPAGE_IMAGE_TABLE = 'homepage_images';
 const HOMEPAGE_IMAGE_NOT_FOUND = 'Homepage image not found';
-
-type HomepageImageVariant = 'original' | 'thumbnail' | 'mobile' | 'display';
 
 interface HomepageProgramRow {
   programId: string;
@@ -114,14 +113,14 @@ export async function getManagedHomepage() {
 }
 
 /**
- * Resolves an image file, using the original when a generated variant is unavailable.
+ * Returns the requested homepage image size, generating and caching it on first use.
  * @param imageId - Image whose stored upload should be served; missing images are 404.
- * @param variant - Requested image size; omitted for the original.
- * @example await getHomepageImageFile(imageId, 'thumbnail') // local thumbnail path or original fallback
+ * @param variant - Size to serve from the image cache.
+ * @example await getHomepageImageFile(imageId, 'thumbnail') // local thumbnail path
  */
 export async function getHomepageImageFile(
   imageId: string,
-  variant: HomepageImageVariant = 'original',
+  variant: ImageVariant,
 ) {
   // 1. Find the stored original upload.
   const [row] = await sql<{ storageKey: string }[]>`
@@ -134,8 +133,7 @@ export async function getHomepageImageFile(
     throw new NotFoundError('Homepage image file not found');
   }
 
-  // 2. Serve the original directly or lazily generate and cache the requested variant.
-  if (variant === 'original') return resolveUploadPath(row.storageKey);
+  // 2. Resolve the requested variant from the stored upload.
   return getOrCreateImageVariant(row.storageKey, variant);
 }
 
@@ -405,7 +403,7 @@ function getHomepageImageRows(appliedFilters = sql`TRUE`, query: QuerySql = sql)
  * @param query - Database client used for SQL fragment interpolation.
  * @example imageVariantUrlSql('mobile') // '/public/homepage/images/<id>/mobile'
  */
-function imageVariantUrlSql(variant: 'thumbnail' | 'mobile' | 'display', query: QuerySql = sql) {
+function imageVariantUrlSql(variant: ImageVariant, query: QuerySql = sql) {
   return query`'/public/homepage/images/' || image.id::text || '/' || ${variant}`;
 }
 

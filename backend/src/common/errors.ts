@@ -9,7 +9,6 @@ export const {
   Locked: LockedError,
   NotFound: NotFoundError,
   PayloadTooLarge: PayloadTooLargeError,
-  ServiceUnavailable: ServiceUnavailableError,
   TooManyRequests: TooManyRequestsError,
   Unauthorized: UnauthorizedError,
 } = createError;

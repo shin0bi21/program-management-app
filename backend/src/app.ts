@@ -9,6 +9,7 @@ import { checkConnection } from './common/db/client.ts';
 import { ForbiddenError, NotFoundError } from './common/errors.ts';
 import { handleError } from './common/http/errorHandler.ts';
 import { registerRateLimits } from './common/http/rateLimits.ts';
+import { requireEnv } from './common/utils/env.ts';
 import authRoutes from './features/auth/routes/auth.routes.ts';
 import homepageRoutes from './features/homepage/common/routes/homepage.routes.ts';
 import publicHomepageRoutes from './features/homepage/common/routes/publicHomepage.routes.ts';
@@ -24,8 +25,7 @@ import schoolRoutes from './features/youth/schools/routes/school.routes.ts';
 import youthRoutes from './features/youth/common/routes/youth.routes.ts';
 
 const REQUEST_ID = /^[\w-]{1,128}$/;
-const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
-const allowedOrigins = new Set([frontendUrl, 'http://localhost:5173']);
+const frontendUrl = requireEnv('FRONTEND_URL');
 
 /**
  * Builds the API with its global plugins, routes, not-found handler, and error handler, without listening.
@@ -64,7 +64,7 @@ export function buildApp() {
   server.register(cors, {
     // Browsers send Origin on every cross-site write, so this also stops other sites using the session cookie (CSRF).
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.has(origin)) callback(null, true);
+      if (!origin || origin === frontendUrl) callback(null, true);
       else callback(new ForbiddenError('Not allowed by CORS'), false);
     },
     // Required for cross-origin preflights (e.g. local dev on different ports); @fastify/cors defaults to GET, HEAD, POST.
@@ -103,5 +103,3 @@ export function buildApp() {
 
   return app;
 }
-
-export type App = ReturnType<typeof buildApp>;

@@ -15,17 +15,15 @@ async function start(): Promise<void> {
 }
 
 // Fatal runtime failures terminate the process so the process manager can restart it.
-if (process.env.NODE_ENV !== 'test') {
-  process.on('uncaughtException', (error: Error) => {
-    console.error('[uncaughtException] Error terminating process', errorForLog(error));
-    process.exit(1);
-  });
+process.on('uncaughtException', (error: Error) => {
+  console.error('[uncaughtException] Error terminating process', errorForLog(error));
+  process.exit(1);
+});
 
-  process.on('unhandledRejection', (error: Error) => {
-    console.error('[unhandledRejection] Error terminating process', errorForLog(error));
-    process.exit(1);
-  });
-}
+process.on('unhandledRejection', (error: Error) => {
+  console.error('[unhandledRejection] Error terminating process', errorForLog(error));
+  process.exit(1);
+});
 
 start().catch((error: Error) => {
   console.error('[startup] Error starting server', errorForLog(error));
