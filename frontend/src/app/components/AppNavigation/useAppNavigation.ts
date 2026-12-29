@@ -1,22 +1,24 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../../auth/authContext';
+import { useAuth } from '../../../auth/session';
 import { useFloatingMenu } from '../../../common/components/FloatingMenu/hooks/useFloatingMenu';
 
 type MenuName = 'staff' | 'leads' | 'admin' | 'programming';
 
 /**
  * Supplies the user's visible sidebar groups, active destinations, and menu controls.
- * Requires auth/router providers; visibility uses the same permissions as App.tsx route guards.
+ * Requires auth/router providers; App.tsx's route guard decides which pages are visible.
  * Navigating through go closes mobile and flyout menus; pathname changes also close flyouts.
- * @returns Permission and active-route flags, trigger refs, flyout controls, and mobile sidebar state.
- * @example With only read:hours, Staff is visible with Hours and without Tasks.
+ * @param canOpen - Reports whether the user may open a page path.
+ * @returns Page-access and active-route flags, trigger refs, flyout controls, and mobile sidebar state.
+ * @example When only /staff/hours can open, Staff is visible with Hours and without Tasks.
  */
-export function useAppNavigation() {
+export function useAppNavigation(canOpen: (path: string) => boolean) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isAuthenticated, permissions: grantedPermissions, logout } = useAuth();
+  const { isAuthenticated, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [logoutFailed, setLogoutFailed] = useState(false);
   const leadsRef = useRef<HTMLButtonElement>(null);
   const staffRef = useRef<HTMLButtonElement>(null);
   const programmingRef = useRef<HTMLButtonElement>(null);
@@ -72,30 +74,41 @@ export function useAppNavigation() {
     closeAllMenus();
   };
 
+  /** Logs out, reporting a failure because the user is then still signed in. @example await signOut() */
+  const signOut = async () => {
+    setLogoutFailed(false);
+    try {
+      await logout();
+    } catch {
+      setLogoutFailed(true);
+    }
+  };
+
   useEffect(() => {
     closeAllMenus();
   }, [closeAllMenus, location.pathname]);
 
-  const canViewSessions = grantedPermissions.includes('read:sessions');
-  const canViewPrograms = grantedPermissions.includes('read:programs');
-  const canViewTasks = grantedPermissions.includes('read:tasks');
-  const canViewHours = grantedPermissions.includes('read:hours');
+  const canViewSessions = canOpen('/programming/sessions');
+  const canViewPrograms = canOpen('/programming/programs');
+  const canViewTasks = canOpen('/staff/tasks');
+  const canViewHours = canOpen('/staff/hours');
 
   return {
     isAuthenticated,
-    logout,
+    signOut,
+    logoutFailed,
     mobileOpen,
     setMobileOpen,
     refs: { staff: staffRef, leads: leadsRef, admin: adminRef, programming: programmingRef },
     menus: { staff, leads, admin, programming },
     permissions: {
-      canManageHomepage: grantedPermissions.includes('read:homepage'),
-      canViewYouth: grantedPermissions.includes('read:youth_profiles'),
-      canViewLeads: grantedPermissions.includes('read:outreach'),
+      canManageHomepage: canOpen('/homepage/images'),
+      canViewYouth: canOpen('/youth/profiles'),
+      canViewLeads: canOpen('/leads/external'),
       canViewProgramming: canViewSessions || canViewPrograms,
       canViewSessions,
       canViewPrograms,
-      canManageUsers: grantedPermissions.includes('read:accounts'),
+      canManageUsers: canOpen('/admin/users'),
       canViewTasks,
       canViewHours,
       canViewStaff: canViewTasks || canViewHours,

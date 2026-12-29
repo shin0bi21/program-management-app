@@ -4,7 +4,7 @@ import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../.
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import {
   ACCOUNT_ROLE_OPTIONS,
   ACCOUNT_STATUS_OPTIONS,
@@ -40,7 +40,7 @@ const INVITE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
  * @returns The saved account, including its role, status, and ordered program IDs.
  * @example setAccount({ firstName: 'Alex', lastName: 'Lee', email: 'alex@example.org' }, admin) // invited staff account
  */
-export async function setAccount(data: SetAccountInput, user: AccessTokenPayload, id?: string): Promise<Account> {
+export async function setAccount(data: SetAccountInput, user: SessionUser, id?: string): Promise<Account> {
   const { firstName, lastName, email, role = 'staff', programIds } = data;
 
   // Set during the save; they decide which email to send after commit.
@@ -171,7 +171,7 @@ export async function inviteYouthAccount(userId: string, email: string, currentU
  * @returns The complete account row with its committed status.
  * @example setAccountStatus(activeYouthId, 'inactive', staffUser) // account row with status: 'inactive'
  */
-export async function setAccountStatus(id: string, status: SetAccountStatusInput['status'], user: AccessTokenPayload) {
+export async function setAccountStatus(id: string, status: SetAccountStatusInput['status'], user: SessionUser) {
   return transaction(user.userId, async trx => {
     const previous = await lockAccount(trx, id);
 
@@ -200,7 +200,7 @@ export async function setAccountStatus(id: string, status: SetAccountStatusInput
  * @param user - Signed-in user whose authority is checked and who is recorded on the deletion.
  * @example revokeAccountInvite(invitedYouthId, staffUser) // removes credentials and preserves the youth profile
  */
-export async function revokeAccountInvite(id: string, user: AccessTokenPayload) {
+export async function revokeAccountInvite(id: string, user: SessionUser) {
   await transaction(user.userId, async trx => {
     const previous = await lockAccount(trx, id);
 
@@ -363,7 +363,7 @@ export function getAccountRows(appliedFilters = sql`TRUE`, query: QuerySql = sql
  * @param filterValues - Validated role, status, and search selections.
  * @example buildAccountFilters(user, filterValues) // scoped account filters
  */
-export function buildAccountFilters(user: AccessTokenPayload, filterValues: AccountFilters) {
+export function buildAccountFilters(user: SessionUser, filterValues: AccountFilters) {
   // 1. Collect the selected filters.
   const filters = [];
   if (filterValues.roles.length) {

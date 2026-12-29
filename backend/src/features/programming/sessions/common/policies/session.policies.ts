@@ -1,7 +1,7 @@
 import { sql } from '../../../../../common/db/client.ts';
 import { ForbiddenError, NotFoundError } from '../../../../../common/errors.ts';
 import { assertProgramAccess, hasGlobalProgramAccess, programAccessScope } from '../../../../../common/policies/program.policies.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 
 export type SessionPermission =
   | 'read:sessions'
@@ -13,7 +13,7 @@ export type SessionPermission =
  * Route guard: new sessions require access to their program; denied scope is 403 and a missing program is 404.
  * @example app.post('/', { preHandler: sessionProgramGuard, ... }, handler)
  */
-export function sessionProgramGuard(request: { user: AccessTokenPayload; body: { programId: string } }) {
+export function sessionProgramGuard(request: { user: SessionUser; body: { programId: string } }) {
   return assertProgramAccess(request.user, request.body.programId);
 }
 
@@ -22,7 +22,7 @@ export function sessionProgramGuard(request: { user: AccessTokenPayload; body: {
  * global program readers get 404; scoped users get 403.
  * @example await assertSessionAccess(admin, missingSessionId) // 404
  */
-export async function assertSessionAccess(user: AccessTokenPayload, sessionId: string) {
+export async function assertSessionAccess(user: SessionUser, sessionId: string) {
   const sessions = await sql`
     SELECT 1 FROM program_sessions session
     WHERE session.id = ${sessionId}
@@ -38,6 +38,6 @@ export async function assertSessionAccess(user: AccessTokenPayload, sessionId: s
  * Route guard for `/:sessionId` resources.
  * @example app.get('/:sessionId/notes', { preHandler: sessionGuard, ... }, handler)
  */
-export function sessionGuard(request: { user: AccessTokenPayload; params: { sessionId: string } }) {
+export function sessionGuard(request: { user: SessionUser; params: { sessionId: string } }) {
   return assertSessionAccess(request.user, request.params.sessionId);
 }

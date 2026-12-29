@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { clearTaskRecords, createTaskFixture, deleteTaskFixture, emptyTaskFilters, seedTask, taskInput, type TaskFixture } from '../../../../../common/test/fixtures/taskFixtures.ts';
 import { sql } from '../../../../../common/test/db.ts';
 import { NotFoundError } from '../../../../../common/errors.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { buildTaskFilters, deleteTask, getTaskRows, setTask, setTaskStatus } from './task.service.ts';
 
 describe('Task service', () => {
@@ -147,7 +147,7 @@ describe('Task service', () => {
       const ownId = await seedTask(fixture, { category: 'planning_prep' });
       const sharedId = await seedTask(fixture, { staffId: secondStaff.userId });
       const unrelatedId = await seedTask(fixture, { staffId: unrelatedStaff.userId });
-      const readOnly: AccessTokenPayload = { ...firstStaff.auth, permissions: ['read:tasks'] };
+      const readOnly: SessionUser = { ...firstStaff.auth, permissions: ['read:tasks'] };
 
       const ownAndShared = await getTaskRows(firstStaff.auth);
       const restricted = await getTaskRows(readOnly, sql`TRUE OR task.id = ${unrelatedId}`);

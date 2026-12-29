@@ -1,16 +1,16 @@
 import { sql } from '../db/client.ts';
 import { ForbiddenError, NotFoundError } from '../errors.ts';
-import type { AccessTokenPayload } from '../types/auth.ts';
+import type { SessionUser } from '../types/auth.ts';
 
 type SqlFragment = ReturnType<typeof sql>;
-type GuardedRequest<Parts> = { user: AccessTokenPayload } & Parts;
+type GuardedRequest<Parts> = { user: SessionUser } & Parts;
 
 /**
  * Checks broad program authority: administrators and project managers see every program.
  * @param user - Signed-in user.
  * @example hasGlobalProgramAccess(projectManager) // true
  */
-export function hasGlobalProgramAccess(user: AccessTokenPayload): boolean {
+export function hasGlobalProgramAccess(user: SessionUser): boolean {
   return user.role === 'admin' || user.role === 'project_manager';
 }
 
@@ -20,7 +20,7 @@ export function hasGlobalProgramAccess(user: AccessTokenPayload): boolean {
  * @param programId - SQL expression identifying the row's program.
  * @example sql`WHERE ${programAccessScope(user, sql`session.program_id`)}`
  */
-export function programAccessScope(user: AccessTokenPayload, programId: SqlFragment) {
+export function programAccessScope(user: SessionUser, programId: SqlFragment) {
   if (hasGlobalProgramAccess(user)) return sql`TRUE`;
   return sql`
     EXISTS (
@@ -38,7 +38,7 @@ export function programAccessScope(user: AccessTokenPayload, programId: SqlFragm
  * @param programId - Requested youth program.
  * @example await assertProgramAccess(user, programId)
  */
-export async function assertProgramAccess(user: AccessTokenPayload, programId: string) {
+export async function assertProgramAccess(user: SessionUser, programId: string) {
   await assertProgramScope(user, programId);
 
   const programs = await sql`SELECT 1 FROM programs WHERE id = ${programId} AND type = 'youth' LIMIT 1`;
@@ -52,7 +52,7 @@ export async function assertProgramAccess(user: AccessTokenPayload, programId: s
  * @param cycleId - Cycle that must be assigned to the program.
  * @example await assertProgramCycleAccess(assignedStaff, programId, missingCycleId) // 404
  */
-export async function assertProgramCycleAccess(user: AccessTokenPayload, programId: string, cycleId: string) {
+export async function assertProgramCycleAccess(user: SessionUser, programId: string, cycleId: string) {
   await assertProgramScope(user, programId);
 
   const assignments = await sql`
@@ -78,7 +78,7 @@ export function programCycleGuard(request: GuardedRequest<{ params: { programId:
  * Establishes authority from the program assignment without probing whether the program exists.
  * @example await assertProgramScope(unassignedStaff, programId) // 403 even if the program is missing
  */
-async function assertProgramScope(user: AccessTokenPayload, programId: string) {
+async function assertProgramScope(user: SessionUser, programId: string) {
   if (hasGlobalProgramAccess(user)) return;
 
   const [scope] = await sql<{ allowed: boolean }[]>`

@@ -1,0 +1,99 @@
+.auth-flow-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-flow-form .form-field {
+  margin-bottom: var(--space-4);
+}
+
+.auth-flow-form .form-field input:disabled {
+  background: var(--color-page-surface);
+  color: var(--color-body);
+  opacity: 0.75;
+  cursor: not-allowed;
+}
+
+.auth-flow-alert {
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: var(--space-4);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.auth-flow-alert.error {
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger-border);
+}
+
+.auth-flow-alert.success {
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+  border: 1px solid var(--color-success-border);
+}
+
+.verify-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: var(--space-4);
+  font-size: 0.875rem;
+  color: var(--color-body);
+  cursor: pointer;
+}
+
+.verify-footer {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: var(--border-line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.verify-timer {
+  font-size: 0.825rem;
+  color: var(--color-body);
+  margin: 0;
+}
+
+.verify-timer .expired {
+  color: var(--color-danger);
+}
+
+.verify-actions {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.verify-actions.centered {
+  justify-content: center;
+}
+
+.auth-flow-link {
+  background: none;
+  border: none;
+  color: var(--color-body);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.15s ease;
+}
+
+.auth-flow-link:hover:not(:disabled) {
+  color: var(--color-ink);
+  text-decoration: underline;
+}
+
+.auth-flow-link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

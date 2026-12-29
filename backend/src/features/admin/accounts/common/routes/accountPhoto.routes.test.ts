@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import sharp from 'sharp';
 import { buildApp } from '../../../../../app.ts';
 import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db.ts';
-import { generateToken } from '../../../../../common/test/fixtures/authFixtures.ts';
+import { createTestSession } from '../../../../../common/test/fixtures/authFixtures.ts';
 import { deleteUserPhoto, getUserPhotoFile } from '../services/accountPhoto.service.ts';
 
 const app = buildApp();
@@ -16,7 +16,7 @@ describe('User profile photo API', () => {
   beforeAll(async () => {
     const user = await seedTestUser({ email: `photo-user-${Date.now()}@test.local`, role: 'youth' });
     userId = user.userId;
-    userToken = generateToken(userId, 'youth', user.email, []);
+    userToken = await createTestSession(userId, []);
     pngBuffer = await sharp({
       create: { width: 8, height: 8, channels: 3, background: '#3366cc' },
     }).png().toBuffer();
@@ -27,17 +27,12 @@ describe('User profile photo API', () => {
     await deleteTestUser(userId);
   });
 
-  it('requires authentication for self-photo routes', async () => {
-    expect((await app.inject({ method: 'GET', url: '/api/accounts/me/photo' })).statusCode).toBe(401);
-    expect((await app.inject({ method: 'DELETE', url: '/api/accounts/me/photo' })).statusCode).toBe(401);
-  });
-
   it('uploads, reads publicly by variant, replaces, and deletes a user photo', async () => {
     // Initially empty.
     const initial = await app.inject({
       method: 'GET',
       url: '/api/accounts/me/photo',
-      headers: { authorization: `Bearer ${userToken}` },
+      cookies: { session: userToken },
     });
     expect(initial.statusCode).toBe(200);
     expect(initial.json()).toEqual({ photoUrl: null });
@@ -47,7 +42,7 @@ describe('User profile photo API', () => {
     const uploaded = await app.inject({
       method: 'PUT',
       url: '/api/accounts/me/photo',
-      headers: { authorization: `Bearer ${userToken}`, ...first.headers },
+      cookies: { session: userToken }, headers: first.headers,
       payload: first.payload,
     });
     expect(uploaded.statusCode).toBe(200);
@@ -66,7 +61,7 @@ describe('User profile photo API', () => {
     const replaced = await app.inject({
       method: 'PUT',
       url: '/api/accounts/me/photo',
-      headers: { authorization: `Bearer ${userToken}`, ...second.headers },
+      cookies: { session: userToken }, headers: second.headers,
       payload: second.payload,
     });
     expect(replaced.statusCode).toBe(200);
@@ -79,7 +74,7 @@ describe('User profile photo API', () => {
     const deleted = await app.inject({
       method: 'DELETE',
       url: '/api/accounts/me/photo',
-      headers: { authorization: `Bearer ${userToken}` },
+      cookies: { session: userToken },
     });
     expect(deleted.statusCode).toBe(204);
     expect(await sql`SELECT id FROM files WHERE id = ${beforeDelete.photoFileId}`).toEqual([]);

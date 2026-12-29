@@ -3,7 +3,7 @@ import type { ConstraintErrors } from '../../../../../common/errors.ts';
 import { staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
 import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
 import type { Hours, HoursFilters, SetHoursInput } from '../contracts/hours.schemas.ts';
 
@@ -33,7 +33,7 @@ const hoursSearchValue = sql`CONCAT_WS(' ',
  * @returns Complete rows with category labels and numeric hours; storage allows more than 0 and at most 24 hours with two decimal places.
  * @example getHoursRows(user, appliedFilters, trx)
  */
-export function getHoursRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`, query: QuerySql = sql) {
+export function getHoursRows(user: SessionUser, appliedFilters = sql`TRUE`, query: QuerySql = sql) {
   // 1. Build complete hours rows within the user’s staff scope.
   return query<Hours[]>`
     SELECT
@@ -114,11 +114,11 @@ export function buildHoursFilters(filterValues: HoursFilters) {
  * @param id - Existing entry to update; omit to create.
  * @example await setHours({ date: '2030-03-10' }, user, id) // updates only the entry date
  */
-export function setHours(input: SetHoursInput, user: AccessTokenPayload): Promise<Hours>;
-export function setHours(input: Partial<SetHoursInput>, user: AccessTokenPayload, id: string): Promise<Hours>;
+export function setHours(input: SetHoursInput, user: SessionUser): Promise<Hours>;
+export function setHours(input: Partial<SetHoursInput>, user: SessionUser, id: string): Promise<Hours>;
 export function setHours(
   input: SetHoursInput | Partial<SetHoursInput>,
-  user: AccessTokenPayload,
+  user: SessionUser,
   id?: string,
 ): Promise<Hours> {
   return transaction(user.userId, async trx => {
@@ -135,7 +135,7 @@ export function setHours(
  * @param user - User whose write access is enforced; another staff member's entry is 404.
  * @example deleteHours(id, user)
  */
-export async function deleteHours(id: Hours['id'], user: AccessTokenPayload) {
+export async function deleteHours(id: Hours['id'], user: SessionUser) {
   await transaction(user.userId, async trx => {
     await lockHours(trx, id, user);
     await deleteRow(trx, HOURS_TABLE, id);
@@ -146,7 +146,7 @@ export async function deleteHours(id: Hours['id'], user: AccessTokenPayload) {
  * Locks and reads one hours entry within the user's write scope; missing or unwritable rows are 404.
  * @example const entry = await lockHours(trx, id, user)
  */
-function lockHours(trx: TransactionSql, id: string, user: AccessTokenPayload) {
+function lockHours(trx: TransactionSql, id: string, user: SessionUser) {
   return lockRow(
     trx,
     HOURS_TABLE,

@@ -1,6 +1,6 @@
 import { sql } from '../db.ts';
 
-export { generateToken } from './authFixtures.ts';
+export { createTestSession } from './authFixtures.ts';
 
 /** Deletes a school created by a test suite. @example await deleteTestSchool(schoolId) */
 export async function deleteTestSchool(schoolId: string): Promise<void> {

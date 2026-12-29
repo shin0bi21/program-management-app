@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../../../../../app.ts';
-import { seedTestUser, deleteTestUser, generateToken } from '../../../../../common/test/fixtures/accountFixtures.ts';
+import { seedTestUser, deleteTestUser, createTestSession } from '../../../../../common/test/fixtures/accountFixtures.ts';
 import { sql } from '../../../../../common/test/db.ts';
 import type { SeededUser } from '../../../../../common/test/db.ts';
 import * as emailService from '../../../../../common/utils/emailService.ts';
@@ -13,7 +13,7 @@ describe('Accounts API', () => {
 
   beforeAll(async () => {
     adminUser = await seedTestUser({ email: `user-admin-${Date.now()}@test.local` });
-    adminToken = generateToken(adminUser.userId, 'admin', adminUser.email);
+    adminToken = await createTestSession(adminUser.userId);
   });
 
   afterAll(async () => {
@@ -38,15 +38,15 @@ describe('Accounts API', () => {
 
     it('lets administrators invite, filter and edit project managers without changing their role', async () => {
       const email = `invite-manager-${Date.now()}@test.local`;
-      const created = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { firstName: 'Project', lastName: 'Manager', email, role: 'project_manager' } });
+      const created = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { firstName: 'Project', lastName: 'Manager', email, role: 'project_manager' } });
 
       expect(created.statusCode).toBe(201);
       try {
-        const listed = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, query: { roles: 'project_manager', search: email } });
+        const listed = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session: adminToken }, query: { roles: 'project_manager', search: email } });
         expect(listed.statusCode).toBe(200);
         expect(listed.json().rows).toEqual([expect.objectContaining({ id: created.json().id, role: 'project_manager' })]);
 
-        const updated = await app.inject({ method: 'PUT', url: `/api/accounts/${created.json().id}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { firstName: 'Updated', lastName: 'Manager', email, role: 'project_manager' } });
+        const updated = await app.inject({ method: 'PUT', url: `/api/accounts/${created.json().id}`, cookies: { session: adminToken }, payload: { firstName: 'Updated', lastName: 'Manager', email, role: 'project_manager' } });
         expect(updated.statusCode).toBe(200);
         expect(updated.json()).toMatchObject({ firstName: 'Updated', role: 'project_manager' });
       } finally {
@@ -57,30 +57,30 @@ describe('Accounts API', () => {
     it('limits managers to youth account results and youth account management', async () => {
       const manager = await seedTestUser({ role: 'project_manager' });
       const youth = await seedTestUser({ role: 'youth' });
-      const managerToken = generateToken(manager.userId, 'project_manager', manager.email);
+      const managerToken = await createTestSession(manager.userId);
 
       try {
-        const listed = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${managerToken}` } });
+        const listed = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session: managerToken } });
         expect(listed.statusCode).toBe(200);
         expect(listed.json().rows.every((account: { role: string }) => account.role === 'youth')).toBe(true);
 
-        const employeeResults = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${managerToken}` }, query: { roles: 'admin,project_manager,staff' } });
+        const employeeResults = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session: managerToken }, query: { roles: 'admin,project_manager,staff' } });
         expect(employeeResults.statusCode).toBe(200);
         expect(employeeResults.json().rows).toEqual([]);
 
-        const youthStatus = await app.inject({ method: 'PATCH', url: `/api/accounts/${youth.userId}/status`, headers: { authorization: `Bearer ${managerToken}` }, payload: { status: 'inactive' } });
+        const youthStatus = await app.inject({ method: 'PATCH', url: `/api/accounts/${youth.userId}/status`, cookies: { session: managerToken }, payload: { status: 'inactive' } });
         expect(youthStatus.statusCode).toBe(200);
         expect(youthStatus.json().status).toBe('inactive');
 
-        const employeeStatus = await app.inject({ method: 'PATCH', url: `/api/accounts/${manager.userId}/status`, headers: { authorization: `Bearer ${managerToken}` }, payload: { status: 'inactive' } });
+        const employeeStatus = await app.inject({ method: 'PATCH', url: `/api/accounts/${manager.userId}/status`, cookies: { session: managerToken }, payload: { status: 'inactive' } });
         expect(employeeStatus.statusCode).toBe(403);
 
         for (const role of ['staff', 'project_manager', 'admin']) {
-          const denied = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${managerToken}` }, payload: { firstName: 'Denied', lastName: 'Employee', email: `denied-${role}-${Date.now()}@test.local`, role } });
+          const denied = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: managerToken }, payload: { firstName: 'Denied', lastName: 'Employee', email: `denied-${role}-${Date.now()}@test.local`, role } });
           expect(denied.statusCode).toBe(403);
         }
 
-        const deniedEdit = await app.inject({ method: 'PUT', url: `/api/accounts/${manager.userId}`, headers: { authorization: `Bearer ${managerToken}` }, payload: { firstName: 'Denied', lastName: 'Employee', email: manager.email, role: 'admin' } });
+        const deniedEdit = await app.inject({ method: 'PUT', url: `/api/accounts/${manager.userId}`, cookies: { session: managerToken }, payload: { firstName: 'Denied', lastName: 'Employee', email: manager.email, role: 'admin' } });
         expect(deniedEdit.statusCode).toBe(403);
       } finally {
         await deleteTestUser(youth.userId);
@@ -94,19 +94,13 @@ describe('Accounts API', () => {
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
   describe('GET /api/accounts', () => {
-    it('should require authentication', async () => {
-      const res = await app.inject({ method: 'GET', url: '/api/accounts' });
-      expect(res.statusCode).toBe(401);
-      expect(res.json().error).toMatch(/token/i);
-    });
-
     it('should filter accounts by search, role, and status', async () => {
       const filteredUser = await seedTestUser({
         email: `account-filter-${Date.now()}@test.local`,
         role: 'staff',
       });
 
-      const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, query: { search: filteredUser.email, roles: 'staff', statuses: 'active' } });
+      const res = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session: adminToken }, query: { search: filteredUser.email, roles: 'staff', statuses: 'active' } });
 
       expect(res.statusCode).toBe(200);
       expect(res.json().rows).toHaveLength(1);
@@ -116,14 +110,14 @@ describe('Accounts API', () => {
     });
 
     it('should reject invalid account filter values', async () => {
-      const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, query: { statuses: 'deleted' } });
+      const res = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session: adminToken }, query: { statuses: 'deleted' } });
 
       expect(res.statusCode).toBe(400);
       expect(res.json().error).toMatch(/validation/i);
     });
 
     it('should reject invalid role filters', async () => {
-      const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, query: { roles: 'owner' } });
+      const res = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session: adminToken }, query: { roles: 'owner' } });
 
       expect(res.statusCode).toBe(400);
       expect(res.json().error).toMatch(/validation/i);
@@ -133,9 +127,9 @@ describe('Accounts API', () => {
       const tag = `staff-scope-${Date.now()}`;
       const staffUser = await seedTestUser({ email: `${tag}-staff@test.local`, role: 'staff' });
       const youthUser = await seedTestUser({ email: `${tag}-youth@test.local`, role: 'youth' });
-      const staffToken = generateToken(staffUser.userId, 'staff', staffUser.email);
+      const staffToken = await createTestSession(staffUser.userId);
 
-      const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${staffToken}` }, query: { search: tag } });
+      const res = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session: staffToken }, query: { search: tag } });
       expect(res.statusCode).toBe(200);
       expect(res.json().rows).toEqual([expect.objectContaining({ id: youthUser.userId, role: 'youth' })]);
 
@@ -145,9 +139,9 @@ describe('Accounts API', () => {
 
     it('should never let a requested role broaden the staff account scope', async () => {
       const staffUser = await seedTestUser({ email: `scoped-staff-${Date.now()}@test.local`, role: 'staff' });
-      const staffToken = generateToken(staffUser.userId, 'staff', staffUser.email);
+      const staffToken = await createTestSession(staffUser.userId);
 
-      const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${staffToken}` }, query: { roles: 'admin,staff' } });
+      const res = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session: staffToken }, query: { roles: 'admin,staff' } });
 
       expect(res.statusCode).toBe(200);
       expect(res.json().rows).toEqual([]);
@@ -157,9 +151,9 @@ describe('Accounts API', () => {
 
     it('should reject youth access (403)', async () => {
       const youthUser = await seedTestUser({ email: `user-youth-${Date.now()}@test.local`, role: 'youth' });
-      const youthToken = generateToken(youthUser.userId, 'youth', youthUser.email);
+      const youthToken = await createTestSession(youthUser.userId);
 
-      const res = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${youthToken}` } });
+      const res = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session: youthToken } });
       expect(res.statusCode).toBe(403);
       expect(res.json().error).toMatch(/permission/i);
 
@@ -180,18 +174,13 @@ describe('Accounts API', () => {
       }
     });
 
-    it('should require authentication', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', payload: { firstName: 'A', lastName: 'B', email: 'a@b.com' } });
-      expect(res.statusCode).toBe(401);
-    });
-
     it('should create staff user with valid data (admin)', async () => {
       const uniqueEmail = `create-${Date.now()}@test.local`;
       const [program] = await sql<{ id: string }[]>`
         SELECT id FROM programs WHERE title = 'Drop In'
       `;
       if (!program) throw new Error('Drop In program missing');
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: {
+      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: {
           firstName: 'Created',
           lastName: 'User',
           email: uniqueEmail,
@@ -207,30 +196,30 @@ describe('Accounts API', () => {
     });
 
     it('should reject missing firstName', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { lastName: 'User', email: 'x@x.com' } });
+      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { lastName: 'User', email: 'x@x.com' } });
       expect(res.statusCode).toBe(400);
     });
 
     it('should reject missing lastName', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { firstName: 'Test', email: 'x@x.com' } });
+      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { firstName: 'Test', email: 'x@x.com' } });
       expect(res.statusCode).toBe(400);
     });
 
     it('should reject invalid email', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { firstName: 'Test', lastName: 'User', email: 'not-email' } });
+      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { firstName: 'Test', lastName: 'User', email: 'not-email' } });
       expect(res.statusCode).toBe(400);
     });
 
     it('should reject invalid role', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { firstName: 'Test', lastName: 'User', email: 'x@x.com', role: 'youth' } });
+      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { firstName: 'Test', lastName: 'User', email: 'x@x.com', role: 'youth' } });
       expect(res.statusCode).toBe(400);
     });
 
     it('should reject staff from creating staff (403)', async () => {
       const staffUser = await seedTestUser({ email: `create-staff-${Date.now()}@test.local`, role: 'staff' });
-      const staffToken = generateToken(staffUser.userId, 'staff', staffUser.email);
+      const staffToken = await createTestSession(staffUser.userId);
 
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${staffToken}` }, payload: {
+      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: staffToken }, payload: {
           firstName: 'Blocked',
           lastName: 'User',
           email: `blocked-${Date.now()}@test.local`,
@@ -243,9 +232,9 @@ describe('Accounts API', () => {
 
     it('should reject youth from creating staff (403)', async () => {
       const youthUser = await seedTestUser({ email: `create-youth-${Date.now()}@test.local`, role: 'youth' });
-      const youthToken = generateToken(youthUser.userId, 'youth', youthUser.email);
+      const youthToken = await createTestSession(youthUser.userId);
 
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${youthToken}` }, payload: {
+      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: youthToken }, payload: {
           firstName: 'Blocked',
           lastName: 'User',
           email: `blocked-${Date.now()}@test.local`,
@@ -267,7 +256,7 @@ describe('Accounts API', () => {
     beforeAll(async () => {
       // Create a staff user to update
       const uniqueEmail = `update-staff-${Date.now()}@test.local`;
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: {
+      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: {
           firstName: 'Original',
           lastName,
           email: uniqueEmail,
@@ -285,7 +274,7 @@ describe('Accounts API', () => {
         SELECT id FROM programs WHERE enrollment_required = TRUE ORDER BY title LIMIT 1
       `;
       if (!program) throw new Error('Enrollment program missing');
-      const res = await app.inject({ method: 'PUT', url: `/api/accounts/${testStaffId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: {
+      const res = await app.inject({ method: 'PUT', url: `/api/accounts/${testStaffId}`, cookies: { session: adminToken }, payload: {
           firstName: 'Updated',
           lastName,
           email: `updated-${Date.now()}@test.local`,
@@ -301,10 +290,10 @@ describe('Accounts API', () => {
     });
 
     it('should preserve admin program assignments when an update omits program IDs', async () => {
-      const before = await app.inject({ method: 'GET', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, query: { search: lastName } });
+      const before = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session: adminToken }, query: { search: lastName } });
       const account = before.json().rows.find((candidate: { id: string }) => candidate.id === testStaffId);
 
-      const res = await app.inject({ method: 'PUT', url: `/api/accounts/${testStaffId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: {
+      const res = await app.inject({ method: 'PUT', url: `/api/accounts/${testStaffId}`, cookies: { session: adminToken }, payload: {
           firstName: 'Updated Again',
           lastName,
           email: account.email,
@@ -316,7 +305,7 @@ describe('Accounts API', () => {
     });
 
     it('should return 404 for an unknown account id', async () => {
-      const res = await app.inject({ method: 'PUT', url: '/api/accounts/00000000-0000-0000-0000-000000000000', headers: { authorization: `Bearer ${adminToken}` }, payload: {
+      const res = await app.inject({ method: 'PUT', url: '/api/accounts/00000000-0000-0000-0000-000000000000', cookies: { session: adminToken }, payload: {
           firstName: 'Test',
           lastName: 'User',
           email: 'test@test.local',
@@ -328,9 +317,9 @@ describe('Accounts API', () => {
 
     it('should reject unauthorized staff from updating', async () => {
       const staffUser = await seedTestUser({ email: `staff-update-${Date.now()}@test.local`, role: 'staff' });
-      const staffToken = generateToken(staffUser.userId, 'staff', staffUser.email);
+      const staffToken = await createTestSession(staffUser.userId);
 
-      const res = await app.inject({ method: 'PUT', url: `/api/accounts/${testStaffId}`, headers: { authorization: `Bearer ${staffToken}` }, payload: {
+      const res = await app.inject({ method: 'PUT', url: `/api/accounts/${testStaffId}`, cookies: { session: staffToken }, payload: {
           firstName: 'Updated',
           lastName: 'Name',
           email: `update-${Date.now()}@test.local`,
@@ -352,10 +341,10 @@ describe('Accounts API', () => {
         `;
         if (!first || !second) throw new Error('Expected two enrollment programs');
         const payload = { firstName: 'Reassigned', lastName: 'Staff', email: `reassigned-${Date.now()}@test.local`, role: 'staff' };
-        const created = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...payload, programIds: [first.id] } });
+        const created = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { ...payload, programIds: [first.id] } });
         const accountId = created.json().id;
         try {
-          const updated = await app.inject({ method: 'PUT', url: `/api/accounts/${accountId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { ...payload, programIds: [second.id] } });
+          const updated = await app.inject({ method: 'PUT', url: `/api/accounts/${accountId}`, cookies: { session: adminToken }, payload: { ...payload, programIds: [second.id] } });
           expect(updated.statusCode).toBe(200);
           expect(updated.json().programIds).toEqual([second.id]);
           expect(await sql`SELECT program_id FROM user_program_assignments WHERE user_id = ${accountId}`)
@@ -368,11 +357,11 @@ describe('Accounts API', () => {
       it('replaces the invitation when an invited account changes email', async () => {
         const inviteChanged = vi.spyOn(emailService, 'sendInviteEmailChanged').mockResolvedValue(undefined);
         const payload = { firstName: 'Invited', lastName: 'Staff', role: 'staff' };
-        const created = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...payload, email: `invited-${Date.now()}@test.local` } });
+        const created = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { ...payload, email: `invited-${Date.now()}@test.local` } });
         const accountId = created.json().id;
         try {
           const email = `invited-moved-${Date.now()}@test.local`;
-          const updated = await app.inject({ method: 'PUT', url: `/api/accounts/${accountId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { ...payload, email } });
+          const updated = await app.inject({ method: 'PUT', url: `/api/accounts/${accountId}`, cookies: { session: adminToken }, payload: { ...payload, email } });
           expect(updated.statusCode).toBe(200);
           expect(updated.json()).toMatchObject({ email, status: 'invited' });
 
@@ -390,7 +379,7 @@ describe('Accounts API', () => {
         const account = await seedTestUser({ email: `active-${Date.now()}@test.local`, role: 'staff' });
         try {
           const email = `active-moved-${Date.now()}@test.local`;
-          const updated = await app.inject({ method: 'PUT', url: `/api/accounts/${account.userId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { firstName: 'Active', lastName: 'Staff', email, role: 'staff' } });
+          const updated = await app.inject({ method: 'PUT', url: `/api/accounts/${account.userId}`, cookies: { session: adminToken }, payload: { firstName: 'Active', lastName: 'Staff', email, role: 'staff' } });
           expect(updated.statusCode).toBe(200);
           expect(oldAddress).toHaveBeenCalledExactlyOnceWith(account.email, 'Active', email);
           expect(newAddress).toHaveBeenCalledExactlyOnceWith(email, 'Active');
@@ -404,7 +393,7 @@ describe('Accounts API', () => {
     });
 
     it('rejects a create request that names an existing account', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { id: testStaffId, firstName: 'Stale', lastName: 'Client', email: `stale-${Date.now()}@test.local`, role: 'staff' } });
+      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { id: testStaffId, firstName: 'Stale', lastName: 'Client', email: `stale-${Date.now()}@test.local`, role: 'staff' } });
 
       expect(res.statusCode).toBe(400);
     });
@@ -415,19 +404,14 @@ describe('Accounts API', () => {
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
   describe('DELETE /api/accounts/:id', () => {
-    it('should require authentication', async () => {
-      const res = await app.inject({ method: 'DELETE', url: '/api/accounts/00000000-0000-0000-0000-000000000000' });
-      expect(res.statusCode).toBe(401);
-    });
-
     it('should hard-delete a pending-invite staff user', async () => {
       const uniqueEmail = `delete-${Date.now()}@test.local`;
-      const createRes = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { firstName: 'Delete', lastName: 'Me', email: uniqueEmail, role: 'staff' } });
+      const createRes = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { firstName: 'Delete', lastName: 'Me', email: uniqueEmail, role: 'staff' } });
 
       expect(createRes.statusCode).toBe(201);
       const staffId = createRes.json().id;
 
-      const deleteRes = await app.inject({ method: 'DELETE', url: `/api/accounts/${staffId}`, headers: { authorization: `Bearer ${adminToken}` } });
+      const deleteRes = await app.inject({ method: 'DELETE', url: `/api/accounts/${staffId}`, cookies: { session: adminToken } });
 
       expect(deleteRes.statusCode).toBe(204);
       expect(deleteRes.body).toBe('');
@@ -441,7 +425,7 @@ describe('Accounts API', () => {
       // Seed an active user (active=true, no pending token)
       const activeUser = await seedTestUser({ email: `active-delete-${Date.now()}@test.local`, role: 'staff' });
 
-      const res = await app.inject({ method: 'DELETE', url: `/api/accounts/${activeUser.userId}`, headers: { authorization: `Bearer ${adminToken}` } });
+      const res = await app.inject({ method: 'DELETE', url: `/api/accounts/${activeUser.userId}`, cookies: { session: adminToken } });
 
       expect(res.statusCode).toBe(409);
       expect(res.json().error).toMatch(/activated/i);
@@ -450,16 +434,16 @@ describe('Accounts API', () => {
     });
 
     it('should reject delete with invalid id', async () => {
-      const res = await app.inject({ method: 'DELETE', url: '/api/accounts/00000000-0000-0000-0000-000000000000', headers: { authorization: `Bearer ${adminToken}` } });
+      const res = await app.inject({ method: 'DELETE', url: '/api/accounts/00000000-0000-0000-0000-000000000000', cookies: { session: adminToken } });
 
       expect(res.statusCode).toBe(404);
     });
 
     it('should reject unauthorized staff from deleting', async () => {
       const staffUser = await seedTestUser({ email: `staff-delete-${Date.now()}@test.local`, role: 'staff' });
-      const staffToken = generateToken(staffUser.userId, 'staff', staffUser.email);
+      const staffToken = await createTestSession(staffUser.userId);
 
-      const res = await app.inject({ method: 'DELETE', url: `/api/accounts/${staffUser.userId}`, headers: { authorization: `Bearer ${staffToken}` } });
+      const res = await app.inject({ method: 'DELETE', url: `/api/accounts/${staffUser.userId}`, cookies: { session: staffToken } });
 
       expect(res.statusCode).toBe(403);
 
@@ -475,13 +459,8 @@ describe('Accounts API', () => {
     const setStatus = (id: string, payload: object, token = adminToken) => app.inject({
       method: 'PATCH',
       url: `/api/accounts/${id}/status`,
-      headers: { authorization: `Bearer ${token}` },
+      cookies: { session: token },
       payload,
-    });
-
-    it('should require authentication', async () => {
-      const res = await app.inject({ method: 'PATCH', url: '/api/accounts/00000000-0000-0000-0000-000000000000/status', payload: { status: 'inactive' } });
-      expect(res.statusCode).toBe(401);
     });
 
     it('should apply the requested status and leave a repeated request unchanged', async () => {
@@ -517,7 +496,7 @@ describe('Accounts API', () => {
 
     it('should reject a status change on a pending-invite user', async () => {
       const uniqueEmail = `patch-invite-${Date.now()}@test.local`;
-      const createRes = await app.inject({ method: 'POST', url: '/api/accounts', headers: { authorization: `Bearer ${adminToken}` }, payload: { firstName: 'Pending', lastName: 'User', email: uniqueEmail, role: 'staff' } });
+      const createRes = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { firstName: 'Pending', lastName: 'User', email: uniqueEmail, role: 'staff' } });
       const staffId = createRes.json().id;
 
       try {
@@ -525,7 +504,7 @@ describe('Accounts API', () => {
         expect(res.statusCode).toBe(409);
         expect(res.json().error).toMatch(/pending invite/i);
       } finally {
-        await app.inject({ method: 'DELETE', url: `/api/accounts/${staffId}`, headers: { authorization: `Bearer ${adminToken}` } });
+        await app.inject({ method: 'DELETE', url: `/api/accounts/${staffId}`, cookies: { session: adminToken } });
       }
     });
 
@@ -537,7 +516,7 @@ describe('Accounts API', () => {
     it('should reject unauthorized staff from changing an employee status', async () => {
       const targetUser = await seedTestUser({ email: `patch-target-${Date.now()}@test.local`, role: 'staff' });
       const staffUser = await seedTestUser({ email: `patch-user-${Date.now()}@test.local`, role: 'staff' });
-      const staffToken = generateToken(staffUser.userId, 'staff', staffUser.email);
+      const staffToken = await createTestSession(staffUser.userId);
 
       try {
         const res = await setStatus(targetUser.userId, { status: 'inactive' }, staffToken);

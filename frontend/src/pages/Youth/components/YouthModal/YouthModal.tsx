@@ -6,7 +6,7 @@ import FloatingSelect from '../../../../common/components/FloatingSelect/Floatin
 import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';
 import useSchoolModal, { type SchoolAction } from '../../../../common/features/SchoolModal/hooks/useSchoolModal';
 import type { SetYouthInput, SetYouthContactsInput } from '../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
-import { useAuth } from '../../../../auth/authContext';
+import { useAuth } from '../../../../auth/session';
 import useYouthModal, { type UseYouthModalOptions } from './hooks/useYouthModal';
 import { getDate } from '../../../../common/utils/date';
 

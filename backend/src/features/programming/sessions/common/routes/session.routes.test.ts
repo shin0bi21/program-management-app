@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { randomUUID } from 'crypto';
 import { buildApp } from '../../../../../app.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../../common/test/db.ts';
-import { generateToken } from '../../../../../common/test/fixtures/authFixtures.ts';
+import { createTestSession } from '../../../../../common/test/fixtures/authFixtures.ts';
 
 const app = buildApp();
 
@@ -18,7 +18,7 @@ describe('Session saves', () => {
   beforeAll(async () => {
     const admin = await seedTestUser({ role: 'admin' });
     adminId = admin.userId;
-    adminToken = generateToken(adminId, 'admin');
+    adminToken = await createTestSession(adminId);
     const youth = await seedTestUser({ role: 'youth' });
     youthId = youth.userId;
     await sql`INSERT INTO youth_profiles (user_id) VALUES (${youthId})`;
@@ -51,7 +51,7 @@ describe('Session saves', () => {
 
   /** Creates a session through the API. @example await createSession() */
   async function createSession() {
-    const created = await app.inject({ method: 'POST', url: '/api/sessions', headers: { authorization: `Bearer ${adminToken}` }, payload: { programId, sessionType: 'Regular', title: 'Workshop', date, startTime: '17:00', endTime: '18:00' } });
+    const created = await app.inject({ method: 'POST', url: '/api/sessions', cookies: { session: adminToken }, payload: { programId, sessionType: 'Regular', title: 'Workshop', date, startTime: '17:00', endTime: '18:00' } });
     expect(created.statusCode).toBe(201);
     sessionId = created.json().id;
     return created.json();
@@ -61,27 +61,27 @@ describe('Session saves', () => {
     const created = await createSession();
     const editPayload = { sessionType: 'Regular', title: 'Edited workshop', date, startTime: '17:00', endTime: '18:00', description: null };
 
-    const edited = await app.inject({ method: 'PATCH', url: `/api/sessions/${sessionId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: editPayload });
+    const edited = await app.inject({ method: 'PATCH', url: `/api/sessions/${sessionId}`, cookies: { session: adminToken }, payload: editPayload });
     expect(edited.statusCode).toBe(200);
     expect(edited.json()).toEqual({ ...created, title: 'Edited workshop' });
 
-    const moved = await app.inject({ method: 'PATCH', url: `/api/sessions/${sessionId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { date } });
+    const moved = await app.inject({ method: 'PATCH', url: `/api/sessions/${sessionId}`, cookies: { session: adminToken }, payload: { date } });
     expect(moved.statusCode).toBe(200);
     expect(moved.json()).toEqual({ ...created, title: 'Edited workshop' });
 
-    const empty = await app.inject({ method: 'PATCH', url: `/api/sessions/${sessionId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: {} });
+    const empty = await app.inject({ method: 'PATCH', url: `/api/sessions/${sessionId}`, cookies: { session: adminToken }, payload: {} });
     expect(empty.statusCode).toBe(400);
 
-    const invalidTime = await app.inject({ method: 'PATCH', url: `/api/sessions/${sessionId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { startTime: '19:00' } });
+    const invalidTime = await app.inject({ method: 'PATCH', url: `/api/sessions/${sessionId}`, cookies: { session: adminToken }, payload: { startTime: '19:00' } });
     expect(invalidTime.statusCode).toBe(409);
 
-    const unknown = await app.inject({ method: 'PATCH', url: `/api/sessions/${randomUUID()}`, headers: { authorization: `Bearer ${adminToken}` }, payload: editPayload });
+    const unknown = await app.inject({ method: 'PATCH', url: `/api/sessions/${randomUUID()}`, cookies: { session: adminToken }, payload: editPayload });
     expect(unknown.statusCode).toBe(404);
 
-    const bodyAddressed = await app.inject({ method: 'POST', url: '/api/sessions', headers: { authorization: `Bearer ${adminToken}` }, payload: { id: sessionId, title: 'Old edit shape' } });
+    const bodyAddressed = await app.inject({ method: 'POST', url: '/api/sessions', cookies: { session: adminToken }, payload: { id: sessionId, title: 'Old edit shape' } });
     expect(bodyAddressed.statusCode).toBe(400);
 
-    const removed = await app.inject({ method: 'DELETE', url: `/api/sessions/${sessionId}`, headers: { authorization: `Bearer ${adminToken}` } });
+    const removed = await app.inject({ method: 'DELETE', url: `/api/sessions/${sessionId}`, cookies: { session: adminToken } });
     expect(removed.statusCode).toBe(204);
     expect(removed.body).toBe('');
     expect(await sql`SELECT id FROM program_sessions WHERE id = ${sessionId}`).toEqual([]);
@@ -89,24 +89,24 @@ describe('Session saves', () => {
 
   it('pages the session table and lists calendar sessions within the requested dates', async () => {
     const created = await createSession();
-    const headers = { authorization: `Bearer ${adminToken}` };
+    const cookies = { session: adminToken };
 
-    const table = await app.inject({ method: 'GET', url: '/api/sessions', headers, query: { programIds: programId } });
+    const table = await app.inject({ method: 'GET', url: '/api/sessions', cookies, query: { programIds: programId } });
     expect(table.statusCode).toBe(200);
     expect(table.json()).toEqual({ rows: [expect.objectContaining({ id: created.id })], nextCursor: null });
 
-    const calendar = await app.inject({ method: 'GET', url: '/api/sessions/calendar', headers, query: { programIds: programId, start: date, end: date } });
+    const calendar = await app.inject({ method: 'GET', url: '/api/sessions/calendar', cookies, query: { programIds: programId, start: date, end: date } });
     expect(calendar.statusCode).toBe(200);
     expect(calendar.json()).toEqual([expect.objectContaining({ id: created.id })]);
 
-    const outside = await app.inject({ method: 'GET', url: '/api/sessions/calendar', headers, query: { programIds: programId, start: '2000-01-01', end: '2000-01-31' } });
+    const outside = await app.inject({ method: 'GET', url: '/api/sessions/calendar', cookies, query: { programIds: programId, start: '2000-01-01', end: '2000-01-31' } });
     expect(outside.statusCode).toBe(200);
     expect(outside.json()).toEqual([]);
   });
 
   it('adds, changes, and removes attendance records', async () => {
     await createSession();
-    const save = (records: { youthId: string; status: 'present'; notes?: string }[]) => app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}/attendance`, headers: { authorization: `Bearer ${adminToken}` }, payload: { records } });
+    const save = (records: { youthId: string; status: 'present'; notes?: string }[]) => app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}/attendance`, cookies: { session: adminToken }, payload: { records } });
     const stored = () => sql`SELECT youth_id, status, notes FROM attendance_records WHERE session_id = ${sessionId}`;
 
     expect((await save([{ youthId, status: 'present' }])).statusCode).toBe(200);
@@ -122,15 +122,15 @@ describe('Session saves', () => {
     const upload = new FormData();
     upload.append('title', 'Worksheet');
     upload.append('file', new Blob([Buffer.from('notes')], { type: 'text/plain' }), 'worksheet.txt');
-    const created = await app.inject({ method: 'POST', url: `/api/sessions/${sessionId}/attachments`, headers: { authorization: `Bearer ${adminToken}` }, payload: upload });
+    const created = await app.inject({ method: 'POST', url: `/api/sessions/${sessionId}/attachments`, cookies: { session: adminToken }, payload: upload });
     expect(created.statusCode).toBe(201);
-    await app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}/attendance`, headers: { authorization: `Bearer ${adminToken}` }, payload: { records: [{ youthId, status: 'present' }] } });
+    await app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}/attendance`, cookies: { session: adminToken }, payload: { records: [{ youthId, status: 'present' }] } });
 
-    const updated = await app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}/attachments/${created.json().id}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { title: 'Updated worksheet', description: null, youthIds: [youthId] } });
+    const updated = await app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}/attachments/${created.json().id}`, cookies: { session: adminToken }, payload: { title: 'Updated worksheet', description: null, youthIds: [youthId] } });
     expect(updated.statusCode).toBe(200);
     expect(updated.json()).toEqual(expect.objectContaining({ title: 'Updated worksheet', youth: [expect.objectContaining({ youthId })] }));
 
-    const removed = await app.inject({ method: 'DELETE', url: `/api/sessions/${sessionId}/attachments/${created.json().id}`, headers: { authorization: `Bearer ${adminToken}` } });
+    const removed = await app.inject({ method: 'DELETE', url: `/api/sessions/${sessionId}/attachments/${created.json().id}`, cookies: { session: adminToken } });
     expect(removed.statusCode).toBe(204);
     expect(removed.body).toBe('');
     expect(await sql`SELECT id FROM session_attachments WHERE id = ${created.json().id}`).toEqual([]);
@@ -139,14 +139,14 @@ describe('Session saves', () => {
 
   it('creates a note, updates its content and youth links, unlinks a youth, and deletes it', async () => {
     await createSession();
-    const rejected = await app.inject({ method: 'POST', url: `/api/sessions/${sessionId}/notes`, headers: { authorization: `Bearer ${adminToken}` }, payload: { category: 'general', details: 'Before attendance', youthIds: [youthId] } });
+    const rejected = await app.inject({ method: 'POST', url: `/api/sessions/${sessionId}/notes`, cookies: { session: adminToken }, payload: { category: 'general', details: 'Before attendance', youthIds: [youthId] } });
     expect(rejected.statusCode).toBe(409);
 
-    await app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}/attendance`, headers: { authorization: `Bearer ${adminToken}` }, payload: { records: [{ youthId, status: 'present' }] } });
-    const created = await app.inject({ method: 'POST', url: `/api/sessions/${sessionId}/notes`, headers: { authorization: `Bearer ${adminToken}` }, payload: { category: 'general', details: 'Initial note', youthIds: [] } });
+    await app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}/attendance`, cookies: { session: adminToken }, payload: { records: [{ youthId, status: 'present' }] } });
+    const created = await app.inject({ method: 'POST', url: `/api/sessions/${sessionId}/notes`, cookies: { session: adminToken }, payload: { category: 'general', details: 'Initial note', youthIds: [] } });
     expect(created.statusCode).toBe(201);
 
-    const updated = await app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}/notes/${created.json().id}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { category: 'achievement', details: 'Updated note', youthIds: [youthId] } });
+    const updated = await app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}/notes/${created.json().id}`, cookies: { session: adminToken }, payload: { category: 'achievement', details: 'Updated note', youthIds: [youthId] } });
     expect(updated.statusCode).toBe(200);
     expect(updated.json()).toEqual(expect.objectContaining({
       id: created.json().id,
@@ -155,15 +155,15 @@ describe('Session saves', () => {
       youth: [expect.objectContaining({ youthId })],
     }));
 
-    const unlinked = await app.inject({ method: 'DELETE', url: `/api/sessions/${sessionId}/notes/${created.json().id}/youth/${youthId}`, headers: { authorization: `Bearer ${adminToken}` } });
+    const unlinked = await app.inject({ method: 'DELETE', url: `/api/sessions/${sessionId}/notes/${created.json().id}/youth/${youthId}`, cookies: { session: adminToken } });
     expect(unlinked.statusCode).toBe(204);
     expect(unlinked.body).toBe('');
-    const listed = await app.inject({ method: 'GET', url: `/api/sessions/${sessionId}/notes`, headers: { authorization: `Bearer ${adminToken}` } });
+    const listed = await app.inject({ method: 'GET', url: `/api/sessions/${sessionId}/notes`, cookies: { session: adminToken } });
     expect(listed.json()).toEqual([expect.objectContaining({ id: created.json().id, youth: [] })]);
 
-    const removed = await app.inject({ method: 'DELETE', url: `/api/sessions/${sessionId}/notes/${created.json().id}`, headers: { authorization: `Bearer ${adminToken}` } });
+    const removed = await app.inject({ method: 'DELETE', url: `/api/sessions/${sessionId}/notes/${created.json().id}`, cookies: { session: adminToken } });
     expect(removed.statusCode).toBe(204);
     expect(removed.body).toBe('');
-    expect((await app.inject({ method: 'GET', url: `/api/sessions/${sessionId}/notes`, headers: { authorization: `Bearer ${adminToken}` } })).json()).toEqual([]);
+    expect((await app.inject({ method: 'GET', url: `/api/sessions/${sessionId}/notes`, cookies: { session: adminToken } })).json()).toEqual([]);
   });
 });

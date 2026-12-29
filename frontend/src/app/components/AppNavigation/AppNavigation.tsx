@@ -8,14 +8,15 @@ import { useAppNavigation } from './useAppNavigation';
 import './AppNavigation.css';
 
 /**
- * Displays the sidebar and mobile menu with destinations allowed by the user's read permissions.
+ * Displays the sidebar and mobile menu with the pages the user may open.
  * Requires auth and router providers. The logo opens the public homepage; Login/Logout appear in the footer.
- * @example A user with read:sessions sees Programming → Sessions on desktop and mobile.
+ * @param props.canOpen - Reports whether the user may open a page path.
+ * @example A user who can open /programming/sessions sees Programming → Sessions on desktop and mobile.
  */
-export default function AppNavigation() {
-  const navigation = useAppNavigation();
+export default function AppNavigation({ canOpen }: { canOpen: (path: string) => boolean }) {
+  const navigation = useAppNavigation(canOpen);
   const {
-    isAuthenticated, logout, mobileOpen, setMobileOpen, refs, menus,
+    isAuthenticated, signOut, logoutFailed, mobileOpen, setMobileOpen, refs, menus,
     permissions, active, go, isActive, toggleMenu,
   } = navigation;
   const {
@@ -166,9 +167,9 @@ export default function AppNavigation() {
 
         <div className="sidebar-footer">
           {isAuthenticated ? (
-            <button onClick={logout} className="sidebar-logout">
+            <button onClick={signOut} className="sidebar-logout">
               <FontAwesomeIcon icon={faRightFromBracket} />
-              <span>Logout</span>
+              <span role={logoutFailed ? 'alert' : undefined}>{logoutFailed ? 'Logout failed. Try again' : 'Logout'}</span>
             </button>
           ) : (
             <button onClick={() => go('/login')} className="sidebar-link">

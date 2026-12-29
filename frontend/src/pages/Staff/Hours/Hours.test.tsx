@@ -4,8 +4,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 
-import { AuthContext, type AuthContextValue } from '../../../auth/authContext';
-import { getUser } from '../../../auth/storage';
 import { getPreference, setPreference } from '../../../common/features/Preferences/account/api/preferences.api';
 import {
   getCycleReferences,
@@ -73,14 +71,13 @@ vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
 }));
 vi.mock('../../../common/features/Preferences/account/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
-vi.mock('../../../auth/storage', () => ({ getUser: vi.fn() }));
+vi.mock('../../../auth/session', () => ({ useAuth: () => auth }));
 
 const preferenceState: { value: PreferenceValue | null } = { value: null };
-const auth: AuthContextValue = {
-  isAuthenticated: true, role: 'staff', permissions: ['read:hours', 'write:hours'],
-  loading: false, login: vi.fn(), logout: vi.fn(),
-};
 const staffMember = makeStaffReference();
+const auth = {
+  user: { id: staffMember.id }, role: 'staff', permissions: ['read:hours', 'write:hours'],
+};
 const coworker = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan', writable: false });
 const entry = makeHoursItem({ id: 'entry-1', date: '2026-08-09', hours: 2, note: 'Planning meeting' });
 
@@ -99,9 +96,6 @@ describe('Hours', () => {
 
     vi.mocked(getPreference).mockImplementation(async () => preferenceState.value);
     vi.mocked(setPreference).mockImplementation(async (_key, value) => value);
-    vi.mocked(getUser).mockReturnValue({
-      id: staffMember.id, firstName: staffMember.firstName, lastName: staffMember.lastName, email: 'zoe@example.com',
-    });
     vi.mocked(getStaffReferences).mockResolvedValue([staffMember]);
     vi.mocked(getProgramReferences).mockResolvedValue([{ id: 'program-1', title: 'Soft Skills' }]);
     vi.mocked(getHoursReferenceData).mockResolvedValue({
@@ -213,9 +207,10 @@ describe('Hours', () => {
  * @param authValue - Account permissions supplied to the route.
  * @example renderHours() // opens Hours as the default staff member
  */
-function renderHours(authValue: AuthContextValue = auth) {
+function renderHours(authValue: typeof auth = auth) {
+  auth.permissions = authValue.permissions;
   return renderWithQueryClient(
-    <MemoryRouter><AuthContext.Provider value={authValue}><Hours /></AuthContext.Provider></MemoryRouter>,
+    <MemoryRouter><Hours /></MemoryRouter>,
   );
 }
 

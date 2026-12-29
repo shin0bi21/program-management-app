@@ -52,8 +52,8 @@ already cover audit rows and rollback.
 
 Build the app with `buildApp()` and send requests with `app.inject()`.
 
-1. **Sign-in and permission:** call without a token, then with a token that lacks
-   the permission.
+1. **Permission:** call with a session that lacks the permission. Signed-out
+   requests are covered for every route by the auth route tests.
 2. **Validation:** send malformed IDs and invalid bodies.
 3. **Guards:** prove each guard is attached with one request it should reject.
 4. **Responses:** check the status code and body shape.

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../../app.ts';
 import { deleteTestUser, seedTestUser, sql } from '../../test/db.ts';
-import { generateToken } from '../../test/fixtures/authFixtures.ts';
+import { createTestSession } from '../../test/fixtures/authFixtures.ts';
 
 const app = buildApp();
 
@@ -18,8 +18,7 @@ describe('Page-authorized reference data', () => {
   let schoolId: string;
   let youthId: string;
 
-  const token = (permissions: string[], id = staffId, role = 'staff') => generateToken(id, role, undefined, permissions);
-  const get = (path: string, permissions: string[], id = staffId, role = 'staff') => app.inject({ method: 'GET', url: `/api${path}`, headers: { authorization: `Bearer ${token(permissions, id, role)}` } });
+  const get = async (path: string, permissions: string[], id = staffId) => app.inject({ method: 'GET', url: `/api${path}`, cookies: { session: await createTestSession(id, permissions) } });
 
   beforeAll(async () => {
     const stamp = Date.now();
@@ -74,8 +73,7 @@ describe('Page-authorized reference data', () => {
     await sql`DELETE FROM schools WHERE id = ${schoolId}`;
   });
 
-  it.each(['cycles', 'programs', 'staff?feature=tasks', 'schools', 'youth'])('requires authentication and an entry capability for %s', async lookup => {
-    expect((await app.inject({ method: 'GET', url: `/api/reference-data/${lookup}` })).statusCode).toBe(401);
+  it.each(['cycles', 'programs', 'staff?feature=tasks', 'schools', 'youth'])('requires an entry capability for %s', async lookup => {
     expect((await get(`/reference-data/${lookup}`, [])).statusCode).toBe(403);
     expect((await get(`/reference-data/${lookup}`, ['write:hours'])).statusCode).toBe(403);
   });
@@ -113,7 +111,7 @@ describe('Page-authorized reference data', () => {
     const assigned = await get('/reference-data/programs?scope=assigned', ['read:sessions']);
     expect(assigned.statusCode).toBe(200);
     expect(assigned.json()).toEqual([{ id: assignedProgramId, title: expect.any(String) }]);
-    const admin = await get('/reference-data/programs?scope=assigned', ['read:programs'], adminId, 'admin');
+    const admin = await get('/reference-data/programs?scope=assigned', ['read:programs'], adminId);
     expect(admin.json()).toContainEqual({ id: otherProgramId, title: expect.any(String) });
     expect((await get('/reference-data/programs?scope=all', ['read:sessions'])).statusCode).toBe(400);
     expect((await get('/reference-data/programs?assignedOnly=true', ['read:sessions'])).statusCode).toBe(400);
@@ -170,7 +168,7 @@ describe('Page-authorized reference data', () => {
 
     const unrelated = await get(`/reference-data/staff?feature=${feature}`, [`read:${feature}`, `write:${feature}`], unrelatedId);
     expect(unrelated.json()).toEqual([expect.objectContaining({ id: unrelatedId, writable: true })]);
-    const admin = await get(`/reference-data/staff?feature=${feature}`, [`read:${feature}`, `write:${feature}`], adminId, 'admin');
+    const admin = await get(`/reference-data/staff?feature=${feature}`, [`read:${feature}`, `write:${feature}`], adminId);
     expect(admin.json()).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: staffId, writable: true }),
       expect.objectContaining({ id: unrelatedId, writable: true }),
@@ -180,7 +178,7 @@ describe('Page-authorized reference data', () => {
 
   it.each(['tasks', 'hours'])('keeps project managers in %s staff with staff read and write scope', async feature => {
     const permissions = [`read:${feature}`, `write:${feature}`];
-    const manager = await get(`/reference-data/staff?feature=${feature}`, permissions, managerId, 'project_manager');
+    const manager = await get(`/reference-data/staff?feature=${feature}`, permissions, managerId);
 
     expect(manager.statusCode).toBe(200);
     expect(manager.json()).toEqual(expect.arrayContaining([
@@ -191,7 +189,7 @@ describe('Page-authorized reference data', () => {
 
     const staff = await get(`/reference-data/staff?feature=${feature}`, permissions);
     expect(staff.json()).toContainEqual(expect.objectContaining({ id: managerId, writable: false }));
-    const admin = await get(`/reference-data/staff?feature=${feature}`, permissions, adminId, 'admin');
+    const admin = await get(`/reference-data/staff?feature=${feature}`, permissions, adminId);
     expect(admin.json()).toContainEqual(expect.objectContaining({ id: managerId, writable: true }));
   });
 

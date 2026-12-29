@@ -1,9 +1,9 @@
 import crypto from 'crypto';
-import type { AccessTokenPayload } from '../../types/auth.ts';
+import type { SessionUser } from '../../types/auth.ts';
 import type { SetTaskInput, Task, TaskFilters } from '../../../features/staff/tasks/common/contracts/task.schemas.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../db.ts';
 
-type TaskTestUser = Awaited<ReturnType<typeof seedTestUser>> & { auth: AccessTokenPayload };
+type TaskTestUser = Awaited<ReturnType<typeof seedTestUser>> & { auth: SessionUser };
 
 export interface TaskFixture {
   admin: TaskTestUser;
@@ -124,7 +124,6 @@ async function seedTaskUser(input: Parameters<typeof seedTestUser>[0]): Promise<
     ...user,
     auth: {
       userId: user.userId, email: user.email, role: user.role, permissions: ['read:tasks', 'write:tasks'],
-      tokenType: 'access', jti: crypto.randomUUID(), iat: 0, exp: 1,
     },
   };
 }

@@ -3,7 +3,7 @@ import type { ProgramTableRow } from '../contracts/programTable.schemas.ts';
 import crypto from 'crypto';
 import { buildApp } from '../../../../../app.ts';
 import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db.ts';
-import { generateToken } from '../../../../../common/test/fixtures/authFixtures.ts';
+import { createTestSession } from '../../../../../common/test/fixtures/authFixtures.ts';
 
 const app = buildApp();
 
@@ -25,9 +25,9 @@ describe('Programs table list', () => {
     staffId = staff.userId;
     adminId = admin.userId;
     managerId = manager.userId;
-    staffToken = generateToken(staffId, 'staff');
-    adminToken = generateToken(adminId, 'admin');
-    managerToken = generateToken(managerId, 'project_manager');
+    staffToken = await createTestSession(staffId);
+    adminToken = await createTestSession(adminId);
+    managerToken = await createTestSession(managerId);
 
     const fixtures = Array.from({ length: 3 }, (_, index) => ({ title: `${prefix}-${index}` }));
     assigned = await Promise.all(fixtures.map(async fixture => {
@@ -63,7 +63,7 @@ describe('Programs table list', () => {
    * @example await list(adminToken, { scope: 'assigned' }) // programs visible to the administrator
    */
   const list = (token = staffToken, query?: Record<string, string>) => app.inject({
-    method: 'GET', url: '/api/programs', query, headers: { authorization: `Bearer ${token}` },
+    method: 'GET', url: '/api/programs', query, cookies: { session: token },
   });
 
   it('keeps staff scope assigned while managers and administrators discover unassigned programs', async () => {
@@ -85,7 +85,7 @@ describe('Programs table list', () => {
   it('returns the same complete program projection as an authoritative update', async () => {
     const program = assigned[2];
     if (!program) throw new Error('Expected third assigned program');
-    const updated = await app.inject({ method: 'PUT', url: `/api/programs/${program.id}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { title: program.title, description: 'Edited table row', enrollmentRequired: false, minAge: 12, maxAge: 16, categoryIds: ['session', 'planning_prep'] } });
+    const updated = await app.inject({ method: 'PUT', url: `/api/programs/${program.id}`, cookies: { session: adminToken }, payload: { title: program.title, description: 'Edited table row', enrollmentRequired: false, minAge: 12, maxAge: 16, categoryIds: ['session', 'planning_prep'] } });
     expect(updated.statusCode).toBe(200);
 
     const response = await list(staffToken, { scope: 'assigned' });
@@ -97,9 +97,8 @@ describe('Programs table list', () => {
     }));
   });
 
-  it('requires authentication and the explicit program read capability', async () => {
-    expect((await app.inject({ method: 'GET', url: '/api/programs' })).statusCode).toBe(401);
-    const denied = generateToken(adminId, 'admin', undefined, ['write:programs']);
+  it('requires the explicit program read capability', async () => {
+    const denied = await createTestSession(adminId, ['write:programs']);
     expect((await list(denied)).statusCode).toBe(403);
   });
 

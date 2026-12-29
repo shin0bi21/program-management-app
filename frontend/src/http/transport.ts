@@ -15,7 +15,7 @@ export const apiUrl = (route: string) => `${API_BASE_URL}/${route.replace(/^\/+/
  * @param init - Fetch options; the transport supplies the abort signal.
  * @param consume - Reads the response body while cancellation and timeout still apply.
  * @param callerSignal - Caller cancellation, e.g. from effect cleanup.
- * @example request(apiUrl('/auth/refresh'), { method: 'POST' }, response => response.json())
+ * @example request(apiUrl('/tasks'), { method: 'GET' }, response => response.json())
  */
 export async function request<T>(
   url: string,

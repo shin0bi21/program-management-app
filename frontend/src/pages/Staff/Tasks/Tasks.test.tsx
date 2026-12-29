@@ -3,7 +3,6 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 
-import { AuthContext, type AuthContextValue } from '../../../auth/authContext';
 import {
   getCycleReferences,
   getProgramReferences,
@@ -59,15 +58,17 @@ vi.mock('../../../common/features/Preferences/account/api/preferences.api', () =
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
 }));
+vi.mock('../../../auth/session', () => ({ useAuth: () => currentAuth }));
 
 const preferenceState: { value: PreferenceValue | null } = { value: null };
 const staffMember = makeStaffReference();
 const coworker = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Smith', writable: false });
 const task = makeTask();
-const auth: AuthContextValue = {
-  isAuthenticated: true, loading: false, role: 'staff',
-  permissions: ['read:tasks', 'write:tasks', 'read:programs'], login: vi.fn(), logout: vi.fn(),
+const auth = {
+  user: { id: staffMember.id }, role: 'staff',
+  permissions: ['read:tasks', 'write:tasks', 'read:programs'],
 };
+let currentAuth = auth;
 
 describe('Tasks', () => {
   beforeEach(() => {
@@ -77,7 +78,6 @@ describe('Tasks', () => {
       calendar: null, table: null, overview: null,
     });
     preferenceState.value = null;
-    localStorage.setItem('user', JSON.stringify({ id: staffMember.id }));
     localStorage.setItem(`device-preferences:v1:${staffMember.id}:view:task-preferences`, JSON.stringify({ view: 'table' }));
     vi.mocked(getPreference).mockImplementation(async () => preferenceState.value);
     vi.mocked(setPreference).mockImplementation(async (_key, value) => value);
@@ -96,7 +96,7 @@ describe('Tasks', () => {
   // Entry and readiness.
   it('hides write controls for read-only task users', async () => {
     localStorage.setItem(`device-preferences:v1:${staffMember.id}:view:task-preferences`, JSON.stringify({ view: 'calendar' }));
-    const restrictedAuth: AuthContextValue = { ...auth, permissions: ['read:tasks'] };
+    const restrictedAuth = { ...auth, permissions: ['read:tasks'] };
     renderTasks(restrictedAuth);
 
     await screen.findByTestId('task-calendar');
@@ -172,10 +172,9 @@ describe('Tasks', () => {
  * @param authValue - Account permissions used by the scenario.
  * @example renderTasks() // opens Tasks as the default staff member
  */
-function renderTasks(authValue: AuthContextValue = auth) {
-  return renderWithQueryClient(
-    <AuthContext.Provider value={authValue}><Tasks /></AuthContext.Provider>,
-  );
+function renderTasks(authValue: typeof auth = auth) {
+  currentAuth = authValue;
+  return renderWithQueryClient(<Tasks />);
 }
 
 /** Returns the latest page preferences supplied to the real PageContainer.

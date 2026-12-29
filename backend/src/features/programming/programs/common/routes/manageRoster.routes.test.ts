@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../../../../../app.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../../common/test/db.ts';
-import { generateToken } from '../../../../../common/test/fixtures/authFixtures.ts';
+import { createTestSession } from '../../../../../common/test/fixtures/authFixtures.ts';
 
 const app = buildApp();
 
@@ -18,7 +18,7 @@ describe('Manage roster submission', () => {
     adminId = (await seedTestUser({ role: 'admin' })).userId;
     staffId = (await seedTestUser({ role: 'staff' })).userId;
     unassignedId = (await seedTestUser({ role: 'staff' })).userId;
-    adminToken = generateToken(adminId, 'admin');
+    adminToken = await createTestSession(adminId);
   });
 
   beforeEach(async () => {
@@ -62,7 +62,7 @@ describe('Manage roster submission', () => {
    * @param token - Authenticated caller, defaulting to this suite's administrator.
    * @example save([]) // withdraws both initial members
    */
-  const save = (selected: string[], token = adminToken) => app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${cycleId}/roster`, headers: { authorization: `Bearer ${token}` }, payload: { youthIds: selected } });
+  const save = (selected: string[], token = adminToken) => app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${cycleId}/roster`, cookies: { session: token }, payload: { youthIds: selected } });
 
   it('diffs current membership and preserves retained dates', async () => {
     const [first, second, third] = youthIds;
@@ -98,19 +98,18 @@ describe('Manage roster submission', () => {
     expect((await save(youthIds.slice(0, 2))).statusCode).toBe(200);
   });
 
-  it('requires authentication and write permission independently from read access', async () => {
-    expect((await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${cycleId}/roster`, payload: { youthIds: [] } })).statusCode).toBe(401);
-    const reader = generateToken(adminId, 'admin', undefined, ['read:programs', 'read:youth_profiles']);
+  it('requires write permission independently from read access', async () => {
+    const reader = await createTestSession(adminId, ['read:programs', 'read:youth_profiles']);
     expect((await save([], reader)).statusCode).toBe(403);
-    const writer = generateToken(adminId, 'admin', undefined, ['write:enrollments']);
+    const writer = await createTestSession(adminId, ['write:enrollments']);
     const response = await save(youthIds.slice(0, 2), writer);
     expect(response.statusCode).toBe(200);
     expect(response.json().updatedYouth).toEqual([]);
   });
 
   it('allows assigned staff and rejects unrelated staff', async () => {
-    expect((await save(youthIds.slice(0, 2), generateToken(staffId, 'staff'))).statusCode).toBe(200);
-    expect((await save([], generateToken(unassignedId, 'staff'))).statusCode).toBe(403);
+    expect((await save(youthIds.slice(0, 2), await createTestSession(staffId))).statusCode).toBe(200);
+    expect((await save([], await createTestSession(unassignedId))).statusCode).toBe(403);
   });
 
   it('validates duplicate and malformed IDs and rejects open attendance rosters', async () => {

@@ -4,7 +4,7 @@ import type { ProgramRosterYouth } from '../../roster/contracts/programRoster.sc
 import crypto from 'crypto';
 import { buildApp } from '../../../../../app.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../../common/test/db.ts';
-import { generateToken } from '../../../../../common/test/fixtures/authFixtures.ts';
+import { createTestSession } from '../../../../../common/test/fixtures/authFixtures.ts';
 
 const app = buildApp();
 
@@ -21,7 +21,7 @@ describe('Single enrolled program per youth', () => {
   beforeAll(async () => {
     const admin = await seedTestUser({ role: 'admin' });
     adminId = admin.userId;
-    token = generateToken(adminId, 'admin');
+    token = await createTestSession(adminId);
   });
 
   beforeEach(async () => {
@@ -78,12 +78,12 @@ describe('Single enrolled program per youth', () => {
    * @param selectedYouthIds - Complete roster selection, defaulting to the first test youth.
    * @example enroll(fixturePair(0)) // enrolls the first youth
    */
-  const enroll = (pair: ProgramCycleKey, selectedYouthIds = [fixtureYouth(0)]) => app.inject({ method: 'PUT', url: `/api/programs/${pair.programId}/cycles/${pair.cycleId}/roster`, headers: { authorization: `Bearer ${token}` }, payload: { youthIds: selectedYouthIds } });
+  const enroll = (pair: ProgramCycleKey, selectedYouthIds = [fixtureYouth(0)]) => app.inject({ method: 'PUT', url: `/api/programs/${pair.programId}/cycles/${pair.cycleId}/roster`, cookies: { session: token }, payload: { youthIds: selectedYouthIds } });
 
   it('rejects a conflicting batch and keeps its retained membership available for withdrawal', async () => {
     expect((await enroll(fixturePair(0))).statusCode).toBe(200);
 
-    const roster = await app.inject({ method: 'GET', url: `/api/programs/${fixturePair(1).programId}/cycles/${fixturePair(1).cycleId}/roster`, headers: { authorization: `Bearer ${token}` } });
+    const roster = await app.inject({ method: 'GET', url: `/api/programs/${fixturePair(1).programId}/cycles/${fixturePair(1).cycleId}/roster`, cookies: { session: token } });
     expect(roster.statusCode).toBe(200);
     expect(roster.json().map((row: ProgramRosterYouth) => row.id)).not.toContain(fixtureYouth(0));
     expect(roster.json().map((row: ProgramRosterYouth) => row.id)).toContain(fixtureYouth(1));
@@ -91,7 +91,7 @@ describe('Single enrolled program per youth', () => {
     const rejected = await enroll(fixturePair(1), youthIds);
     expect(rejected.statusCode).toBe(409);
 
-    const retained = await app.inject({ method: 'GET', url: `/api/programs/${fixturePair(0).programId}/cycles/${fixturePair(0).cycleId}/roster`, headers: { authorization: `Bearer ${token}` } });
+    const retained = await app.inject({ method: 'GET', url: `/api/programs/${fixturePair(0).programId}/cycles/${fixturePair(0).cycleId}/roster`, cookies: { session: token } });
     expect(retained.json().map((row: ProgramRosterYouth) => row.id)).toContain(fixtureYouth(0));
     expect((await enroll(fixturePair(0), [])).statusCode).toBe(200);
     expect((await enroll(fixturePair(1))).statusCode).toBe(200);
@@ -147,7 +147,7 @@ describe('Single enrolled program per youth', () => {
     await sql`INSERT INTO program_enrollments (program_id, cycle_id, youth_id)
       VALUES (${fixturePair(1).programId}, ${fixturePair(1).cycleId}, ${fixtureYouth(0)})`;
 
-    const updated = await app.inject({ method: 'PUT', url: `/api/programs/${fixturePair(1).programId}`, headers: { authorization: `Bearer ${token}` }, payload: { title: `Enrollment mode ${crypto.randomUUID()}`, enrollmentRequired: true, categoryIds: ['session'] } });
+    const updated = await app.inject({ method: 'PUT', url: `/api/programs/${fixturePair(1).programId}`, cookies: { session: token }, payload: { title: `Enrollment mode ${crypto.randomUUID()}`, enrollmentRequired: true, categoryIds: ['session'] } });
     expect(updated.statusCode).toBe(409);
     expect((await enroll(fixturePair(1))).statusCode).toBe(409);
   });
@@ -215,7 +215,7 @@ describe('Single enrolled program per youth', () => {
     `;
 
     // Child refresh order visits the two shared cycles in opposite directions.
-    const responses = await Promise.all(pairs.map(pair => app.inject({ method: 'PUT', url: `/api/programs/${pair.programId}`, headers: { authorization: `Bearer ${token}` }, payload: { title: `Mode changed ${pair.programId}`, enrollmentRequired: true, categoryIds: ['session'] } })));
+    const responses = await Promise.all(pairs.map(pair => app.inject({ method: 'PUT', url: `/api/programs/${pair.programId}`, cookies: { session: token }, payload: { title: `Mode changed ${pair.programId}`, enrollmentRequired: true, categoryIds: ['session'] } })));
 
     expect(responses.map(response => response.statusCode)).toEqual([200, 200]);
     const programs = await sql`SELECT enrollment_required FROM programs WHERE id = ANY(${sql.array(pairs.map(pair => pair.programId))}::uuid[])`;

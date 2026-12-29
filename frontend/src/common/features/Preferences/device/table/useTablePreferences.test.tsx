@@ -1,22 +1,16 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { clearAuthData, setAuthData } from '../../../../../auth/storage';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import useTablePreferences, { type TableSortState } from './useTablePreferences';
 
 type SortKey = 'name' | 'status';
 
 const defaultSorting: TableSortState<SortKey> = [{ id: 'name', desc: false }];
+vi.mock('../../../../../auth/session', () => ({ useAuth: () => ({ user: { id: 'user-1' } }) }));
+
 const storageKey = 'device-preferences:v1:user-1:table:task-preferences';
 
 describe('useTablePreferences', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    setAuthData('token', { id: 'user-1', firstName: 'Test', lastName: 'User', email: 'test@example.com' });
-  });
-  afterEach(() => {
-    localStorage.clear();
-    clearAuthData();
-  });
+  beforeEach(() => localStorage.clear());
 
   it('persists sorting, column sizing, and column visibility under the table scope', () => {
     const { result } = setup();

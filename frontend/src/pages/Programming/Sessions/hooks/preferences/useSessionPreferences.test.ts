@@ -8,6 +8,7 @@ import useSessionPreferences from './useSessionPreferences';
 
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 vi.mock('../../../../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);
+vi.mock('../../../../../auth/session', () => ({ useAuth: () => ({ user: { id: 'user-1' } }) }));
 
 const programs: SessionReferenceData['programs'] = [{
   id: 'program-1', title: 'Soft Skills', description: null, defaultDayOfWeek: 'tuesday',
@@ -41,7 +42,6 @@ describe('useSessionPreferences', () => {
   const wrapper = () => createQueryClientWrapper(createTestQueryClient());
 
   it('restores session filters, device view, and sibling cycle dateRange', async () => {
-    localStorage.setItem('user', JSON.stringify({ id: 'user-1' }));
     localStorage.setItem('device-preferences:v1:user-1:view:session-preferences', JSON.stringify({ view: 'table' }));
     preferenceApi.getPreference.mockResolvedValue({
       search: 'workshop',

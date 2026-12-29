@@ -46,7 +46,7 @@ const homepage = vi.hoisted(() => ({
 }));
 
 const auth = vi.hoisted(() => ({ permissions: ['read:homepage', 'write:homepage'] as string[] }));
-vi.mock('../../../auth/authContext', () => ({ useAuth: () => auth }));
+vi.mock('../../../auth/session', () => ({ useAuth: () => auth }));
 
 vi.mock('./hooks/useManagedHomepage', () => ({
   useManagedHomepage: () => homepage,

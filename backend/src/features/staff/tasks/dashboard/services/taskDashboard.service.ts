@@ -1,5 +1,5 @@
 import { sql } from '../../../../../common/db/client.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import type { Task } from '../../common/contracts/task.schemas.ts';
 import { getTaskRows } from '../../common/services/task.service.ts';
 import type { AssignedTaskQuery } from '../contracts/taskDashboard.schemas.ts';
@@ -10,7 +10,7 @@ import type { AssignedTaskQuery } from '../contracts/taskDashboard.schemas.ts';
  * @param query - Optional assignee.
  * @example getAssignedTasks(user, { staffId }) // open schedule
  */
-export async function getAssignedTasks(user: AccessTokenPayload, query: AssignedTaskQuery) {
+export async function getAssignedTasks(user: SessionUser, query: AssignedTaskQuery) {
   // 1. Load open tasks for the requested staff member.
   return sql<Task[]>`
     ${getTaskRows(user, sql`

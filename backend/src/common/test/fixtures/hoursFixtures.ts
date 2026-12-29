@@ -1,10 +1,10 @@
 import crypto from 'crypto';
 import { deleteTestUser, seedTestUser, sql, type SeededUser, type SeedOverrides } from '../db.ts';
-import type { AccessTokenPayload } from '../../types/auth.ts';
+import type { SessionUser } from '../../types/auth.ts';
 import type { HoursFilters, SetHoursInput } from '../../../features/staff/hours/common/contracts/hours.schemas.ts';
 
 interface HoursTestUser extends SeededUser {
-  auth: AccessTokenPayload;
+  auth: SessionUser;
 }
 
 export interface HoursFixture {
@@ -37,8 +37,7 @@ export async function seedHoursUser(input: SeedOverrides): Promise<HoursTestUser
     ...user,
     auth: {
       userId: user.userId, email: user.email, role: user.role,
-      permissions: ['read:hours', 'write:hours', 'read:tasks', 'write:tasks'], tokenType: 'access',
-      jti: crypto.randomUUID(), iat: 0, exp: 1,
+      permissions: ['read:hours', 'write:hours', 'read:tasks', 'write:tasks'],
     },
   };
 }

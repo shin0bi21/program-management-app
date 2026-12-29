@@ -2,18 +2,18 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { rememberAuthPath, setAuthData } from '../../../../../auth/storage';
+import { rememberAuthPath } from '../../../../../auth/storage';
 import PublicTopBar from './PublicTopBar';
 
-const auth = vi.hoisted(() => ({ isAuthenticated: false }));
+const auth = vi.hoisted(() => ({ user: null as { id: string } | null }));
 
-vi.mock('../../../../../auth/authContext', () => ({
+vi.mock('../../../../../auth/session', () => ({
   useAuth: () => auth,
 }));
 
 describe('PublicTopBar', () => {
   beforeEach(() => {
-    auth.isAuthenticated = false;
+    auth.user = null;
     localStorage.clear();
     vi.restoreAllMocks();
   });
@@ -45,7 +45,7 @@ describe('PublicTopBar', () => {
   });
 
   it('takes authenticated visitors to My Account by default when no last page is saved', async () => {
-    auth.isAuthenticated = true;
+    auth.user = { id: 'user-1' };
     const user = userEvent.setup();
     renderTopBar();
 
@@ -56,8 +56,7 @@ describe('PublicTopBar', () => {
   });
 
   it('returns authenticated visitors to their remembered last page on this device', async () => {
-    auth.isAuthenticated = true;
-    setAuthData('token', { id: 'user-1', firstName: 'Sam', lastName: 'Lee', email: 'sam@example.com' });
+    auth.user = { id: 'user-1' };
     rememberAuthPath('user-1', '/staff/tasks?view=table');
     const user = userEvent.setup();
     renderTopBar();
@@ -69,9 +68,8 @@ describe('PublicTopBar', () => {
   });
 
   it('does not leak another user’s remembered last page', () => {
-    auth.isAuthenticated = true;
+    auth.user = { id: 'user-2' };
     rememberAuthPath('user-1', '/staff/tasks');
-    setAuthData('token', { id: 'user-2', firstName: 'Alex', lastName: 'Kim', email: 'alex@example.com' });
     renderTopBar();
 
     expect(screen.getByRole('link', { name: 'My Account' })).toHaveAttribute('href', '/settings/account');

@@ -1,5 +1,5 @@
 import { sql } from '../../../../../common/db/client.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { paginateQuery } from '../../../../../common/services/cursorPagination.ts';
 import { buildSessionFilters, getSessionRows } from '../../common/services/session.service.ts';
 import type { SessionTableQuery } from '../contracts/sessionTable.schemas.ts';
@@ -11,7 +11,7 @@ import type { SessionTableQuery } from '../contracts/sessionTable.schemas.ts';
  * @returns A page of up to 50 rows in the requested order and the cursor for the next page.
  * @example getSessionTableData(user, filterValues) // { rows, nextCursor }
  */
-export function getSessionTableData(user: AccessTokenPayload, filterValues: SessionTableQuery) {
+export function getSessionTableData(user: SessionUser, filterValues: SessionTableQuery) {
   // 1. Filter the canonical, access-scoped session rows.
   const filteredRows = buildSessionFilters(getSessionRows(user), filterValues);
 

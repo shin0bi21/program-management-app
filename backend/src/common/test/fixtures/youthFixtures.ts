@@ -1,6 +1,6 @@
 import { sql } from '../db.ts';
 
-export { generateToken } from './authFixtures.ts';
+export { createTestSession } from './authFixtures.ts';
 
 /**
  * Deletes a youth user and their associated notes, addresses, and contacts.

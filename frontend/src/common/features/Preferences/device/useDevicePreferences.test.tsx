@@ -1,9 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PreferenceKey } from '../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
-import { clearAuthData, setAuthData } from '../../../../auth/storage';
 import { preferenceOption } from '../preferences.utils';
 import useDevicePreferences from './useDevicePreferences';
+
+const auth = vi.hoisted(() => ({ user: null as { id: string } | null }));
+vi.mock('../../../../auth/session', () => ({ useAuth: () => auth }));
 
 describe('useDevicePreferences', () => {
   beforeEach(() => {
@@ -13,7 +15,6 @@ describe('useDevicePreferences', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     localStorage.clear();
-    clearAuthData();
   });
 
   it('restores synchronously, repairs invalid values back to localStorage, and leaves missing records unwritten', () => {
@@ -57,7 +58,8 @@ describe('useDevicePreferences', () => {
     rerender({ key: 'task-preferences', scope: 'view' });
     expect(result.current.preferences.view).toBe('calendar');
 
-    clearAuthData();
+    auth.user = null;
+    rerender({ key: 'task-preferences', scope: 'view' });
     login('user-1');
     rerender({ key: 'task-preferences', scope: 'view' });
     expect(result.current.preferences.view).toBe('table');
@@ -67,7 +69,7 @@ describe('useDevicePreferences', () => {
     localStorage.setItem(storageKey(), 'not-json');
     expect(setup().result.current.preferences.view).toBe('calendar');
 
-    clearAuthData();
+    auth.user = null;
     localStorage.clear();
     const signedOut = setup();
     act(() => signedOut.result.current.applyPreferences({ view: 'table' }));
@@ -104,7 +106,7 @@ describe('useDevicePreferences', () => {
 });
 
 function login(id = 'user-1') {
-  setAuthData('token', { id, firstName: 'Test', lastName: 'User', email: 'test@example.com' });
+  auth.user = { id };
 }
 
 function setup() {

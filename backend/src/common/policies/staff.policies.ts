@@ -1,6 +1,6 @@
 import { sql, type QuerySql } from '../db/client.ts';
 import { ForbiddenError, NotFoundError } from '../errors.ts';
-import type { AccessTokenPayload, Permission } from '../types/auth.ts';
+import type { SessionUser, Permission } from '../types/auth.ts';
 
 type SqlFragment = ReturnType<typeof sql>;
 
@@ -11,7 +11,7 @@ type SqlFragment = ReturnType<typeof sql>;
  * @param staffId - SQL expression identifying the row's staff member.
  * @example sql`WHERE ${staffReadScope(user, sql`task.staff_id`)}`
  */
-export function staffReadScope(user: AccessTokenPayload, staffId: SqlFragment) {
+export function staffReadScope(user: SessionUser, staffId: SqlFragment) {
   if (user.role === 'admin') return sql`TRUE`;
   return sql`(
     ${staffId} = ${user.userId}
@@ -33,7 +33,7 @@ export function staffReadScope(user: AccessTokenPayload, staffId: SqlFragment) {
  * @param staffId - SQL expression identifying the row's staff member.
  * @example sql`WHERE ${staffWriteScope(user, 'write:tasks', sql`task.staff_id`)}`
  */
-export function staffWriteScope(user: AccessTokenPayload, permission: Permission, staffId: SqlFragment) {
+export function staffWriteScope(user: SessionUser, permission: Permission, staffId: SqlFragment) {
   if (!user.permissions.includes(permission)) return sql`FALSE`;
   return user.role === 'admin' ? sql`TRUE` : sql`${staffId} = ${user.userId}`;
 }
@@ -46,7 +46,7 @@ export function staffWriteScope(user: AccessTokenPayload, permission: Permission
  * @param message - 403 message naming the feature.
  * @example assertSelfOrAdmin(user, 'write:hours', staffId, 'Staff can only manage their own logged hours')
  */
-export function assertSelfOrAdmin(user: AccessTokenPayload, permission: Permission, staffId: string, message: string) {
+export function assertSelfOrAdmin(user: SessionUser, permission: Permission, staffId: string, message: string) {
   if (!user.permissions.includes(permission) || (user.role !== 'admin' && user.userId !== staffId)) {
     throw new ForbiddenError(message);
   }

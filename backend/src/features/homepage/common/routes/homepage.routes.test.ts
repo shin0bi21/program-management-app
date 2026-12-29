@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import sharp from 'sharp';
 import { buildApp } from '../../../../app.ts';
 import { deleteTestUser, seedTestUser, sql } from '../../../../common/test/db.ts';
-import { generateToken } from '../../../../common/test/fixtures/authFixtures.ts';
+import { createTestSession } from '../../../../common/test/fixtures/authFixtures.ts';
 
 const app = buildApp();
 
@@ -24,18 +24,18 @@ describe('Homepage & public HTTP boundary', () => {
 
     const staff = await seedTestUser({ role: 'staff' });
     staffId = staff.userId;
-    staffToken = generateToken(staff.userId, 'staff', staff.email);
-    readOnlyToken = generateToken(staff.userId, 'staff', staff.email, ['read:homepage']);
-    writeOnlyToken = generateToken(staff.userId, 'staff', staff.email, ['write:homepage']);
+    staffToken = await createTestSession(staff.userId);
+    readOnlyToken = await createTestSession(staff.userId, ['read:homepage']);
+    writeOnlyToken = await createTestSession(staff.userId, ['write:homepage']);
 
     const youth = await seedTestUser({ role: 'youth' });
     youthId = youth.userId;
-    youthToken = generateToken(youth.userId, 'youth', youth.email);
+    youthToken = await createTestSession(youth.userId);
   });
 
   afterEach(async () => {
     if (uploadedImageId) {
-      await app.inject({ method: 'DELETE', url: `/api/homepage/images/${uploadedImageId}`, headers: { authorization: `Bearer ${staffToken}` } });
+      await app.inject({ method: 'DELETE', url: `/api/homepage/images/${uploadedImageId}`, cookies: { session: staffToken } });
       uploadedImageId = undefined;
     }
     await sql`DELETE FROM leads WHERE youth_last_name = ${leadLastName}`;
@@ -56,21 +56,20 @@ describe('Homepage & public HTTP boundary', () => {
     expect(Array.isArray(programs.json().programs)).toBe(true);
   });
 
-  it('enforces authentication and explicit read/write capabilities on managed routes', async () => {
-    expect((await app.inject({ method: 'GET', url: '/api/homepage' })).statusCode).toBe(401);
-    expect((await app.inject({ method: 'GET', url: '/api/homepage', headers: { authorization: `Bearer ${youthToken}` } })).statusCode).toBe(403);
+  it('enforces explicit read/write capabilities on managed routes', async () => {
+    expect((await app.inject({ method: 'GET', url: '/api/homepage', cookies: { session: youthToken } })).statusCode).toBe(403);
 
-    const readAllowed = await app.inject({ method: 'GET', url: '/api/homepage', headers: { authorization: `Bearer ${readOnlyToken}` } });
+    const readAllowed = await app.inject({ method: 'GET', url: '/api/homepage', cookies: { session: readOnlyToken } });
     expect(readAllowed.statusCode).toBe(200);
     expect(Array.isArray(readAllowed.json().images)).toBe(true);
 
-    expect((await app.inject({ method: 'POST', url: '/api/homepage/images', headers: { authorization: `Bearer ${readOnlyToken}` } })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'POST', url: '/api/homepage/images', cookies: { session: readOnlyToken } })).statusCode).toBe(403);
 
     // Writes need only write:homepage, so this request reaches the unknown-image check.
     const writeWithoutRead = await app.inject({
       method: 'PUT',
       url: '/api/homepage/images/00000000-0000-0000-0000-000000000000',
-      headers: { authorization: `Bearer ${writeOnlyToken}` },
+      cookies: { session: writeOnlyToken },
       payload: { caption: 'Unknown image.' },
     });
     expect(writeWithoutRead.statusCode).toBe(404);
@@ -80,11 +79,11 @@ describe('Homepage & public HTTP boundary', () => {
     const upload = new FormData();
     upload.append('caption', 'HTTP workshop.');
     upload.append('file', new Blob([pngFixture], { type: 'image/png' }), 'workshop.png');
-    const created = await app.inject({ method: 'POST', url: '/api/homepage/images', headers: { authorization: `Bearer ${staffToken}` }, payload: upload });
+    const created = await app.inject({ method: 'POST', url: '/api/homepage/images', cookies: { session: staffToken }, payload: upload });
     expect(created.statusCode).toBe(201);
     uploadedImageId = created.json().id;
 
-    const updated = await app.inject({ method: 'PUT', url: `/api/homepage/images/${uploadedImageId}`, headers: { authorization: `Bearer ${staffToken}` }, payload: { caption: 'HTTP workshop updated.' } });
+    const updated = await app.inject({ method: 'PUT', url: `/api/homepage/images/${uploadedImageId}`, cookies: { session: staffToken }, payload: { caption: 'HTTP workshop updated.' } });
     expect(updated.statusCode).toBe(200);
     expect(updated.json().caption).toBe('HTTP workshop updated.');
 
@@ -103,7 +102,7 @@ describe('Homepage & public HTTP boundary', () => {
     expect(file.headers['cross-origin-resource-policy']).toBe('cross-origin');
     expect(display.headers['cross-origin-resource-policy']).toBe('cross-origin');
 
-    const deleted = await app.inject({ method: 'DELETE', url: `/api/homepage/images/${uploadedImageId}`, headers: { authorization: `Bearer ${staffToken}` } });
+    const deleted = await app.inject({ method: 'DELETE', url: `/api/homepage/images/${uploadedImageId}`, cookies: { session: staffToken } });
     expect(deleted.statusCode).toBe(204);
     expect(deleted.body).toBe('');
     uploadedImageId = undefined;

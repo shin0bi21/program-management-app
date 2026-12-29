@@ -11,7 +11,7 @@ const homepageState = vi.hoisted(() => ({
 }));
 const mockUseSectionRouting = vi.hoisted(() => vi.fn());
 
-vi.mock('../../../auth/authContext', () => ({
+vi.mock('../../../auth/session', () => ({
   useAuth: () => ({ isAuthenticated: false }),
 }));
 

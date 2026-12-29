@@ -6,18 +6,12 @@ import AppNavigation from './AppNavigation';
 
 const authState = vi.hoisted(() => ({
   isAuthenticated: true,
-  permissions: [] as string[],
-  role: 'youth',
   logout: vi.fn(),
 }));
 
-vi.mock('../../../auth/authContext', () => ({
+vi.mock('../../../auth/session', () => ({
   useAuth: () => ({
     isAuthenticated: authState.isAuthenticated,
-    permissions: authState.permissions,
-    role: authState.role,
-    loading: false,
-    login: vi.fn(),
     logout: authState.logout,
   }),
 }));
@@ -32,11 +26,12 @@ vi.mock('../../../common/components/FloatingMenu/hooks/useFloatingMenu', () => (
   }),
 }));
 
+let openPaths: string[];
+
 describe('AppNavigation', () => {
   beforeEach(() => {
     authState.isAuthenticated = true;
-    authState.permissions = [];
-    authState.role = 'youth';
+    openPaths = [];
     authState.logout.mockReset();
   });
 
@@ -45,7 +40,7 @@ describe('AppNavigation', () => {
 
     render(
       <MemoryRouter initialEntries={['/settings/account']}>
-        <AppNavigation />
+        <AppNavigation canOpen={path => openPaths.includes(path)} />
         <CurrentPath />
       </MemoryRouter>,
     );
@@ -57,11 +52,10 @@ describe('AppNavigation', () => {
   });
 
   it('shows only Settings in application navigation for youth', () => {
-    authState.permissions = [];
-    authState.role = 'youth';
+    openPaths = [];
     render(
       <MemoryRouter>
-        <AppNavigation />
+        <AppNavigation canOpen={path => openPaths.includes(path)} />
       </MemoryRouter>,
     );
 
@@ -74,14 +68,13 @@ describe('AppNavigation', () => {
     expect(screen.queryByRole('menuitem', { name: 'Users' })).not.toBeInTheDocument();
   });
 
-  it('opens Users from Admin navigation when the user has account read access', async () => {
-    authState.permissions = ['read:accounts'];
-    authState.role = 'admin';
+  it('opens Users from Admin navigation when the user may open it', async () => {
+    openPaths = ['/admin/users'];
     const user = userEvent.setup();
 
     render(
       <MemoryRouter initialEntries={['/settings/account']}>
-        <AppNavigation />
+        <AppNavigation canOpen={path => openPaths.includes(path)} />
         <CurrentPath />
       </MemoryRouter>,
     );
@@ -96,11 +89,11 @@ describe('AppNavigation', () => {
   });
 
   it('opens image management directly from Homepage and closes the mobile sidebar', async () => {
-    authState.permissions = ['read:homepage'];
+    openPaths = ['/homepage/images'];
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/settings/account']}>
-        <AppNavigation />
+        <AppNavigation canOpen={path => openPaths.includes(path)} />
         <CurrentPath />
       </MemoryRouter>,
     );
@@ -113,20 +106,12 @@ describe('AppNavigation', () => {
     expect(document.querySelector('.sidebar')).not.toHaveClass('open');
   });
 
-  it('requires Homepage read access even when the user has write access', () => {
-    authState.permissions = ['write:homepage'];
-    render(<MemoryRouter><AppNavigation /></MemoryRouter>);
-
-    expect(screen.queryByRole('button', { name: 'Homepage' })).not.toBeInTheDocument();
-  });
-
-  it('shows Leads as top-level navigation for users with outreach access', () => {
-    authState.permissions = ['read:outreach'];
-    authState.role = 'staff';
+  it('shows Leads as top-level navigation for users who may open it', () => {
+    openPaths = ['/leads/external'];
 
     render(
       <MemoryRouter initialEntries={['/leads/external']}>
-        <AppNavigation />
+        <AppNavigation canOpen={path => openPaths.includes(path)} />
       </MemoryRouter>,
     );
 
@@ -136,13 +121,12 @@ describe('AppNavigation', () => {
   });
 
   it('opens Youth profiles directly and closes the mobile sidebar', async () => {
-    authState.permissions = ['read:youth_profiles'];
-    authState.role = 'staff';
+    openPaths = ['/youth/profiles'];
     const user = userEvent.setup();
 
     render(
       <MemoryRouter initialEntries={['/settings/account']}>
-        <AppNavigation />
+        <AppNavigation canOpen={path => openPaths.includes(path)} />
         <CurrentPath />
       </MemoryRouter>,
     );
@@ -160,13 +144,12 @@ describe('AppNavigation', () => {
   });
 
   it('opens Sessions from Programming and closes the mobile sidebar', async () => {
-    authState.permissions = ['read:sessions'];
-    authState.role = 'staff';
+    openPaths = ['/programming/sessions'];
     const user = userEvent.setup();
 
     render(
       <MemoryRouter initialEntries={['/staff/hours']}>
-        <AppNavigation />
+        <AppNavigation canOpen={path => openPaths.includes(path)} />
         <CurrentPath />
       </MemoryRouter>,
     );
@@ -185,10 +168,10 @@ describe('AppNavigation', () => {
     expect(document.querySelector('.sidebar')).not.toHaveClass('open');
   });
 
-  it('shows Programs independently of session access', () => {
-    authState.permissions = ['read:programs'];
+  it('shows Programs independently of Sessions', () => {
+    openPaths = ['/programming/programs'];
 
-    render(<MemoryRouter><AppNavigation /></MemoryRouter>);
+    render(<MemoryRouter><AppNavigation canOpen={path => openPaths.includes(path)} /></MemoryRouter>);
 
     expect(screen.getByRole('button', { name: 'Programming' })).toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Programs' })).toBeInTheDocument();
@@ -196,10 +179,10 @@ describe('AppNavigation', () => {
   });
 
   it('opens Programs from Programming', async () => {
-    authState.permissions = ['read:programs', 'read:sessions', 'write:programs'];
+    openPaths = ['/programming/programs', '/programming/sessions'];
     const user = userEvent.setup();
 
-    render(<MemoryRouter><AppNavigation /><CurrentPath /></MemoryRouter>);
+    render(<MemoryRouter><AppNavigation canOpen={path => openPaths.includes(path)} /><CurrentPath /></MemoryRouter>);
 
     const programs = screen.getByRole('menuitem', { name: 'Programs' });
 
@@ -208,13 +191,12 @@ describe('AppNavigation', () => {
     expect(programs).toHaveClass('active');
   });
 
-  it('shows each Staff destination only with its read permission', () => {
-    authState.permissions = ['read:tasks'];
-    authState.role = 'staff';
+  it('shows each Staff destination only when it can be opened', () => {
+    openPaths = ['/staff/tasks'];
 
     const { rerender } = render(
       <MemoryRouter>
-        <AppNavigation />
+        <AppNavigation canOpen={path => openPaths.includes(path)} />
       </MemoryRouter>,
     );
 
@@ -222,19 +204,19 @@ describe('AppNavigation', () => {
     expect(screen.getByRole('menuitem', { name: 'Tasks' })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Hours' })).not.toBeInTheDocument();
 
-    authState.permissions = ['read:hours'];
+    openPaths = ['/staff/hours'];
     rerender(
       <MemoryRouter>
-        <AppNavigation />
+        <AppNavigation canOpen={path => openPaths.includes(path)} />
       </MemoryRouter>,
     );
     expect(screen.queryByRole('menuitem', { name: 'Tasks' })).not.toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Hours' })).toBeInTheDocument();
 
-    authState.permissions = [];
+    openPaths = [];
     rerender(
       <MemoryRouter>
-        <AppNavigation />
+        <AppNavigation canOpen={path => openPaths.includes(path)} />
       </MemoryRouter>,
     );
 
@@ -242,13 +224,12 @@ describe('AppNavigation', () => {
   });
 
   it('uses the canonical Hours URL from Staff navigation', async () => {
-    authState.permissions = ['read:hours'];
-    authState.role = 'staff';
+    openPaths = ['/staff/hours'];
     const user = userEvent.setup();
 
     render(
       <MemoryRouter initialEntries={['/staff/tasks']}>
-        <AppNavigation />
+        <AppNavigation canOpen={path => openPaths.includes(path)} />
         <CurrentPath />
       </MemoryRouter>,
     );
@@ -263,7 +244,7 @@ describe('AppNavigation', () => {
     authState.isAuthenticated = false;
     const view = render(
       <MemoryRouter initialEntries={['/']}>
-        <AppNavigation />
+        <AppNavigation canOpen={path => openPaths.includes(path)} />
         <CurrentPath />
       </MemoryRouter>,
     );
@@ -274,17 +255,31 @@ describe('AppNavigation', () => {
     authState.isAuthenticated = true;
     view.rerender(
       <MemoryRouter initialEntries={['/']}>
-        <AppNavigation />
+        <AppNavigation canOpen={path => openPaths.includes(path)} />
         <CurrentPath />
       </MemoryRouter>,
     );
     await user.click(screen.getByRole('button', { name: 'Logout' }));
     expect(authState.logout).toHaveBeenCalledOnce();
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/login');
+  });
+
+  it('keeps the logout button and reports when logging out fails', async () => {
+    authState.logout.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(undefined);
+    const user = userEvent.setup();
+    render(<MemoryRouter><AppNavigation canOpen={path => openPaths.includes(path)} /></MemoryRouter>);
+
+    await user.click(screen.getByRole('button', { name: 'Logout' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Logout failed. Try again');
+
+    await user.click(screen.getByRole('button', { name: 'Logout failed. Try again' }));
+    expect(authState.logout).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('opens and dismisses the mobile sidebar through its trigger and backdrop', async () => {
     const user = userEvent.setup();
-    render(<MemoryRouter><AppNavigation /></MemoryRouter>);
+    render(<MemoryRouter><AppNavigation canOpen={path => openPaths.includes(path)} /></MemoryRouter>);
 
     await user.click(screen.getByRole('button', { name: 'Open menu' }));
     expect(screen.getByRole('button', { name: 'Close menu' })).toHaveAttribute('aria-expanded', 'true');

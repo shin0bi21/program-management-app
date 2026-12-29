@@ -6,7 +6,7 @@ import { sql, type QuerySql } from '../../../../common/db/client.ts';
 import { transaction } from '../../../../common/services/dataService.ts';
 import { ConflictError, NotFoundError } from '../../../../common/errors.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
-import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../common/types/auth.ts';
 import type {
   Attendance,
   AttendanceGroup,
@@ -27,7 +27,7 @@ import type { Session } from '../../../programming/sessions/common/contracts/ses
  * @example getAttendance(user, { youthIds: [youthId], cycleId }) // the caller supplies the selected cycle ID
  */
 export async function getAttendance(
-  user: AccessTokenPayload,
+  user: SessionUser,
   filterValues: AttendanceQuery = {},
   query: QuerySql = sql,
 ): Promise<Attendance> {
@@ -146,7 +146,7 @@ export async function setAttendance(
   programId: string,
   cycleId: string,
   data: SetYouthAttendanceInput,
-  user: AccessTokenPayload,
+  user: SessionUser,
 ): Promise<SetYouthAttendanceResult> {
   return transaction(user.userId, async trx => {
     // 1. Lock the program assignment.

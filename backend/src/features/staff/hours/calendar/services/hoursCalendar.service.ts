@@ -1,5 +1,5 @@
 import { sql } from '../../../../../common/db/client.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import type { Hours } from '../../common/contracts/hours.schemas.ts';
 import { buildHoursFilters, getHoursRows } from '../../common/services/hours.service.ts';
 import type { HoursCalendarQuery } from '../contracts/hoursCalendar.schemas.ts';
@@ -10,7 +10,7 @@ import type { HoursCalendarQuery } from '../contracts/hoursCalendar.schemas.ts';
  * @param query - Validated calendar filters.
  * @example getHoursCalendarData(user, query) // matching entries
  */
-export async function getHoursCalendarData(user: AccessTokenPayload, query: HoursCalendarQuery) {
+export async function getHoursCalendarData(user: SessionUser, query: HoursCalendarQuery) {
   // 1. Load hours matching the calendar filters.
   return sql<Hours[]>`
     ${getHoursRows(user, sql`

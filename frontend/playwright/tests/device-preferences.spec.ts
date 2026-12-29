@@ -28,13 +28,6 @@ test('keeps mobile and desktop layouts independent and restores each after reloa
   const mobileContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
   try {
-    for (const context of [desktopContext, mobileContext]) {
-      await context.addInitScript(() => {
-        localStorage.setItem('user', JSON.stringify({
-          id: 'browser-layout-user', firstName: 'Browser', lastName: 'User', email: 'browser@example.com',
-        }));
-      });
-    }
     const desktop = await desktopContext.newPage();
     const mobile = await mobileContext.newPage();
     await Promise.all([desktop.goto(baseURL), mobile.goto(baseURL)]);

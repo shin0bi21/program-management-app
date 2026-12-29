@@ -78,8 +78,8 @@ vi.mock('./components/SessionAttendanceModal/SessionAttendanceModal', () => ({
 }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({ getCycleReferences: vi.fn() }));
 vi.mock('./api/sessions.api', () => ({ getSessionReferenceData: vi.fn() }));
-const auth = vi.hoisted(() => ({ permissions: [] as string[] }));
-vi.mock('../../../auth/authContext', () => ({ useAuth: () => auth }));
+const auth = vi.hoisted(() => ({ user: { id: 'user-1' }, permissions: [] as string[] }));
+vi.mock('../../../auth/session', () => ({ useAuth: () => auth }));
 const preferences = vi.hoisted(() => ({
   value: null as Partial<SavedSessionPreferences> | null, getPreference: vi.fn(), setPreference: vi.fn(),
 }));
@@ -105,7 +105,6 @@ describe('Sessions', () => {
       calendar: null, table: null, attendance: null, notes: null, editor: null, attendanceModal: null,
     });
     auth.permissions = ['read:programs', 'read:sessions', 'write:sessions', 'read:attendance', 'write:attendance'];
-    localStorage.setItem('user', JSON.stringify({ id: 'user-1' }));
     localStorage.setItem('device-preferences:v1:user-1:view:session-preferences', JSON.stringify({ view: 'table' }));
     preferences.value = {
       search: '',

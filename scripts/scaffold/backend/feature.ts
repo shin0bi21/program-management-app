@@ -162,7 +162,7 @@ function addCommonFiles(
   const authTypesFromPolicies = workspace.relativeImport(policiesDir, join(backendSrcRoot, 'common/types/auth'), '.ts');
   plan.set(policiesPath, workspace.sourceFile(policiesPath, `
     import { ForbiddenError } from '${errorsFromPolicies}';
-    import type { AccessTokenPayload } from '${authTypesFromPolicies}';
+    import type { SessionUser } from '${authTypesFromPolicies}';
 
     export type ${Domain}Permission = 'read:${resource}' | 'write:${resource}';
 
@@ -170,7 +170,7 @@ function addCommonFiles(
      * Verifies that the signed-in user holds write access for ${resource}.
      * @example assert${Domain}WriteAccess(request.user)
      */
-    export function assert${Domain}WriteAccess(user: AccessTokenPayload): void {
+    export function assert${Domain}WriteAccess(user: SessionUser): void {
       if (!user.permissions.includes('write:${resource}')) {
         throw new ForbiddenError('Insufficient permissions to modify ${resource}');
       }
@@ -180,7 +180,7 @@ function addCommonFiles(
   const authTypesFromServices = workspace.relativeImport(servicesDir, join(backendSrcRoot, 'common/types/auth'), '.ts');
   const serviceReference = liveReference(workspace, 'backend/src/features/staff/tasks/common/services/task.service.ts');
   plan.set(servicePath, workspace.sourceFile(servicePath, `
-    import type { AccessTokenPayload } from '${authTypesFromServices}';
+    import type { SessionUser } from '${authTypesFromServices}';
     import type { ${Domain}, Set${Domain}Input } from '../contracts/${domain}.schemas.ts';
 
     /**
@@ -190,7 +190,7 @@ function addCommonFiles(
      */
     export async function set${Domain}(
       _input: Set${Domain}Input | Partial<Set${Domain}Input>,
-      _user: AccessTokenPayload,
+      _user: SessionUser,
       _id?: ${Domain}['id'],
     ): Promise<${Domain}> {
       throw new Error('set${Domain} is not built yet.');
@@ -201,7 +201,7 @@ function addCommonFiles(
      * Build it like ${serviceReference}, starting from \`npm run scaffold:backend -- mutation delete <table>\`.
      * @example await delete${Domain}('record-1', user)
      */
-    export async function delete${Domain}(_id: ${Domain}['id'], _user: AccessTokenPayload): Promise<void> {
+    export async function delete${Domain}(_id: ${Domain}['id'], _user: SessionUser): Promise<void> {
       throw new Error('delete${Domain} is not built yet.');
     }
   `));

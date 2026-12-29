@@ -1,7 +1,7 @@
 import { sql } from '../../db/client.ts';
 import { ForbiddenError } from '../../errors.ts';
 import { staffWriteScope, staffReadScope } from '../../policies/staff.policies.ts';
-import type { AccessTokenPayload } from '../../types/auth.ts';
+import type { SessionUser } from '../../types/auth.ts';
 import type { StaffReference, StaffReferenceFeature } from '../contracts/referenceData.schemas.ts';
 
 /**
@@ -10,7 +10,7 @@ import type { StaffReference, StaffReferenceFeature } from '../contracts/referen
  * @param feature - Tasks or Hours policy used to determine writability.
  * @example getStaffReferenceData(user, 'hours') // readable staff with Hours capabilities
  */
-export function getStaffReferenceData(user: AccessTokenPayload, feature: StaffReferenceFeature) {
+export function getStaffReferenceData(user: SessionUser, feature: StaffReferenceFeature) {
   // 1. Require read access and derive write access for the requested feature.
   if (!user.permissions.includes(feature === 'tasks' ? 'read:tasks' : 'read:hours')) {
     throw new ForbiddenError('Insufficient permissions');
