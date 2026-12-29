@@ -10,7 +10,7 @@ Paths are relative to `/api`.
 
 | Endpoint | Projection | Access |
 |---|---|---|
-| `GET /reference-data/cycles` | `id`, `title`, `startsOn`, `endsOn`, `status` | Any of the permissions below |
+| `GET /reference-data/cycles` | `id`, `title`, `startsOn`, `endsOn`, `status` | Any signed-in user |
 | `GET /reference-data/programs` | `id`, `title` | `read:programs` |
 | `GET /reference-data/programs?includeInternal=true` | Youth and internal programs | `read:programs` |
 | `GET /reference-data/programs?scope=assigned` | Assigned programs | Any signed-in user |
@@ -21,9 +21,6 @@ Paths are relative to `/api`.
 | `GET /reference-data/schools` | `id`, `name` | `read:schools` |
 | `GET /reference-data/youth` | `id`, `firstName`, `lastName` | `read:youth_profiles` |
 
-The cycle list opens with any one of `read:programs`, `write:programs`,
-`read:sessions`, `read:tasks`, `read:hours`, `read:youth_profiles`,
-`read:outreach`, and `read:accounts`, checked with `requireAnyPermission(...)`.
 The staff `feature` parameter selects which write permission sets the `writable`
 flag.
 

@@ -17,7 +17,6 @@ interface YouthAttendanceDashboardProps {
   youth: YouthProfile | null;
   canManageAttendance: boolean;
   canManageSessionNotes: boolean;
-  canViewReport: boolean;
   onSave: YouthAttendanceModalProps['onSave'];
 }
 
@@ -27,7 +26,7 @@ interface YouthAttendanceDashboardProps {
  *   action permissions and attendance save action.
  * @example <YouthAttendanceDashboard queryKey={YOUTH_QUERY_KEY} youthId={selectedProfileId} youth={selectedProfile} onSave={actions.saveAttendance} />
  */
-export default function YouthAttendanceDashboard({ queryKey, youthId, youth, canManageAttendance, canManageSessionNotes, canViewReport, onSave }: YouthAttendanceDashboardProps) {
+export default function YouthAttendanceDashboard({ queryKey, youthId, youth, canManageAttendance, canManageSessionNotes, onSave }: YouthAttendanceDashboardProps) {
   const { attendance, loading, error, retry } = useYouthAttendanceData(queryKey, youthId);
   const openModal = useOpenModal(youthId ?? undefined);
 
@@ -47,7 +46,7 @@ export default function YouthAttendanceDashboard({ queryKey, youthId, youth, can
         <div className="cohort-header">
           <span>{programCycle.program} · {programCycle.cycle ?? 'Outside assigned cycle dates'}</span>
           <div className="actions">
-            {canViewReport && assignment && <Button size="icon" variant="ghost"
+            {assignment && <Button size="icon" variant="ghost"
               aria-label={`View attendance report for ${programCycle.program} · ${programCycle.cycle}`}
               disabled={!youth} onClick={() => openModal(ViewAttendanceModal, { attendance: { ...group, programCycle: assignment } })}>
               <FontAwesomeIcon icon={faEye} />

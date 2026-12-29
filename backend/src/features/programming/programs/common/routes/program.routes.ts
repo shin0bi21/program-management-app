@@ -1,10 +1,10 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { programCycleAttendanceSchema } from '../../../../../common/contracts/attendance.schemas.ts';
 import { authenticate, requirePermission } from '../../../../../common/http/authHooks.ts';
-import { programCycleGuard } from '../../../../../common/policies/program.policies.ts';
+import { programGuard } from '../../../../../common/policies/program.policies.ts';
 import { getAttendance } from '../../../../youth/attendance/services/youthAttendance.service.ts';
+import programEnrollmentsRoutes from '../../enrollments/routes/programEnrollments.routes.ts';
 import programReportsRoutes from '../../reports/routes/programReports.routes.ts';
-import programRosterRoutes from '../../roster/routes/programRoster.routes.ts';
 import programTableRoutes from '../../table/routes/programTable.routes.ts';
 import { programParamsSchema, setProgramCyclesSchema, setProgramSchema } from '../contracts/program.schemas.ts';
 import { programCycleQuerySchema } from '../contracts/programCycle.schemas.ts';
@@ -18,10 +18,10 @@ import { getProgramCycles, setProgramCycles } from '../services/programCycles.se
 const programRoutes: FastifyPluginAsyncZod = async app => {
   const read = [authenticate, requirePermission('read:programs'), app.limits.general];
   const write = [authenticate, requirePermission('write:programs'), app.limits.general];
-  const readAttendance = [authenticate, requirePermission('read:programs', 'read:attendance', 'read:sessions'), app.limits.general];
+  const readAttendance = [authenticate, requirePermission('read:attendance'), app.limits.general];
 
   app.register(programTableRoutes);
-  app.register(programRosterRoutes);
+  app.register(programEnrollmentsRoutes);
   app.register(programReportsRoutes);
 
   app.get('/cycle-assignments', { preValidation: read, schema: programCycleQuerySchema }, request => (
@@ -36,7 +36,7 @@ const programRoutes: FastifyPluginAsyncZod = async app => {
   app.put('/:programId/cycles', { preValidation: write, schema: setProgramCyclesSchema }, request => (
     setProgramCycles(request.params.programId, request.body.cycleIds, request.user)
   ));
-  app.get('/:programId/cycles/:cycleId/attendance', { preValidation: readAttendance, preHandler: programCycleGuard, schema: programCycleAttendanceSchema }, request => (
+  app.get('/:programId/cycles/:cycleId/attendance', { preValidation: readAttendance, preHandler: programGuard, schema: programCycleAttendanceSchema }, request => (
     getAttendance(request.user, { ...request.query, ...request.params })
   ));
 };

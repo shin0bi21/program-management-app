@@ -2,12 +2,12 @@ import { createTestQueryClient, createQueryClientWrapper } from '../../../../../
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getProgramRosterYouth } from '../../../api/programCycleAssignments.api';
+import { getProgramEnrollmentYouth } from '../../../api/programCycleAssignments.api';
 import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
-import { makeProgramRosterYouth } from '../../../../../../tests/factories/programRoster';
-import { useProgramRoster } from './useProgramRoster';
+import { makeProgramEnrollmentYouth } from '../../../../../../tests/factories/programEnrollments';
+import { useProgramEnrollments } from './useProgramEnrollments';
 
-vi.mock('../../../api/programCycleAssignments.api', () => ({ getProgramRosterYouth: vi.fn() }));
+vi.mock('../../../api/programCycleAssignments.api', () => ({ getProgramEnrollmentYouth: vi.fn() }));
 
 const assignment: ProgramCycleAssignment = {
   programId: 'program-1',
@@ -24,30 +24,30 @@ const assignment: ProgramCycleAssignment = {
   uniqueAttendeeCount: 0,
 };
 
-describe('useProgramRoster', () => {
+describe('useProgramEnrollments', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getProgramRosterYouth).mockResolvedValue([
-      makeProgramRosterYouth({
+    vi.mocked(getProgramEnrollmentYouth).mockResolvedValue([
+      makeProgramEnrollmentYouth({
         id: 'enrolled',
         firstName: 'Enrolled',
         programCycles: [{ programId: assignment.programId, cycleId: assignment.cycleId, withdrawnOn: null }],
       }),
-      makeProgramRosterYouth({ id: 'available', firstName: 'Available' }),
+      makeProgramEnrollmentYouth({ id: 'available', firstName: 'Available' }),
     ]);
   });
 
-  it('loads assignment roster candidates', async () => {
+  it('loads the youth for an assignment', async () => {
     const { result, rerender } = renderHook(
-      ({ target }: { target: ProgramCycleAssignment }) => useProgramRoster(target),
+      ({ target }: { target: ProgramCycleAssignment }) => useProgramEnrollments(target),
       { initialProps: { target: assignment }, wrapper: createQueryClientWrapper(createTestQueryClient()) },
     );
 
     await waitFor(() => expect(result.current.ready).toBe(true));
-    expect(getProgramRosterYouth).toHaveBeenCalledWith({ programId: assignment.programId, cycleId: assignment.cycleId }, { signal: expect.any(AbortSignal) });
+    expect(getProgramEnrollmentYouth).toHaveBeenCalledWith({ programId: assignment.programId, cycleId: assignment.cycleId }, { signal: expect.any(AbortSignal) });
     expect(result.current.youth.map((profile) => profile.id)).toEqual(['enrolled', 'available']);
 
     rerender({ target: { ...assignment, cycle: 'Updated label' } });
-    expect(getProgramRosterYouth).toHaveBeenCalledTimes(1);
+    expect(getProgramEnrollmentYouth).toHaveBeenCalledTimes(1);
   });
 });

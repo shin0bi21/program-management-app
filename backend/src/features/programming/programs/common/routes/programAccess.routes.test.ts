@@ -60,7 +60,7 @@ describe('Program authorization before missing-record responses', () => {
   it.each([
     ['admin', 404], ['manager', 404], ['assigned', 404], ['unassigned', 403],
   ])('uses known parent authority for a missing cycle requested by %s', async (user, status) => {
-    const response = await app.inject({ method: 'GET', url: `/api/programs/${programId}/cycles/${missingId}/roster`, cookies: { session: tokens[user]! } });
+    const response = await app.inject({ method: 'GET', url: `/api/programs/${programId}/cycles/${missingId}/enrollments`, cookies: { session: tokens[user]! } });
 
     expect(response.statusCode).toBe(status);
     if (status === 404) expect(response.json().error).toBe('Program cycle not found');

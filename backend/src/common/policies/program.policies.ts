@@ -46,32 +46,11 @@ export async function assertProgramAccess(user: SessionUser, programId: string) 
 }
 
 /**
- * Authorizes the parent program before looking up its cycle assignment.
- * @param user - Signed-in user.
- * @param programId - Requested youth program.
- * @param cycleId - Cycle that must be assigned to the program.
- * @example await assertProgramCycleAccess(assignedStaff, programId, missingCycleId) // 404
+ * Route guard for `/:programId` resources. Program access covers all of its cycles; a cycle in the path only filters data.
+ * @example app.get('/:programId/cycles/:cycleId/enrollments', { preHandler: programGuard, ... }, handler)
  */
-export async function assertProgramCycleAccess(user: SessionUser, programId: string, cycleId: string) {
-  await assertProgramScope(user, programId);
-
-  const assignments = await sql`
-    SELECT 1 FROM program_cycle_assignments assignment
-    INNER JOIN programs program ON program.id = assignment.program_id
-    WHERE assignment.program_id = ${programId}
-      AND assignment.cycle_id = ${cycleId}
-      AND program.type = 'youth'
-    LIMIT 1
-  `;
-  if (!assignments.length) throw new NotFoundError('Program cycle not found');
-}
-
-/**
- * Route guard for `/:programId/cycles/:cycleId` resources.
- * @example app.get('/:programId/cycles/:cycleId/roster', { preHandler: programCycleGuard, ... }, handler)
- */
-export function programCycleGuard(request: GuardedRequest<{ params: { programId: string; cycleId: string } }>) {
-  return assertProgramCycleAccess(request.user, request.params.programId, request.params.cycleId);
+export function programGuard(request: GuardedRequest<{ params: { programId: string } }>) {
+  return assertProgramAccess(request.user, request.params.programId);
 }
 
 /**

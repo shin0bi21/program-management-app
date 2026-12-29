@@ -50,20 +50,6 @@ export function requirePermission(...required: Permission[]) {
 }
 
 /**
- * Lets the request through when the user has at least one of the listed permissions; otherwise 403.
- * For lookups several pages share: the program list opens with program access or session access.
- * @example app.get('/', { preValidation: [authenticate, requireAnyPermission('read:programs', 'read:sessions')] }, handler);
- */
-export function requireAnyPermission(...required: Permission[]) {
-  return async (request: FastifyRequest): Promise<void> => {
-    const permissions = authenticatedUser(request).permissions;
-    if (!required.some(permission => permissions.includes(permission))) {
-      throw new ForbiddenError('Insufficient permissions');
-    }
-  };
-}
-
-/**
  * Reads the identity attached by `authenticate`, rejecting requests that skipped it.
  * @example authenticatedUser(request).userId // signed-in account ID
  */

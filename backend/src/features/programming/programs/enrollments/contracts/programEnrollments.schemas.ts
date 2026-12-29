@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { youthProfileSchema } from '../../../../youth/common/contracts/youth.schemas.ts';
 import { programCycleAssignmentSchema, programCycleKeySchema, programCycleParams } from '../../common/contracts/programCycle.schemas.ts';
 
-/** A youth eligible for, or already on, one assignment's roster. */
-const programRosterYouthSchema = youthProfileSchema.pick({
+/** A youth who can be, or already is, enrolled in one program cycle. */
+const programEnrollmentYouthSchema = youthProfileSchema.pick({
   id: true,
   firstName: true,
   lastName: true,
@@ -14,12 +14,12 @@ const programRosterYouthSchema = youthProfileSchema.pick({
   programCycles: z.array(programCycleKeySchema.extend({ withdrawnOn: z.string().nullable() })),
 });
 
-export const programRosterSchema = {
+export const programEnrollmentsSchema = {
   params: programCycleParams,
-  response: { 200: z.array(programRosterYouthSchema) },
+  response: { 200: z.array(programEnrollmentYouthSchema) },
 };
 
-export const setProgramRosterSchema = {
+export const setProgramEnrollmentsSchema = {
   params: programCycleParams,
   body: z.object({
     youthIds: z.array(z.string().uuid('Invalid youth ID')).max(500).refine(
@@ -34,6 +34,6 @@ export const setProgramRosterSchema = {
   },
 };
 
-export type ProgramRosterYouth = z.infer<typeof programRosterYouthSchema>;
-export type SetProgramRosterInput = z.infer<typeof setProgramRosterSchema.body>;
-export type SetProgramRosterResult = z.infer<typeof setProgramRosterSchema.response[200]>;
+export type ProgramEnrollmentYouth = z.infer<typeof programEnrollmentYouthSchema>;
+export type SetProgramEnrollmentsInput = z.infer<typeof setProgramEnrollmentsSchema.body>;
+export type SetProgramEnrollmentsResult = z.infer<typeof setProgramEnrollmentsSchema.response[200]>;

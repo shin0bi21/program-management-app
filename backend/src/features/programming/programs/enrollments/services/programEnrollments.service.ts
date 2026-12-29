@@ -4,22 +4,22 @@ import { transaction } from '../../../../../common/services/dataService.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { getYouthRows } from '../../../../youth/common/services/youth.service.ts';
 import { getProgramCycleRowsByKeys, lockAssignmentProgram } from '../../common/services/programCycles.service.ts';
-import type { ProgramRosterYouth, SetProgramRosterInput } from '../contracts/programRoster.schemas.ts';
+import type { ProgramEnrollmentYouth, SetProgramEnrollmentsInput } from '../contracts/programEnrollments.schemas.ts';
 
-const ROSTER_CONSTRAINTS: ConstraintErrors = {
+const ENROLLMENT_CONSTRAINTS: ConstraintErrors = {
   program_enrollments_one_program_per_youth: 'Youth can only be enrolled in one program at a time',
 };
 
 /**
  * Lists age-eligible youth available for this enrollment period and retained members.
- * @param programId - Enrollment-based program whose roster is being edited.
+ * @param programId - Enrollment-based program whose enrollments are being edited.
  * @param cycleId - Assigned cycle that bounds a new enrollment.
- * @param query - Database client or transaction used for the roster read.
+ * @param query - Database client or transaction used for the read.
  * @returns Available candidates and retained youth, with date-only birth dates and ages in years.
  * @throws ConflictError when the program does not use enrollment.
- * @example getProgramRosterYouth(programId, cycleId) // excludes conflicting programs
+ * @example getProgramEnrollmentYouth(programId, cycleId) // excludes conflicting programs
  */
-export async function getProgramRosterYouth(programId: string, cycleId: string, query: QuerySql = sql) {
+export async function getProgramEnrollmentYouth(programId: string, cycleId: string, query: QuerySql = sql) {
   const ageInYears = query`EXTRACT(YEAR FROM AGE(CURRENT_DATE, profile.date_of_birth))::int`;
   const [programCycle] = await query<Array<{
     enrollmentRequired: boolean;
@@ -50,7 +50,7 @@ export async function getProgramRosterYouth(programId: string, cycleId: string, 
   const enrollmentPeriod = query`daterange(CURRENT_DATE, NULL, '[)')
     * daterange(${programCycle.startsOn}::date, ${programCycle.endsOn}::date, '[]')`;
 
-  return query<ProgramRosterYouth[]>`
+  return query<ProgramEnrollmentYouth[]>`
     SELECT
       youth.id,
       youth.first_name,
@@ -105,14 +105,14 @@ export async function getProgramRosterYouth(programId: string, cycleId: string, 
 }
 
 /**
- * Replaces the active roster in one transaction, retaining unchanged enrollments and attendance history.
+ * Replaces the active enrollments in one transaction, retaining unchanged ones and attendance history.
  * @param programId - Enrollment-based program being managed.
- * @param cycleId - Assigned cycle whose complete roster is submitted.
+ * @param cycleId - Assigned cycle whose complete set of enrolled youth is submitted.
  * @param data - Complete selected set of youth IDs; an empty set withdraws every current member.
  * @param user - User whose program scope is authorized before resource lookup.
  * @example Keeping an existing youth selected preserves their original enrollment date.
  */
-export async function setProgramRoster(programId: string, cycleId: string, data: SetProgramRosterInput, user: SessionUser) {
+export async function setProgramEnrollments(programId: string, cycleId: string, data: SetProgramEnrollmentsInput, user: SessionUser) {
   // 1. Keep program rules and cycle dates stable.
   return transaction(user.userId, async trx => {
     await lockAssignmentProgram(trx, programId, user);
@@ -127,10 +127,10 @@ export async function setProgramRoster(programId: string, cycleId: string, data:
       ORDER BY user_id
       FOR SHARE
     `;
-    const available = await getProgramRosterYouth(programId, cycleId, trx);
+    const available = await getProgramEnrollmentYouth(programId, cycleId, trx);
     const availableIds = new Set(available.map(profile => profile.id));
     if (data.youthIds.some(id => !availableIds.has(id))) {
-      throw new ConflictError('One or more selected youth are no longer eligible for this roster');
+      throw new ConflictError('One or more selected youth are no longer eligible to enroll in this program');
     }
     const previous = await trx<{ youthId: string; withdrawnOn: string | null }[]>`
       SELECT youth_id, withdrawn_on
@@ -178,5 +178,5 @@ export async function setProgramRoster(programId: string, cycleId: string, data:
       updatedYouth: user.permissions.includes('read:youth_profiles')
         ? await getYouthRows(trx`youth.id = ANY(${trx.array(changedIds)}::uuid[])`, trx) : [],
     };
-  }, ROSTER_CONSTRAINTS);
+  }, ENROLLMENT_CONSTRAINTS);
 }

@@ -9,9 +9,9 @@ import { setProgram, setProgramCycles } from '../../api/programs.api';
 import type { SetProgramInput, Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import ProgramModal from '../../components/ProgramModal/ProgramModal';
 import ProgramCyclesModal from '../../components/ProgramCyclesModal/ProgramCyclesModal';
-import ManageRosterModal from '../../components/ManageRosterModal/ManageRosterModal';
+import ManageEnrollmentsModal from '../../components/ManageEnrollmentsModal/ManageEnrollmentsModal';
 import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
-import { setProgramRoster } from '../../api/programCycleAssignments.api';
+import { setProgramEnrollments } from '../../api/programCycleAssignments.api';
 import { syncProgramCycleAssignmentChanges } from './programCycleAssignmentCache';
 
 interface UseProgramsActionsOptions {
@@ -63,11 +63,11 @@ export default function useProgramsActions({
     openModal(ProgramCyclesModal, { program, onSave: saveProgramCycles });
   }, [openModal, saveProgramCycles]);
 
-  const manageRoster = useCallback((assignment: ProgramCycleAssignment) => {
-    openModal(ManageRosterModal, {
+  const manageEnrollments = useCallback((assignment: ProgramCycleAssignment) => {
+    openModal(ManageEnrollmentsModal, {
       assignment,
       onSave: async (target, youthIds) => {
-        const saved = await setProgramRoster(target, { youthIds });
+        const saved = await setProgramEnrollments(target, { youthIds });
         syncProgramCycleAssignmentChanges(queryClient, {
           updatedProgramCycles: [saved.programCycle],
           updatedYouth: saved.updatedYouth,
@@ -80,7 +80,7 @@ export default function useProgramsActions({
     addProgram,
     editProgram,
     manageProgramCycles,
-    manageRoster,
+    manageEnrollments,
     saveProgram,
     saveProgramCycles,
   };

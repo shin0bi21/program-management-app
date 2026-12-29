@@ -1,18 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
-import { getProgramRosterYouth } from '../../../api/programCycleAssignments.api';
+import { getProgramEnrollmentYouth } from '../../../api/programCycleAssignments.api';
 import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import { getErrorMessage } from '../../../../../../http/errors';
 
 /**
- * Loads selectable youth candidates for one mounted program-cycle roster.
+ * Loads the youth who can be, or already are, enrolled in one program cycle.
  * @param assignment - Loaded program-cycle assignment being managed.
- * @example useProgramRoster(assignment).youth // eligible youth for the assignment
+ * @example useProgramEnrollments(assignment).youth // eligible youth for the assignment
  */
-export function useProgramRoster(assignment: ProgramCycleAssignment) {
+export function useProgramEnrollments(assignment: ProgramCycleAssignment) {
   const { programId, cycleId } = assignment;
   const query = useQuery({
-    queryKey: ['programs', 'roster-youth', programId, cycleId],
-    queryFn: ({ signal }) => getProgramRosterYouth({ programId, cycleId }, { signal }),
+    queryKey: ['programs', 'enrollments', programId, cycleId],
+    queryFn: ({ signal }) => getProgramEnrollmentYouth({ programId, cycleId }, { signal }),
   });
 
   return {

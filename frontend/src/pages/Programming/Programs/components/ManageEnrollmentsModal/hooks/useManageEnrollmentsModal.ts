@@ -1,21 +1,21 @@
 import { useController, useForm } from 'react-hook-form';
 
 import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
-import type { useProgramRoster } from './useProgramRoster';
+import type { useProgramEnrollments } from './useProgramEnrollments';
 
-export interface UseManageRosterModalOptions {
+export interface UseManageEnrollmentsModalOptions {
   assignment: ProgramCycleAssignment;
-  roster: Pick<ReturnType<typeof useProgramRoster>, 'youth'>;
+  enrollments: Pick<ReturnType<typeof useProgramEnrollments>, 'youth'>;
 }
 
 /**
- * Owns a loaded roster draft and hands the complete selection to the owner's save on form submission.
- * @param options - Assignment and loaded roster candidates.
- * @example useManageRosterModal({ assignment, roster }) // draft.youthIds starts with the enrolled youth
+ * Owns a loaded enrollment draft and hands the complete selection to the owner's save on form submission.
+ * @param options - Assignment and loaded youth.
+ * @example useManageEnrollmentsModal({ assignment, enrollments }) // draft.youthIds starts with the enrolled youth
  */
-export default function useManageRosterModal({ assignment, roster }: UseManageRosterModalOptions) {
+export default function useManageEnrollmentsModal({ assignment, enrollments }: UseManageEnrollmentsModalOptions) {
   const form = useForm({
-    defaultValues: { youthIds: roster.youth.filter(profile => profile.programCycles.some(
+    defaultValues: { youthIds: enrollments.youth.filter(profile => profile.programCycles.some(
       enrollment => enrollment.programId === assignment.programId && enrollment.cycleId === assignment.cycleId && enrollment.withdrawnOn === null,
     )).map(profile => profile.id) },
   });

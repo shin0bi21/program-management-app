@@ -225,9 +225,10 @@ export async function setAttendance(
       `;
     }
 
-    // 4. Return the affected rows.
-    const [youth] = await getYouthRows(trx`youth.id = ${youthId}`, trx);
-    if (!youth) throw new NotFoundError('Youth profile not found');
+    // 4. Return the affected rows the user may read.
+    const updatedYouth = user.permissions.includes('read:youth_profiles')
+      ? (await getYouthRows(trx`youth.id = ${youthId}`, trx))[0]
+      : undefined;
     const updatedSessions = user.permissions.includes('read:sessions')
       ? await trx<Session[]>`
           SELECT session.*
@@ -239,6 +240,6 @@ export async function setAttendance(
       ? (await getProgramCycleRowsByKeys(trx, user, [{ programId, cycleId }]))[0]
       : undefined;
     const attendance = await getAttendance(user, { youthIds: [youthId], programId, cycleId }, trx);
-    return { attendance, updatedYouth: youth, updatedSessions, updatedProgramCycle };
+    return { attendance, updatedYouth, updatedSessions, updatedProgramCycle };
   });
 }

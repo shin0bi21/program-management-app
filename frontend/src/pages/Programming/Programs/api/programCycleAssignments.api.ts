@@ -1,20 +1,20 @@
-import type { SetProgramRosterInput, ProgramRosterYouth, SetProgramRosterResult } from '../../../../../../backend/src/features/programming/programs/roster/contracts/programRoster.schemas';
+import type { SetProgramEnrollmentsInput, ProgramEnrollmentYouth, SetProgramEnrollmentsResult } from '../../../../../../backend/src/features/programming/programs/enrollments/contracts/programEnrollments.schemas';
 import type { ProgramCycleAssignment, ProgramCycleKey } from '../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import { apiClient, type RequestOptions } from '../../../../http/client';
 import type { Program } from '../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 
 /**
- * Loads eligible roster candidates and current membership for one assignment.
+ * Loads youth who can enroll and those already enrolled for one assignment.
  * @param assignment - Program and assigned cycle to manage.
  * @param opts - Optional cancellation and request controls.
- * @example getProgramRosterYouth(assignment) // all eligible candidates, including retained members
+ * @example getProgramEnrollmentYouth(assignment) // all eligible candidates, including retained members
  */
-export function getProgramRosterYouth(
+export function getProgramEnrollmentYouth(
   assignment: ProgramCycleKey,
   opts?: RequestOptions,
-): Promise<ProgramRosterYouth[]> {
-  return apiClient.get<ProgramRosterYouth[]>(
-    `/programs/${assignment.programId}/cycles/${assignment.cycleId}/roster`,
+): Promise<ProgramEnrollmentYouth[]> {
+  return apiClient.get<ProgramEnrollmentYouth[]>(
+    `/programs/${assignment.programId}/cycles/${assignment.cycleId}/enrollments`,
     opts,
   );
 }
@@ -34,17 +34,17 @@ export function getProgramCycleAssignments(
 }
 
 /**
- * Saves the complete selected roster; the server enrolls and withdraws differences atomically.
- * @param assignment - Program and cycle whose roster is edited.
+ * Saves the complete set of enrolled youth; the server enrolls and withdraws differences atomically.
+ * @param assignment - Program and cycle whose enrollments are edited.
  * @param data - Selected youth IDs, including retained members.
- * @example setProgramRoster(assignment, { youthIds: [] }) // withdraw all current members
+ * @example setProgramEnrollments(assignment, { youthIds: [] }) // withdraw all current members
  */
-export function setProgramRoster(
+export function setProgramEnrollments(
   assignment: ProgramCycleKey,
-  data: SetProgramRosterInput,
-): Promise<SetProgramRosterResult> {
-  return apiClient.put<SetProgramRosterResult>(
-    `/programs/${assignment.programId}/cycles/${assignment.cycleId}/roster`,
+  data: SetProgramEnrollmentsInput,
+): Promise<SetProgramEnrollmentsResult> {
+  return apiClient.put<SetProgramEnrollmentsResult>(
+    `/programs/${assignment.programId}/cycles/${assignment.cycleId}/enrollments`,
     data,
   );
 }

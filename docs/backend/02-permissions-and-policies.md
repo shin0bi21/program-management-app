@@ -51,7 +51,17 @@ export type BudgetPermission = 'read:budgets' | 'write:budgets';
 3. Set the page's read permission on its `PROTECTED_ROUTES` entry in
    `frontend/src/app/App.tsx`. The route guard and sidebar both use it.
 
-Routes check it with `requirePermission('write:budgets')`.
+Each route then asks for its own permission, such as
+`requirePermission('write:budgets')`:
+
+- **One permission per route.** `read:hours` covers everything the hours query
+  returns, including the program and staff names on each entry.
+- **Several only when one action changes several features.** Signing up a lead
+  creates a youth profile and can enroll them in a program, so it needs all
+  three write permissions.
+- **Extra records in a response need their own check.** Saving attendance also
+  returns the updated youth profile, but only to users with
+  `read:youth_profiles`.
 
 | Role | Can reach |
 |------|-------------|
@@ -94,6 +104,8 @@ record goes through it:
 WHERE ${staffReadScope(user, query`entry.staff_id`)}
 ```
 
+- **Program access covers all of its cycles.** Cycles only filter data by date,
+  so they have no permissions or policies.
 - **A filter is not a policy.** Filters narrow what the user can already see.
 
 ### Check What Users Write
@@ -102,7 +114,7 @@ A save answers up to three questions, in this order:
 
 | Question | Policy | Where it runs |
 |---|---|---|
-| 1. Can they save for this person or program? | `assertSelfOrAdmin(...)` or `programCycleGuard` | The route's `preHandler` |
+| 1. Can they save for this person or program? | `assertSelfOrAdmin(...)` or `programGuard` | The route's `preHandler` |
 | 2. Can they change this record? | `staffWriteScope(user, permission, staffId)` or `programAccessScope(user, programId)` | The service, when it locks the row |
 | 3. Can they use what they newly picked? | `assertProgramChoice(...)`, `assertStaffChoice(...)` | The service, right after the lock |
 
@@ -118,7 +130,7 @@ export async function hoursBodyStaffGuard(request: { user: SessionUser; body: { 
 ```
 
 Attach it to the route as its `preHandler`. For paths that start with
-`/:programId/cycles/:cycleId`, use the shared `programCycleGuard`.
+`/:programId`, use the shared `programGuard`.
 
 #### 2. Lock Only Records They Can Change
 
