@@ -22,7 +22,6 @@ import type { SeededUser } from '../../../common/test/db.ts';
 const PUBLIC_ROUTES = [
   'GET /api/public/homepage/images',
   'GET /api/public/homepage/images/:imageId/:variant',
-  'GET /api/public/homepage/images/:imageId/file',
   'GET /api/public/homepage/programs',
   'GET /api/public/homepage/team',
   'GET /api/public/users/:userId/photo/:variant',

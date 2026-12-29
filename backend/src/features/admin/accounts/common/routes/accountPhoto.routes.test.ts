@@ -49,10 +49,16 @@ describe('User profile photo API', () => {
     expect(uploaded.json().photoUrl).toMatch(new RegExp(`^/public/users/${userId}/photo/display\\?v=`));
 
     // Public variant route serves the cached image.
-    const publicRes = await app.inject({ method: 'GET', url: `/api/public/users/${userId}/photo/thumbnail` });
-    expect(publicRes.statusCode).toBe(200);
-    const thumbPath = await getUserPhotoFile(userId, 'thumbnail');
-    await expect(access(thumbPath)).resolves.toBeUndefined();
+    for (const variant of ['display', 'mobile'] as const) {
+      const response = await app.inject({ method: 'GET', url: `/api/public/users/${userId}/photo/${variant}` });
+      expect(response.statusCode).toBe(200);
+      expect(response.headers['content-type']).toBe('image/webp');
+      await expect(access(await getUserPhotoFile(userId, variant))).resolves.toBeUndefined();
+    }
+    for (const variant of ['original', 'thumbnail']) {
+      const response = await app.inject({ method: 'GET', url: `/api/public/users/${userId}/photo/${variant}` });
+      expect(response.statusCode).toBe(400);
+    }
 
     // Replacing removes the previous files row.
     const [beforeReplace] = await sql<{ photoFileId: string }[]>`SELECT photo_file_id FROM users WHERE id = ${userId}`;

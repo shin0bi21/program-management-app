@@ -84,10 +84,11 @@ export const accountPhotoSchema = {
 export const userPhotoFileParamsSchema = {
   params: z.object({
     userId: z.string().uuid('Invalid user ID'),
-    variant: z.enum(['original', 'thumbnail', 'mobile', 'display']),
+    variant: z.enum(['mobile', 'display']),
   }),
 };
 
+export type UserPhotoVariant = z.infer<typeof userPhotoFileParamsSchema.params>['variant'];
 export type AccountPhoto = z.infer<typeof accountPhotoSchema.response[200]>;
 export type AccountReferenceData = z.infer<typeof accountReferenceDataSchema.response[200]>;
 

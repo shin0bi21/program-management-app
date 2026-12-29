@@ -9,7 +9,6 @@ import {
 } from '../services/homepage.service.ts';
 import {
   homepageImageFileParamsSchema,
-  homepageImageParamsSchema,
   homepageImagesSchema,
 } from '../contracts/homepage.schemas.ts';
 import { userPhotoFileParamsSchema } from '../../../admin/accounts/common/contracts/account.schemas.ts';
@@ -31,9 +30,6 @@ const publicHomepageRoutes: FastifyPluginAsyncZod = async app => {
   app.get('/homepage/images', { preValidation: limited, schema: homepageImagesSchema }, () => getPublicHomepageImages());
   app.get('/homepage/programs', { preValidation: limited, schema: homepageProgramsSchema }, () => getPublicHomepagePrograms());
   app.get('/homepage/team', { preValidation: limited, schema: homepageTeamSchema }, () => getPublicHomepageTeam());
-  app.get('/homepage/images/:imageId/file', { preValidation: limited, schema: homepageImageParamsSchema }, async (request, reply) => (
-    sendStoredFile(reply, await getHomepageImageFile(request.params.imageId), { headers: IMAGE_CACHE_HEADERS })
-  ));
   app.get('/homepage/images/:imageId/:variant', { preValidation: limited, schema: homepageImageFileParamsSchema }, async (request, reply) => (
     sendStoredFile(reply, await getHomepageImageFile(request.params.imageId, request.params.variant), { headers: IMAGE_CACHE_HEADERS })
   ));

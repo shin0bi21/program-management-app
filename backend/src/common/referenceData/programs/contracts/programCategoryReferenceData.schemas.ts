@@ -20,5 +20,4 @@ export const programCategoryReferenceDataSchema = {
   response: { 200: z.array(optionSchema(programCategorySchema)) },
 };
 
-export type ProgramCategory = z.infer<typeof programCategorySchema>;
 export type ProgramCategoryReference = z.infer<typeof programCategoryReferenceDataSchema.response[200]>[number];
