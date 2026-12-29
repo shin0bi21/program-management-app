@@ -3,7 +3,7 @@ import { sql, type QuerySql } from '../../../common/db/client.ts';
 import type { Permission, UserRole } from '../../../common/types/auth.ts';
 import type { AuthUser } from '../contracts/auth.schemas.ts';
 
-/** Sessions last eight hours; `authenticate` extends one used in the second half of that. */
+/** Lifetime of a newly issued or renewed session and its cookie. */
 export const SESSION_LIFETIME_MS = 8 * 60 * 60 * 1000;
 
 interface StoredSession {

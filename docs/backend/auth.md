@@ -25,7 +25,7 @@ flowchart TD
 |---|---|
 | Lockout | 5 wrong passwords or codes lock the account for 15 minutes |
 | 2FA code | Expires after 5 minutes |
-| Session | Lasts 8 hours, extended while in use |
+| Session | Expires 8 hours after sign-in or the latest renewal |
 | Trusted device | Skips 2FA for 30 days |
 | Invitation link | Expires after 7 days |
 
@@ -35,6 +35,8 @@ Signing in creates a `user_sessions` row and sends its random token in the
 `session` cookie, which page scripts can't read. On every protected request,
 `authenticate` looks up the session and sets `request.user`.
 
+- A protected request renews the session and cookie once at least 15 minutes have passed
+  since sign-in or the last renewal. The request continues without a retry.
 - The user's role, permissions, and account status are read each time, so a
   change applies on their next request.
 - A password reset ends all of the user's sessions and any sign-in in progress.

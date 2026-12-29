@@ -520,19 +520,23 @@ describe('Session cookie', () => {
     }
   });
 
-  it('extends a session only once it is past the halfway point', async () => {
+  it('renews an active session after 15 minutes', async () => {
     const session = await createTestSession(user.userId);
+    const checkSession = () => app.inject({ method: 'GET', url: '/api/auth/me', cookies: { session } });
 
-    const fresh = await app.inject({ method: 'GET', url: '/api/auth/me', cookies: { session } });
-    expect(extractCookie(fresh.headers, 'session')).toBeUndefined();
+    await sql`UPDATE user_sessions SET expires_at = NOW() + INTERVAL '7 hours 46 minutes' WHERE user_id = ${user.userId}`;
+    const recent = await checkSession();
+    expect(recent.statusCode).toBe(200);
+    expect(extractCookie(recent.headers, 'session')).toBeUndefined();
 
-    await sql`UPDATE user_sessions SET expires_at = NOW() + INTERVAL '1 hour' WHERE user_id = ${user.userId}`;
-    const aging = await app.inject({ method: 'GET', url: '/api/auth/me', cookies: { session } });
-    expect(extractCookie(aging.headers, 'session')).toBe(session);
+    await sql`UPDATE user_sessions SET expires_at = NOW() + INTERVAL '7 hours 45 minutes' WHERE user_id = ${user.userId}`;
+    const renewed = await checkSession();
+    expect(renewed.statusCode).toBe(200);
+    expect(extractCookie(renewed.headers, 'session')).toBe(session);
 
     const [extended] = await sql<{ count: number }[]>`
       SELECT COUNT(*)::int AS count FROM user_sessions
-      WHERE user_id = ${user.userId} AND expires_at > NOW() + INTERVAL '7 hours'
+      WHERE user_id = ${user.userId} AND expires_at > NOW() + INTERVAL '7 hours 59 minutes'
     `;
     expect(extended?.count).toBe(1);
   });

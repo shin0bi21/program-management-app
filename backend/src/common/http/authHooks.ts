@@ -4,6 +4,8 @@ import { UnauthorizedError, ForbiddenError } from '../errors.ts';
 import type { Permission, SessionUser } from '../types/auth.ts';
 import { SESSION_COOKIE, setSessionCookie } from './sessionCookie.ts';
 
+const SESSION_RENEWAL_INTERVAL_MS = 15 * 60 * 1000;
+
 declare module 'fastify' {
   interface FastifyRequest {
     /** Signed-in identity; present on every route that runs `authenticate`. */
@@ -13,7 +15,7 @@ declare module 'fastify' {
 
 /**
  * Requires an active session and account, and attaches the user's current role and permissions.
- * Past the halfway point of its lifetime, a session in use is extended and its cookie re-sent.
+ * Renews an active session and its cookie when the 15-minute renewal interval has elapsed.
  * @example app.get('/', { preValidation: [authenticate] }, handler);
  */
 export async function authenticate(request: FastifyRequest, reply: FastifyReply): Promise<void> {
@@ -27,7 +29,8 @@ export async function authenticate(request: FastifyRequest, reply: FastifyReply)
   const { user, role, permissions } = session;
   request.user = { userId: user.id, email: user.email, role, permissions };
 
-  if (Date.parse(session.expiresAt) - Date.now() < SESSION_LIFETIME_MS / 2) {
+  const lastRenewalMs = Date.parse(session.expiresAt) - SESSION_LIFETIME_MS;
+  if (Date.now() - lastRenewalMs >= SESSION_RENEWAL_INTERVAL_MS) {
     await extendSession(token);
     setSessionCookie(reply, token);
   }
