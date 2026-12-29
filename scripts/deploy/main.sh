@@ -56,7 +56,11 @@ main() {
   fi
 
   record_all_revisions
-  deployment_complete
+
+  echo ""
+  echo "=========================================="
+  echo "Deploy complete: $(git log -1 --oneline "$TARGET_SHA")"
+  echo "=========================================="
 }
 
 if [ "${BASH_SOURCE[0]}" = "$0" ]; then

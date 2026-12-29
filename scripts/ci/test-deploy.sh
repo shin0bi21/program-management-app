@@ -340,7 +340,6 @@ assert_deploy_steps() (
     restart_frontend() { steps+=(frontend); }
     write_revision() { steps+=("record-$1"); }
     record_all_revisions() { steps+=(record-all); }
-    deployment_complete() { :; }
     docker() { fail "unexpected Docker call: $*"; }
   }
 

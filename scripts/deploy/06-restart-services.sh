@@ -93,12 +93,3 @@ record_all_revisions() {
   write_revision frontend "$TARGET_SHA"
   write_revision infrastructure "$TARGET_SHA"
 }
-
-# Print the deployed commit after all required gates and markers complete.
-# Example: deployment_complete
-deployment_complete() {
-  echo ""
-  echo "=========================================="
-  echo "Deploy complete: $(git log -1 --oneline "$TARGET_SHA")"
-  echo "=========================================="
-}
