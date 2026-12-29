@@ -5,7 +5,7 @@ have separate stopping points; production release requires explicit authorizatio
 
 | Task | Guide |
 |---|---|
-| Populate the local stack with production records | [Import Server Data](refresh-data.md) |
+| Populate the local stack with production records | [Import Server Data](import-data.md) |
 | Replace migration history with a current PostgreSQL init | [Reset Migrations](reset-migrations.md) |
 | Place a test and run the checks your change affects | [Testing](testing.md) |
 | Implement, isolate, review, ship, and clean up changes | [Phase order](../../../AGENTS.md#canonical-documentation); [Implement](../../../.agents/skills/01-implement-changes/SKILL.md), [Isolate](../../../.agents/skills/02-isolate-changes/SKILL.md), [Review](../../../.agents/skills/03-review-changes/SKILL.md), [Ship](../../../.agents/skills/04-ship-changes/SKILL.md), [Complete](../../../.agents/skills/05-complete-changes/SKILL.md) |
