@@ -141,6 +141,13 @@ describe('Programs API', () => {
     }
   });
 
+  it('requires read:programs to list programs', async () => {
+    const session = await createTestSession(adminUserId, ['write:programs', 'read:sessions', 'write:accounts']);
+    const response = await app.inject({ method: 'GET', url: '/api/programs', cookies: { session } });
+
+    expect(response.statusCode).toBe(403);
+  });
+
   it('rejects program creation by staff', async () => {
     const res = await app.inject({ method: 'POST', url: '/api/programs', cookies: { session: staffToken }, payload: { title: 'Staff Program' } });
 

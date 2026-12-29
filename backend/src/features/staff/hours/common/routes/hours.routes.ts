@@ -2,7 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, requirePermission } from '../../../../../common/http/authHooks.ts';
 import hoursCalendarRoutes from '../../calendar/routes/hoursCalendar.routes.ts';
 import hoursDashboardRoutes from '../../dashboard/routes/hoursDashboard.routes.ts';
-import { getProgramCategories } from '../../../../../common/referenceData/services/programCategoryReferenceData.service.ts';
+import { getProgramCategories } from '../../../../../common/referenceData/programs/services/programCategoryReferenceData.service.ts';
 import { hoursParamsSchema, hoursReferenceDataSchema, setHoursSchema } from '../contracts/hours.schemas.ts';
 import { deleteHours, setHours } from '../services/hours.service.ts';
 import hoursTableRoutes from '../../table/routes/hoursTable.routes.ts';

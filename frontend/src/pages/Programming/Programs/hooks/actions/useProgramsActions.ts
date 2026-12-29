@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
-import type { CycleReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
+import type { CycleReference } from '../../../../../../../backend/src/common/referenceData/cycles/contracts/cycleReferenceData.schemas';
 import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
 import { replaceInfiniteListRow } from '../../../../../query/infiniteListCache';

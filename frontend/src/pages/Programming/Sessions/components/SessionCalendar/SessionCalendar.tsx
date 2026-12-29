@@ -6,7 +6,7 @@ import type {
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
 import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
-import type { CycleReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
+import type { CycleReference } from '../../../../../../../backend/src/common/referenceData/cycles/contracts/cycleReferenceData.schemas';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Session, SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import useSessionCalendarData from './hooks/useSessionCalendarData';

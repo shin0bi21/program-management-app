@@ -1,14 +1,10 @@
 import { apiClient, type RequestOptions } from '../../../../http/client';
-import type {
-  CycleReference,
-  ProgramCategoryReference,
-  ProgramReference,
-  ProgramReferenceQuery,
-  SchoolReference,
-  StaffReference,
-  StaffReferenceFeature,
-  YouthReference,
-} from '../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
+import type { SchoolReference } from '../../../../../../backend/src/common/referenceData/schools/contracts/schoolReferenceData.schemas';
+import type { YouthReference } from '../../../../../../backend/src/common/referenceData/youth/contracts/youthReferenceData.schemas';
+import type { StaffReference, StaffReferenceFeature } from '../../../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';
+import type { CycleReference } from '../../../../../../backend/src/common/referenceData/cycles/contracts/cycleReferenceData.schemas';
+import type { ProgramReference, ProgramReferenceQuery } from '../../../../../../backend/src/common/referenceData/programs/contracts/programReferenceData.schemas';
+import type { ProgramCategoryReference } from '../../../../../../backend/src/common/referenceData/programs/contracts/programCategoryReferenceData.schemas';
 
 /**
  * Loads every cycle with its date bounds and state for filters and selectors.

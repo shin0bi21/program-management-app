@@ -12,7 +12,7 @@ import type {
 import {
   getHoursCalendarData,
 } from './api/hoursCalendar.api';
-import type { StaffReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
+import type { StaffReference } from '../../../../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';
 import type { Hours, HoursFilters } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
 import { makeStaffReference } from '../../../../../tests/factories/staff';

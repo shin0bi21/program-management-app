@@ -1,6 +1,6 @@
 import type { TransactionSql } from '../../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../../common/errors.ts';
-import type { SchoolReference } from '../../../../common/referenceData/contracts/referenceData.schemas.ts';
+import type { SchoolReference } from '../../../../common/referenceData/schools/contracts/schoolReferenceData.schemas.ts';
 import type { SetSchoolInput } from '../contracts/school.schemas.ts';
 import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
 

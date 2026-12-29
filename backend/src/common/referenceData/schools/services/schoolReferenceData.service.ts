@@ -1,5 +1,5 @@
-import { sql } from '../../db/client.ts';
-import type { SchoolReference } from '../contracts/referenceData.schemas.ts';
+import { sql } from '../../../db/client.ts';
+import type { SchoolReference } from '../contracts/schoolReferenceData.schemas.ts';
 
 export function getSchoolReferenceData() {
   return sql<SchoolReference[]>`

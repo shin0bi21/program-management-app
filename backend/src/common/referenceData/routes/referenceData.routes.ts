@@ -1,50 +1,20 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate, requirePermission } from '../../http/authHooks.ts';
-import { getCycleReferenceData } from '../services/cycleReferenceData.service.ts';
-import { getEnabledProgramCategories, getProgramCategories } from '../services/programCategoryReferenceData.service.ts';
-import { getProgramReferenceData } from '../services/programReferenceData.service.ts';
-import { getSchoolReferenceData } from '../services/schoolReferenceData.service.ts';
-import { getStaffReferenceData } from '../services/staffReferenceData.service.ts';
-import { getYouthReferenceData } from '../services/youthReferenceData.service.ts';
-import {
-  cycleReferenceDataSchema,
-  programCategoryReferenceDataSchema,
-  programReferenceDataSchema,
-  schoolReferenceDataSchema,
-  staffReferenceDataSchema,
-  youthReferenceDataSchema,
-} from '../contracts/referenceData.schemas.ts';
+import cycleReferenceDataRoutes from '../cycles/routes/cycleReferenceData.routes.ts';
+import programReferenceDataRoutes from '../programs/routes/programReferenceData.routes.ts';
+import schoolReferenceDataRoutes from '../schools/routes/schoolReferenceData.routes.ts';
+import staffReferenceDataRoutes from '../staff/routes/staffReferenceData.routes.ts';
+import youthReferenceDataRoutes from '../youth/routes/youthReferenceData.routes.ts';
 
 /**
- * Shared filter and selector lookups under `/api/reference-data`.
+ * Registers each resource's filter and selector lookups under `/api/reference-data`.
  * @example await app.register(referenceDataRoutes, { prefix: '/api/reference-data' });
  */
 const referenceDataRoutes: FastifyPluginAsyncZod = async app => {
-  // Cycles are dates for filtering data, so they have no permission of their own.
-  app.get('/cycles', { preValidation: [authenticate, app.limits.general], schema: cycleReferenceDataSchema }, () => getCycleReferenceData());
-  app.get('/program-categories', {
-    preValidation: [authenticate, requirePermission('read:programs'), app.limits.general],
-    schema: programCategoryReferenceDataSchema,
-  }, request => {
-    const { programId } = request.query;
-    return programId ? getEnabledProgramCategories(request.user, programId) : getProgramCategories();
-  });
-  // Assigned labels serve My Account; the service requires read:programs only for unrestricted labels.
-  app.get('/programs', { preValidation: [authenticate, app.limits.general], schema: programReferenceDataSchema }, request => (
-    getProgramReferenceData(request.user, request.query)
-  ));
-  app.get('/staff', {
-    preValidation: [authenticate, requirePermission('read:staff'), app.limits.general],
-    schema: staffReferenceDataSchema,
-  }, request => getStaffReferenceData(request.user, request.query.feature));
-  app.get('/schools', {
-    preValidation: [authenticate, requirePermission('read:schools'), app.limits.general],
-    schema: schoolReferenceDataSchema,
-  }, () => getSchoolReferenceData());
-  app.get('/youth', {
-    preValidation: [authenticate, requirePermission('read:youth_profiles'), app.limits.general],
-    schema: youthReferenceDataSchema,
-  }, () => getYouthReferenceData());
+  app.register(cycleReferenceDataRoutes);
+  app.register(programReferenceDataRoutes);
+  app.register(schoolReferenceDataRoutes);
+  app.register(staffReferenceDataRoutes);
+  app.register(youthReferenceDataRoutes);
 };
 
 export default referenceDataRoutes;

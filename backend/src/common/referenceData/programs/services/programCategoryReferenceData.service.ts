@@ -1,7 +1,7 @@
-import { sql } from '../../db/client.ts';
-import { programAccessScope } from '../../policies/program.policies.ts';
-import type { SessionUser } from '../../types/auth.ts';
-import type { ProgramCategoryReference } from '../contracts/referenceData.schemas.ts';
+import { sql } from '../../../db/client.ts';
+import { programAccessScope } from '../../../policies/program.policies.ts';
+import type { SessionUser } from '../../../types/auth.ts';
+import type { ProgramCategoryReference } from '../contracts/programCategoryReferenceData.schemas.ts';
 
 /**
  * Returns every program category in display order.

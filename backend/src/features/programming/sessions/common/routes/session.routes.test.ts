@@ -83,6 +83,23 @@ describe('Session saves', () => {
     expect(await sql`SELECT id FROM program_sessions WHERE id = ${sessionId}`).toEqual([]);
   });
 
+  it('serves scheduling choices with only read:sessions', async () => {
+    const get = async (permissions: string[]) => app.inject({
+      method: 'GET', url: '/api/sessions/reference-data', cookies: { session: await createTestSession(adminId, permissions) },
+    });
+
+    expect((await get(['write:sessions', 'read:programs'])).statusCode).toBe(403);
+    const response = await get(['read:sessions']);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      programs: expect.arrayContaining([expect.objectContaining({
+        id: programId, minAge: null, maxAge: null, defaultDayOfWeek: null, enrollmentRequired: false, nextSessionDate: null,
+      })]),
+      sessionTypes: expect.any(Array),
+      statuses: expect.any(Array),
+    });
+  });
+
   it('pages the session table and lists calendar sessions within the requested dates', async () => {
     const created = await createSession();
     const cookies = { session: adminToken };

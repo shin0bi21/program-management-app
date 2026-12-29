@@ -8,7 +8,8 @@ import {
   getStaffReferences,
   getYouthReferences,
 } from '../api/referenceData.api';
-import type { ProgramReferenceQuery, StaffReferenceFeature } from '../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
+import type { StaffReferenceFeature } from '../../../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';
+import type { ProgramReferenceQuery } from '../../../../../../backend/src/common/referenceData/programs/contracts/programReferenceData.schemas';
 
 export type ReferenceDataQuery<T> = Pick<UseQueryResult<T>, 'data' | 'isLoading' | 'error'>;
 
