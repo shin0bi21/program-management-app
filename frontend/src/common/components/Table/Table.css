@@ -119,11 +119,6 @@
   .table-container > .header .column-visibility-menu-trigger .caption {
     display: none;
   }
-
-  .table-wrapper {
-    overscroll-behavior-y: auto;
-    overscroll-behavior-x: contain;
-  }
 }
 
 .table {
