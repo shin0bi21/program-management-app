@@ -51,7 +51,7 @@ describe('Program authorization before missing-record responses', () => {
   it.each([
     ['admin', 404], ['manager', 404], ['assigned', 403], ['unassigned', 403],
   ])('returns the authorized missing-program result for %s', async (user, status) => {
-    const response = await app.inject({ method: 'POST', url: '/api/sessions', cookies: { session: tokens[user] }, payload: { programId: missingId, sessionType: 'Regular',
+    const response = await app.inject({ method: 'POST', url: '/api/sessions', cookies: { session: tokens[user]! }, payload: { programId: missingId, sessionType: 'Regular',
         title: 'Missing program', date: '2026-06-01' } });
 
     expect(response.statusCode).toBe(status);
@@ -60,7 +60,7 @@ describe('Program authorization before missing-record responses', () => {
   it.each([
     ['admin', 404], ['manager', 404], ['assigned', 404], ['unassigned', 403],
   ])('uses known parent authority for a missing cycle requested by %s', async (user, status) => {
-    const response = await app.inject({ method: 'GET', url: `/api/programs/${programId}/cycles/${missingId}/roster`, cookies: { session: tokens[user] } });
+    const response = await app.inject({ method: 'GET', url: `/api/programs/${programId}/cycles/${missingId}/roster`, cookies: { session: tokens[user]! } });
 
     expect(response.statusCode).toBe(status);
     if (status === 404) expect(response.json().error).toBe('Program cycle not found');
@@ -69,8 +69,8 @@ describe('Program authorization before missing-record responses', () => {
   it.each([
     ['admin', 200, 404], ['manager', 200, 404], ['assigned', 200, 403], ['unassigned', 403, 403],
   ])('preserves session visibility and missing-parent authority for %s', async (user, existingStatus, missingStatus) => {
-    const existing = await app.inject({ method: 'GET', url: `/api/sessions/${sessionId}/notes`, cookies: { session: tokens[user] } });
-    const missing = await app.inject({ method: 'GET', url: `/api/sessions/${missingId}/notes`, cookies: { session: tokens[user] } });
+    const existing = await app.inject({ method: 'GET', url: `/api/sessions/${sessionId}/notes`, cookies: { session: tokens[user]! } });
+    const missing = await app.inject({ method: 'GET', url: `/api/sessions/${missingId}/notes`, cookies: { session: tokens[user]! } });
 
     expect(existing.statusCode).toBe(existingStatus);
     expect(missing.statusCode).toBe(missingStatus);
