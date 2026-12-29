@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
 # IMPORT SERVER DATA — prepare an isolated snapshot copy before local cutover.
 # Flow: parse options → validate local target & archive → restore → migrate & scrub auth
-# → switch databases & rotate local keys → verify health. EXIT cleanup owns rollback.
+# → switch databases → verify health. EXIT cleanup owns rollback.
 
 # shellcheck disable=SC2016
 set -euo pipefail
-# Keep temporary .env backups owner-only (0600/0700).
-umask 077
 # Container-side shell and Node snippets intentionally defer environment expansion.
 
 script_directory="$(cd "$(dirname "$0")" && pwd -P)"
@@ -18,7 +16,6 @@ refresh_mode=''
 
 refresh_repo=''
 refresh_lock=''
-refresh_work=''
 refresh_stage=''
 refresh_backup=''
 refresh_target=''
@@ -27,19 +24,17 @@ refresh_old_renamed=false
 refresh_activated=false
 refresh_backend_stopped=false
 refresh_keep_stage=false
-refresh_env_changed=false
 
 # Validate the local target, prepare the imported database, then switch and verify it.
 # Example: main "$@"
 main() {
   parse_args "$@"
   require_local_docker
-  command -v node >/dev/null 2>&1 || fail 'node is required'
 
   acquire_refresh_lock
   validate_local_environment
 
-  # Runs in this shell, not $(...), so cleanup sees the staging names and private work directory.
+  # Runs in this shell, not $(...), so cleanup sees the staging names.
   verify_local_archive
   restore_and_prepare_staging "$refresh_archive"
 
@@ -49,7 +44,6 @@ main() {
   fi
 
   switch_local_database
-  rotate_local_jwt_secrets
 
   if ! restart_and_verify_backend; then
     fail 'New backend failed its health check; rolling back to the previous database'
@@ -104,7 +98,7 @@ Prepares a new local database from a local PostgreSQL custom archive (.dump).
   --apply             Switch the local backend to the prepared database and retain the old one.
   -h, --help          Show this help before starting the operation.
 
-Requires local Docker (running db service), node, and a local .env with ADMIN_EMAIL and ADMIN_PASSWORD.
+Requires local Docker (running db service) and a local .env with ADMIN_EMAIL and ADMIN_PASSWORD.
 The source archive is never deleted. Real names and notes are retained; uploads are not copied.
 USAGE
 }
@@ -150,7 +144,7 @@ for (const name of ["ADMIN_EMAIL", "ADMIN_PASSWORD"]) {
 }
 
 # Verify the local archive header, optional sibling checksum, and pg_restore catalog.
-# Sets refresh_work, refresh_stage, refresh_backup, and normalized refresh_archive.
+# Sets refresh_stage, refresh_backup, and normalized refresh_archive.
 # Example: verify_local_archive
 verify_local_archive() {
   local archive_dir archive_name
@@ -164,8 +158,6 @@ verify_local_archive() {
   if [ -f "$refresh_archive.sha256" ]; then
     verify_sha256_file "$archive_dir" "$archive_name.sha256" >&2
   fi
-
-  refresh_work="$(mktemp -d "${TMPDIR:-/tmp}/my-webapp-refresh.XXXXXX")"
 
   local suffix
   suffix="$(date -u '+%Y%m%d%H%M%S')_$$_${RANDOM}"
@@ -207,10 +199,6 @@ for (const args of [["run", "db:migrate"], ["exec", "--", "tsx", "db/scripts/imp
 # Stop the local backend and swap staging into place while retaining the previous DB as backup.
 # Example: switch_local_database
 switch_local_database() {
-  if [ ! -f "$refresh_repo/.env" ] || [ -L "$refresh_repo/.env" ]; then
-    fail 'A regular repository-local .env file is required'
-  fi
-
   printf 'Switching the local backend to the prepared database...\n'
   "${compose[@]}" stop backend
   refresh_backend_stopped=true
@@ -221,36 +209,6 @@ switch_local_database() {
 
   rename_database "$refresh_stage" "$refresh_target" >/dev/null
   refresh_activated=true
-}
-
-# Back up .env and rotate local JWT signing secrets before starting the refreshed backend.
-# Example: rotate_local_jwt_secrets
-rotate_local_jwt_secrets() {
-  cp -p "$refresh_repo/.env" "$refresh_work/local-env-backup"
-  refresh_env_changed=true
-
-  node - "$refresh_repo/.env" <<'JS'
-const fs = require('node:fs');
-const crypto = require('node:crypto');
-
-const filename = process.argv[2];
-const mode = fs.statSync(filename).mode & 0o777;
-let text = fs.readFileSync(filename, 'utf8');
-
-for (const name of ['JWT_SECRET', 'REFRESH_SECRET']) {
-  const line = `${name}=${crypto.randomBytes(48).toString('hex')}`;
-  const existing = new RegExp(`^(?:export[ \t]+)?${name}[ \t]*=.*$`, 'gm');
-  text = existing.test(text) ? text.replace(existing, line) : text.replace(/\n?$/, '\n') + line + '\n';
-}
-
-const temporary = filename + `.refresh-${process.pid}`;
-try {
-  fs.writeFileSync(temporary, text, { mode, flag: 'wx' });
-  fs.renameSync(temporary, filename);
-} finally {
-  if (fs.existsSync(temporary)) fs.unlinkSync(temporary);
-}
-JS
 }
 
 # Recreate the local backend and require outbound isolation plus a healthy /health response.
@@ -266,11 +224,6 @@ restart_and_verify_backend() {
 cleanup() {
   local result=$?
   trap - EXIT INT TERM
-
-  if [ "$result" -ne 0 ] && [ "$refresh_env_changed" = true ]; then
-    cp -p "$refresh_work/local-env-backup" "$refresh_repo/.env"
-    refresh_env_changed=false
-  fi
 
   if [ "$result" -ne 0 ] && [ "$refresh_old_renamed" = true ]; then
     if ! rollback_database; then
@@ -290,9 +243,6 @@ cleanup() {
       || printf 'Could not remove temporary database %s.\n' "$refresh_stage" >&2
   fi
 
-  if [ -n "$refresh_work" ]; then
-    rm -rf "$refresh_work"
-  fi
   rm -rf "$refresh_lock"
   exit "$result"
 }

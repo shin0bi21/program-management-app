@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useAuth } from '../../auth/authContext';
+import { useAuth } from '../../auth/session';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import Button from '../../common/components/Button/Button';
 import { type MessageValue } from '../../common/components/MessageOverlay/MessageOverlay';

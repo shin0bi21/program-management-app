@@ -12,11 +12,11 @@ interface SchoolRow {
   name: string;
 }
 
-// Tables outside the audit: the audit itself, the migration ledger, security logs, UI preferences, and session tokens and codes.
+// Tables outside the audit: the audit itself, the migration ledger, security logs, UI preferences, and sessions and codes.
 // Every other table must carry the audit triggers; add a new table here only when it is one of these kinds.
 const SYSTEM_TABLES = [
-  'audit_log', 'auth_log', 'schema_migrations', 'system_revoked_tokens', 'user_auth_codes',
-  'user_password_reset_tokens', 'user_preferences', 'user_refresh_tokens', 'user_trusted_devices',
+  'audit_log', 'auth_log', 'schema_migrations', 'user_auth_codes',
+  'user_password_reset_tokens', 'user_preferences', 'user_sessions', 'user_trusted_devices',
 ];
 
 interface AuditRow {

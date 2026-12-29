@@ -1,13 +1,12 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getUser } from '../../../../../auth/storage';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
 import HoursModal, { type HoursModalData } from './HoursModal';
 
-vi.mock('../../../../../auth/storage', () => ({ getUser: vi.fn() }));
+vi.mock('../../../../../auth/session', () => ({ useAuth: () => ({ user: { id: zoe.id } }) }));
 
 const zoe = makeStaffReference({ id: '00000000-0000-4000-8000-000000000001' });
 const alex = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan' });
@@ -28,7 +27,6 @@ vi.mock('../../../../../common/features/referenceData/hooks/useReferenceData', (
 describe('HoursModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(getUser).mockReturnValue({ id: zoe.id, firstName: 'Zoe', lastName: 'Wilson', email: 'zoe@example.com' });
     useProgramCategoryReferences.mockImplementation((programId?: string) => ({
       data: programId ? categories : undefined,
       isLoading: false,

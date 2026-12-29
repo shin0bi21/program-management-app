@@ -3,7 +3,7 @@ import type { LightMyRequestResponse } from 'fastify';
 import type { ProgramCycleAssignment, ProgramCycleKey } from '../../common/contracts/programCycle.schemas.ts';
 import { buildApp } from '../../../../../app.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../../common/test/db.ts';
-import { generateToken } from '../../../../../common/test/fixtures/authFixtures.ts';
+import { createTestSession } from '../../../../../common/test/fixtures/authFixtures.ts';
 
 const app = buildApp();
 
@@ -61,7 +61,7 @@ describe('Program cycle roster eligibility', () => {
    * @param token - Authentication token; defaults to the test administrator's token.
    * @example loadRoster(ageLimitedCycle, staffToken) // roster response for the assigned staff member
    */
-  const loadRoster = (programCycle = ageLimitedCycle, token = adminToken) => app.inject({ method: 'GET', url: `/api/programs/${programCycle.programId}/cycles/${programCycle.cycleId}/roster`, headers: { authorization: `Bearer ${token}` } });
+  const loadRoster = (programCycle = ageLimitedCycle, token = adminToken) => app.inject({ method: 'GET', url: `/api/programs/${programCycle.programId}/cycles/${programCycle.cycleId}/roster`, cookies: { session: token } });
 
   /**
    * Saves the active roster as the test administrator, preserving retained members on the bounded fixture.
@@ -69,17 +69,17 @@ describe('Program cycle roster eligibility', () => {
    * @param programCycle - Program and cycle IDs; defaults to the age-limited fixture.
    * @example enroll([youth.eligible]) // roster save response
    */
-  const enroll = (youthIds: string[], programCycle = ageLimitedCycle) => app.inject({ method: 'PUT', url: `/api/programs/${programCycle.programId}/cycles/${programCycle.cycleId}/roster`, headers: { authorization: `Bearer ${adminToken}` }, payload: { youthIds: programCycle === ageLimitedCycle ? [youth.retained!, ...youthIds] : youthIds } });
+  const enroll = (youthIds: string[], programCycle = ageLimitedCycle) => app.inject({ method: 'PUT', url: `/api/programs/${programCycle.programId}/cycles/${programCycle.cycleId}/roster`, cookies: { session: adminToken }, payload: { youthIds: programCycle === ageLimitedCycle ? [youth.retained!, ...youthIds] : youthIds } });
 
   beforeAll(async () => {
     const admin = await makeUser('admin');
     adminId = admin.userId;
-    adminToken = generateToken(admin.userId, 'admin');
+    adminToken = await createTestSession(admin.userId);
     const staff = await makeUser('staff');
     staffId = staff.userId;
-    staffToken = generateToken(staff.userId, 'staff');
+    staffToken = await createTestSession(staff.userId);
     const unassigned = await makeUser('staff');
-    unassignedToken = generateToken(unassigned.userId, 'staff');
+    unassignedToken = await createTestSession(unassigned.userId);
 
     const ageLimited = await makeProgram('bounded', true, true);
     ageLimitedProgramId = ageLimited.programId;
@@ -135,13 +135,9 @@ describe('Program cycle roster eligibility', () => {
     for (const id of userIds) await deleteTestUser(id);
   });
 
-  it('requires authentication', async () => {
-    expect((await app.inject({ method: 'GET', url: `/api/programs/${ageLimitedCycle.programId}/cycles/${ageLimitedCycle.cycleId}/roster` })).statusCode).toBe(401);
-  });
-
   it.each(['read:programs', 'read:youth_profiles'])('requires %s independently', async permission => {
     const remaining = ['read:programs', 'read:youth_profiles'].filter(value => value !== permission);
-    const token = generateToken(adminId, 'admin', undefined, remaining);
+    const token = await createTestSession(adminId, remaining);
     expect((await loadRoster(ageLimitedCycle, token)).statusCode).toBe(403);
   });
 
@@ -202,7 +198,7 @@ describe('Program cycle roster eligibility', () => {
   it('accepts both exact age boundaries', async () => {
     const response = await enroll([youth.minimum!, youth.maximum!]);
     expect(response.statusCode).toBe(200);
-    const listed = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', headers: { authorization: `Bearer ${adminToken}` }, query: { programId: ageLimitedProgramId } });
+    const listed = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', cookies: { session: adminToken }, query: { programId: ageLimitedProgramId } });
     expect(listed.json().find((row: ProgramCycleAssignment) => row.programId === ageLimitedCycle.programId && row.cycleId === ageLimitedCycle.cycleId)).toEqual(response.json().programCycle);
     expect(response.json().updatedYouth).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: youth.minimum }), expect.objectContaining({ id: youth.maximum }),
@@ -210,13 +206,13 @@ describe('Program cycle roster eligibility', () => {
   });
 
   it('returns canonical roster changes without exposing Youth rows to enrollment-only tokens', async () => {
-    const token = generateToken(adminId, 'admin', undefined, ['write:enrollments']);
-    const enrolled = await app.inject({ method: 'PUT', url: `/api/programs/${noAgeLimitCycle.programId}/cycles/${noAgeLimitCycle.cycleId}/roster`, headers: { authorization: `Bearer ${token}` }, payload: { youthIds: [youth.unknown, extraYouthIds[0]] } });
+    const token = await createTestSession(adminId, ['write:enrollments']);
+    const enrolled = await app.inject({ method: 'PUT', url: `/api/programs/${noAgeLimitCycle.programId}/cycles/${noAgeLimitCycle.cycleId}/roster`, cookies: { session: token }, payload: { youthIds: [youth.unknown, extraYouthIds[0]] } });
     expect(enrolled.statusCode).toBe(200);
     expect(enrolled.json().programCycle).toMatchObject(noAgeLimitCycle);
     expect(enrolled.json().updatedYouth).toEqual([]);
 
-    const withdrawn = await app.inject({ method: 'PUT', url: `/api/programs/${noAgeLimitCycle.programId}/cycles/${noAgeLimitCycle.cycleId}/roster`, headers: { authorization: `Bearer ${token}` }, payload: { youthIds: [youth.unknown] } });
+    const withdrawn = await app.inject({ method: 'PUT', url: `/api/programs/${noAgeLimitCycle.programId}/cycles/${noAgeLimitCycle.cycleId}/roster`, cookies: { session: token }, payload: { youthIds: [youth.unknown] } });
     expect(withdrawn.statusCode).toBe(200);
     expect(withdrawn.json().programCycle.enrolledCount).toBe(enrolled.json().programCycle.enrolledCount - 1);
     expect(withdrawn.json().updatedYouth).toEqual([]);

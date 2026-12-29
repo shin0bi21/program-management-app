@@ -1,7 +1,7 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../common/db/client.ts';
 import { InternalServerError, NotFoundError } from '../../../../common/errors.ts';
 import { transaction, setRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
-import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../common/types/auth.ts';
 import type { Addresses, Contacts } from '../../../../common/types/database.ts';
 import type { DbRow } from '../../../../common/types/db.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
@@ -194,7 +194,7 @@ export async function getYouthRoleId(trx: TransactionSql) {
  * @returns The saved profile with its participation, addresses, and contacts.
  * @example setYouth({ firstName: 'Sam', lastName: 'Lee' }, user, youthId) // the saved youth
  */
-export async function setYouth(data: SetYouthInput, user: AccessTokenPayload, id?: string): Promise<YouthProfile> {
+export async function setYouth(data: SetYouthInput, user: SessionUser, id?: string): Promise<YouthProfile> {
   const youth = await transaction(user.userId, async trx => {
     let previous: YouthProfile | undefined;
     if (id) previous = await lockYouth(trx, id);

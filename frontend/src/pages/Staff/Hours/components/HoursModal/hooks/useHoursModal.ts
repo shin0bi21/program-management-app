@@ -2,7 +2,7 @@ import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import { setHoursSchema, type Hours, type SetHoursInput } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
-import { getUser } from '../../../../../../auth/storage';
+import { useAuth } from '../../../../../../auth/session';
 import { getDate } from '../../../../../../common/utils/date';
 
 export interface UseHoursModalOptions {
@@ -12,10 +12,11 @@ export interface UseHoursModalOptions {
 
 /** Initializes an editable Hours draft from the saved entry or calendar defaults. */
 export default function useHoursModal({ item, context }: UseHoursModalOptions) {
+  const { user } = useAuth();
   const form = useForm<SetHoursInput>({
     resolver: zodResolver(setHoursSchema.body),
     defaultValues: {
-      staffId: item?.staffId ?? context?.staffId ?? getUser()?.id ?? '',
+      staffId: item?.staffId ?? context?.staffId ?? user?.id ?? '',
       programId: item?.programId ?? '',
       category: item?.category,
       date: item?.date ?? context?.date ?? getDate(),

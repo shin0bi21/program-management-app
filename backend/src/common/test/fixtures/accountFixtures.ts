@@ -3,5 +3,5 @@
  */
 import { seedTestUser, deleteTestUser } from '../db.ts';
 
-export { generateToken } from './authFixtures.ts';
+export { createTestSession } from './authFixtures.ts';
 export { seedTestUser, deleteTestUser };

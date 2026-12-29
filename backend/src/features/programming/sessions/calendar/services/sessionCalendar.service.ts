@@ -1,5 +1,5 @@
 import { sql } from '../../../../../common/db/client.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import type { Session } from '../../common/contracts/session.schemas.ts';
 import { buildSessionFilters, getSessionRows } from '../../common/services/session.service.ts';
 import type { SessionCalendarQuery } from '../contracts/sessionCalendar.schemas.ts';
@@ -10,7 +10,7 @@ import type { SessionCalendarQuery } from '../contracts/sessionCalendar.schemas.
  * @param filterValues - Validated calendar range and page filters.
  * @example getSessionCalendarData(user, { ...filters, start: '2026-09-01', end: '2026-09-30' }) // September sessions
  */
-export function getSessionCalendarData(user: AccessTokenPayload, filterValues: SessionCalendarQuery) {
+export function getSessionCalendarData(user: SessionUser, filterValues: SessionCalendarQuery) {
   return sql<Session[]>`
     SELECT "row".*
     FROM (${buildSessionFilters(getSessionRows(user), filterValues)}) "row"

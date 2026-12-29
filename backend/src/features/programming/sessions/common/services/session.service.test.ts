@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import crypto from 'crypto';
 import { NotFoundError } from '../../../../../common/errors.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import {
   deleteTestProgramCycle,
   deleteTestUser,
@@ -27,7 +27,7 @@ const secondId = '00000000-0000-4000-8000-000000000012';
 const excludedId = '00000000-0000-4000-8000-000000000013';
 
 describe('setSession', () => {
-  let user: AccessTokenPayload;
+  let user: SessionUser;
   let programId: string;
   let cycleId: string;
   let nextCycleId: string;
@@ -37,7 +37,7 @@ describe('setSession', () => {
     const account = await seedTestUser({ role: 'admin' });
     user = {
       userId: account.userId, email: account.email, role: account.role,
-      permissions: ['write:sessions'], tokenType: 'access', jti: crypto.randomUUID(), iat: 0, exp: 1,
+      permissions: ['write:sessions'],
     };
     const [program] = await sql<{ id: string }[]>`
       INSERT INTO programs (title, default_day_of_week, default_start_time, default_end_time)
@@ -233,9 +233,9 @@ describe('setSession', () => {
 describe('getSessionReferenceData', () => {
   it('lists only assigned programs, every session type alphabetically, and every session status', async () => {
     const account = await seedTestUser({ role: 'staff' });
-    const staff: AccessTokenPayload = {
+    const staff: SessionUser = {
       userId: account.userId, email: account.email, role: account.role,
-      permissions: ['read:sessions'], tokenType: 'access', jti: crypto.randomUUID(), iat: 0, exp: 1,
+      permissions: ['read:sessions'],
     };
     const [assigned] = await sql<{ id: string }[]>`
       INSERT INTO programs (title) VALUES (${`Assigned ${crypto.randomUUID()}`}) RETURNING id
@@ -289,9 +289,9 @@ describe('buildSessionFilters', () => {
 
   it('labels and filters sessions by the status shown on their rows', async () => {
     const account = await seedTestUser({ role: 'admin' });
-    const user: AccessTokenPayload = {
+    const user: SessionUser = {
       userId: account.userId, email: account.email, role: account.role,
-      permissions: ['read:sessions'], tokenType: 'access', jti: crypto.randomUUID(), iat: 0, exp: 1,
+      permissions: ['read:sessions'],
     };
     const [program] = await sql<{ id: string }[]>`
       INSERT INTO programs (title) VALUES (${`Session statuses ${crypto.randomUUID()}`}) RETURNING id

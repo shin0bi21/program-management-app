@@ -1,19 +1,15 @@
 import { randomUUID } from 'crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { deleteTestUser, seedTestUser, sql, type SeedOverrides } from '../../../../../common/test/db.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import type { AccountTableQuery } from '../contracts/accountTable.schemas.ts';
 import { getAccountTableData } from './accountTable.service.ts';
 
-const admin: AccessTokenPayload = {
+const admin: SessionUser = {
   userId: randomUUID(),
   email: 'account-table-admin@test.local',
   role: 'admin',
   permissions: ['read:accounts'],
-  tokenType: 'access',
-  iat: 0,
-  exp: 0,
-  jti: 'account-table-test',
 };
 
 const baseQuery: AccountTableQuery = {

@@ -6,11 +6,14 @@ import { TooManyRequestsError } from '../errors.ts';
 interface RateLimits {
   /** 300 requests per 15 minutes for ordinary API traffic. */
   general: preValidationAsyncHookHandler;
-  /** 10 requests per 15 minutes for sign-in and session endpoints. */
+  /**
+   * 100 requests per 15 minutes for sign-in and verification codes. People in one office share an IP, so this only
+   * stops one source trying many accounts; the lockout in `auth.service.ts` limits guesses per account.
+   */
   auth: preValidationAsyncHookHandler;
-  /** 5 requests per 15 minutes for verification-code operations and public submissions. */
+  /** 5 requests per 15 minutes for public submissions. */
   strict: preValidationAsyncHookHandler;
-  /** 3 requests per hour for password-reset requests. */
+  /** 100 requests per hour for password resets; `auth.service.ts` limits reset emails per account. */
   passwordReset: preValidationAsyncHookHandler;
 }
 
@@ -51,8 +54,8 @@ function decorateLimits(app: FastifyInstance): void {
 
   app.decorate('limits', {
     general: limiter(300, 15 * 60 * 1000, skipGeneralRateLimiting, 'Too many requests from this IP, please try again later.'),
-    auth: limiter(10, 15 * 60 * 1000, skipAllRateLimiting, 'Too many authentication attempts, please try again later.'),
+    auth: limiter(100, 15 * 60 * 1000, skipAllRateLimiting, 'Too many authentication attempts, please try again later.'),
     strict: limiter(5, 15 * 60 * 1000, skipAllRateLimiting, 'Too many requests for this operation, please try again later.'),
-    passwordReset: limiter(3, 60 * 60 * 1000, skipAllRateLimiting, 'Too many password reset attempts, please try again in an hour.'),
+    passwordReset: limiter(100, 60 * 60 * 1000, skipAllRateLimiting, 'Too many password reset attempts, please try again in an hour.'),
   } satisfies RateLimits);
 }

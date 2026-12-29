@@ -3,8 +3,8 @@ import { Link, useLocation } from 'react-router-dom';
 import logoUrl from '../../../../../assets/logo.webp';
 import logo160Url from '../../../../../assets/logo-160.webp';
 import logo320Url from '../../../../../assets/logo-320.webp';
-import { useAuth } from '../../../../../auth/authContext';
-import { getLastAuthPath, getUser } from '../../../../../auth/storage';
+import { useAuth } from '../../../../../auth/session';
+import { getLastAuthPath } from '../../../../../auth/storage';
 import { useFloatingMenu } from '../../../../../common/components/FloatingMenu/hooks/useFloatingMenu';
 import FloatingMenuPanel from '../../../../../common/components/FloatingMenu/FloatingMenuPanel';
 import { scrollToHomepageSection } from '../../hooks/useSectionRouting';
@@ -17,7 +17,7 @@ import './PublicTopBar.css';
  * @example <PublicTopBar />
  */
 export default function PublicTopBar() {
-  const { isAuthenticated } = useAuth();
+  const { user } = useAuth();
   const location = useLocation();
   const activeSectionId = getHomepageSectionByPath(location.pathname)?.id;
   const scrolled = usePublicTopBarScroll();
@@ -110,10 +110,10 @@ export default function PublicTopBar() {
       </div>
 
       <Link
-        to={isAuthenticated ? getLastAuthPath(getUser()?.id) : '/login'}
+        to={user ? getLastAuthPath(user.id) : '/login'}
         className="btn topbar-login-btn"
       >
-        {isAuthenticated ? 'My Account' : 'Login'}
+        {user ? 'My Account' : 'Login'}
       </Link>
     </header>
   );

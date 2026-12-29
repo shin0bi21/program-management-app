@@ -15,7 +15,7 @@ import {
   type QuarantinedUpload,
   type UploadedFile,
 } from '../../../../../common/services/uploadFileService.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { assertSessionRosterYouth, syncSessionYouthLinks } from '../../common/services/session.service.ts';
 import type {
   CreateSessionAttachmentInput,
@@ -117,7 +117,7 @@ export async function createSessionAttachment(
   sessionId: string,
   data: CreateSessionAttachmentInput,
   file: UploadedFile | undefined,
-  user: AccessTokenPayload,
+  user: SessionUser,
 ) {
   if (!file) throw new BadRequestError('An attachment file is required');
   const extension = supportedTypes.get(file.mimetype);
@@ -182,7 +182,7 @@ export async function setSessionAttachment(
   sessionId: string,
   attachmentId: string,
   data: SetSessionAttachmentInput,
-  user: AccessTokenPayload,
+  user: SessionUser,
 ) {
   return transaction(user.userId, async trx => {
     const previous = await lockSessionAttachment(trx, attachmentId, sessionId);
@@ -218,7 +218,7 @@ export async function setSessionAttachment(
 export async function deleteSessionAttachment(
   sessionId: string,
   attachmentId: string,
-  user: AccessTokenPayload,
+  user: SessionUser,
 ) {
   // 1. Move the file aside while the record is locked, and restore it if the deletion fails.
   let quarantined: QuarantinedUpload | null = null;

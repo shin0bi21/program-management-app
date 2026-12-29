@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { preferenceKeySchema, type PreferenceValue } from '../contracts/preference.schemas.ts';
 import { buildApp } from '../../../../../app.ts';
 import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db.ts';
-import { generateToken } from '../../../../../common/test/fixtures/authFixtures.ts';
+import { createTestSession } from '../../../../../common/test/fixtures/authFixtures.ts';
 
 const app = buildApp();
 
@@ -17,8 +17,8 @@ describe('User preferences API', () => {
     const second = await seedTestUser({ role: 'staff' });
     firstUserId = first.userId;
     secondUserId = second.userId;
-    firstToken = generateToken(first.userId, first.role, first.email);
-    secondToken = generateToken(second.userId, second.role, second.email);
+    firstToken = await createTestSession(first.userId);
+    secondToken = await createTestSession(second.userId);
   });
 
   beforeEach(async () => {
@@ -31,7 +31,7 @@ describe('User preferences API', () => {
   });
 
   it('returns null before the current user saves a preference', async () => {
-    const response = await app.inject({ method: 'GET', url: '/api/preferences/youth-preferences', headers: { authorization: `Bearer ${firstToken}` } });
+    const response = await app.inject({ method: 'GET', url: '/api/preferences/youth-preferences', cookies: { session: firstToken } });
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toBeNull();
@@ -47,44 +47,44 @@ describe('User preferences API', () => {
       filters: { programIds: [program.id], cycleIds: [], schoolIds: [] },
     };
 
-    const saved = await app.inject({ method: 'PUT', url: '/api/preferences/youth-preferences', headers: { authorization: `Bearer ${firstToken}` }, payload: value });
+    const saved = await app.inject({ method: 'PUT', url: '/api/preferences/youth-preferences', cookies: { session: firstToken }, payload: value });
     expect(saved.statusCode).toBe(200);
     expect(saved.json()).toEqual(value);
 
-    const restored = await app.inject({ method: 'GET', url: '/api/preferences/youth-preferences', headers: { authorization: `Bearer ${firstToken}` } });
+    const restored = await app.inject({ method: 'GET', url: '/api/preferences/youth-preferences', cookies: { session: firstToken } });
     expect(restored.json()).toEqual(value);
 
-    const otherUser = await app.inject({ method: 'GET', url: '/api/preferences/youth-preferences', headers: { authorization: `Bearer ${secondToken}` } });
+    const otherUser = await app.inject({ method: 'GET', url: '/api/preferences/youth-preferences', cookies: { session: secondToken } });
     expect(otherUser.json()).toBeNull();
   });
 
   it.each(preferenceKeySchema.options)('validates the unified preference contract for %s', async key => {
     const path = `/api/preferences/${key}`;
-    const authorization = `Bearer ${firstToken}`;
+    const cookies = { session: firstToken };
     const value: PreferenceValue = {
       search: 'planning',
       filters: { statuses: ['active'] },
     };
 
-    const searchOnlySave = await app.inject({ method: 'PUT', url: path, headers: { authorization }, payload: { search: 'planning' } });
+    const searchOnlySave = await app.inject({ method: 'PUT', url: path, cookies, payload: { search: 'planning' } });
     expect(searchOnlySave.statusCode).toBe(200);
     expect(searchOnlySave.json()).toEqual({ search: 'planning' });
 
-    const filtersOnlySave = await app.inject({ method: 'PUT', url: path, headers: { authorization }, payload: { filters: { statuses: ['active'] } } });
+    const filtersOnlySave = await app.inject({ method: 'PUT', url: path, cookies, payload: { filters: { statuses: ['active'] } } });
     expect(filtersOnlySave.statusCode).toBe(200);
     expect(filtersOnlySave.json()).toEqual({ filters: { statuses: ['active'] } });
 
-    const unknownFieldSave = await app.inject({ method: 'PUT', url: path, headers: { authorization }, payload: { ...value, extra: true } });
+    const unknownFieldSave = await app.inject({ method: 'PUT', url: path, cookies, payload: { ...value, extra: true } });
     expect(unknownFieldSave.statusCode).toBe(400);
 
-    const nonArrayFilterSave = await app.inject({ method: 'PUT', url: path, headers: { authorization }, payload: { ...value, filters: { search: 'planning', statuses: ['active'] } } });
+    const nonArrayFilterSave = await app.inject({ method: 'PUT', url: path, cookies, payload: { ...value, filters: { search: 'planning', statuses: ['active'] } } });
     expect(nonArrayFilterSave.statusCode).toBe(400);
 
-    const saved = await app.inject({ method: 'PUT', url: path, headers: { authorization }, payload: value });
+    const saved = await app.inject({ method: 'PUT', url: path, cookies, payload: value });
     expect(saved.statusCode).toBe(200);
     expect(saved.json()).toEqual(value);
 
-    const restored = await app.inject({ method: 'GET', url: path, headers: { authorization } });
+    const restored = await app.inject({ method: 'GET', url: path, cookies });
     expect(restored.json()).toEqual(value);
 
     const [row] = await sql<Array<{ value: PreferenceValue }>>`
@@ -95,8 +95,8 @@ describe('User preferences API', () => {
   });
 
   it('rejects unknown preference keys and malformed preference bodies', async () => {
-    expect((await app.inject({ method: 'GET', url: '/api/preferences/unknown', headers: { authorization: `Bearer ${firstToken}` } })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'GET', url: '/api/preferences/unknown', cookies: { session: firstToken } })).statusCode).toBe(400);
 
-    expect((await app.inject({ method: 'PUT', url: '/api/preferences/youth-preferences', headers: { authorization: `Bearer ${firstToken}` }, payload: [] })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'PUT', url: '/api/preferences/youth-preferences', cookies: { session: firstToken }, payload: [] })).statusCode).toBe(400);
   });
 });

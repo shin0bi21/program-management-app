@@ -1,5 +1,5 @@
 import { sql } from '../../../../../common/db/client.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { paginateQuery } from '../../../../../common/services/cursorPagination.ts';
 import { buildHoursFilters, getHoursRows } from '../../common/services/hours.service.ts';
 import type { HoursTableQuery } from '../contracts/hoursTable.schemas.ts';
@@ -11,7 +11,7 @@ import type { HoursTableQuery } from '../contracts/hoursTable.schemas.ts';
  * @returns A bounded page with numeric hours and canonical entry details.
  * @example getHoursTableData(user, filterValues) // { rows, nextCursor }
  */
-export function getHoursTableData(user: AccessTokenPayload, filterValues: HoursTableQuery) {
+export function getHoursTableData(user: SessionUser, filterValues: HoursTableQuery) {
   // 1. Filter canonical hours rows by the selected values.
   const rowsQuery = getHoursRows(user, buildHoursFilters(filterValues));
 

@@ -1,5 +1,4 @@
-import { useAuth } from '../../../../../auth/authContext';
-import { getUser } from '../../../../../auth/storage';
+import { useAuth } from '../../../../../auth/session';
 import { useProgramReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 
 /**
@@ -8,8 +7,7 @@ import { useProgramReferences } from '../../../../../common/features/referenceDa
  * @example const { name, role, programData } = useAccountData(); // 'Sofia Soft Skills', 'staff', assigned programs
  */
 export default function useAccountData() {
-  const user = getUser();
-  const { role } = useAuth();
+  const { user, role } = useAuth();
   const programData = useProgramReferences({ scope: 'assigned' });
 
   return {

@@ -1,13 +1,13 @@
-import { lazy, Suspense } from 'react';
-import { BrowserRouter, Navigate, Outlet, Routes, Route } from 'react-router-dom';
-import { AuthProvider } from '../auth/AuthProvider';
-import { ReAuthProvider } from '../auth/reauth/ReAuthProvider';
-import ProtectedRoute from '../common/components/ProtectedRoute/ProtectedRoute';
+import { lazy, Suspense, useEffect, type ReactElement } from 'react';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, matchPath, useLocation } from 'react-router-dom';
+import { useAuth } from '../auth/session';
+import { rememberAuthPath } from '../auth/storage';
 import ModalProvider from '../common/components/Modal/ModalProvider';
 import RouteLoading from '../common/components/RouteLoading/RouteLoading';
 import PublicHomepage from '../pages/Homepage/PublicHomepage/PublicHomepage';
 import { HOMEPAGE_ROUTE_PATHS } from '../pages/Homepage/PublicHomepage/utils/homepageSections';
 import AppNavigation from './components/AppNavigation/AppNavigation';
+import SessionExpiredModal from './components/SessionExpiredModal/SessionExpiredModal';
 
 const HomepageImages = lazy(() => import('../pages/Homepage/Images/Images'));
 const Youth = lazy(() => import('../pages/Youth/Youth'));
@@ -19,14 +19,55 @@ const Sessions = lazy(() => import('../pages/Programming/Sessions/Sessions'));
 const Hours = lazy(() => import('../pages/Staff/Hours/Hours'));
 const Tasks = lazy(() => import('../pages/Staff/Tasks/Tasks'));
 const Login = lazy(() => import('../pages/Auth/Login/Login'));
-const VerifyPassword = lazy(() => import('../pages/Auth/VerifyPassword/VerifyPassword'));
 const ForgotPassword = lazy(() => import('../pages/Auth/ForgotPassword/ForgotPassword'));
 const ResetPassword = lazy(() => import('../pages/Auth/ResetPassword/ResetPassword'));
 
+/** Signed-in pages and the permission each requires; the route guard and sidebar both read this. */
+const PROTECTED_ROUTES: ReadonlyArray<{ path: string; permission?: string; element: ReactElement }> = [
+  { path: '/homepage/images', permission: 'read:homepage', element: <HomepageImages /> },
+  { path: '/youth/profiles', permission: 'read:youth_profiles', element: <Youth /> },
+  { path: '/settings/account', element: <Account /> },
+  { path: '/programming/programs', permission: 'read:programs', element: <Programs /> },
+  { path: '/programming/sessions', permission: 'read:sessions', element: <Sessions /> },
+  { path: '/staff/tasks', permission: 'read:tasks', element: <Tasks /> },
+  { path: '/staff/hours', permission: 'read:hours', element: <Hours /> },
+  { path: '/leads/external', permission: 'read:outreach', element: <Leads key="external" origin="external" /> },
+  { path: '/leads/internal', permission: 'read:outreach', element: <Leads key="internal" origin="internal" /> },
+  { path: '/admin/users', permission: 'read:accounts', element: <Users /> },
+];
+
+/**
+ * Enforces sign-in and each page's permission once at the layout boundary, remembers allowed
+ * destinations for the signed-in user, and tells the sidebar which pages it may link to.
+ */
 function AuthenticatedLayout() {
+  const { user, permissions, loading } = useAuth();
+  const location = useLocation();
+
+  /** Matches paths as the router does, so case and trailing slashes can't skip the check. */
+  const canOpen = (path: string) => {
+    const route = PROTECTED_ROUTES.find(candidate => matchPath(candidate.path, path));
+    return route !== undefined && (!route.permission || permissions.includes(route.permission));
+  };
+  const allowed = canOpen(location.pathname);
+
+  useEffect(() => {
+    if (user && allowed) rememberAuthPath(user.id, `${location.pathname}${location.search}`);
+  }, [allowed, user, location.pathname, location.search]);
+
+  if (loading) return <RouteLoading />;
+
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (!allowed) {
+    return <Navigate to="/" replace />;
+  }
+
   return (
     <>
-      <AppNavigation />
+      <AppNavigation canOpen={canOpen} />
       <Outlet />
     </>
   );
@@ -35,105 +76,28 @@ function AuthenticatedLayout() {
 function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <ReAuthProvider><ModalProvider>
-          <Suspense fallback={<RouteLoading />}>
-            <Routes>
-              {HOMEPAGE_ROUTE_PATHS.map((path) => (
-                <Route key={path} path={path} element={<PublicHomepage />} />
+      <ModalProvider>
+        <Suspense fallback={<RouteLoading />}>
+          <Routes>
+            {HOMEPAGE_ROUTE_PATHS.map(path => (
+              <Route key={path} path={path} element={<PublicHomepage />} />
+            ))}
+            {/* Shortcuts, not pages: each lands on a protected route, whose guard decides access. */}
+            <Route path="/youth" element={<Navigate to="/youth/profiles" replace />} />
+            <Route path="/leads" element={<Navigate to="/leads/external" replace />} />
+            <Route element={<AuthenticatedLayout />}>
+              {PROTECTED_ROUTES.map(route => (
+                <Route key={route.path} path={route.path} element={route.element} />
               ))}
-              <Route element={<AuthenticatedLayout />}>
-                <Route
-                  path="/homepage/images"
-                  element={
-                    <ProtectedRoute requiredPermission="read:homepage">
-                      <HomepageImages />
-                    </ProtectedRoute>
-                  }
-                />
-              <Route path="/youth" element={<Navigate to="/youth/profiles" replace />} />
-              <Route
-                path="/youth/profiles"
-                element={
-                  <ProtectedRoute requiredPermission="read:youth_profiles">
-                    <Youth />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/settings/account"
-                element={
-                  <ProtectedRoute>
-                    <Account />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/programming/programs"
-                element={
-                  <ProtectedRoute requiredPermission="read:programs">
-                    <Programs />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/programming/sessions"
-                element={
-                  <ProtectedRoute requiredPermission="read:sessions">
-                    <Sessions />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/staff/tasks"
-                element={
-                  <ProtectedRoute requiredPermission="read:tasks">
-                    <Tasks />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/staff/hours"
-                element={
-                  <ProtectedRoute requiredPermission="read:hours">
-                    <Hours />
-                  </ProtectedRoute>
-                }
-              />
-              <Route path="/leads" element={<Navigate to="/leads/external" replace />} />
-              <Route
-                path="/leads/external"
-                element={
-                  <ProtectedRoute requiredPermission="read:outreach">
-                    <Leads key="external" origin="external" />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/leads/internal"
-                element={
-                  <ProtectedRoute requiredPermission="read:outreach">
-                    <Leads key="internal" origin="internal" />
-                  </ProtectedRoute>
-                }
-              />
-              <Route
-                path="/admin/users"
-                element={
-                  <ProtectedRoute requiredPermission="read:accounts">
-                    <Users />
-                  </ProtectedRoute>
-                }
-              />
-              </Route>
-              <Route path="/login" element={<Login />} />
-              <Route path="/verify-password" element={<VerifyPassword />} />
-              <Route path="/forgot-password" element={<ForgotPassword />} />
-              <Route path="/reset-password" element={<ResetPassword />} />
-            </Routes>
-          </Suspense>
-        </ModalProvider></ReAuthProvider>
-      </AuthProvider>
+            </Route>
+            <Route path="/login" element={<Login />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+          </Routes>
+        </Suspense>
+      </ModalProvider>
+      {/* Last, so it covers any dialog already open. */}
+      <SessionExpiredModal />
     </BrowserRouter>
   );
 }

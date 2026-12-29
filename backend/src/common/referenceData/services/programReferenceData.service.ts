@@ -1,7 +1,7 @@
 import { sql } from '../../db/client.ts';
 import { ForbiddenError } from '../../errors.ts';
 import { programAccessScope } from '../../policies/program.policies.ts';
-import type { AccessTokenPayload, Permission } from '../../types/auth.ts';
+import type { SessionUser, Permission } from '../../types/auth.ts';
 import type { ProgramReference, ProgramReferenceQuery } from '../contracts/referenceData.schemas.ts';
 
 const programLabelPermissions: readonly Permission[] = [
@@ -15,7 +15,7 @@ const programLabelPermissions: readonly Permission[] = [
  * @param query - Assignment scope and whether to include internal programs.
  * @example getProgramReferenceData(user, { scope: 'assigned', includeInternal: false })
  */
-export function getProgramReferenceData(user: AccessTokenPayload, { scope, includeInternal }: ProgramReferenceQuery) {
+export function getProgramReferenceData(user: SessionUser, { scope, includeInternal }: ProgramReferenceQuery) {
   if (scope === undefined && !user.permissions.some(permission => programLabelPermissions.includes(permission))) {
     throw new ForbiddenError('Insufficient permissions');
   }

@@ -48,8 +48,8 @@ export type BudgetPermission = 'read:budgets' | 'write:budgets';
    do, the generated policy and routes won't typecheck.
 2. Create a migration that inserts the permissions into `user_permissions` and
    grants them to roles in `user_role_has_permissions`.
-3. Add them to the frontend's `Permission` type in
-   `frontend/src/auth/authContext.ts`.
+3. Set the page's read permission on its `PROTECTED_ROUTES` entry in
+   `frontend/src/app/App.tsx`. The route guard and sidebar both use it.
 
 Routes check it with `requirePermission('write:budgets')`.
 
@@ -118,7 +118,7 @@ A guard checks the record named in the request body or URL before the handler
 runs. Write it in the feature's policy file as an async function that throws:
 
 ```ts
-export async function taskAssigneeGuard(request: { user: AccessTokenPayload; body: { staffId?: string } }) {
+export async function taskAssigneeGuard(request: { user: SessionUser; body: { staffId?: string } }) {
   if (request.body.staffId) {
     assertSelfOrAdmin(request.user, 'write:tasks', request.body.staffId, 'Staff can only manage their own tasks');
   }

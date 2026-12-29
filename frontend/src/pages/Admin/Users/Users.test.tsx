@@ -8,7 +8,7 @@ const mockUseAuth = vi.fn();
 const mockUseUserTableData = vi.fn();
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 
-vi.mock('../../../auth/authContext', () => ({ useAuth: () => mockUseAuth() }));
+vi.mock('../../../auth/session', () => ({ useAuth: () => mockUseAuth() }));
 vi.mock('./components/UserTable/hooks/useUserTableData', () => ({
   default: (...args: unknown[]) => mockUseUserTableData(...args),
 }));

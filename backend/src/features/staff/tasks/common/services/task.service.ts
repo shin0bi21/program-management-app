@@ -4,7 +4,7 @@ import { assertStaffActive, staffReadScope, staffWriteScope } from '../../../../
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
 import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
 import {
   TASK_SCHEDULE_OPTIONS,
@@ -52,7 +52,7 @@ const scheduleLabel = referenceLabel(TASK_SCHEDULE_OPTIONS, taskSchedule);
  * @returns Complete rows with labels and policy-derived write access.
  * @example getTaskRows(user, appliedFilters, trx)
  */
-export function getTaskRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`, query: QuerySql = sql) {
+export function getTaskRows(user: SessionUser, appliedFilters = sql`TRUE`, query: QuerySql = sql) {
   // 1. Read complete task records within the user's staff scope.
   return query<Task[]>`
     SELECT
@@ -128,12 +128,12 @@ export function buildTaskFilters(filterValues: TaskFilters) {
  * @param id - Existing task to update; omit to create. Unknown or inaccessible IDs are 404.
  * @example setTask({ startDate, dueDate }, user, taskId) // moves only the task dates
  */
-export function setTask(input: SetTaskInput, user: AccessTokenPayload): Promise<Task>;
-export function setTask(input: Partial<SetTaskInput>, user: AccessTokenPayload, id: string): Promise<Task>;
+export function setTask(input: SetTaskInput, user: SessionUser): Promise<Task>;
+export function setTask(input: Partial<SetTaskInput>, user: SessionUser, id: string): Promise<Task>;
 export function setTask(
   ...args:
-    | [input: SetTaskInput, user: AccessTokenPayload]
-    | [input: Partial<SetTaskInput>, user: AccessTokenPayload, id: string]
+    | [input: SetTaskInput, user: SessionUser]
+    | [input: Partial<SetTaskInput>, user: SessionUser, id: string]
 ) {
   if (args.length === 3) {
     const [input, user, id] = args;
@@ -181,7 +181,7 @@ export function setTask(
  * @param user - User whose write access is checked.
  * @example setTaskStatus(taskId, 'closed', user)
  */
-export function setTaskStatus(id: string, status: TaskStatus, user: AccessTokenPayload) {
+export function setTaskStatus(id: string, status: TaskStatus, user: SessionUser) {
   return transaction(user.userId, async trx => {
     const previous = await lockTask(trx, id, user);
 
@@ -202,7 +202,7 @@ export function setTaskStatus(id: string, status: TaskStatus, user: AccessTokenP
  * @param user - User whose write access is checked.
  * @example deleteTask(taskId, user)
  */
-export async function deleteTask(id: string, user: AccessTokenPayload) {
+export async function deleteTask(id: string, user: SessionUser) {
   await transaction(user.userId, async trx => {
     await lockTask(trx, id, user);
     await deleteRow(trx, TASK_TABLE, id);
@@ -213,7 +213,7 @@ export async function deleteTask(id: string, user: AccessTokenPayload) {
  * Locks and reads one task within the user's write scope; missing or unwritable rows are 404.
  * @example const task = await lockTask(trx, taskId, user)
  */
-function lockTask(trx: TransactionSql, taskId: string, user: AccessTokenPayload) {
+function lockTask(trx: TransactionSql, taskId: string, user: SessionUser) {
   return lockRow(
     trx,
     TASK_TABLE,

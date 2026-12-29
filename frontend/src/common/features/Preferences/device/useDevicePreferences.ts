@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PreferenceKey } from '../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
-import { getUser } from '../../../../auth/storage';
+import { useAuth } from '../../../../auth/session';
 import { normalizePreferences, type InferPreferenceRules, type PreferenceRules } from '../preferences.utils';
 
 type PreferenceUpdate<Preferences> = Partial<Preferences> | ((current: Preferences) => Partial<Preferences>);
@@ -31,7 +31,7 @@ export default function useDevicePreferences<R extends PreferenceRules>({
   rules,
 }: UseDevicePreferencesOptions<R>) {
   // Identity
-  const userId = readUserId();
+  const userId = useAuth().user?.id;
   const recordId = `${userId ?? ''}:${scope}:${key}`;
   const storageKey = userId ? `device-preferences:v1:${recordId}` : null;
 
@@ -90,16 +90,6 @@ export default function useDevicePreferences<R extends PreferenceRules>({
   }, [recordId, storageKey]);
 
   return { preferences, applyPreferences };
-}
-
-// Reads the signed-in user ID for storage isolation, returning null when signed out or blocked.
-function readUserId() {
-  try {
-    const id = getUser()?.id;
-    return typeof id === 'string' && id ? id : null;
-  } catch {
-    return null;
-  }
 }
 
 // Returns parsed JSON, null when missing/malformed, or undefined when storage access is blocked.

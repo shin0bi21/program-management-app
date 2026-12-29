@@ -1,19 +1,13 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { clearAuthData, setAuthData } from '../../../../../auth/storage';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import useCalendarPreference from './useCalendarPreference';
+
+vi.mock('../../../../../auth/session', () => ({ useAuth: () => ({ user: { id: 'user-1' } }) }));
 
 const storageKey = 'device-preferences:v1:user-1:calendar:task-preferences';
 
 describe('useCalendarPreference', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    setAuthData('token', { id: 'user-1', firstName: 'Test', lastName: 'User', email: 'test@example.com' });
-  });
-  afterEach(() => {
-    localStorage.clear();
-    clearAuthData();
-  });
+  beforeEach(() => localStorage.clear());
 
   it('saves a position and restores it on the next mount', () => {
     const { result, unmount } = renderHook(() => useCalendarPreference('task-preferences'));

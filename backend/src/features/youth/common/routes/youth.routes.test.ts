@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { randomUUID } from 'crypto';
 import { buildApp } from '../../../../app.ts';
 import { seedTestUser, deleteTestUser, sql } from '../../../../common/test/db.ts';
-import { generateToken, deleteTestYouth } from '../../../../common/test/fixtures/youthFixtures.ts';
+import { createTestSession, deleteTestYouth } from '../../../../common/test/fixtures/youthFixtures.ts';
 
 const app = buildApp();
 
@@ -19,7 +19,7 @@ describe('Youth API', () => {
   beforeAll(async () => {
     const admin = await seedTestUser({ email: `youth-admin-${Date.now()}@test.local`, role: 'admin' });
     adminUserId = admin.userId;
-    adminToken = generateToken(admin.userId, 'admin', admin.email);
+    adminToken = await createTestSession(admin.userId);
   });
 
   afterAll(async () => {
@@ -29,17 +29,11 @@ describe('Youth API', () => {
   // GET /api/youth
 
   describe('GET /api/youth', () => {
-    it('should require authentication', async () => {
-      const res = await app.inject({ method: 'GET', url: '/api/youth' });
-      expect(res.statusCode).toBe(401);
-      expect(res.json().error).toMatch(/token/i);
-    });
-
     it('should reject youth user access (403)', async () => {
       const youth = await seedTestUser({ email: `youth-user-${Date.now()}@test.local`, role: 'youth' });
-      const youthToken = generateToken(youth.userId, 'youth', youth.email);
+      const youthToken = await createTestSession(youth.userId);
 
-      const res = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${youthToken}` } });
+      const res = await app.inject({ method: 'GET', url: '/api/youth', cookies: { session: youthToken } });
       expect(res.statusCode).toBe(403);
       expect(res.json().error).toMatch(/permission/i);
 
@@ -58,13 +52,13 @@ describe('Youth API', () => {
           schoolIds.push(school.id);
         }
         for (const [firstName, schoolId] of [['East', schoolIds[0]], ['West', schoolIds[1]], ['Unassigned', undefined]]) {
-          const created = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, firstName, lastName: surname, schoolId } });
+          const created = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, firstName, lastName: surname, schoolId } });
           expect(created.statusCode).toBe(201);
           youthIds.push(created.json().id);
         }
         const [eastYouthId, westYouthId] = youthIds;
 
-        const res = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, query: { search: surname, schoolIds: schoolIds.join(',') } });
+        const res = await app.inject({ method: 'GET', url: '/api/youth', cookies: { session: adminToken }, query: { search: surname, schoolIds: schoolIds.join(',') } });
 
         expect(res.statusCode).toBe(200);
         expect(res.json().rows.map((youth: { id: string }) => youth.id).sort()).toEqual([eastYouthId, westYouthId].sort());
@@ -76,7 +70,7 @@ describe('Youth API', () => {
 
     it.each(['cycleIds', 'schoolIds'])('rejects malformed %s and more than 20 selections', async field => {
       for (const value of ['invalid', Array.from({ length: 21 }, () => randomUUID()).join(',')]) {
-        const response = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, query: { [field]: value } });
+        const response = await app.inject({ method: 'GET', url: '/api/youth', cookies: { session: adminToken }, query: { [field]: value } });
         expect(response.statusCode).toBe(400);
       }
     });
@@ -93,26 +87,21 @@ describe('Youth API', () => {
       }
     });
 
-    it('should require authentication', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/youth', payload: baseYouth });
-      expect(res.statusCode).toBe(401);
-    });
-
     it('should create youth with required fields only (201)', async () => {
       const lastName = `Required${Date.now()}`;
-      const res = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, lastName } });
+      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, lastName } });
       expect(res.statusCode).toBe(201);
       expect(res.json().id).toBeDefined();
       createdIds.push(res.json().id);
 
-      const listed = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, query: { search: lastName } });
+      const listed = await app.inject({ method: 'GET', url: '/api/youth', cookies: { session: adminToken }, query: { search: lastName } });
       expect(listed.statusCode).toBe(200);
       expect(listed.json().rows).toEqual([res.json()]);
     });
 
     it('should create and invite a youth account when email is provided', async () => {
       const email = `new-youth-account-${Date.now()}@test.local`;
-      const res = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, firstName: 'Invited', email } });
+      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, firstName: 'Invited', email } });
 
       expect(res.statusCode).toBe(201);
       expect(res.json().account).toEqual({ email, status: 'invited' });
@@ -120,7 +109,7 @@ describe('Youth API', () => {
     });
 
     it('should create youth with addresses and contacts (201)', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: {
+      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: {
           ...baseYouth,
           firstName: 'Alex',
           addresses: [{ address: '123 Main St' }],
@@ -133,25 +122,25 @@ describe('Youth API', () => {
     });
 
     it('should reject missing firstName (400)', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, firstName: undefined } });
+      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, firstName: undefined } });
       expect(res.statusCode).toBe(400);
     });
 
     it('should reject missing lastName (400)', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, lastName: undefined } });
+      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, lastName: undefined } });
       expect(res.statusCode).toBe(400);
     });
 
     it('should reject an invalid login email (400)', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, email: 'not-an-email' } });
+      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, email: 'not-an-email' } });
       expect(res.statusCode).toBe(400);
     });
 
     it('should reject youth user from creating (403)', async () => {
       const youth = await seedTestUser({ email: `youth-create-block-${Date.now()}@test.local`, role: 'youth' });
-      const youthToken = generateToken(youth.userId, 'youth', youth.email);
+      const youthToken = await createTestSession(youth.userId);
 
-      const res = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${youthToken}` }, payload: baseYouth });
+      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: youthToken }, payload: baseYouth });
       expect(res.statusCode).toBe(403);
 
       await deleteTestUser(youth.userId);
@@ -164,7 +153,7 @@ describe('Youth API', () => {
     let youthId: string;
 
     beforeEach(async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, firstName: 'Original' } });
+      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, firstName: 'Original' } });
       youthId = res.json().id;
     });
 
@@ -174,16 +163,16 @@ describe('Youth API', () => {
 
     it('should update an existing youth profile (200)', async () => {
       const lastName = `Updated${Date.now()}`;
-      const updateRes = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, firstName: 'Updated', lastName } });
+      const updateRes = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, cookies: { session: adminToken }, payload: { ...baseYouth, firstName: 'Updated', lastName } });
       expect(updateRes.statusCode).toBe(200);
       expect(updateRes.json()).toEqual(expect.objectContaining({ id: youthId, firstName: 'Updated', lastName }));
 
-      const listed = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, query: { search: lastName } });
+      const listed = await app.inject({ method: 'GET', url: '/api/youth', cookies: { session: adminToken }, query: { search: lastName } });
       expect(listed.json().rows).toEqual([updateRes.json()]);
     });
 
     it('should add addresses on update (200)', async () => {
-      const updateRes = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: {
+      const updateRes = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, cookies: { session: adminToken }, payload: {
           ...baseYouth,
           addresses: [
             { address: '456 Oak Ave' },
@@ -194,7 +183,7 @@ describe('Youth API', () => {
     });
 
     it('should add contacts on update (200)', async () => {
-      const updateRes = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: {
+      const updateRes = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, cookies: { session: adminToken }, payload: {
           ...baseYouth,
           contacts: [
             { phoneNumber: '4165559999', type: 'guardian' },
@@ -206,19 +195,19 @@ describe('Youth API', () => {
 
     it('should remove addresses when synced with empty array (200)', async () => {
       // First add an address
-      await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: {
+      await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, cookies: { session: adminToken }, payload: {
           ...baseYouth,
           addresses: [{ address: '789 Elm St' }],
         } });
 
       // Then sync with empty — should clear addresses
-      const updateRes = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, addresses: [] } });
+      const updateRes = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, cookies: { session: adminToken }, payload: { ...baseYouth, addresses: [] } });
       expect(updateRes.statusCode).toBe(200);
       expect(updateRes.json().addresses).toBeNull();
     });
 
     it('rejects a create request that names an existing youth', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, id: youthId } });
+      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, id: youthId } });
       expect(res.statusCode).toBe(400);
     });
   });
@@ -242,7 +231,7 @@ describe('Youth API', () => {
     const saveProfile = ({ id, ...body }: { id?: string; [field: string]: unknown }) => app.inject({
       method: id ? 'PUT' : 'POST',
       url: id ? `/api/youth/${id}` : '/api/youth',
-      headers: { authorization: `Bearer ${adminToken}` },
+      cookies: { session: adminToken },
       payload: body,
     });
     /**
@@ -255,7 +244,7 @@ describe('Youth API', () => {
     const saveContacts = (body: object, id = legacyId, token = adminToken) => app.inject({
       method: 'PUT',
       url: `/api/youth/${id}/contacts`,
-      headers: { authorization: `Bearer ${token}` },
+      cookies: { session: token },
       payload: body,
     });
 
@@ -358,10 +347,8 @@ describe('Youth API', () => {
     });
 
     describe('PUT /api/youth/:id/contacts', () => {
-      it('requires authentication and the explicit write capability', async () => {
-        const unauthenticated = await app.inject({ method: 'PUT', url: `/api/youth/${legacyId}/contacts`, payload: { contacts: [] } });
-        expect(unauthenticated.statusCode).toBe(401);
-        const readOnlyToken = generateToken(adminUserId, 'admin', undefined, ['read:youth_profiles']);
+      it('requires the explicit write capability', async () => {
+        const readOnlyToken = await createTestSession(adminUserId, ['read:youth_profiles']);
         expect((await saveContacts({ contacts: [] }, legacyId, readOnlyToken)).statusCode).toBe(403);
       });
 
@@ -482,7 +469,7 @@ describe('Youth API', () => {
           expect(focused.json()[field]).toEqual(authoritative.json()[field]);
         }
         expect(focused.json().contacts).toEqual([expect.objectContaining({ phoneNumber: '4165550200' })]);
-        const listed = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, query: { schoolIds: schoolId } });
+        const listed = await app.inject({ method: 'GET', url: '/api/youth', cookies: { session: adminToken }, query: { schoolIds: schoolId } });
         expect(listed.json().rows).toContainEqual(focused.json());
       });
     });

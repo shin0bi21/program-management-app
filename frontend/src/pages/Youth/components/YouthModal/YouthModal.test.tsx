@@ -30,7 +30,7 @@ vi.mock('../../../../common/features/referenceData/hooks/useReferenceData', asyn
   }),
 }));
 
-vi.mock('../../../../auth/authContext', () => ({
+vi.mock('../../../../auth/session', () => ({
   useAuth: () => authState,
 }));
 

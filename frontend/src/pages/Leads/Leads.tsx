@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useAuth } from '../../auth/authContext';
+import { useAuth } from '../../auth/session';
 import Button from '../../common/components/Button/Button';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import ContactDashboard from '../../common/features/ContactDashboard/ContactDashboard';

@@ -5,7 +5,7 @@ import bcrypt from 'bcryptjs';
 import * as emailService from '../../../../../common/utils/emailService.ts';
 import { buildApp } from '../../../../../app.ts';
 import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db.ts';
-import { generateToken } from '../../../../../common/test/fixtures/authFixtures.ts';
+import { createTestSession } from '../../../../../common/test/fixtures/authFixtures.ts';
 import { insertResetToken } from '../../../../../common/test/fixtures/authSessionFixtures.ts';
 
 const app = buildApp();
@@ -14,7 +14,8 @@ let invitationEmail: MockInstance<typeof emailService.sendYouthInvite>;
 
 interface YouthAccountFixture {
   youthId: string;
-  authorization: string;
+  /** Session cookie value for the inviting staff member. */
+  session: string;
 }
 
 beforeEach(() => {
@@ -28,7 +29,7 @@ it('rejects revoked invitation and reset links after reinviting the same youth t
     const originalToken = await inviteYouth(fixture, `original-${crypto.randomUUID()}@test.local`);
     const originalReset = await insertResetToken(fixture.youthId);
 
-    const revoked = await app.inject({ method: 'DELETE', url: `/api/accounts/${fixture.youthId}`, headers: { authorization: fixture.authorization } });
+    const revoked = await app.inject({ method: 'DELETE', url: `/api/accounts/${fixture.youthId}`, cookies: { session: fixture.session } });
     expect(revoked.statusCode).toBe(204);
 
     const remainingTokens = await sql`SELECT id FROM user_password_reset_tokens WHERE user_id = ${fixture.youthId}`;
@@ -76,7 +77,7 @@ it.each(['activation', 'revocation'] as const)('preserves the result when %s win
     const token = await inviteYouth(fixture, `race-${crypto.randomUUID()}@test.local`);
     const operations = [
       () => app.inject({ method: 'POST', url: '/api/auth/reset-password', payload: { token, newPassword: password } }),
-      () => app.inject({ method: 'DELETE', url: `/api/accounts/${fixture.youthId}`, headers: { authorization: fixture.authorization } }),
+      () => app.inject({ method: 'DELETE', url: `/api/accounts/${fixture.youthId}`, cookies: { session: fixture.session } }),
     ];
     if (winner === 'revocation') operations.reverse();
 
@@ -107,7 +108,7 @@ it('does not issue a password-reset link when revocation wins before issuance', 
 
     try {
       const [revocation, forgotten] = await runQueuedRequests(fixture.youthId, [
-        () => app.inject({ method: 'DELETE', url: `/api/accounts/${fixture.youthId}`, headers: { authorization: fixture.authorization } }),
+        () => app.inject({ method: 'DELETE', url: `/api/accounts/${fixture.youthId}`, cookies: { session: fixture.session } }),
         () => app.inject({ method: 'POST', url: '/api/auth/forgot-password', payload: { email } }),
       ]);
 
@@ -156,7 +157,7 @@ async function withYouthAccount(run: (fixture: YouthAccountFixture) => Promise<v
 
     await run({
       youthId: youth.userId,
-      authorization: `Bearer ${generateToken(user.userId, 'staff', user.email)}`,
+      session: await createTestSession(user.userId),
     });
   } finally {
     for (const userId of userIds.reverse()) await deleteTestUser(userId);
@@ -168,7 +169,7 @@ async function withYouthAccount(run: (fixture: YouthAccountFixture) => Promise<v
  * @example inviteYouth(fixture, 'alex@test.local') returns the raw token for that invitation.
  */
 async function inviteYouth(fixture: YouthAccountFixture, email: string): Promise<string> {
-  const response = await app.inject({ method: 'PUT', url: `/api/youth/${fixture.youthId}`, headers: { authorization: fixture.authorization }, payload: { firstName: 'Youth', lastName: 'Account', email } });
+  const response = await app.inject({ method: 'PUT', url: `/api/youth/${fixture.youthId}`, cookies: { session: fixture.session }, payload: { firstName: 'Youth', lastName: 'Account', email } });
   expect(response.statusCode).toBe(200);
 
   const delivery = invitationEmail.mock.calls.at(-1);

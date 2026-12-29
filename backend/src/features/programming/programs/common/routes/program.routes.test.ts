@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../../../../app.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../../common/test/db.ts';
-import { generateToken } from '../../../../../common/test/fixtures/authFixtures.ts';
+import { createTestSession } from '../../../../../common/test/fixtures/authFixtures.ts';
 
 const app = buildApp();
 
@@ -18,10 +18,10 @@ describe('Programs API', () => {
   beforeAll(async () => {
     const staff = await seedTestUser({ email: `program-staff-${Date.now()}@test.local`, role: 'staff' });
     staffUserId = staff.userId;
-    staffToken = generateToken(staff.userId, 'staff', staff.email);
+    staffToken = await createTestSession(staff.userId);
     const admin = await seedTestUser({ email: `program-admin-${Date.now()}@test.local`, role: 'admin' });
     adminUserId = admin.userId;
-    adminToken = generateToken(admin.userId, 'admin', admin.email);
+    adminToken = await createTestSession(admin.userId);
 
     const [softSkills] = await sql<{ id: string }[]>`
       SELECT id FROM programs WHERE title = 'Soft Skills'
@@ -47,7 +47,7 @@ describe('Programs API', () => {
   });
 
   it('allows admins to create a program', async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/programs', headers: { authorization: `Bearer ${adminToken}` }, payload: {
+    const res = await app.inject({ method: 'POST', url: '/api/programs', cookies: { session: adminToken }, payload: {
         title: ` ${createdName} `,
         enrollmentRequired: false,
         minAge: 14,
@@ -77,13 +77,13 @@ describe('Programs API', () => {
   });
 
   it('returns 404 for an unknown program ID', async () => {
-    const res = await app.inject({ method: 'PUT', url: `/api/programs/${crypto.randomUUID()}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { title: `Unknown ${createdName}`, categoryIds: ['session'] } });
+    const res = await app.inject({ method: 'PUT', url: `/api/programs/${crypto.randomUUID()}`, cookies: { session: adminToken }, payload: { title: `Unknown ${createdName}`, categoryIds: ['session'] } });
 
     expect(res.statusCode).toBe(404);
   });
 
   it('allows admins to edit a program', async () => {
-    const res = await app.inject({ method: 'PUT', url: `/api/programs/${editableProgramId}`, headers: { authorization: `Bearer ${adminToken}` }, payload: {
+    const res = await app.inject({ method: 'PUT', url: `/api/programs/${editableProgramId}`, cookies: { session: adminToken }, payload: {
         title: `Edited ${createdName}`,
         description: 'Updated program description',
         enrollmentRequired: true,
@@ -117,10 +117,10 @@ describe('Programs API', () => {
     const title = `Renamed program ${Date.now()}`;
 
     try {
-      const saved = await app.inject({ method: 'PUT', url: `/api/programs/${program.id}`, headers: { authorization: `Bearer ${adminToken}` }, payload: { title, enrollmentRequired: true, minAge: 13, maxAge: 18, categoryIds: ['session', 'planning_prep'] } });
+      const saved = await app.inject({ method: 'PUT', url: `/api/programs/${program.id}`, cookies: { session: adminToken }, payload: { title, enrollmentRequired: true, minAge: 13, maxAge: 18, categoryIds: ['session', 'planning_prep'] } });
       expect(saved.statusCode).toBe(200);
-      const programCycles = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', headers: { authorization: `Bearer ${adminToken}` }, query: { programId: program.id } });
-      const youthRows = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, query: { search: 'Envelope Youth' } });
+      const programCycles = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', cookies: { session: adminToken }, query: { programId: program.id } });
+      const youthRows = await app.inject({ method: 'GET', url: '/api/youth', cookies: { session: adminToken }, query: { search: 'Envelope Youth' } });
       expect(programCycles.statusCode).toBe(200);
       expect(youthRows.statusCode).toBe(200);
       expect(saved.json().updatedProgramCycles).toEqual(programCycles.json());
@@ -128,8 +128,8 @@ describe('Programs API', () => {
       expect(saved.json().updatedYouth).toEqual(youthRows.json().rows);
       expect(saved.json().updatedYouth[0].activeProgram).toEqual(expect.objectContaining({ programId: program.id, program: title }));
 
-      const writer = generateToken(adminUserId, 'admin', undefined, ['write:programs']);
-      const restricted = await app.inject({ method: 'PUT', url: `/api/programs/${program.id}`, headers: { authorization: `Bearer ${writer}` }, payload: { title, enrollmentRequired: true, minAge: 13, maxAge: 18, categoryIds: ['session', 'planning_prep'] } });
+      const writer = await createTestSession(adminUserId, ['write:programs']);
+      const restricted = await app.inject({ method: 'PUT', url: `/api/programs/${program.id}`, cookies: { session: writer }, payload: { title, enrollmentRequired: true, minAge: 13, maxAge: 18, categoryIds: ['session', 'planning_prep'] } });
       expect(restricted.statusCode).toBe(200);
       expect(restricted.json().updatedProgramCycles).toEqual([]);
       expect(restricted.json().updatedYouth).toEqual([]);
@@ -142,13 +142,13 @@ describe('Programs API', () => {
   });
 
   it('rejects program creation by staff', async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/programs', headers: { authorization: `Bearer ${staffToken}` }, payload: { title: 'Staff Program' } });
+    const res = await app.inject({ method: 'POST', url: '/api/programs', cookies: { session: staffToken }, payload: { title: 'Staff Program' } });
 
     expect(res.statusCode).toBe(403);
   });
 
   it('defaults new programs to requiring enrollment', async () => {
-    const response = await app.inject({ method: 'POST', url: '/api/programs', headers: { authorization: `Bearer ${adminToken}` }, payload: { title: `Default enrollment ${Date.now()}`, categoryIds: ['session'] } });
+    const response = await app.inject({ method: 'POST', url: '/api/programs', cookies: { session: adminToken }, payload: { title: `Default enrollment ${Date.now()}`, categoryIds: ['session'] } });
 
     expect(response.statusCode).toBe(201);
 
@@ -163,28 +163,28 @@ describe('Programs API', () => {
   });
 
   it('requires at least one unique category when saving a program', async () => {
-    const empty = await app.inject({ method: 'POST', url: '/api/programs', headers: { authorization: `Bearer ${adminToken}` }, payload: { title: 'No categories', categoryIds: [] } });
-    const duplicate = await app.inject({ method: 'POST', url: '/api/programs', headers: { authorization: `Bearer ${adminToken}` }, payload: { title: 'Duplicate categories', categoryIds: ['session', 'session'] } });
+    const empty = await app.inject({ method: 'POST', url: '/api/programs', cookies: { session: adminToken }, payload: { title: 'No categories', categoryIds: [] } });
+    const duplicate = await app.inject({ method: 'POST', url: '/api/programs', cookies: { session: adminToken }, payload: { title: 'Duplicate categories', categoryIds: ['session', 'session'] } });
 
     expect(empty.statusCode).toBe(400);
     expect(duplicate.statusCode).toBe(400);
   });
 
   it.each(['yes', 'enrolled', 1, null])('rejects non-boolean enrollment requirement %p', async (enrollmentRequired) => {
-    const response = await app.inject({ method: 'POST', url: '/api/programs', headers: { authorization: `Bearer ${adminToken}` }, payload: { title: 'Invalid enrollment requirement', enrollmentRequired } });
+    const response = await app.inject({ method: 'POST', url: '/api/programs', cookies: { session: adminToken }, payload: { title: 'Invalid enrollment requirement', enrollmentRequired } });
 
     expect(response.statusCode).toBe(400);
   });
 
   it('rejects program edits by staff', async () => {
-    const res = await app.inject({ method: 'PUT', url: `/api/programs/${softSkillsProgramId}`, headers: { authorization: `Bearer ${staffToken}` }, payload: { title: 'Staff Program', enrollmentRequired: true } });
+    const res = await app.inject({ method: 'PUT', url: `/api/programs/${softSkillsProgramId}`, cookies: { session: staffToken }, payload: { title: 'Staff Program', enrollmentRequired: true } });
 
     expect(res.statusCode).toBe(403);
   });
 
   it('requires a complete valid age range', async () => {
-    const missingMaximum = await app.inject({ method: 'POST', url: '/api/programs', headers: { authorization: `Bearer ${adminToken}` }, payload: { title: 'Incomplete Age Range', minAge: 12 } });
-    const reversedRange = await app.inject({ method: 'POST', url: '/api/programs', headers: { authorization: `Bearer ${adminToken}` }, payload: { title: 'Reversed Age Range', minAge: 19, maxAge: 16 } });
+    const missingMaximum = await app.inject({ method: 'POST', url: '/api/programs', cookies: { session: adminToken }, payload: { title: 'Incomplete Age Range', minAge: 12 } });
+    const reversedRange = await app.inject({ method: 'POST', url: '/api/programs', cookies: { session: adminToken }, payload: { title: 'Reversed Age Range', minAge: 19, maxAge: 16 } });
 
     expect(missingMaximum.statusCode).toBe(400);
     expect(reversedRange.statusCode).toBe(400);
@@ -196,7 +196,7 @@ describe('Programs API', () => {
       { defaultStartTime: '20:00', defaultEndTime: '19:00' },
       { defaultDayOfWeek: 'holiday' },
     ]) {
-      const response = await app.inject({ method: 'POST', url: '/api/programs', headers: { authorization: `Bearer ${adminToken}` }, payload: { title: 'Invalid scheduling defaults', ...defaults } });
+      const response = await app.inject({ method: 'POST', url: '/api/programs', cookies: { session: adminToken }, payload: { title: 'Invalid scheduling defaults', ...defaults } });
       expect(response.statusCode).toBe(400);
     }
   });

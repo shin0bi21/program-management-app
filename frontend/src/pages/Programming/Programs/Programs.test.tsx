@@ -36,7 +36,7 @@ vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getProgramCategoryReferences: vi.fn(),
 }));
 const auth = vi.hoisted(() => ({ permissions: [] as string[] }));
-vi.mock('../../../auth/authContext', () => ({ useAuth: () => auth }));
+vi.mock('../../../auth/session', () => ({ useAuth: () => auth }));
 
 const program: Program = {
   id: 'program-1', title: 'Soft Skills', description: 'Life skills', enrollmentRequired: true,

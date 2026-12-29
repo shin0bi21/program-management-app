@@ -2,7 +2,7 @@ import { sql, type QuerySql, type TransactionSql } from '../../../../../common/d
 import type { ConstraintErrors } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import { transaction, setRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import type { YouthProfile } from '../../../../youth/common/contracts/youth.schemas.ts';
 import { getYouthRows } from '../../../../youth/common/services/youth.service.ts';
 import type { ProgramTableRow } from '../../table/contracts/programTable.schemas.ts';
@@ -59,7 +59,7 @@ export function getProgramRows(appliedFilters = sql`TRUE`, query: QuerySql = sql
  * @param assignedOnly - Whether to limit results to programs the user can access.
  * @example await getPrograms(assignedStaff, true) // Only programs assigned to this staff member.
  */
-export function getPrograms(user: AccessTokenPayload, assignedOnly = false) {
+export function getPrograms(user: SessionUser, assignedOnly = false) {
   // 1. Load matching programs.
   const scope = assignedOnly ? programAccessScope(user, sql`p.id`) : sql`TRUE`;
   return sql<Program[]>`
@@ -77,7 +77,7 @@ export function getPrograms(user: AccessTokenPayload, assignedOnly = false) {
  * @returns The saved program with its cycle and youth rows, for the page to refresh.
  * @example await setProgram({ ...validatedSettings, title: ' Leadership ' }, user) // program.title is 'Leadership'.
  */
-export async function setProgram(data: SetProgramInput, user: AccessTokenPayload, id?: string) {
+export async function setProgram(data: SetProgramInput, user: SessionUser, id?: string) {
   // 1. Save the program.
   const program = await transaction(user.userId, async trx => {
     let previous: Program | undefined;

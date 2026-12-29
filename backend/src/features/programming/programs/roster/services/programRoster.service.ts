@@ -1,7 +1,7 @@
 import { sql, type QuerySql } from '../../../../../common/db/client.ts';
 import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { getYouthRows } from '../../../../youth/common/services/youth.service.ts';
 import { getProgramCycleRowsByKeys, lockAssignmentProgram } from '../../common/services/programCycles.service.ts';
 import type { ProgramRosterYouth, SetProgramRosterInput } from '../contracts/programRoster.schemas.ts';
@@ -112,7 +112,7 @@ export async function getProgramRosterYouth(programId: string, cycleId: string, 
  * @param user - User whose program scope is authorized before resource lookup.
  * @example Keeping an existing youth selected preserves their original enrollment date.
  */
-export async function setProgramRoster(programId: string, cycleId: string, data: SetProgramRosterInput, user: AccessTokenPayload) {
+export async function setProgramRoster(programId: string, cycleId: string, data: SetProgramRosterInput, user: SessionUser) {
   // 1. Keep program rules and cycle dates stable.
   return transaction(user.userId, async trx => {
     await lockAssignmentProgram(trx, programId, user);

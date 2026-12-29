@@ -1,6 +1,6 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { getProgramCycleRowsByKeys } from '../../../../programming/programs/common/services/programCycles.service.ts';
 import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import type { Lead, LeadFilters, SetLeadInput, SetLeadStatusInput, SignUpLeadInput } from '../contracts/lead.schemas.ts';
@@ -20,7 +20,7 @@ const LEAD_CONSTRAINTS: ConstraintErrors = {
  * @param id - Existing lead to replace; omit to create. Unknown IDs are 404; a signed-up lead stays editable.
  * @example setLead(data, user, id) // the saved lead
  */
-export async function setLead(data: SetLeadInput, user: AccessTokenPayload, id?: string) {
+export async function setLead(data: SetLeadInput, user: SessionUser, id?: string) {
   // An edit changes only these fields; origin, submitter and status keep their saved values.
   const values = {
     youthFirstName: data.youthFirstName,
@@ -109,7 +109,7 @@ export async function setLeadStatus(id: string, status: SetLeadStatusInput['stat
  * @returns The signed-up lead and, when readable, its updated program-cycle row.
  * @example await signUpLead(id, data, user) // { lead, updatedProgramCycle? }
  */
-export async function signUpLead(id: string, data: SignUpLeadInput, user: AccessTokenPayload) {
+export async function signUpLead(id: string, data: SignUpLeadInput, user: SessionUser) {
   return transaction(user.userId, async trx => {
     // 1. Find and lock the lead.
     const [lead] = await trx<Lead[]>`

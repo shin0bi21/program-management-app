@@ -88,7 +88,7 @@ export function addCapabilityFiles(
     `));
 
     plan.set(servicePath, workspace.sourceFile(servicePath, `
-      import type { AccessTokenPayload } from '${authTypesFromServices}';
+      import type { SessionUser } from '${authTypesFromServices}';
       import type { CursorPage } from '${queryParamsFromServices}';
       import type { ${Domain} } from '../../common/contracts/${domain}.schemas.ts';
       import type { ${Domain}TableQuery } from '../contracts/${stem}.schemas.ts';
@@ -98,7 +98,7 @@ export function addCapabilityFiles(
        * Build it like ${liveReference(workspace, `${REFERENCE_FEATURE}/table/services/taskTable.service.ts`)}.
        * @example await get${Domain}TableData(user, query)
        */
-      export async function get${Domain}TableData(_user: AccessTokenPayload, _filterValues: ${Domain}TableQuery): Promise<CursorPage<${Domain}>> {
+      export async function get${Domain}TableData(_user: SessionUser, _filterValues: ${Domain}TableQuery): Promise<CursorPage<${Domain}>> {
         throw new Error('get${Domain}TableData is not built yet.');
       }
     `));
@@ -143,7 +143,7 @@ export function addCapabilityFiles(
     `));
 
     plan.set(servicePath, workspace.sourceFile(servicePath, `
-      import type { AccessTokenPayload } from '${authTypesFromServices}';
+      import type { SessionUser } from '${authTypesFromServices}';
       import type { ${Domain} } from '../../common/contracts/${domain}.schemas.ts';
       import type { ${Domain}CalendarQuery } from '../contracts/${stem}.schemas.ts';
 
@@ -152,7 +152,7 @@ export function addCapabilityFiles(
        * Build it like ${liveReference(workspace, `${REFERENCE_FEATURE}/calendar/services/taskCalendar.service.ts`)}.
        * @example await get${Domain}CalendarData(user, query)
        */
-      export async function get${Domain}CalendarData(_user: AccessTokenPayload, _filterValues: ${Domain}CalendarQuery): Promise<${Domain}[]> {
+      export async function get${Domain}CalendarData(_user: SessionUser, _filterValues: ${Domain}CalendarQuery): Promise<${Domain}[]> {
         throw new Error('get${Domain}CalendarData is not built yet.');
       }
     `));
@@ -190,7 +190,7 @@ export function addCapabilityFiles(
     `));
 
     plan.set(servicePath, workspace.sourceFile(servicePath, `
-      import type { AccessTokenPayload } from '${authTypesFromServices}';
+      import type { SessionUser } from '${authTypesFromServices}';
       import type { ${Domain}${Cap} } from '../contracts/${stem}.schemas.ts';
 
       /**
@@ -198,7 +198,7 @@ export function addCapabilityFiles(
        * Build it like ${liveReference(workspace, `${REFERENCE_FEATURE}/dashboard/services/taskDashboard.service.ts`)}.
        * @example await get${Domain}${Cap}Data(user)
        */
-      export async function get${Domain}${Cap}Data(_user: AccessTokenPayload): Promise<${Domain}${Cap}> {
+      export async function get${Domain}${Cap}Data(_user: SessionUser): Promise<${Domain}${Cap}> {
         throw new Error('get${Domain}${Cap}Data is not built yet.');
       }
     `));

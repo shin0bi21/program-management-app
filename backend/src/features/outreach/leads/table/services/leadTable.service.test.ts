@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import type { SetLeadInput } from '../../common/contracts/lead.schemas.ts';
 import type { LeadTableQuery } from '../contracts/leadTable.schemas.ts';
 import { getLeadTableData } from './leadTable.service.ts';
@@ -18,7 +18,7 @@ const baseQuery: LeadTableQuery = {
 };
 
 describe('getLeadTableData', () => {
-  let staffUser: AccessTokenPayload;
+  let staffUser: SessionUser;
   let eligibleProgramId: string;
 
   const baseInput: SetLeadInput = {
@@ -39,10 +39,6 @@ describe('getLeadTableData', () => {
       email: staff.email,
       role: 'staff',
       permissions: ['read:outreach', 'write:outreach'],
-      tokenType: 'access',
-      iat: 0,
-      exp: 0,
-      jti: 'lead-list-test',
     };
     const [program] = await sql<{ id: string }[]>`
       SELECT id

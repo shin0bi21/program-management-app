@@ -1,5 +1,5 @@
 import { sql } from '../../../../../common/db/client.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { paginateQuery } from '../../../../../common/services/cursorPagination.ts';
 import { buildAccountFilters, getAccountRows } from '../../common/services/account.service.ts';
 import type { AccountTableQuery } from '../contracts/accountTable.schemas.ts';
@@ -11,7 +11,7 @@ import type { AccountTableQuery } from '../contracts/accountTable.schemas.ts';
  * @returns A page of up to 50 rows in the requested order and the cursor for the next page.
  * @example getAccountTableData(user, filterValues) // { rows, nextCursor }
  */
-export function getAccountTableData(user: AccessTokenPayload, filterValues: AccountTableQuery) {
+export function getAccountTableData(user: SessionUser, filterValues: AccountTableQuery) {
   // 1. Load the matching accounts.
   const appliedFilters = buildAccountFilters(user, filterValues);
   const rowsQuery = getAccountRows(appliedFilters);

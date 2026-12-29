@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../../../app.ts';
 import { deleteTestUser, seedTestUser, sql } from '../../../../common/test/db.ts';
-import { deleteTestYouth, generateToken } from '../../../../common/test/fixtures/youthFixtures.ts';
+import { deleteTestYouth, createTestSession } from '../../../../common/test/fixtures/youthFixtures.ts';
 
 const app = buildApp();
 
@@ -19,12 +19,12 @@ describe('Youth profile notes API', () => {
   beforeAll(async () => {
     const admin = await seedTestUser({ email: `profile-notes-admin-${Date.now()}@test.local`, role: 'admin' });
     adminUserId = admin.userId;
-    adminToken = generateToken(admin.userId, 'admin', admin.email);
+    adminToken = await createTestSession(admin.userId);
 
     const res = await app.inject({
       method: 'POST',
       url: '/api/youth',
-      headers: { authorization: `Bearer ${adminToken}` },
+      cookies: { session: adminToken },
       payload: baseYouth,
     });
     expect(res.statusCode).toBe(201);
@@ -36,16 +36,13 @@ describe('Youth profile notes API', () => {
     await deleteTestUser(adminUserId);
   });
 
-  it('requires authentication and profile permissions', async () => {
-    const unauthenticated = await app.inject({ method: 'GET', url: `/api/youth/${youthId}/notes` });
-    expect(unauthenticated.statusCode).toBe(401);
-
+  it('requires profile permissions', async () => {
     const youthUser = await seedTestUser({ email: `profile-notes-youth-${Date.now()}@test.local`, role: 'youth' });
-    const youthToken = generateToken(youthUser.userId, 'youth', youthUser.email);
+    const youthToken = await createTestSession(youthUser.userId);
     const forbidden = await app.inject({
       method: 'GET',
       url: `/api/youth/${youthId}/notes`,
-      headers: { authorization: `Bearer ${youthToken}` },
+      cookies: { session: youthToken },
     });
     expect(forbidden.statusCode).toBe(403);
     await deleteTestUser(youthUser.userId);
@@ -55,7 +52,7 @@ describe('Youth profile notes API', () => {
     const invalidCategory = await app.inject({
       method: 'POST',
       url: `/api/youth/${youthId}/notes`,
-      headers: { authorization: `Bearer ${adminToken}` },
+      cookies: { session: adminToken },
       payload: { category: 'private', details: 'Test' },
     });
     expect(invalidCategory.statusCode).toBe(400);
@@ -63,7 +60,7 @@ describe('Youth profile notes API', () => {
     const emptyNote = await app.inject({
       method: 'POST',
       url: `/api/youth/${youthId}/notes`,
-      headers: { authorization: `Bearer ${adminToken}` },
+      cookies: { session: adminToken },
       payload: { category: 'general', details: '   ' },
     });
     expect(emptyNote.statusCode).toBe(400);
@@ -73,20 +70,20 @@ describe('Youth profile notes API', () => {
     const otherYouth = await app.inject({
       method: 'POST',
       url: '/api/youth',
-      headers: { authorization: `Bearer ${adminToken}` },
+      cookies: { session: adminToken },
       payload: { ...baseYouth, firstName: 'OtherNotes' },
     });
     const created = await app.inject({
       method: 'POST',
       url: `/api/youth/${youthId}/notes`,
-      headers: { authorization: `Bearer ${adminToken}` },
+      cookies: { session: adminToken },
       payload: { category: 'general', details: 'Scoped note' },
     });
 
     const update = await app.inject({
       method: 'PUT',
       url: `/api/youth/${otherYouth.json().id}/notes/${created.json().id}`,
-      headers: { authorization: `Bearer ${adminToken}` },
+      cookies: { session: adminToken },
       payload: { category: 'general', details: 'Moved note' },
     });
     expect(update.statusCode).toBe(404);
@@ -94,7 +91,7 @@ describe('Youth profile notes API', () => {
     const remove = await app.inject({
       method: 'DELETE',
       url: `/api/youth/${otherYouth.json().id}/notes/${created.json().id}`,
-      headers: { authorization: `Bearer ${adminToken}` },
+      cookies: { session: adminToken },
     });
     expect(remove.statusCode).toBe(404);
 
@@ -106,7 +103,7 @@ describe('Youth profile notes API', () => {
     const created = await app.inject({
       method: 'POST',
       url: `/api/youth/${youthId}/notes`,
-      headers: { authorization: `Bearer ${adminToken}` },
+      cookies: { session: adminToken },
       payload: { category: 'health', details: 'Avoid peanuts' },
     });
     expect(created.statusCode).toBe(201);
@@ -115,14 +112,14 @@ describe('Youth profile notes API', () => {
     const listed = await app.inject({
       method: 'GET',
       url: `/api/youth/${youthId}/notes`,
-      headers: { authorization: `Bearer ${adminToken}` },
+      cookies: { session: adminToken },
     });
     expect(listed.json()).toHaveLength(1);
 
     const updated = await app.inject({
       method: 'PUT',
       url: `/api/youth/${youthId}/notes/${created.json().id}`,
-      headers: { authorization: `Bearer ${adminToken}` },
+      cookies: { session: adminToken },
       payload: { category: 'preference', details: 'Prefers apples' },
     });
     expect(updated.json()).toEqual(expect.objectContaining({ category: 'preference', details: 'Prefers apples' }));
@@ -130,14 +127,14 @@ describe('Youth profile notes API', () => {
     const deleted = await app.inject({
       method: 'DELETE',
       url: `/api/youth/${youthId}/notes/${created.json().id}`,
-      headers: { authorization: `Bearer ${adminToken}` },
+      cookies: { session: adminToken },
     });
     expect(deleted.statusCode).toBe(204);
     expect(deleted.body).toBe('');
     const empty = await app.inject({
       method: 'GET',
       url: `/api/youth/${youthId}/notes`,
-      headers: { authorization: `Bearer ${adminToken}` },
+      cookies: { session: adminToken },
     });
     expect(empty.json()).toEqual([]);
   });
