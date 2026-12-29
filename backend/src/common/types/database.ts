@@ -108,9 +108,8 @@ export interface HomepageImages {
   created_at: Generated<Timestamp>;
   created_by: string | null;
   display_order: number;
-  file_id: string | null;
+  file_id: string;
   id: Generated<string>;
-  public_path: string | null;
 }
 
 export interface LeadNotes {

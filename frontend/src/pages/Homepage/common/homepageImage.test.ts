@@ -7,11 +7,11 @@ vi.mock('../../../http/transport', () => ({
 }));
 
 describe('normalizeHomepageImage', () => {
-  it('resolves backend /public/ asset paths and preserves external URLs', () => {
+  it('points every image size at the API', () => {
     const result = normalizeHomepageImage({
       id: 'image-1',
       imageUrl: '/public/image.webp',
-      mobileUrl: 'https://cdn.example.test/image-mobile.webp',
+      mobileUrl: '/public/image-mobile.webp',
       thumbnailUrl: '/public/image-thumbnail.webp',
       altText: 'Youth event',
       caption: 'Youth event.',
@@ -20,7 +20,7 @@ describe('normalizeHomepageImage', () => {
     });
 
     expect(result.imageUrl).toBe('https://api.example.test/public/image.webp');
-    expect(result.mobileUrl).toBe('https://cdn.example.test/image-mobile.webp');
+    expect(result.mobileUrl).toBe('https://api.example.test/public/image-mobile.webp');
     expect(result.thumbnailUrl).toBe('https://api.example.test/public/image-thumbnail.webp');
   });
 });

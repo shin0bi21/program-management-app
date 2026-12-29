@@ -28,9 +28,9 @@ vi.mock('./components/HomepageImageModal/HomepageImageModal', () => ({
 const homepage = vi.hoisted(() => ({
   images: [{
     id: 'image-1',
-    imageUrl: '/programming/adventure_bay.png',
-    mobileUrl: '/programming/adventure_bay-mobile.webp',
-    thumbnailUrl: '/programming/adventure_bay.png',
+    imageUrl: '/adventure_bay.png',
+    mobileUrl: '/adventure_bay-mobile.webp',
+    thumbnailUrl: '/adventure_bay.png',
     altText: 'Youth group trip',
     caption: 'Adventure Bay trip.',
     displayOrder: 0,
