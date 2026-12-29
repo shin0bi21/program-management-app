@@ -32,7 +32,7 @@ vi.mock('./api/leads.api', () => ({
   setLeadStatus: vi.fn(),
 }));
 
-vi.mock('../../auth/authContext', () => ({
+vi.mock('../../auth/session', () => ({
   useAuth: () => ({ permissions: ['read:outreach', 'write:outreach'] }),
 }));
 vi.mock('../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);

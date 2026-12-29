@@ -1,10 +1,11 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import { ConflictError, type ConstraintErrors } from '../../../../../common/errors.ts';
-import { assertStaffActive, staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
+import { assertProgramChoice } from '../../../../../common/policies/program.policies.ts';
+import { assertStaffChoice, staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
 import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
 import {
   TASK_SCHEDULE_OPTIONS,
@@ -52,7 +53,7 @@ const scheduleLabel = referenceLabel(TASK_SCHEDULE_OPTIONS, taskSchedule);
  * @returns Complete rows with labels and policy-derived write access.
  * @example getTaskRows(user, appliedFilters, trx)
  */
-export function getTaskRows(user: AccessTokenPayload, appliedFilters = sql`TRUE`, query: QuerySql = sql) {
+export function getTaskRows(user: SessionUser, appliedFilters = sql`TRUE`, query: QuerySql = sql) {
   // 1. Read complete task records within the user's staff scope.
   return query<Task[]>`
     SELECT
@@ -122,54 +123,21 @@ export function buildTaskFilters(filterValues: TaskFilters) {
 }
 
 /**
- * Creates a task or updates an existing task's provided fields.
- * @param input - Validated task details on create, or fields to change on edit.
- * @param user - User whose write access is checked.
+ * Creates an open task, or updates a task while keeping its status, and returns the saved record.
+ * @param input - Complete task fields.
+ * @param user - User whose write access, and access to a newly chosen program, are checked.
  * @param id - Existing task to update; omit to create. Unknown or inaccessible IDs are 404.
- * @example setTask({ startDate, dueDate }, user, taskId) // moves only the task dates
+ * @example await setTask(input, user, taskId) // replaces the task's saved fields
  */
-export function setTask(input: SetTaskInput, user: AccessTokenPayload): Promise<Task>;
-export function setTask(input: Partial<SetTaskInput>, user: AccessTokenPayload, id: string): Promise<Task>;
-export function setTask(
-  ...args:
-    | [input: SetTaskInput, user: AccessTokenPayload]
-    | [input: Partial<SetTaskInput>, user: AccessTokenPayload, id: string]
-) {
-  if (args.length === 3) {
-    const [input, user, id] = args;
-    return transaction(user.userId, async trx => {
-      const previous = await lockTask(trx, id, user);
-
-      // 1. Validate any reassigned staff member and merged date order.
-      if (input.staffId && input.staffId !== previous.staffId) {
-        await assertStaffActive(input.staffId, trx);
-      }
-      const startDate = input.startDate ?? previous.startDate;
-      const dueDate = input.dueDate ?? previous.dueDate;
-      if (startDate > dueDate) {
-        throw new ConflictError('Due date must be on or after start date');
-      }
-
-      // 2. Save only provided fields; omitted fields and status stay as they were.
-      const row = await setRow(trx, TASK_TABLE, input, id);
-      return validateRow(await getTaskRows(user, trx`task.id = ${row.id}`, trx), TASK_TABLE);
-    }, TASK_CONSTRAINTS);
-  }
-
-  const [input, user] = args;
+export function setTask(input: SetTaskInput, user: SessionUser, id?: string): Promise<Task> {
   return transaction(user.userId, async trx => {
-    await assertStaffActive(input.staffId, trx);
+    let previous: Task | undefined;
+    if (id) previous = await lockTask(trx, id, user);
+    await assertProgramChoice(user, input.programId, previous?.programId, trx);
+    await assertStaffChoice(input.staffId, previous?.staffId, trx);
 
-    const row = await setRow(trx, TASK_TABLE, {
-      staffId: input.staffId,
-      title: input.title,
-      programId: input.programId,
-      category: input.category,
-      startDate: input.startDate,
-      dueDate: input.dueDate,
-      details: input.details,
-      status: 'open',
-    });
+    const values = id ? input : { ...input, status: 'open' };
+    const row = await setRow(trx, TASK_TABLE, values, id);
     return validateRow(await getTaskRows(user, trx`task.id = ${row.id}`, trx), TASK_TABLE);
   }, TASK_CONSTRAINTS);
 }
@@ -181,7 +149,7 @@ export function setTask(
  * @param user - User whose write access is checked.
  * @example setTaskStatus(taskId, 'closed', user)
  */
-export function setTaskStatus(id: string, status: TaskStatus, user: AccessTokenPayload) {
+export function setTaskStatus(id: string, status: TaskStatus, user: SessionUser) {
   return transaction(user.userId, async trx => {
     const previous = await lockTask(trx, id, user);
 
@@ -202,7 +170,7 @@ export function setTaskStatus(id: string, status: TaskStatus, user: AccessTokenP
  * @param user - User whose write access is checked.
  * @example deleteTask(taskId, user)
  */
-export async function deleteTask(id: string, user: AccessTokenPayload) {
+export async function deleteTask(id: string, user: SessionUser) {
   await transaction(user.userId, async trx => {
     await lockTask(trx, id, user);
     await deleteRow(trx, TASK_TABLE, id);
@@ -213,7 +181,7 @@ export async function deleteTask(id: string, user: AccessTokenPayload) {
  * Locks and reads one task within the user's write scope; missing or unwritable rows are 404.
  * @example const task = await lockTask(trx, taskId, user)
  */
-function lockTask(trx: TransactionSql, taskId: string, user: AccessTokenPayload) {
+function lockTask(trx: TransactionSql, taskId: string, user: SessionUser) {
   return lockRow(
     trx,
     TASK_TABLE,

@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import crypto from 'crypto';
 import { buildApp } from '../../../../../app.ts';
 import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db.ts';
-import { generateToken } from '../../../../../common/test/fixtures/authFixtures.ts';
+import { createTestSession } from '../../../../../common/test/fixtures/authFixtures.ts';
 
 const app = buildApp();
 
@@ -23,12 +23,12 @@ describe('Program cycle assignments', () => {
     const youth = await seedTestUser({ role: 'youth' });
     const manager = await seedTestUser({ role: 'project_manager' });
     managerId = manager.userId;
-    managerToken = generateToken(managerId, 'project_manager');
+    managerToken = await createTestSession(managerId);
     adminId = admin.userId;
     staffId = staff.userId;
     youthId = youth.userId;
-    adminToken = generateToken(adminId, 'admin');
-    staffToken = generateToken(staffId, 'staff');
+    adminToken = await createTestSession(adminId);
+    staffToken = await createTestSession(staffId);
     await sql`INSERT INTO youth_profiles (user_id) VALUES (${youthId})`;
   });
 
@@ -65,7 +65,7 @@ describe('Program cycle assignments', () => {
     await deleteTestUser(managerId);
   });
 
-  const setCycles = (ids: string[], token = adminToken) => app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles`, headers: { authorization: `Bearer ${token}` }, payload: { cycleIds: ids } });
+  const setCycles = (ids: string[], token = adminToken) => app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles`, cookies: { session: token }, payload: { cycleIds: ids } });
 
   it('keeps the program cycle lookup ordered by newest cycle first', async () => {
     const [firstCycle, secondCycle] = cycleIds;
@@ -73,7 +73,7 @@ describe('Program cycle assignments', () => {
     await sql`UPDATE program_cycles SET starts_on = '2025-01-01' WHERE id = ${firstCycle}`;
     await setCycles(cycleIds);
 
-    const response = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', headers: { authorization: `Bearer ${staffToken}` }, query: { programId } });
+    const response = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', cookies: { session: staffToken }, query: { programId } });
 
     expect(response.statusCode).toBe(200);
     expect(response.json().map((pair: { cycleId: string }) => pair.cycleId)).toEqual([secondCycle, firstCycle]);
@@ -115,62 +115,62 @@ describe('Program cycle assignments', () => {
 
     expect((await setCycles([], staffToken)).statusCode).toBe(403);
 
-    const enrollmentOnly = generateToken(staffId, 'staff', undefined, ['write:enrollments']);
-    const enrolled = await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/roster`, headers: { authorization: `Bearer ${enrollmentOnly}` }, payload: { youthIds: [youthId] } });
+    const enrollmentOnly = await createTestSession(staffId, ['write:enrollments']);
+    const enrolled = await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/enrollments`, cookies: { session: enrollmentOnly }, payload: { youthIds: [youthId] } });
     expect(enrolled.statusCode).toBe(200);
-    const denied = await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/roster`, headers: { authorization: `Bearer ${generateToken(adminId, 'admin', undefined, ['write:programs'])}` }, payload: { youthIds: [youthId] } });
+    const denied = await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/enrollments`, cookies: { session: await createTestSession(adminId, ['write:programs']) }, payload: { youthIds: [youthId] } });
     expect(denied.statusCode).toBe(403);
 
-    const readable = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', headers: { authorization: `Bearer ${generateToken(staffId, 'staff', undefined, ['read:programs'])}` } });
+    const readable = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', cookies: { session: await createTestSession(staffId, ['read:programs']) } });
     expect(readable.statusCode).toBe(200);
     expect(readable.json()).toEqual(expect.arrayContaining([expect.objectContaining(pair)]));
-    expect((await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', headers: { authorization: `Bearer ${enrollmentOnly}` } })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', cookies: { session: enrollmentOnly } })).statusCode).toBe(403);
   });
 
-  it('allows project managers to discover and manage unassigned programs, rosters and sessions', async () => {
+  it('allows project managers to discover and manage unassigned programs, enrollments and sessions', async () => {
     const [firstCycle] = cycleIds;
     if (!firstCycle) throw new Error('Expected seeded cycle');
-    const scopedPrograms = await app.inject({ method: 'GET', url: '/api/programs?scope=assigned', headers: { authorization: `Bearer ${managerToken}` } });
+    const scopedPrograms = await app.inject({ method: 'GET', url: '/api/programs', cookies: { session: managerToken } });
     expect(scopedPrograms.statusCode).toBe(200);
     expect(scopedPrograms.json().rows).toEqual(expect.arrayContaining([expect.objectContaining({ id: programId })]));
 
-    expect((await app.inject({ method: 'PUT', url: `/api/programs/${programId}`, headers: { authorization: `Bearer ${managerToken}` }, payload: { title: 'Manager edited program', categoryIds: ['session', 'planning_prep'] } })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'PUT', url: `/api/programs/${programId}`, cookies: { session: managerToken }, payload: { title: 'Manager edited program', categoryIds: ['session', 'planning_prep'] } })).statusCode).toBe(200);
     expect((await setCycles([firstCycle], managerToken)).statusCode).toBe(200);
 
-    const enrolled = await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/roster`, headers: { authorization: `Bearer ${managerToken}` }, payload: { youthIds: [youthId] } });
+    const enrolled = await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/enrollments`, cookies: { session: managerToken }, payload: { youthIds: [youthId] } });
     expect(enrolled.statusCode).toBe(200);
-    expect((await app.inject({ method: 'GET', url: `/api/programs/${programId}/cycles/${firstCycle}/roster`, headers: { authorization: `Bearer ${managerToken}` } })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'GET', url: `/api/programs/${programId}/cycles/${firstCycle}/enrollments`, cookies: { session: managerToken } })).statusCode).toBe(200);
 
-    const session = await app.inject({ method: 'POST', url: '/api/sessions', headers: { authorization: `Bearer ${managerToken}` }, payload: {
+    const session = await app.inject({ method: 'POST', url: '/api/sessions', cookies: { session: managerToken }, payload: {
         programId, sessionType: 'Regular', title: 'Manager session',
         date: '2026-10-01', startTime: '17:00', endTime: '19:30',
       } });
     expect(session.statusCode).toBe(201);
-    expect((await app.inject({ method: 'DELETE', url: `/api/sessions/${session.json().id}`, headers: { authorization: `Bearer ${managerToken}` } })).statusCode).toBe(204);
+    expect((await app.inject({ method: 'DELETE', url: `/api/sessions/${session.json().id}`, cookies: { session: managerToken } })).statusCode).toBe(204);
 
-    expect((await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/roster`, headers: { authorization: `Bearer ${managerToken}` }, payload: { youthIds: [] } })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/enrollments`, cookies: { session: managerToken }, payload: { youthIds: [] } })).statusCode).toBe(200);
   });
 
   it('keeps programming route permissions authoritative for project managers', async () => {
     const [firstCycle] = cycleIds;
     if (!firstCycle) throw new Error('Expected seeded cycle');
-    const reader = generateToken(managerId, 'project_manager', undefined, ['read:programs']);
+    const reader = await createTestSession(managerId, ['read:programs']);
 
     expect((await setCycles([firstCycle], reader)).statusCode).toBe(403);
-    expect((await app.inject({ method: 'POST', url: '/api/sessions', headers: { authorization: `Bearer ${reader}` }, payload: {} })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'POST', url: '/api/sessions', cookies: { session: reader }, payload: {} })).statusCode).toBe(403);
   });
 
   it('requires program read permission for side-loaded program-cycle projections on assignment saves', async () => {
     const [firstCycle] = cycleIds;
     if (!firstCycle) throw new Error('Expected seeded cycle');
-    const writer = generateToken(adminId, 'admin', undefined, ['write:programs']);
-    const readerWriter = generateToken(adminId, 'admin', undefined, ['write:programs', 'read:programs']);
+    const writer = await createTestSession(adminId, ['write:programs']);
+    const readerWriter = await createTestSession(adminId, ['write:programs', 'read:programs']);
 
     const assigned = await setCycles([firstCycle], writer);
     expect(assigned.statusCode).toBe(200);
     expect(await sql`SELECT program_id FROM program_cycle_assignments WHERE program_id = ${programId} AND cycle_id = ${firstCycle}`).toHaveLength(1);
     expect(assigned.json().updatedProgramCycles).toEqual([]);
-    expect((await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', headers: { authorization: `Bearer ${writer}` } })).statusCode).toBe(403);
+    expect((await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', cookies: { session: writer } })).statusCode).toBe(403);
 
     const readableAssignment = await setCycles(cycleIds, readerWriter);
     expect(readableAssignment.statusCode).toBe(200);

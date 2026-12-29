@@ -56,10 +56,6 @@ const hoursFields = z.strictObject({
 
 export const setHoursSchema = {
   body: hoursFields,
-  patchBody: hoursFields.partial().refine(
-    input => Object.keys(input).length > 0,
-    { message: 'Include at least one change in the edit request.' },
-  ),
   response: { 200: hoursSchema, 201: hoursSchema },
 };
 

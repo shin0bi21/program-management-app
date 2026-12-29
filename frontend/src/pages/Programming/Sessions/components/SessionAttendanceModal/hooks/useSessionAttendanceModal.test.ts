@@ -52,7 +52,7 @@ describe('useSessionAttendanceModal', () => {
 
     await waitFor(() => expect(result.current.youthLoading).toBe(false));
     expect(result.current.draft.youthIds).toEqual(['youth-1']);
-    expect(result.current.youth.map(profile => profile.id)).toEqual(['youth-2', 'youth-1']);
+    expect(result.current.youth.map(profile => profile.id)).toEqual(['youth-2']);
     expect(getYouthReferences).toHaveBeenCalledWith(expect.objectContaining({ signal: expect.any(AbortSignal) }));
 
     await act(() => result.current.selectYouthIds(['youth-2', 'youth-1']));

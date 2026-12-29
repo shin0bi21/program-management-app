@@ -4,7 +4,7 @@ import { createTestQueryClient } from '../../../../../tests/queryClientTestUtils
 import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import { PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY, syncProgramCycleAssignmentChanges } from './programCycleAssignmentCache';
 
-it('reconciles saved assignments and refreshes membership, cross-program roster eligibility, and attendance summaries', () => {
+it('reconciles saved assignments and refreshes membership, cross-program enrollment eligibility, and attendance summaries', () => {
   const client = createTestQueryClient();
   const old = { programId: 'program-1', cycleId: 'edited', cycle: 'Alpha' } as ProgramCycleAssignment;
   const other = { programId: 'program-1', cycleId: 'other', cycle: 'Beta' } as ProgramCycleAssignment;
@@ -18,10 +18,10 @@ it('reconciles saved assignments and refreshes membership, cross-program roster 
   const attendanceKey = ['youth', 'attendance', 'youth-1'];
   client.setQueryData(attendanceKey, []);
   const saved = { ...old, cycle: 'Zulu' };
-  const firstRosterKey = ['programs', 'roster-youth', 'program-1', 'cycle-1'];
-  const otherRosterKey = ['programs', 'roster-youth', 'program-2', 'cycle-2'];
-  client.setQueryData(firstRosterKey, []);
-  client.setQueryData(otherRosterKey, []);
+  const firstEnrollmentsKey = ['programs', 'enrollments', 'program-1', 'cycle-1'];
+  const otherEnrollmentsKey = ['programs', 'enrollments', 'program-2', 'cycle-2'];
+  client.setQueryData(firstEnrollmentsKey, []);
+  client.setQueryData(otherEnrollmentsKey, []);
 
   syncProgramCycleAssignmentChanges(client, {
     updatedProgramCycles: [saved],
@@ -33,7 +33,7 @@ it('reconciles saved assignments and refreshes membership, cross-program roster 
   expect(client.getQueryData<ProgramCycleAssignment[]>(key)?.[1]).toBe(other);
   expect(client.getQueryData(unrelatedKey)).toEqual([sameCycleOtherProgram, removedCycleOtherProgram]);
   expect(client.getQueryState(key)?.isInvalidated).toBe(true);
-  expect(client.getQueryState(firstRosterKey)?.isInvalidated).toBe(true);
-  expect(client.getQueryState(otherRosterKey)?.isInvalidated).toBe(true);
+  expect(client.getQueryState(firstEnrollmentsKey)?.isInvalidated).toBe(true);
+  expect(client.getQueryState(otherEnrollmentsKey)?.isInvalidated).toBe(true);
   expect(client.getQueryState(attendanceKey)?.isInvalidated).toBe(true);
 });

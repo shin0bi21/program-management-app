@@ -85,10 +85,9 @@ export async function seedTestUser(overrides: SeedOverrides = {}): Promise<Seede
 
 export async function deleteTestUser(userId: string): Promise<void> {
   await sql`DELETE FROM user_auth_codes WHERE user_id = ${userId}`;
-  await sql`DELETE FROM user_refresh_tokens WHERE user_id = ${userId}`;
+  await sql`DELETE FROM user_sessions WHERE user_id = ${userId}`;
   await sql`DELETE FROM user_password_reset_tokens WHERE user_id = ${userId}`;
   await sql`DELETE FROM user_trusted_devices WHERE user_id = ${userId}`;
-  await sql`DELETE FROM system_revoked_tokens WHERE user_id = ${userId}`;
   await sql`DELETE FROM user_credentials WHERE user_id = ${userId}`;
   await sql`DELETE FROM users WHERE id = ${userId}`;
 }

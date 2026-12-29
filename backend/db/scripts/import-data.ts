@@ -123,9 +123,9 @@ async function prepareLocalImport(configuration: LocalImportConfiguration): Prom
       // Tag the transaction so the audit triggers record these writes instead of rejecting them.
       await trx`SELECT set_config('app.audit_writes', 'on', true)`;
 
-      // 2.1. Discard copied tokens and passwords while preserving business records and account state.
-      await trx`TRUNCATE user_refresh_tokens, user_auth_codes, user_password_reset_tokens,
-        user_trusted_devices, system_revoked_tokens`;
+      // 2.1. Discard copied sessions, codes and passwords while preserving business records and account state.
+      await trx`TRUNCATE user_sessions, user_auth_codes, user_password_reset_tokens,
+        user_trusted_devices`;
       await trx`UPDATE user_credentials SET password_hash = '!local-snapshot-disabled',
         failed_login_attempts = 0, locked_until = NULL, last_login = NULL`;
 

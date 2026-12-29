@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { authSession, useAuth } from '../../../../../auth/session';
 import Table, { type TableColumnDef } from '../../../../components/Table/Table';
 import { makeListQuery } from '../../../../../tests/factories/listQuery';
 import useTablePreferences from './useTablePreferences';
@@ -16,7 +18,22 @@ const columns: TableColumnDef<LayoutRow>[] = [
 ];
 const rows: LayoutRow[] = [{ id: '1', name: 'Taylor', status: 'Active', notes: 'Follow up next week' }];
 
+/** Signs in a story-only account, since layouts are saved per user. */
 export function DeviceLocalLayout() {
+  const { user } = useAuth();
+
+  useEffect(() => {
+    authSession.completeSignIn({
+      user: { id: 'browser-layout-user', firstName: 'Browser', lastName: 'User', email: 'browser@example.com' },
+      role: 'staff',
+      permissions: [],
+    });
+  }, []);
+
+  return user && <SavedLayoutTable />;
+}
+
+function SavedLayoutTable() {
   const table = useTablePreferences({
     key: 'task-preferences',
     sortKeys: ['name', 'status', 'notes'] as const,

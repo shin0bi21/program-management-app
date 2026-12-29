@@ -1,10 +1,10 @@
 import crypto from 'crypto';
 import { deleteTestUser, seedTestUser, sql, type SeededUser, type SeedOverrides } from '../db.ts';
-import type { AccessTokenPayload } from '../../types/auth.ts';
+import type { SessionUser } from '../../types/auth.ts';
 import type { HoursFilters, SetHoursInput } from '../../../features/staff/hours/common/contracts/hours.schemas.ts';
 
 interface HoursTestUser extends SeededUser {
-  auth: AccessTokenPayload;
+  auth: SessionUser;
 }
 
 export interface HoursFixture {
@@ -37,15 +37,14 @@ export async function seedHoursUser(input: SeedOverrides): Promise<HoursTestUser
     ...user,
     auth: {
       userId: user.userId, email: user.email, role: user.role,
-      permissions: ['read:hours', 'write:hours', 'read:tasks', 'write:tasks'], tokenType: 'access',
-      jti: crypto.randomUUID(), iat: 0, exp: 1,
+      permissions: ['read:hours', 'write:hours', 'read:tasks', 'write:tasks'],
     },
   };
 }
 
 /**
  * Creates suite-owned staff, a program, and disjoint cycles.
- * @example await createHoursFixture() // first and second staff share the program; unrelated staff does not
+ * @example await createHoursFixture() // first and second staff share the program; only first staff has Operations
  */
 export async function createHoursFixture(): Promise<HoursFixture> {
   const admin = await seedHoursUser({ role: 'admin' });
@@ -80,7 +79,8 @@ export async function createHoursFixture(): Promise<HoursFixture> {
   `;
   if (!operations || !activeCycle || !upcomingCycle) throw new Error('Failed to seed hours fixture cycles');
   await sql`INSERT INTO user_program_assignments (user_id, program_id)
-    VALUES (${admin.userId}, ${program.id}), (${firstStaff.userId}, ${program.id}), (${secondStaff.userId}, ${program.id})`;
+    VALUES (${admin.userId}, ${program.id}), (${firstStaff.userId}, ${program.id}), (${secondStaff.userId}, ${program.id}),
+      (${firstStaff.userId}, ${operations.id})`;
   return {
     admin, firstStaff, secondStaff, unrelatedStaff, ...dates,
     programId: program.id, program: program.title, operationsId: operations.id, activeCycleId: activeCycle.id,

@@ -80,6 +80,7 @@ function SignupForm({ onSuccess }: SignupFormProps) {
                     { id: 'parent', label: 'Parent' },
                     { id: 'guardian', label: 'Guardian' },
                   ]}
+                  savedOption={undefined}
                   onChange={field.onChange}
                   disabled={isFormLocked}
                 />

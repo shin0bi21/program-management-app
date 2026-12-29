@@ -24,5 +24,5 @@ it('offers to retry a failed assignment load before displaying cycle choices', a
   expect(screen.queryByRole('group', { name: 'Assigned cycles' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Retry assignments' }));
   await waitFor(() => expect(getProgramCycleAssignments).toHaveBeenCalledTimes(2));
-  expect(getProgramCycleAssignments).toHaveBeenLastCalledWith(undefined, { includeAllPrograms: true }, { signal: expect.any(AbortSignal) });
+  expect(getProgramCycleAssignments).toHaveBeenLastCalledWith(undefined, { signal: expect.any(AbortSignal) });
 });

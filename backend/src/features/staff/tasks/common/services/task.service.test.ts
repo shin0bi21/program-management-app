@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { clearTaskRecords, createTaskFixture, deleteTaskFixture, emptyTaskFilters, seedTask, taskInput, type TaskFixture } from '../../../../../common/test/fixtures/taskFixtures.ts';
 import { sql } from '../../../../../common/test/db.ts';
-import { NotFoundError } from '../../../../../common/errors.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import { ForbiddenError, NotFoundError } from '../../../../../common/errors.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { buildTaskFilters, deleteTask, getTaskRows, setTask, setTaskStatus } from './task.service.ts';
 
 describe('Task service', () => {
@@ -43,16 +43,26 @@ describe('Task service', () => {
     });
 
     it('keeps staff writes self-scoped even when the task is readable', async () => {
-      const { firstStaff, secondStaff, date } = fixture;
+      const { firstStaff, secondStaff } = fixture;
       const id = await seedTask(fixture);
 
-      await expect(setTask({ startDate: date, dueDate: date }, secondStaff.auth, id))
+      await expect(setTask(taskInput(fixture), secondStaff.auth, id))
         .rejects.toBeInstanceOf(NotFoundError);
       await expect(setTaskStatus(id, 'closed', secondStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
       await expect(deleteTask(id, secondStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
 
       await deleteTask(id, firstStaff.auth);
       expect(await sql`SELECT id FROM tasks WHERE id = ${id}`).toEqual([]);
+    });
+
+    it('keeps a saved program the staff member has left, but requires access to choose one', async () => {
+      const { admin, unrelatedStaff } = fixture;
+      const input = taskInput(fixture, { staffId: unrelatedStaff.userId });
+      await expect(setTask(input, unrelatedStaff.auth)).rejects.toBeInstanceOf(ForbiddenError);
+      const { id } = await setTask(input, admin.auth);
+
+      const edited = await setTask({ ...input, title: 'Edited task' }, unrelatedStaff.auth, id);
+      expect(edited).toMatchObject({ title: 'Edited task', programId: fixture.programId, category: input.category });
     });
 
     it('requires an assignee at the database boundary', async () => {
@@ -64,29 +74,24 @@ describe('Task service', () => {
   });
 
   describe('Placement', () => {
-    it('preserves newer task content and status when placement changes', async () => {
+    it('updates the schedule when a task moves', async () => {
       const { admin, nextDate } = fixture;
-      const id = await seedTask(fixture, { title: 'Original task', details: 'Original details' });
-      const input = taskInput(fixture, {
-        title: 'Newer task title', details: 'Newer task details', category: 'planning_prep',
-      });
-      const updated = await setTask(input, admin.auth, id);
+      const created = await setTask(taskInput(fixture), admin.auth);
+      const { id } = created;
 
-      const moved = await setTask({ startDate: nextDate, dueDate: nextDate }, admin.auth, id);
+      const moved = await setTask(taskInput(fixture, { startDate: nextDate, dueDate: nextDate }), admin.auth, id);
 
       expect(moved).toEqual({
-        ...updated, startDate: nextDate, dueDate: nextDate, schedule: 'upcoming', scheduleLabel: 'Upcoming', statusLabel: 'Open',
+        ...created, startDate: nextDate, dueDate: nextDate, schedule: 'upcoming', scheduleLabel: 'Upcoming', statusLabel: 'Open',
       });
       await expect(getTaskRows(admin.auth, sql`task.id = ${id}`)).resolves.toEqual([moved]);
     });
 
     it('allows administrators to reassign an open task before time is logged', async () => {
-      const { admin, secondStaff, date } = fixture;
+      const { admin, secondStaff } = fixture;
       const id = await seedTask(fixture);
 
-      const reassigned = await setTask({
-        startDate: date, dueDate: date, staffId: secondStaff.userId,
-      }, admin.auth, id);
+      const reassigned = await setTask(taskInput(fixture, { staffId: secondStaff.userId }), admin.auth, id);
 
       expect(reassigned).toMatchObject({ staffId: secondStaff.userId, firstName: 'Alex', lastName: 'Smith' });
       await expect(getTaskRows(secondStaff.auth, sql`task.id = ${id}`)).resolves.toEqual([reassigned]);
@@ -102,11 +107,12 @@ describe('Task service', () => {
       const edited = await setTask(taskInput(fixture, { title: 'Edited closed task' }), admin.auth, id);
       expect(edited).toMatchObject({ title: 'Edited closed task', status: 'closed' });
 
-      const moved = await setTask({
+      const moved = await setTask(taskInput(fixture, {
+        title: 'Edited closed task',
         startDate: nextDate,
         dueDate: nextDate,
         staffId: secondStaff.userId,
-      }, admin.auth, id);
+      }), admin.auth, id);
       expect(moved).toMatchObject({
         title: 'Edited closed task',
         startDate: nextDate,
@@ -147,7 +153,7 @@ describe('Task service', () => {
       const ownId = await seedTask(fixture, { category: 'planning_prep' });
       const sharedId = await seedTask(fixture, { staffId: secondStaff.userId });
       const unrelatedId = await seedTask(fixture, { staffId: unrelatedStaff.userId });
-      const readOnly: AccessTokenPayload = { ...firstStaff.auth, permissions: ['read:tasks'] };
+      const readOnly: SessionUser = { ...firstStaff.auth, permissions: ['read:tasks'] };
 
       const ownAndShared = await getTaskRows(firstStaff.auth);
       const restricted = await getTaskRows(readOnly, sql`TRUE OR task.id = ${unrelatedId}`);

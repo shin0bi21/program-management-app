@@ -146,10 +146,6 @@ function addCommonFiles(
 
     export const set${Domain}Schema = {
       body: ${domain}Fields,
-      patchBody: ${domain}Fields.partial().refine(
-        input => Object.keys(input).length > 0,
-        { message: 'Include at least one change in the edit request.' },
-      ),
       response: { 200: ${domain}Schema, 201: ${domain}Schema },
     };
 
@@ -162,7 +158,7 @@ function addCommonFiles(
   const authTypesFromPolicies = workspace.relativeImport(policiesDir, join(backendSrcRoot, 'common/types/auth'), '.ts');
   plan.set(policiesPath, workspace.sourceFile(policiesPath, `
     import { ForbiddenError } from '${errorsFromPolicies}';
-    import type { AccessTokenPayload } from '${authTypesFromPolicies}';
+    import type { SessionUser } from '${authTypesFromPolicies}';
 
     export type ${Domain}Permission = 'read:${resource}' | 'write:${resource}';
 
@@ -170,7 +166,7 @@ function addCommonFiles(
      * Verifies that the signed-in user holds write access for ${resource}.
      * @example assert${Domain}WriteAccess(request.user)
      */
-    export function assert${Domain}WriteAccess(user: AccessTokenPayload): void {
+    export function assert${Domain}WriteAccess(user: SessionUser): void {
       if (!user.permissions.includes('write:${resource}')) {
         throw new ForbiddenError('Insufficient permissions to modify ${resource}');
       }
@@ -180,7 +176,7 @@ function addCommonFiles(
   const authTypesFromServices = workspace.relativeImport(servicesDir, join(backendSrcRoot, 'common/types/auth'), '.ts');
   const serviceReference = liveReference(workspace, 'backend/src/features/staff/tasks/common/services/task.service.ts');
   plan.set(servicePath, workspace.sourceFile(servicePath, `
-    import type { AccessTokenPayload } from '${authTypesFromServices}';
+    import type { SessionUser } from '${authTypesFromServices}';
     import type { ${Domain}, Set${Domain}Input } from '../contracts/${domain}.schemas.ts';
 
     /**
@@ -189,8 +185,8 @@ function addCommonFiles(
      * @example await set${Domain}({ title: 'FY27' }, user)
      */
     export async function set${Domain}(
-      _input: Set${Domain}Input | Partial<Set${Domain}Input>,
-      _user: AccessTokenPayload,
+      _input: Set${Domain}Input,
+      _user: SessionUser,
       _id?: ${Domain}['id'],
     ): Promise<${Domain}> {
       throw new Error('set${Domain} is not built yet.');
@@ -201,7 +197,7 @@ function addCommonFiles(
      * Build it like ${serviceReference}, starting from \`npm run scaffold:backend -- mutation delete <table>\`.
      * @example await delete${Domain}('record-1', user)
      */
-    export async function delete${Domain}(_id: ${Domain}['id'], _user: AccessTokenPayload): Promise<void> {
+    export async function delete${Domain}(_id: ${Domain}['id'], _user: SessionUser): Promise<void> {
       throw new Error('delete${Domain} is not built yet.');
     }
   `));
@@ -237,14 +233,9 @@ function addCommonFiles(
       app.post('/', { preValidation: write, schema: set${Domain}Schema }, async (request, reply) => (
         reply.code(201).send(await set${Domain}(request.body, request.user))
       ));
-      app.patch('/:id', {
-        preValidation: write,
-        schema: {
-          ...${domain}ParamsSchema,
-          body: set${Domain}Schema.patchBody,
-          response: { 200: set${Domain}Schema.response[200] },
-        },
-      }, request => set${Domain}(request.body, request.user, request.params.id));
+      app.put('/:id', { preValidation: write, schema: { ...${domain}ParamsSchema, ...set${Domain}Schema } }, request => (
+        set${Domain}(request.body, request.user, request.params.id)
+      ));
       app.delete('/:id', { preValidation: write, schema: ${domain}ParamsSchema }, async (request, reply) => {
         await delete${Domain}(request.params.id, request.user);
         return reply.code(${DELETE_STATUS_CODE}).send();

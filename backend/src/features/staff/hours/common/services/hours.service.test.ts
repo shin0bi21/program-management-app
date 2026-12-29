@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { NotFoundError } from '../../../../../common/errors.ts';
+import { ForbiddenError, NotFoundError } from '../../../../../common/errors.ts';
 import { deleteTestUser, sql } from '../../../../../common/test/db.ts';
 import {
   createHoursFixture, clearHoursRecords, deleteHoursFixture, emptyHoursFilters,
@@ -34,6 +34,20 @@ describe('Hours service', () => {
     expect(await getHoursRows(unrelatedStaff.auth)).toEqual([
       expect.objectContaining({ id: hiddenId, staffId: unrelatedStaff.userId }),
     ]);
+  });
+
+  it('keeps hours private between staff who share only an internal program', async () => {
+    const { firstStaff, unrelatedStaff, programId, operationsId, date } = fixture;
+    await sql`INSERT INTO user_program_assignments (user_id, program_id) VALUES (${unrelatedStaff.userId}, ${operationsId})`;
+    await sql`INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
+      VALUES (${unrelatedStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Unrelated')`;
+
+    try {
+      expect(await getHoursRows(firstStaff.auth)).toEqual([]);
+    } finally {
+      await sql`DELETE FROM user_program_assignments WHERE program_id = ${operationsId}
+        AND user_id = ${unrelatedStaff.userId}`;
+    }
   });
 
   describe('Table and calendar reads', () => {
@@ -162,10 +176,39 @@ describe('Hours service', () => {
       const { firstStaff, secondStaff, unrelatedStaff, admin, placementDate } = fixture;
       for (const staff of [secondStaff, unrelatedStaff]) {
         const entry = await setHours(hoursInput(fixture, { staffId: staff.userId }), admin.auth);
-        await expect(setHours({ date: placementDate }, firstStaff.auth, entry.id)).rejects.toBeInstanceOf(NotFoundError);
+        await expect(setHours(hoursInput(fixture, { date: placementDate }), firstStaff.auth, entry.id)).rejects.toBeInstanceOf(NotFoundError);
         await expect(deleteHours(entry.id, firstStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
         await expect(setHours(hoursInput(fixture, { staffId: firstStaff.userId, hours: 2 }), firstStaff.auth, entry.id))
           .rejects.toBeInstanceOf(NotFoundError);
+      }
+    });
+
+    it('keeps a saved program the staff member has left, but requires access to choose one', async () => {
+      const { admin, secondStaff, programId, operationsId } = fixture;
+      const operations = hoursInput(fixture, { staffId: secondStaff.userId, programId: operationsId, category: 'other' });
+      await expect(setHours(operations, secondStaff.auth)).rejects.toBeInstanceOf(ForbiddenError);
+      const { id } = await setHours(operations, admin.auth);
+
+      const edited = await setHours({ ...operations, hours: 2 }, secondStaff.auth, id);
+      expect(edited).toMatchObject({ programId: operationsId, category: 'other', hours: 2 });
+
+      const moved = await setHours({ ...operations, programId, category: 'meeting' }, secondStaff.auth, id);
+      expect(moved).toMatchObject({ programId, category: 'meeting' });
+      await expect(setHours(operations, secondStaff.auth, id)).rejects.toBeInstanceOf(ForbiddenError);
+    });
+
+    it('keeps a deactivated staff member on saved hours, but rejects new hours for them', async () => {
+      const { admin, secondStaff } = fixture;
+      const input = hoursInput(fixture, { staffId: secondStaff.userId });
+      const { id } = await setHours(input, admin.auth);
+      await sql`UPDATE user_credentials SET status = 'inactive' WHERE user_id = ${secondStaff.userId}`;
+
+      try {
+        const edited = await setHours({ ...input, hours: 2 }, admin.auth, id);
+        expect(edited).toMatchObject({ staffId: secondStaff.userId, hours: 2 });
+        await expect(setHours(input, admin.auth)).rejects.toBeInstanceOf(NotFoundError);
+      } finally {
+        await sql`UPDATE user_credentials SET status = 'active' WHERE user_id = ${secondStaff.userId}`;
       }
     });
 
@@ -214,38 +257,17 @@ describe('Hours service', () => {
       expect(await getHoursRows(firstStaff.auth)).toEqual([]);
     });
 
-    it('rejects an edit or move to an unknown ID', async () => {
-      const { firstStaff, placementDate } = fixture;
-      await expect(setHours(hoursInput(fixture), firstStaff.auth, crypto.randomUUID()))
-        .rejects.toBeInstanceOf(NotFoundError);
-      await expect(setHours({ date: placementDate }, firstStaff.auth, crypto.randomUUID()))
+    it('rejects an edit to an unknown ID', async () => {
+      await expect(setHours(hoursInput(fixture), fixture.firstStaff.auth, crypto.randomUUID()))
         .rejects.toBeInstanceOf(NotFoundError);
     });
 
-    it('preserves the stored note verbatim when placement moves', async () => {
-      const { firstStaff, placementDate } = fixture;
-      const created = await setHours(hoursInput(fixture), firstStaff.auth);
-      const note = '  Stored note with surrounding spaces.  ';
-      await sql`UPDATE time_entries SET note = ${note} WHERE id = ${created.id}`;
-
-      const moved = await setHours({ date: placementDate }, firstStaff.auth, created.id);
-
-      expect(moved).toMatchObject({ date: placementDate, note });
-      expect(await getHoursRows(firstStaff.auth)).toEqual([moved]);
-    });
-
-    it('preserves newer content when calendar placement changes', async () => {
+    it('moves an entry to a date outside every cycle', async () => {
       const { firstStaff } = fixture;
-      const created = await setHours(hoursInput(fixture, { note: 'Original note' }), firstStaff.auth);
-      await setHours(hoursInput(fixture, {
-        programId: fixture.operationsId, category: 'planning_prep', hours: 2.5, note: 'Newer saved note',
-      }), firstStaff.auth, created.id);
+      const created = await setHours(hoursInput(fixture), firstStaff.auth);
       const outsideCycle = '2025-01-15';
-      const moved = await setHours({ date: outsideCycle }, firstStaff.auth, created.id);
-      expect(moved).toEqual(expect.objectContaining({
-        staffId: firstStaff.userId, programId: fixture.operationsId, cycle: null, category: 'planning_prep',
-        date: outsideCycle, hours: 2.5, note: 'Newer saved note',
-      }));
+      const moved = await setHours(hoursInput(fixture, { date: outsideCycle }), firstStaff.auth, created.id);
+      expect(moved).toEqual({ ...created, date: outsideCycle, cycle: null });
       expect(await getHoursRows(firstStaff.auth)).toEqual([moved]);
     });
   });

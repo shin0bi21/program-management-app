@@ -6,8 +6,7 @@ import HoursPayPeriodDashboard from './components/HoursDashboard/HoursPayPeriodD
 import HoursCycleDashboard from './components/HoursDashboard/HoursCycleDashboard/HoursCycleDashboard';
 import HoursTable from './components/HoursTable/HoursTable';
 
-import { useAuth } from '../../../auth/authContext';
-import { getUser } from '../../../auth/storage';
+import { useAuth } from '../../../auth/session';
 import useHoursActions from './hooks/actions/useHoursActions';
 import useHoursReferenceData from './hooks/data/useHoursReferenceData';
 import useHoursPreferences from './hooks/preferences/useHoursPreferences';
@@ -22,10 +21,9 @@ const HOURS_TABLE_QUERY_KEY = [...HOURS_QUERY_KEY, 'table'] as const;
  * @example <Hours /> // table/calendar rows with staff summaries
  */
 export default function Hours() {
-  const { permissions } = useAuth();
+  const { user, permissions } = useAuth();
   const canWrite = permissions.includes('write:hours');
-
-  const currentUserId = getUser()?.id;
+  const currentUserId = user?.id;
 
   // Reference data and preferences.
   const { hoursData, staffData, programData, cycleData } = useHoursReferenceData();

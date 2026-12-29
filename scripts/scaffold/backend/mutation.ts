@@ -33,11 +33,11 @@ function lockRecord(trx: TransactionSql, id: string) {
 }`;
 }
 
-/** Returns the single-flow save outline (POST / and PATCH /:id). @example renderSave('schools') */
+/** Returns the single-flow save outline (POST / and PUT /:id). @example renderSave('schools') */
 function renderSave(table: string): string {
   return `${renderSetup(table)}
 
-// POST / -> setRecord(input, user) | PATCH /:id -> setRecord(input, user, id)
+// POST / -> setRecord(input, user) | PUT /:id -> setRecord(input, user, id)
 return transaction(user.userId, async trx => {
   if (id) await lockRecord(trx, id);
 

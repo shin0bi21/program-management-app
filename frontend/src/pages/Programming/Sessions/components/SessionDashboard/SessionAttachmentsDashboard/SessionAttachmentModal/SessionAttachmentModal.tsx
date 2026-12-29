@@ -47,6 +47,7 @@ function AttachmentForm(props: ModalContentProps<SessionAttachmentModalProps, Sa
     <SessionYouthChecklist
       enrollmentRequired={props.data.session.enrollmentRequired}
       roster={form.roster}
+      savedYouth={props.data.attachment?.youth}
       selectedYouthIds={form.draft.youthIds}
       loading={form.rosterLoading}
       error={form.rosterError}

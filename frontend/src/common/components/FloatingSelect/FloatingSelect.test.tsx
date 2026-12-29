@@ -13,7 +13,7 @@ describe('FloatingSelect', () => {
 
   it('filters loaded choices without changing the controlled selection and resets each open session', () => {
     const onChange = vi.fn<NonNullable<ComponentProps<typeof FloatingSelect>['onChange']>>();
-    const { rerender } = render(<FloatingSelect id="school" ariaLabel="School" value="one" options={options} onChange={onChange} />);
+    const { rerender } = render(<FloatingSelect id="school" ariaLabel="School" value="one" options={options} savedOption={undefined} onChange={onChange} />);
     const input = screen.getByRole('combobox', { name: 'School' });
     fireEvent.click(input);
 
@@ -26,16 +26,32 @@ describe('FloatingSelect', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'School' })).toHaveValue('School One');
 
-    rerender(<FloatingSelect id="school" ariaLabel="School" value="two" options={options} onChange={onChange} />);
+    rerender(<FloatingSelect id="school" ariaLabel="School" value="two" options={options} savedOption={undefined} onChange={onChange} />);
     fireEvent.click(screen.getByRole('combobox', { name: 'School' }));
     expect(screen.getByRole('combobox', { name: 'School' })).toHaveValue('');
     expect(screen.getByRole('option', { name: 'School Two' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getAllByRole('option')).toHaveLength(2);
   });
 
+  it('always offers the saved option, without repeating it when it is already in the list', () => {
+    const savedOption = { id: 'old', label: 'Closed School' };
+    const { rerender } = render(
+      <FloatingSelect id="school" ariaLabel="School" value="old" options={options} savedOption={savedOption} onChange={vi.fn()} />,
+    );
+    const input = screen.getByRole('combobox', { name: 'School' });
+    expect(input).toHaveValue('Closed School');
+    fireEvent.click(input);
+    expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['Closed School', 'School One', 'School Two']);
+
+    rerender(
+      <FloatingSelect id="school" ariaLabel="School" value="one" options={options} savedOption={options[0]} onChange={vi.fn()} />,
+    );
+    expect(screen.getAllByRole('option').map(option => option.textContent)).toEqual(['School One', 'School Two']);
+  });
+
   it('shows no results and never commits arbitrary text on Enter or Escape', () => {
     const onChange = vi.fn<NonNullable<ComponentProps<typeof FloatingSelect>['onChange']>>();
-    render(<FloatingSelect id="school" value="one" options={options} onChange={onChange} />);
+    render(<FloatingSelect id="school" value="one" options={options} savedOption={undefined} onChange={onChange} />);
     const input = screen.getByRole('combobox');
     fireEvent.click(input);
 
@@ -59,6 +75,7 @@ describe('FloatingSelect', () => {
       id: 'school',
       value: 'one',
       options,
+      savedOption: undefined,
       onChange,
       action: { label: 'Add school', onSelect: onAdd },
       optionActions: (option: typeof options[number]) => [{ label: 'Edit', onSelect: () => onEdit(option.id) }],
@@ -82,7 +99,7 @@ describe('FloatingSelect', () => {
   });
 
   it('shows Loading… over any selection and disables the field while choices load', () => {
-    render(<FloatingSelect id="school" value="one" options={options} onChange={vi.fn()} loading />);
+    render(<FloatingSelect id="school" value="one" options={options} savedOption={undefined} onChange={vi.fn()} loading />);
 
     const input = screen.getByRole('combobox');
     expect(input).toBeDisabled();
@@ -91,7 +108,7 @@ describe('FloatingSelect', () => {
   });
 
   it('shows a fixed choice when no onChange is given', () => {
-    render(<FloatingSelect id="school" value="one" options={options} />);
+    render(<FloatingSelect id="school" value="one" options={options} savedOption={undefined} />);
 
     const input = screen.getByRole('combobox');
     expect(input).toBeDisabled();
@@ -99,7 +116,7 @@ describe('FloatingSelect', () => {
   });
 
   it('omits the Clear button inside FloatingSelect', () => {
-    render(<FloatingSelect id="school" ariaLabel="School" value="one" options={options} onChange={vi.fn()} />);
+    render(<FloatingSelect id="school" ariaLabel="School" value="one" options={options} savedOption={undefined} onChange={vi.fn()} />);
 
     expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
   });
@@ -116,7 +133,7 @@ describe('FloatingSelect', () => {
       y: 20,
       toJSON: () => ({}),
     } as DOMRect);
-    render(<FloatingSelect id="school" value="" options={options} onChange={vi.fn()} />);
+    render(<FloatingSelect id="school" value="" options={options} savedOption={undefined} onChange={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('combobox'));
     expect(screen.getByRole('dialog')).toHaveStyle({ width: '360px' });
@@ -128,6 +145,7 @@ describe('FloatingSelect', () => {
       ariaLabel="School"
       value=""
       options={options}
+      savedOption={undefined}
       onChange={vi.fn()}
       action={{ label: 'Add school', onSelect: vi.fn() }}
     />);

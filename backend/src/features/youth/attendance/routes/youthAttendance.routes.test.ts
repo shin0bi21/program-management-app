@@ -3,7 +3,7 @@ import type { AttendanceGroup, AttendanceYouth } from '../../../../common/contra
 import type { ProgramCycleKey } from '../../../programming/programs/common/contracts/programCycle.schemas.ts';
 import { buildApp } from '../../../../app.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../common/test/db.ts';
-import { generateToken } from '../../../../common/test/fixtures/authFixtures.ts';
+import { createTestSession } from '../../../../common/test/fixtures/authFixtures.ts';
 import { deleteTestYouth } from '../../../../common/test/fixtures/youthFixtures.ts';
 
 const app = buildApp();
@@ -27,10 +27,10 @@ describe('Grouped attendance', () => {
   beforeAll(async () => {
     const admin = await seedTestUser({ role: 'admin' });
     adminId = admin.userId;
-    adminToken = generateToken(adminId, 'admin');
+    adminToken = await createTestSession(adminId);
     const staff = await seedTestUser({ role: 'staff' });
     staffId = staff.userId;
-    staffToken = generateToken(staffId, 'staff');
+    staffToken = await createTestSession(staffId);
     const youth = await seedTestUser({ role: 'youth' });
     youthId = youth.userId;
     await sql`INSERT INTO youth_profiles (user_id) VALUES (${youthId})`;
@@ -106,19 +106,15 @@ describe('Grouped attendance', () => {
     await deleteTestUser(adminId);
   });
 
-  it('requires authentication and each read capability', async () => {
-    expect((await app.inject({ method: 'GET', url: '/api/youth/attendance', query: { youthIds: youthId } })).statusCode).toBe(401);
-    for (const missing of ['read:youth_profiles', 'read:attendance', 'read:sessions']) {
-      const permissions = ['read:youth_profiles', 'read:attendance', 'read:sessions'].filter(permission => permission !== missing);
-      const token = generateToken(adminId, 'admin', undefined, permissions);
-      const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${token}` }, query: { youthIds: youthId } });
-      expect(response.statusCode).toBe(403);
-    }
+  it('requires only attendance read access', async () => {
+    const load = async (permissions: string[]) => app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: await createTestSession(adminId, permissions) }, query: { youthIds: youthId } });
+    expect((await load(['read:attendance'])).statusCode).toBe(200);
+    expect((await load(['read:youth_profiles', 'read:sessions', 'read:programs'])).statusCode).toBe(403);
   });
 
   it('validates requested IDs and returns no records for unknown youth', async () => {
     for (const [id, status] of [['invalid', 400], ['00000000-0000-4000-8000-000000000000', 200]] as const) {
-      const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: id } });
+      const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: adminToken }, query: { youthIds: id } });
       expect(response.statusCode).toBe(status);
     }
   });
@@ -132,18 +128,18 @@ describe('Grouped attendance', () => {
     `;
     try {
       const filters = { youthIds: `${youthId},${youth.userId}`, sessionId: primarySessionId };
-      const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: filters });
+      const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: adminToken }, query: filters });
       expect(response.statusCode).toBe(200);
       expect(response.json().groups).toHaveLength(1);
       expect(response.json().groups[0].youth).toHaveLength(2);
       for (const participant of response.json().groups[0].youth) {
         expect(participant.sessions).toEqual([expect.objectContaining({ id: primarySessionId })]);
       }
-      const cohort = await app.inject({ method: 'GET', url: `/api/programs/${enrolledCycle.programId}/cycles/${enrolledCycle.cycleId}/attendance`, headers: { authorization: `Bearer ${adminToken}` }, query: filters });
+      const cohort = await app.inject({ method: 'GET', url: `/api/programs/${enrolledCycle.programId}/cycles/${enrolledCycle.cycleId}/attendance`, cookies: { session: adminToken }, query: filters });
       expect(cohort.json()).toEqual(response.json());
-      const empty = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: '' } });
+      const empty = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: adminToken }, query: { youthIds: '' } });
       expect(empty.json()).toEqual({ groups: [] });
-      const malformed = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, sessionId: 'invalid' } });
+      const malformed = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: adminToken }, query: { youthIds: youthId, sessionId: 'invalid' } });
       expect(malformed.statusCode).toBe(400);
     } finally {
       await sql`DELETE FROM attendance_records WHERE youth_id = ${youth.userId}`;
@@ -152,16 +148,16 @@ describe('Grouped attendance', () => {
   });
 
   it('groups saved records and notes consistently for profile and cohort filters', async () => {
-    const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId } });
+    const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: adminToken }, query: { youthIds: youthId } });
     expect(response.statusCode).toBe(200);
     const groups: AttendanceGroup[] = response.json().groups;
     expect(groups).toHaveLength(2);
     for (const cycle of cycles) {
       const group = groups.find(item => item.programCycle.programId === cycle.programId)!;
-      const filtered = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, ...cycle } });
+      const filtered = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: adminToken }, query: { youthIds: youthId, ...cycle } });
       expect(filtered.statusCode).toBe(200);
       expect(filtered.json()).toEqual({ groups: [group] });
-      const cohort = await app.inject({ method: 'GET', url: `/api/programs/${cycle.programId}/cycles/${cycle.cycleId}/attendance`, headers: { authorization: `Bearer ${adminToken}` } });
+      const cohort = await app.inject({ method: 'GET', url: `/api/programs/${cycle.programId}/cycles/${cycle.cycleId}/attendance`, cookies: { session: adminToken } });
       expect(cohort.statusCode).toBe(200);
       expect(cohort.json().groups[0].youth.find((person: AttendanceYouth) => person.id === youthId)).toEqual(group.youth[0]);
     }
@@ -175,25 +171,23 @@ describe('Grouped attendance', () => {
     expect(session.sessionNotes).toHaveLength(2);
     expect(session.sessionNotes.map(note => note.id).sort()).toEqual([...noteIds].sort());
 
-    const scoped = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${staffToken}` }, query: { youthIds: youthId } });
+    const scoped = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: staffToken }, query: { youthIds: youthId } });
     expect(scoped.json()).toEqual({ groups: [enrolled] });
   });
 
-  it('validates filters and preserves explicit-target authorization and missing-assignment errors', async () => {
+  it('validates filters, requires access to a requested program, and matches nothing for an unknown cycle', async () => {
     const malformedFilters: Array<Record<string, string>> = [{ cycleId: 'invalid' }, { programId: 'invalid' }];
     for (const query of malformedFilters) {
-      const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, ...query } });
+      const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: adminToken }, query: { youthIds: youthId, ...query } });
       expect(response.statusCode).toBe(400);
     }
-    const denied = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${staffToken}` }, query: { youthIds: youthId, ...openCycle } });
+    const denied = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: staffToken }, query: { youthIds: youthId, ...openCycle } });
     expect(denied.statusCode).toBe(403);
-    const missing = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${staffToken}` }, query: { youthIds: youthId, programId: enrolledCycle.programId, cycleId: '00000000-0000-4000-8000-000000000000' } });
-    expect(missing.statusCode).toBe(404);
-    const unmatched = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, cycleId: '00000000-0000-4000-8000-000000000000' } });
+    const unmatched = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: adminToken }, query: { youthIds: youthId, cycleId: '00000000-0000-4000-8000-000000000000' } });
     expect(unmatched.json()).toEqual({ groups: [] });
   });
 
-  it('filters a cycle across programs and keeps program/cycle selections on the same assignment', async () => {
+  it('filters attendance by cycle across programs and by program', async () => {
     await sql`INSERT INTO program_cycle_assignments (program_id, cycle_id) VALUES (${openProgramId}, ${enrolledCycle.cycleId})`;
     const [session] = await sql<{ id: string }[]>`
       INSERT INTO program_sessions (program_id, title, date, start_time, end_time)
@@ -202,16 +196,14 @@ describe('Grouped attendance', () => {
     if (!session) throw new Error('Failed to seed shared cycle session');
     try {
       await sql`INSERT INTO attendance_records (session_id, youth_id, status) VALUES (${session.id}, ${youthId}, 'present')`;
-      const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, cycleId: enrolledCycle.cycleId } });
+      const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: adminToken }, query: { youthIds: youthId, cycleId: enrolledCycle.cycleId } });
       expect(response.json().groups).toHaveLength(2);
       expect(response.json().groups.map((group: { programCycle: { cycleId: string } }) => group.programCycle.cycleId))
         .toEqual([enrolledCycle.cycleId, enrolledCycle.cycleId]);
-      const selected = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, programId: openProgramId } });
+      const selected = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: adminToken }, query: { youthIds: youthId, programId: openProgramId } });
       expect(selected.json().groups).toHaveLength(1);
       expect(selected.json().groups[0].youth[0].sessions).toHaveLength(2);
       expect(selected.json().groups.every((group: { programCycle: { programId: string } }) => group.programCycle.programId === openProgramId)).toBe(true);
-      const mismatched = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, programId: enrolledProgramId, cycleId: openCycle.cycleId } });
-      expect(mismatched.statusCode).toBe(404);
     } finally {
       await sql`DELETE FROM attendance_records WHERE session_id = ${session.id}`;
       await sql`DELETE FROM program_sessions WHERE id = ${session.id}`;
@@ -227,7 +219,7 @@ describe('Grouped attendance', () => {
         INSERT INTO program_enrollments (program_id, cycle_id, youth_id, enrolled_on)
         VALUES (${enrolledProgramId}, ${enrolledCycle.cycleId}, ${youth.userId}, CURRENT_DATE - 30)
       `;
-      const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youth.userId } });
+      const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: adminToken }, query: { youthIds: youth.userId } });
       expect(response.statusCode).toBe(200);
       expect(response.json()).toEqual({ groups: [] });
     } finally {
@@ -249,7 +241,7 @@ describe('Grouped attendance', () => {
       for (const session of sessions) {
         await sql`INSERT INTO attendance_records (session_id, youth_id, status) VALUES (${session.id}, ${youthId}, 'absent')`;
       }
-      const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, ...enrolledCycle } });
+      const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: adminToken }, query: { youthIds: youthId, ...enrolledCycle } });
       const participant = response.json().groups[0].youth[0];
       expect(participant).toEqual(expect.objectContaining({ presentCount: 1, lateCount: 1, absentCount: 1 }));
       expect(participant.sessions).toEqual(expect.arrayContaining([
@@ -281,8 +273,8 @@ describe('Grouped attendance', () => {
       const [enrolledProgramId, openProgramIdFromList] = programIds;
       if (!enrolledProgramId || !openProgramIdFromList) throw new Error('Expected two seeded programs');
       ({ cycleId } = await seedTestProgramCycle({ programId: enrolledProgramId, ...dates }));
-      const youth = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, firstName: 'Attendance' } });
-      const otherYouth = await app.inject({ method: 'POST', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, payload: { ...baseYouth, firstName: 'OtherAttendance' } });
+      const youth = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, firstName: 'Attendance' } });
+      const otherYouth = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, firstName: 'OtherAttendance' } });
       youthId = youth.json().id;
       otherYouthId = otherYouth.json().id;
 
@@ -338,15 +330,13 @@ describe('Grouped attendance', () => {
       await deleteTestProgramCycle(openProgramId, openCycleId);
     });
 
-    it('requires authentication and every attendance-save capability', async () => {
-      const path = `/api/youth/${youthId}/programs/${enrolledProgramId}/cycles/${cycleId}/attendance`;
-      expect((await app.inject({ method: 'PUT', url: path, payload: { records: [] } })).statusCode).toBe(401);
-      const required = ['read:youth_profiles', 'write:attendance', 'read:sessions'];
-      for (const missing of required) {
-        const permissions = required.filter(permission => permission !== missing);
-        const response = await app.inject({ method: 'PUT', url: path, headers: { authorization: `Bearer ${generateToken(adminId, 'admin', undefined, permissions)}` }, payload: { records: [] } });
-        expect(response.statusCode).toBe(403);
-      }
+    it('requires only attendance write access and leaves out rows the user cannot read', async () => {
+      const save = async (permissions: string[]) => app.inject({ method: 'PUT', url: `/api/youth/${youthId}/programs/${enrolledProgramId}/cycles/${cycleId}/attendance`, cookies: { session: await createTestSession(adminId, permissions) }, payload: { records: [{ sessionId: firstSessionId, status: 'present' }] } });
+      expect((await save(['read:attendance', 'read:youth_profiles', 'read:sessions'])).statusCode).toBe(403);
+
+      const saved = await save(['write:attendance']);
+      expect(saved.statusCode).toBe(200);
+      expect(saved.json()).toEqual({ attendance: expect.any(Object) });
     });
 
     it('replaces one youth attendance without changing another youth', async () => {
@@ -357,7 +347,7 @@ describe('Grouped attendance', () => {
         INSERT INTO attendance_records (session_id, youth_id, status)
         VALUES (${secondSessionId}, ${youthId}, 'present')
       `;
-      const response = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}/programs/${enrolledProgramId}/cycles/${cycleId}/attendance`, headers: { authorization: `Bearer ${adminToken}` }, payload: { records: [
+      const response = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}/programs/${enrolledProgramId}/cycles/${cycleId}/attendance`, cookies: { session: adminToken }, payload: { records: [
           { sessionId: firstSessionId, status: 'late', notes: 'Arrived after kickoff' },
           { sessionId: secondSessionId, status: null },
         ] } });
@@ -366,14 +356,14 @@ describe('Grouped attendance', () => {
       expect(response.json().attendance.groups[0].youth[0].sessions).toEqual(expect.arrayContaining([
         expect.objectContaining({ id: firstSessionId, status: 'late', notes: 'Arrived after kickoff' }),
       ]));
-      const listedYouth = await app.inject({ method: 'GET', url: '/api/youth', headers: { authorization: `Bearer ${adminToken}` }, query: { programIds: enrolledProgramId, cycleIds: cycleId } });
+      const listedYouth = await app.inject({ method: 'GET', url: '/api/youth', cookies: { session: adminToken }, query: { programIds: enrolledProgramId, cycleIds: cycleId } });
       expect(response.json().updatedYouth).toEqual(listedYouth.json().rows.find((youth: { id: string }) => youth.id === youthId));
-      const listedSessions = await app.inject({ method: 'GET', url: '/api/sessions', headers: { authorization: `Bearer ${adminToken}` } });
+      const listedSessions = await app.inject({ method: 'GET', url: '/api/sessions', cookies: { session: adminToken } });
       expect(response.json().updatedSessions).toEqual(expect.arrayContaining([
         listedSessions.json().rows.find((session: { id: string }) => session.id === firstSessionId),
       ]));
       expect(response.json().updatedProgramCycle).toEqual(expect.objectContaining({ programId: enrolledProgramId, cycleId }));
-      const readback = await app.inject({ method: 'GET', url: '/api/youth/attendance', headers: { authorization: `Bearer ${adminToken}` }, query: { youthIds: youthId, programId: enrolledProgramId, cycleId } });
+      const readback = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: adminToken }, query: { youthIds: youthId, programId: enrolledProgramId, cycleId } });
       expect(response.json().attendance).toEqual(readback.json());
       const [after] = await sql<{ id: string }[]>`
         SELECT id FROM attendance_records WHERE session_id = ${firstSessionId} AND youth_id = ${youthId}
@@ -392,16 +382,16 @@ describe('Grouped attendance', () => {
         INSERT INTO attendance_records (session_id, youth_id, status)
         VALUES (${secondSessionId}, ${youthId}, 'present')
       `;
-      const response = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}/programs/${enrolledProgramId}/cycles/${cycleId}/attendance`, headers: { authorization: `Bearer ${adminToken}` }, payload: { records: [{ sessionId: firstSessionId, status: 'absent' }] } });
+      const response = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}/programs/${enrolledProgramId}/cycles/${cycleId}/attendance`, cookies: { session: adminToken }, payload: { records: [{ sessionId: firstSessionId, status: 'absent' }] } });
 
       expect(response.statusCode).toBe(409);
     });
 
     it('limits open-program youth attendance to attended or unmarked', async () => {
-      const rejected = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}/programs/${openProgramId}/cycles/${openCycleId}/attendance`, headers: { authorization: `Bearer ${adminToken}` }, payload: { records: [{ sessionId: openSessionId, status: 'late' }] } });
+      const rejected = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}/programs/${openProgramId}/cycles/${openCycleId}/attendance`, cookies: { session: adminToken }, payload: { records: [{ sessionId: openSessionId, status: 'late' }] } });
       expect(rejected.statusCode).toBe(409);
 
-      const saved = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}/programs/${openProgramId}/cycles/${openCycleId}/attendance`, headers: { authorization: `Bearer ${adminToken}` }, payload: { records: [{ sessionId: openSessionId, status: 'present' }] } });
+      const saved = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}/programs/${openProgramId}/cycles/${openCycleId}/attendance`, cookies: { session: adminToken }, payload: { records: [{ sessionId: openSessionId, status: 'present' }] } });
       expect(saved.statusCode).toBe(200);
       expect(saved.json().attendance.groups[0].youth[0].sessions[0]).toEqual(expect.objectContaining({
         id: openSessionId,

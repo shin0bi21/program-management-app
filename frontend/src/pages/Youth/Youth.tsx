@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useAuth } from '../../auth/authContext';
+import { useAuth } from '../../auth/session';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import Button from '../../common/components/Button/Button';
 import { type MessageValue } from '../../common/components/MessageOverlay/MessageOverlay';
@@ -25,12 +25,9 @@ export default function Youth() {
   // Permissions and services.
   const { permissions } = useAuth();
   const canWrite = permissions.includes('write:youth_profiles');
-  const canReadAttendance = permissions.includes('read:attendance') && permissions.includes('read:sessions');
-  const canManageAttendance = canReadAttendance && permissions.includes('write:attendance');
+  const canReadAttendance = permissions.includes('read:attendance');
+  const canManageAttendance = permissions.includes('write:attendance');
   const canManageSessionNotes = permissions.includes('write:sessions');
-  const canViewAttendanceReport = permissions.includes('read:programs')
-    && permissions.includes('read:attendance')
-    && permissions.includes('read:sessions');
 
   // Reference data and preferences.
   const { programData, cycleData, schoolData } = useYouthReferenceData();
@@ -85,7 +82,6 @@ export default function Youth() {
         canManageSessionNotes={canManageSessionNotes}
         youth={selectedProfile}
         onSave={actions.saveAttendance}
-        canViewReport={canViewAttendanceReport}
       />}
       <YouthNotesDashboard
         youthId={selectedProfileId}

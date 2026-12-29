@@ -35,9 +35,9 @@ export function useYouthActions({ youthQueryKey, youthTableQueryKey, onYouthSync
     onYouthSynced(savedYouth);
   }, [queryClient, youthTableQueryKey, onYouthSynced]);
 
-  const syncAttendance = useCallback((saved: SetYouthAttendanceResult) => {
-    syncSavedYouth(saved.updatedYouth);
-    void queryClient.invalidateQueries({ queryKey: [...youthQueryKey, 'attendance', saved.updatedYouth.id] });
+  const syncAttendance = useCallback((youthId: YouthProfile['id'], saved: SetYouthAttendanceResult) => {
+    if (saved.updatedYouth) syncSavedYouth(saved.updatedYouth);
+    void queryClient.invalidateQueries({ queryKey: [...youthQueryKey, 'attendance', youthId] });
     for (const session of saved.updatedSessions ?? []) {
       replaceInfiniteListRow(queryClient, ['sessions', 'table'], session);
       void queryClient.invalidateQueries({ queryKey: ['sessions', session.id, 'roster'] });
@@ -74,7 +74,8 @@ export function useYouthActions({ youthQueryKey, youthTableQueryKey, onYouthSync
 
   // Attendance workflow.
   const saveAttendance = useCallback(async (...args: Parameters<typeof setAttendance>) => {
-    syncAttendance(await setAttendance(...args));
+    const [youthId] = args;
+    syncAttendance(youthId, await setAttendance(...args));
   }, [syncAttendance]);
 
   return {

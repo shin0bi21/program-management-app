@@ -1,4 +1,4 @@
-import { useAuth } from '../../../auth/authContext';
+import { useAuth } from '../../../auth/session';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import type { MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
 import Button from '../../../common/components/Button/Button';

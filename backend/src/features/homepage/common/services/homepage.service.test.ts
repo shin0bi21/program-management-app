@@ -2,7 +2,7 @@ import { access } from 'fs/promises';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import sharp from 'sharp';
 import { NotFoundError } from '../../../../common/errors.ts';
-import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../common/types/auth.ts';
 import type { UploadedFile } from '../../../../common/services/uploadFileService.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../common/test/db.ts';
 import { birthDateForAge } from '../../../../common/test/fixtures/dateFixtures.ts';
@@ -22,7 +22,7 @@ describe('homepageService', () => {
   const leadLastName = `HomepageLead-${Date.now()}`;
   let pngFixture: Buffer;
   let staffId: string;
-  let staffUser: AccessTokenPayload;
+  let staffUser: SessionUser;
   let programId: string;
   let cycleId: string;
   let sessionIds: string[];
@@ -41,10 +41,6 @@ describe('homepageService', () => {
       role: 'staff',
       email: staff.email,
       permissions: ['read:homepage', 'write:homepage'],
-      jti: 'homepage-service-test',
-      tokenType: 'access',
-      iat: 0,
-      exp: 1,
     };
 
     const [program] = await sql<{ id: string }[]>`

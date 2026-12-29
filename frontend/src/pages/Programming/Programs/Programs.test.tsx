@@ -36,7 +36,7 @@ vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getProgramCategoryReferences: vi.fn(),
 }));
 const auth = vi.hoisted(() => ({ permissions: [] as string[] }));
-vi.mock('../../../auth/authContext', () => ({ useAuth: () => auth }));
+vi.mock('../../../auth/session', () => ({ useAuth: () => auth }));
 
 const program: Program = {
   id: 'program-1', title: 'Soft Skills', description: 'Life skills', enrollmentRequired: true,
@@ -54,7 +54,7 @@ describe('Programs', () => {
     Object.assign(children, {
       table: null, overview: null,
     });
-    auth.permissions = ['read:programs', 'write:programs', 'write:enrollments', 'read:youth_profiles', 'read:attendance', 'read:sessions'];
+    auth.permissions = ['read:programs', 'write:programs', 'read:enrollments', 'write:enrollments', 'read:attendance'];
     vi.mocked(getCycleReferences).mockResolvedValue([cycle]);
     vi.mocked(getProgramCategoryReferences).mockResolvedValue([
       { id: 'session', name: 'Session' },
@@ -64,12 +64,12 @@ describe('Programs', () => {
   });
 
   // Entry and readiness.
-  it('allows roster management for assigned staff without program editing', async () => {
-    auth.permissions = ['read:programs', 'write:enrollments', 'read:youth_profiles'];
+  it('allows enrollment management for assigned staff without program editing', async () => {
+    auth.permissions = ['read:programs', 'read:enrollments', 'write:enrollments'];
     renderPage();
     await screen.findByTestId('program-table');
 
-    expect(children.overview?.canManageRoster).toBe(true);
+    expect(children.overview?.canManageEnrollments).toBe(true);
     expect(children.overview?.canViewYouthReport).toBe(false);
     expect(children.table?.canWrite).toBe(false);
     expect(screen.queryByRole('button', { name: '+ Add Program' })).not.toBeInTheDocument();
@@ -78,13 +78,13 @@ describe('Programs', () => {
   it.each([
     ['read:programs'],
     ['read:programs', 'write:enrollments'],
-    ['read:programs', 'read:youth_profiles'],
-  ])('requires enrollment write and youth read access for roster entry: %j', async (...permissions) => {
+    ['read:programs', 'read:enrollments'],
+  ])('requires enrollment read and write access to manage enrollments: %j', async (...permissions) => {
     auth.permissions = permissions;
     renderPage();
     await screen.findByTestId('program-table');
 
-    expect(children.overview?.canManageRoster).toBe(false);
+    expect(children.overview?.canManageEnrollments).toBe(false);
   });
 
   // Selection and coordination.

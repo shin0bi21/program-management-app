@@ -1,5 +1,5 @@
 import { sql } from '../../../../../common/db/client.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import type { Task } from '../../common/contracts/task.schemas.ts';
 import { buildTaskFilters, getTaskRows } from '../../common/services/task.service.ts';
 import type { TaskCalendarQuery } from '../contracts/taskCalendar.schemas.ts';
@@ -11,7 +11,7 @@ import type { TaskCalendarQuery } from '../contracts/taskCalendar.schemas.ts';
  * @example getTaskCalendarData(user, query) // complete matching tasks
  */
 export async function getTaskCalendarData(
-  user: AccessTokenPayload,
+  user: SessionUser,
   query: TaskCalendarQuery,
 ) {
   const appliedFilters = buildTaskFilters(query);

@@ -34,6 +34,7 @@ function LeadNoteForm(props: ModalContentProps<LeadNoteModalProps, LeadNote['det
     categoryLabel="Category"
     category="follow_up"
     categoryOptions={[{ id: 'follow_up', name: 'Follow-up' }]}
+    savedCategory={undefined}
     detailsField={form.register('details')}
     errors={form.errors}
     maxLength={500}

@@ -279,16 +279,6 @@ export interface StaffProfiles {
   user_id: string;
 }
 
-export interface SystemRevokedTokens {
-  blacklisted_at: Generated<Timestamp | null>;
-  expires_at: Timestamp;
-  id: Generated<string>;
-  jti: string;
-  reason: string | null;
-  token_hash: string;
-  user_id: string;
-}
-
 export interface Tasks {
   category: string;
   created_at: Generated<Timestamp>;
@@ -386,18 +376,6 @@ export interface UserProgramAssignments {
   user_id: string;
 }
 
-export interface UserRefreshTokens {
-  created_at: Generated<Timestamp | null>;
-  expires_at: Timestamp;
-  id: Generated<string>;
-  jti: string;
-  replaced_by: string | null;
-  revoked_at: Timestamp | null;
-  token_family: string;
-  token_hash: string;
-  user_id: string;
-}
-
 export interface UserRoleHasPermissions {
   created_at: Generated<Timestamp>;
   created_by: string | null;
@@ -420,6 +398,14 @@ export interface Users {
   last_name: string;
   photo_file_id: string | null;
   role_id: string;
+}
+
+export interface UserSessions {
+  created_at: Generated<Timestamp>;
+  expires_at: Timestamp;
+  id: Generated<string>;
+  token_hash: string;
+  user_id: string;
 }
 
 export interface UserTrustedDevices {
@@ -474,7 +460,6 @@ export interface DB {
   session_note_has_youth: SessionNoteHasYouth;
   session_notes: SessionNotes;
   staff_profiles: StaffProfiles;
-  system_revoked_tokens: SystemRevokedTokens;
   tasks: Tasks;
   time_entries: TimeEntries;
   user_auth_codes: UserAuthCodes;
@@ -485,9 +470,9 @@ export interface DB {
   user_permissions: UserPermissions;
   user_preferences: UserPreferences;
   user_program_assignments: UserProgramAssignments;
-  user_refresh_tokens: UserRefreshTokens;
   user_role_has_permissions: UserRoleHasPermissions;
   user_roles: UserRoles;
+  user_sessions: UserSessions;
   user_trusted_devices: UserTrustedDevices;
   users: Users;
   youth_profile_notes: YouthProfileNotes;

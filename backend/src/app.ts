@@ -6,10 +6,10 @@ import helmet from '@fastify/helmet';
 import multipart from '@fastify/multipart';
 import { serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod';
 import { checkConnection } from './common/db/client.ts';
-import { NotFoundError } from './common/errors.ts';
+import { ForbiddenError, NotFoundError } from './common/errors.ts';
 import { handleError } from './common/http/errorHandler.ts';
 import { registerRateLimits } from './common/http/rateLimits.ts';
-import authRoutes from './features/auth/common/routes/auth.routes.ts';
+import authRoutes from './features/auth/routes/auth.routes.ts';
 import homepageRoutes from './features/homepage/common/routes/homepage.routes.ts';
 import publicHomepageRoutes from './features/homepage/common/routes/publicHomepage.routes.ts';
 import leadRoutes from './features/outreach/leads/common/routes/lead.routes.ts';
@@ -61,9 +61,10 @@ export function buildApp() {
 
   server.register(helmet, { contentSecurityPolicy: false, crossOriginEmbedderPolicy: false });
   server.register(cors, {
+    // Browsers send Origin on every cross-site write, so this also stops other sites using the session cookie (CSRF).
     origin: (origin, callback) => {
       if (!origin || allowedOrigins.has(origin)) callback(null, true);
-      else callback(new Error('Not allowed by CORS'), false);
+      else callback(new ForbiddenError('Not allowed by CORS'), false);
     },
     // Required for cross-origin preflights (e.g. local dev on different ports); @fastify/cors defaults to GET, HEAD, POST.
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],

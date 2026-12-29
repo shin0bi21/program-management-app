@@ -28,7 +28,7 @@ export function updateProgramCycleAssignments(
 }
 
 /**
- * Reconciles saved assignments and Youth rows, then refreshes roster eligibility and attendance summaries.
+ * Reconciles saved assignments and Youth rows, then refreshes enrollment eligibility and attendance summaries.
  * @param queryClient - Cache shared by program, cycle, and Youth views.
  * @param changes - Authoritative assignment changes and affected youth returned by the save.
  * @example syncProgramCycleAssignmentChanges(client, saved) // updates rows and refreshes affected views
@@ -49,6 +49,6 @@ export function syncProgramCycleAssignmentChanges(
     void queryClient.invalidateQueries({ queryKey: PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY });
   }
   void queryClient.invalidateQueries({ queryKey: ['programs', 'cycle-attendance'] });
-  void queryClient.invalidateQueries({ queryKey: ['programs', 'roster-youth'] });
+  void queryClient.invalidateQueries({ queryKey: ['programs', 'enrollments'] });
   void queryClient.invalidateQueries({ queryKey: ['youth', 'attendance'] });
 }

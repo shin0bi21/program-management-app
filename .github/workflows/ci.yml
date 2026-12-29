@@ -189,7 +189,6 @@ jobs:
           BACKEND_CHANGED_PATHS: ${{ needs.changes.outputs.backend_changed_paths }}
           DATABASE_URL: postgresql://test:test@localhost:5432/myapp_test
           JWT_SECRET: ci-test-secret
-          REFRESH_SECRET: ci-test-refresh-secret
           FRONTEND_URL: http://localhost:5173
           EMAIL_USER: test@example.com
           EMAIL_PASS: test
@@ -258,6 +257,22 @@ jobs:
       - name: Build (includes tsc)
         working-directory: frontend
         run: npm run build
+
+  deploy-rehearsal:
+    name: Deploy Rehearsal
+    needs: changes
+    if: needs.changes.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Deploy over current main with real containers
+        run: bash scripts/ci/rehearse-deploy.sh
 
   production-compose:
     name: Production Compose Validation

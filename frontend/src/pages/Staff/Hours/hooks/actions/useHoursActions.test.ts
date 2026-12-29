@@ -109,15 +109,15 @@ describe('useHoursActions', () => {
     ]);
   });
 
-  it('updates saved placement and refreshes the table and summaries', async () => {
+  it('saves the full entry on a move and refreshes the table and summaries', async () => {
     vi.mocked(setHours).mockResolvedValue(entry);
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
-    const stale = { ...entry, date: '2026-08-18', note: 'Stale note' };
+    const { staffId, programId, category, date, hours, note } = entry;
 
-    await act(async () => rendered.result.current.move(stale, entry.date));
+    await act(async () => rendered.result.current.move({ ...entry, date: '2026-08-18' }, date));
 
-    expect(setHours).toHaveBeenCalledWith({ date: entry.date }, stale.id);
+    expect(setHours).toHaveBeenCalledWith({ staffId, programId, category, date, hours, note }, entry.id);
     expect(rendered.calendar.upsert.mock.calls).toEqual([[entry]]);
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
       ['hours', 'table'], ['hours', 'dashboard'],

@@ -1,12 +1,12 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db.ts';
 import { NotFoundError } from '../../../../../common/errors.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { deleteLeadNote, getLeadNotes, setLeadNote } from './leadNote.service.ts';
 import { setLead } from '../../common/services/lead.service.ts';
 
 describe('leadNoteService', () => {
-  let staffUser: AccessTokenPayload;
+  let staffUser: SessionUser;
 
   beforeAll(async () => {
     const staff = await seedTestUser({ email: `lead-note-staff-${Date.now()}@test.local`, role: 'staff' });
@@ -15,10 +15,6 @@ describe('leadNoteService', () => {
       email: staff.email,
       role: 'staff',
       permissions: ['read:outreach', 'write:outreach'],
-      tokenType: 'access',
-      iat: 0,
-      exp: 0,
-      jti: 'lead-note-test',
     };
   });
 
@@ -74,7 +70,7 @@ describe('leadNoteService', () => {
   });
 });
 
-function seedLead(user: AccessTokenPayload) {
+function seedLead(user: SessionUser) {
   return setLead({
     youthFirstName: 'Followup',
     youthLastName: 'Prospect',

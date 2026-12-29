@@ -22,6 +22,7 @@ export default function ProfileNoteModal(data: ProfileNoteModalProps) {
 /** Collects and validates the category and details for the note. */
 function ProfileNoteForm(props: ModalContentProps<ProfileNoteModalProps, SetYouthProfileNoteInput>) {
   const form = useProfileNoteModal(props.data);
+  const { note } = props.data;
 
   return <NoteForm
     formId={props.formId}
@@ -29,6 +30,7 @@ function ProfileNoteForm(props: ModalContentProps<ProfileNoteModalProps, SetYout
     categoryLabel="Category"
     category={form.draft.category ?? ''}
     categoryOptions={form.categoryOptions}
+    savedCategory={note && { id: note.category, label: note.categoryLabel }}
     detailsField={form.register('details')}
     errors={form.errors}
     onCategoryChange={form.selectCategory}

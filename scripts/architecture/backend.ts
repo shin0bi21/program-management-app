@@ -40,6 +40,7 @@ function isBackendLayer(folder: string): folder is BackendLayerFolder {
 /**
  * Checks the owner directory and suffix of a backend module or colocated test.
  * Layout: `backend/src/features/<feature|area/feature>/<common|capability>/<contracts|policies|routes|services>/<name>.<suffix>.ts`
+ * A standalone feature with a single part, such as `auth`, holds its layers directly instead of in `common/`.
  * @param path - Path relative to the repository root, under backend/src/features.
  * @returns A diagnostic when the module is outside the feature layout.
  * @example featureStructureViolation('backend/src/features/staff/hours/calendar/services/hoursCalendar.service.ts') // undefined
@@ -50,12 +51,11 @@ export function featureStructureViolation(path: string): string | undefined {
   }
 
   const parts = path.slice(BACKEND_FEATURE_ROOT.length + 1).split('/');
-  if (parts.length < 4) {
-    return 'Place feature modules under a capability (or common) in contracts/, policies/, routes/, or services/.';
-  }
-
-  const [capability, folder, filename] = parts.slice(-3);
-  if (!capability || !folder || !filename || !isBackendFeaturePath(parts.slice(0, -3)) || !isCamelCase(capability) || !isBackendLayer(folder)) {
+  const [folder, filename] = parts.slice(-2);
+  const owner = parts.slice(0, -2);
+  const inFeature = owner.length === 1 && isBackendFeaturePath(owner);
+  const inCapability = isBackendFeaturePath(owner.slice(0, -1)) && isCamelCase(owner.at(-1)!);
+  if (!folder || !filename || !(inFeature || inCapability) || !isBackendLayer(folder)) {
     return 'Place feature modules under a capability (or common) in contracts/, policies/, routes/, or services/.';
   }
 

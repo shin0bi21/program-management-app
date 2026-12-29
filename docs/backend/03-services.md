@@ -57,24 +57,26 @@ Add each operation your feature needs, then continue to
 ### Save a Record
 
 One form saves through one function, `set<Domain>(input, user, id?)`. Without an
-`id` it creates the record; with one, it updates only the fields sent. Print the
-outline:
+`id` it creates the record; with one, it replaces the record's editable fields.
+Print the outline:
 
 ```bash
 npm run --silent scaffold:backend -- mutation save <table>
 ```
 
-The outline runs these steps with the helpers in `common/services/dataService.ts`:
+A save runs these steps. The outline covers all but step 3, using the helpers in
+`common/services/dataService.ts`:
 
 | Step | Helper |
 |---|---|
 | 1. Open the audited transaction | `transaction(user.userId, ..., <DOMAIN>_CONSTRAINTS)` |
 | 2. On update, lock the row and confirm the user may change it | `lockRow(trx, table, id, read, notFound)` |
-| 3. Insert or update | `setRow(trx, table, values, id?)` |
-| 4. Read the saved row back with the row query | `validateRow(rows, table)` |
+| 3. [Check new choices](02-permissions-and-policies.md#3-check-new-choices) of program or staff member | `assertProgramChoice(...)`, `assertStaffChoice(...)` |
+| 4. Insert or update | `setRow(trx, table, values, id?)` |
+| 5. Read the saved row back with the row query | `validateRow(rows, table)` |
 
 Values that are only set when creating, such as a starting status, are added
-before step 3:
+before step 4:
 
 ```ts
 const values = id ? editable : { ...editable, status: 'open' };

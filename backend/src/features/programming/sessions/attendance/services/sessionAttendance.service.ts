@@ -2,7 +2,7 @@ import { sql, type QuerySql } from '../../../../../common/db/client.ts';
 import { ConflictError, InternalServerError, NotFoundError } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { getYouthRows } from '../../../../youth/common/services/youth.service.ts';
 import { getProgramCycleRowsByKeys } from '../../../programs/common/services/programCycles.service.ts';
 import { buildSessionFilters, getSessionRows } from '../../common/services/session.service.ts';
@@ -18,7 +18,7 @@ import type { SessionRosterMember, SetSessionAttendanceInput } from '../contract
 export async function setSessionAttendance(
   sessionId: string,
   data: SetSessionAttendanceInput,
-  user: AccessTokenPayload,
+  user: SessionUser,
 ) {
   return transaction(user.userId, async trx => {
     // 1. Lock the session.

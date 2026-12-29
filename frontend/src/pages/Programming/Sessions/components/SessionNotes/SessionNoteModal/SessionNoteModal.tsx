@@ -27,6 +27,7 @@ export default function SessionNoteModal(data: SessionNoteModalProps) {
 /** Validates a note and any optional youth links. */
 function SessionNoteForm(props: ModalContentProps<SessionNoteModalProps, SetSessionNoteInput>) {
   const form = useSessionNoteModal(props.data);
+  const { note } = props.data;
 
   return <NoteForm
     formId={props.formId}
@@ -34,6 +35,7 @@ function SessionNoteForm(props: ModalContentProps<SessionNoteModalProps, SetSess
     categoryLabel="Category"
     category={form.draft.category ?? ''}
     categoryOptions={form.categoryOptions}
+    savedCategory={note ? { id: note.category, label: note.categoryLabel } : undefined}
     detailsField={form.register('details')}
     errors={form.errors}
     onCategoryChange={form.selectCategory}
@@ -42,6 +44,7 @@ function SessionNoteForm(props: ModalContentProps<SessionNoteModalProps, SetSess
     {!props.data.hideYouthSelection && <SessionYouthChecklist
       enrollmentRequired={props.data.session.enrollmentRequired}
       roster={form.roster}
+      savedYouth={note?.youth}
       selectedYouthIds={form.draft.youthIds ?? []}
       loading={form.rosterLoading}
       error={form.rosterError}

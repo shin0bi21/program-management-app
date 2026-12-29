@@ -17,7 +17,7 @@ export function StandardFields() {
       <input id="field-date" type="date" defaultValue="2026-10-30" />
     </FormField>
     <FormField id="field-cycle" label="Cycle">
-      <FloatingSelect id="field-cycle" value={cycle} options={options} onChange={setCycle} />
+      <FloatingSelect id="field-cycle" value={cycle} options={options} savedOption={undefined} onChange={setCycle} />
     </FormField>
     <fieldset className="form-field-group">
       <legend>Assigned cycles</legend>
@@ -25,7 +25,8 @@ export function StandardFields() {
         variant="form"
         ariaLabel="Assigned cycles"
         options={options}
-        value={selected}
+        savedOptions={undefined}
+        selectedIds={selected}
         onChange={setSelected}
       />
     </fieldset>

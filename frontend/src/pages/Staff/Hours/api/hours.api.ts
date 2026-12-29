@@ -11,15 +11,13 @@ export function getHoursReferenceData(opts?: RequestOptions): Promise<HoursRefer
 }
 
 /**
- * Creates or updates an Hours entry (keeping omitted fields on edit) and returns its complete saved record.
- * @param input - Complete entry fields on create, or the fields to change on an existing entry.
+ * Creates or updates an Hours entry and returns its complete saved record.
+ * @param input - Complete entry fields.
  * @param id - Saved entry ID to update; omit it to create an entry.
- * @example setHours({ date: '2026-08-20' }, itemId) // omit the ID to create with full input
+ * @example setHours(input, itemId) // replaces the entry's saved fields
  */
-export function setHours(input: SetHoursInput, id?: Hours['id']): Promise<Hours>;
-export function setHours(input: Partial<SetHoursInput>, id: Hours['id']): Promise<Hours>;
-export function setHours(input: SetHoursInput | Partial<SetHoursInput>, id?: Hours['id']): Promise<Hours> {
-  if (id) return apiClient.patch<Hours>(`/hours/${id}`, input);
+export function setHours(input: SetHoursInput, id?: Hours['id']): Promise<Hours> {
+  if (id) return apiClient.put<Hours>(`/hours/${id}`, input);
 
   return apiClient.post<Hours>('/hours', input);
 }

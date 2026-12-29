@@ -42,7 +42,7 @@ in; [Authentication](auth.md) explains how it works.
 | `backend/src/common/contracts/` | Schemas and validators shared across features |
 | `backend/src/common/errors.ts` | Typed errors, failure classification, and safe diagnostics |
 | `backend/src/common/types/` | Runtime-independent contracts and generated database types |
-| `backend/src/common/test/` | Test environment, setup, database helpers, auth tokens, and shared fixtures; excluded from builds |
+| `backend/src/common/test/` | Test environment, setup, database helpers, test sessions, and shared fixtures; excluded from builds |
 | `backend/src/features/` | One folder per page, laid out below |
 | `backend/db/` | Schema and data migrations, the migration runner, and seed scripts |
 | `backend/integrations/` | Script-only external API utilities |
@@ -51,8 +51,9 @@ in; [Authentication](auth.md) explains how it works.
 
 Each feature owns its routes, policies, services, and contracts. Put shared
 code in `common/` and give each additional capability its own folder, with a layer
-folder only when it has a file to own. Product areas such as `staff` are a fixed
-list in the architecture file below; add one there before using it.
+folder only when it has a file to own. A standalone feature with a single part,
+such as `auth/`, holds its layer folders directly. Product areas such as `staff`
+are a fixed list in the architecture file below; add one there before using it.
 
 ```text
 backend/src/features/<product-area>/<feature>/

@@ -14,7 +14,7 @@ export interface UseAccountModalOptions {
 }
 
 /**
- * Initializes one mounted account invitation or edit form, loads assignable programs,
+ * Initializes one mounted account invitation or edit form, loads assignable youth and internal programs,
  * and hands the validated account to the owner's save.
  * @param options - Optional saved non-youth account and save callback.
  * @returns Draft values, field bindings, program choices, validation messages, and validated submission.
@@ -33,7 +33,7 @@ export default function useAccountModal({ account }: UseAccountModalOptions) {
   });
   const { field: roleField } = useController({ control: form.control, name: 'role' });
   const { field: programIdsField } = useController({ control: form.control, name: 'programIds' });
-  const programsQuery = useProgramReferences();
+  const programsQuery = useProgramReferences({ includeInternal: true });
   const accountReferences = useAccountReferences();
   const roleOptions = (accountReferences.data?.roles ?? [])
     .filter(option => STAFF_ROLE_IDS.has(option.id))

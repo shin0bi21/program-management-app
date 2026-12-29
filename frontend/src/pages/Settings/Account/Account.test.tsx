@@ -1,7 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthContext, type AuthContextValue } from '../../../auth/authContext';
-import { setAuthData } from '../../../auth/storage';
 import { getProgramReferences } from '../../../common/features/referenceData/api/referenceData.api';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import Account from './Account';
@@ -33,25 +31,24 @@ vi.mock('./api/accountPhoto.api', () => ({
   deleteAccountPhoto: vi.fn(),
 }));
 
-const baseAuth: AuthContextValue = {
-  isAuthenticated: true,
-  loading: false,
+vi.mock('../../../auth/session', () => ({ useAuth: () => currentAuth }));
+
+const baseAuth = {
+  user: {
+    id: 'user-1',
+    firstName: 'Sofia',
+    lastName: 'Soft Skills',
+    email: 'softskills.staff@local.test',
+  },
   role: 'staff',
-  permissions: [],
-  login: vi.fn(),
-  logout: vi.fn(),
+  permissions: [] as string[],
 };
+let currentAuth = baseAuth;
 
 describe('My Account', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    setAuthData('token', {
-      id: 'user-1',
-      firstName: 'Sofia',
-      lastName: 'Soft Skills',
-      email: 'softskills.staff@local.test',
-    });
     vi.mocked(getAccountPhoto).mockResolvedValue({ photoUrl: null });
     vi.mocked(uploadAccountPhoto).mockResolvedValue({ photoUrl: null });
     vi.mocked(deleteAccountPhoto).mockResolvedValue(undefined);
@@ -67,16 +64,7 @@ describe('My Account', () => {
     expect(screen.getByText('Sofia Soft Skills')).toBeInTheDocument();
     expect(screen.getByText('softskills.staff@local.test')).toBeInTheDocument();
     expect(await screen.findByText('Soft Skills, Drop In')).toBeInTheDocument();
-    expect(getProgramReferences).toHaveBeenCalledWith({ scope: 'assigned' }, { signal: expect.any(AbortSignal) });
-  });
-
-  it('displays formatted identity and assigned programs for the signed-in user', async () => {
-    renderAccount();
-
-    expect(screen.getByText('Sofia Soft Skills')).toBeInTheDocument();
-    expect(screen.getByText('softskills.staff@local.test')).toBeInTheDocument();
-    expect(await screen.findByText('Soft Skills, Drop In')).toBeInTheDocument();
-    expect(getProgramReferences).toHaveBeenCalledWith({ scope: 'assigned' }, { signal: expect.any(AbortSignal) });
+    expect(getProgramReferences).toHaveBeenCalledWith({ scope: 'assigned', includeInternal: true }, { signal: expect.any(AbortSignal) });
   });
 
   it.each([
@@ -114,8 +102,7 @@ describe('My Account', () => {
 });
 
 /** Mounts Account with real useAccountData and an isolated query cache. @example renderAccount() */
-function renderAccount(auth: AuthContextValue = baseAuth) {
-  return renderWithQueryClient(
-    <AuthContext.Provider value={auth}><Account /></AuthContext.Provider>,
-  );
+function renderAccount(auth: typeof baseAuth = baseAuth) {
+  currentAuth = auth;
+  return renderWithQueryClient(<Account />);
 }

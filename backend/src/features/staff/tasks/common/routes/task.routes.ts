@@ -16,7 +16,7 @@ import { taskAssigneeGuard } from '../policies/task.policies.ts';
 import { deleteTask, setTask, setTaskStatus } from '../services/task.service.ts';
 
 /**
- * Task reads, saves (full create and partial updates), status changes, and deletes under `/api/tasks`.
+ * Task reads, saves, status changes, and deletes under `/api/tasks`.
  * @example await app.register(taskRoutes, { prefix: '/api/tasks' });
  */
 const taskRoutes: FastifyPluginAsyncZod = async app => {
@@ -38,15 +38,7 @@ const taskRoutes: FastifyPluginAsyncZod = async app => {
   app.post('/', { preValidation: write, preHandler: taskAssigneeGuard, schema: setTaskSchema }, async (request, reply) => (
     reply.code(201).send(await setTask(request.body, request.user))
   ));
-  app.patch('/:id', {
-    preValidation: write,
-    preHandler: taskAssigneeGuard,
-    schema: {
-      ...taskParamsSchema,
-      body: setTaskSchema.patchBody,
-      response: { 200: setTaskSchema.response[200] },
-    },
-  }, request => (
+  app.put('/:id', { preValidation: write, preHandler: taskAssigneeGuard, schema: { ...taskParamsSchema, ...setTaskSchema } }, request => (
     setTask(request.body, request.user, request.params.id)
   ));
   app.patch('/:id/status', { preValidation: write, schema: { ...taskParamsSchema, ...setTaskStatusSchema } }, request => (

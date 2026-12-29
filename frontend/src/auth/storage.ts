@@ -1,17 +1,9 @@
-import type { AuthUser } from '../../../backend/src/features/auth/common/contracts/auth.schemas';
-
-export const STORAGE_KEYS = {
-  TOKEN: 'token',
-  USER: 'user',
-} as const;
-
 const DEFAULT_AUTH_PATH = '/settings/account';
 
 const LAST_AUTH_PATH_PREFIX = 'lastAuthPath:';
 
 const PUBLIC_AUTH_PATHS = new Set([
   '/login',
-  '/verify-password',
   '/forgot-password',
   '/reset-password',
 ]);
@@ -38,51 +30,6 @@ function isSafeAuthPath(path: string) {
 
   const pathname = path.split(/[?#]/, 1)[0];
   return !PUBLIC_AUTH_PATHS.has(pathname);
-}
-
-/**
- * Saves the access token and signed-in user in browser storage.
- * @param token - Access token returned by sign-in or refresh.
- * @param user - Signed-in user's profile.
- * @example setAuthData(token, { id: 'user-1', firstName: 'Sam', lastName: 'Lee', email: 'sam@example.com' })
- */
-export function setAuthData(token: string, user: AuthUser) {
-  localStorage.setItem(STORAGE_KEYS.TOKEN, token);
-  localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(user));
-}
-
-/**
- * Removes the access token and signed-in user, leaving remembered pages and other values in place.
- * @example clearAuthData()
- */
-export function clearAuthData() {
-  localStorage.removeItem(STORAGE_KEYS.TOKEN);
-  localStorage.removeItem(STORAGE_KEYS.USER);
-}
-
-/**
- * Reads the saved access token.
- * @returns The token, or null when signed out.
- * @example getToken() // 'eyJ...' or null
- */
-export function getToken() {
-  return localStorage.getItem(STORAGE_KEYS.TOKEN);
-}
-
-/**
- * Reads the saved signed-in user.
- * @returns The user, or null when signed out or the saved value is malformed.
- * @example getUser()?.id // 'user-1'
- */
-export function getUser() {
-  const user = localStorage.getItem(STORAGE_KEYS.USER);
-  if (!user) return null;
-
-  try {
-    return JSON.parse(user) as AuthUser;
-  } catch {
-    return null;
-  }
 }
 
 /**

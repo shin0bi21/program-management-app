@@ -2,6 +2,7 @@ import type { FormEvent, ReactNode, RefCallback } from 'react';
 import type { UseFormRegisterReturn } from 'react-hook-form';
 
 import FloatingSelect from '../../../components/FloatingSelect/FloatingSelect';
+import type { FloatingSelectOption } from '../../../components/FloatingSelect/types';
 import FormField from '../../../components/FormField/FormField';
 
 interface NoteFormProps {
@@ -10,6 +11,7 @@ interface NoteFormProps {
   categoryLabel: string;
   category: string;
   categoryOptions: Array<{ id: string; name: string }>;
+  savedCategory: FloatingSelectOption | undefined;
   detailsField: UseFormRegisterReturn<'details'>;
   errors?: { category?: { message?: string }; details?: { message?: string } };
   maxLength?: number;
@@ -20,6 +22,7 @@ interface NoteFormProps {
 
 /**
  * Displays the shared category and note fields for a caller-owned draft.
+ * @param props.savedCategory - The edited note's saved category; undefined for a new note.
  * @param props.onCategoryChange - Updates the selected category. Omit it for a fixed category.
  * @example <NoteForm {...fields} onSubmit={submit} />
  */
@@ -29,6 +32,7 @@ export default function NoteForm({
   categoryLabel,
   category,
   categoryOptions,
+  savedCategory,
   detailsField,
   errors,
   maxLength = 5000,
@@ -43,6 +47,7 @@ export default function NoteForm({
         ariaLabel={categoryLabel}
         value={category}
         options={categoryOptions.map(({ id, name }) => ({ id, label: name }))}
+        savedOption={savedCategory}
         onChange={onCategoryChange}
       />
     </FormField>

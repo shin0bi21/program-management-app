@@ -13,15 +13,15 @@ export function getSessionReferenceData(opts?: RequestOptions): Promise<SessionR
 }
 
 /**
- * Creates a session or updates an existing session's provided fields.
- * @param data - Creation fields with a program ID, or fields to change on edit.
+ * Creates or updates a session; its program is fixed once created.
+ * @param data - Creation fields with a program ID, or every editable field on edit.
  * @param id - Saved session ID to update; omit it to create a session.
- * @example await setSession({ date: '2030-03-10' }, sessionId) // moves only the session date
+ * @example await setSession(data, sessionId) // replaces the session's saved fields
  */
 export function setSession(data: CreateSessionInput): Promise<Session>;
-export function setSession(data: Partial<SetSessionInput>, id: Session['id']): Promise<Session>;
-export function setSession(data: CreateSessionInput | Partial<SetSessionInput>, id?: Session['id']): Promise<Session> {
-  if (id) return apiClient.patch<Session>(`/sessions/${id}`, data);
+export function setSession(data: SetSessionInput, id: Session['id']): Promise<Session>;
+export function setSession(data: CreateSessionInput | SetSessionInput, id?: Session['id']): Promise<Session> {
+  if (id) return apiClient.put<Session>(`/sessions/${id}`, data);
 
   return apiClient.post<Session>('/sessions', data);
 }

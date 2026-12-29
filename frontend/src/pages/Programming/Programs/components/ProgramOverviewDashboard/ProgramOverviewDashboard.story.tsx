@@ -19,7 +19,7 @@ const program: Program = {
 export function ProgramDashboard({ loading = false }: { loading?: boolean }) {
   const client = useMemo(() => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-    const queryKey = [...PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY, { programId: program.id, includeAllPrograms: false }];
+    const queryKey = [...PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY, { programId: program.id }];
     if (loading) {
       void queryClient.fetchQuery({ queryKey, queryFn: () => new Promise<ProgramCycleAssignment[]>(() => {}) });
     } else {
@@ -43,7 +43,7 @@ export function ProgramDashboard({ loading = false }: { loading?: boolean }) {
 
   return <QueryClientProvider key={loading ? 'loading' : 'loaded'} client={client}>
     <div style={{ width: 'min(100%, 360px)' }}>
-      <ProgramOverviewDashboard program={program} canManageRoster canViewYouthReport onManageRoster={() => {}} />
+      <ProgramOverviewDashboard program={program} canManageEnrollments canViewYouthReport onManageEnrollments={() => {}} />
     </div>
   </QueryClientProvider>;
 }

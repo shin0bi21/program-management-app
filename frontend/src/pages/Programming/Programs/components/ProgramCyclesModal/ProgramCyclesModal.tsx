@@ -29,7 +29,7 @@ export default function ProgramCyclesModal(data: ProgramCyclesModalData) {
 
 /** Loads the assigned rows and selectable cycles for an open editor. */
 function ProgramCyclesContent({ data, formId, formRef, onSave }: ModalContentProps<ProgramCyclesModalData, CycleSelection>) {
-  const assignments = useProgramCycleAssignments(undefined, true, true);
+  const assignments = useProgramCycleAssignments(undefined, true);
   const cycles = useCycleReferences();
 
   if (!assignments.ready) {
@@ -47,6 +47,7 @@ function ProgramCyclesForm(props: UseProgramCyclesModalOptions & {
 } & Pick<ModalContentProps<ProgramCyclesModalData, CycleSelection>, 'formId' | 'formRef' | 'onSave'>) {
   const form = useProgramCyclesModal(props);
   const { data = [], isLoading, error, refetch } = props.cycles;
+  const savedCycles = props.assignments.filter(assignment => assignment.programId === props.program.id);
 
   return <form id={props.formId} ref={isLoading || error ? undefined : props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
     <fieldset className="form-field-group">
@@ -55,7 +56,8 @@ function ProgramCyclesForm(props: UseProgramCyclesModalOptions & {
         variant="form"
         ariaLabel="Assigned cycles"
         options={data.map(({ id, title }) => ({ id, label: title }))}
-        value={form.draft.cycleIds}
+        savedOptions={savedCycles.map(({ cycleId, cycle }) => ({ id: cycleId, label: cycle }))}
+        selectedIds={form.draft.cycleIds}
         onChange={form.selectCycleIds}
         loading={isLoading}
         error={error && <>{getErrorMessage(error, 'Could not load cycles')} <Button onClick={() => refetch()}>Retry cycles</Button></>}

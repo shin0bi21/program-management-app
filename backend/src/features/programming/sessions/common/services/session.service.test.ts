@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import crypto from 'crypto';
 import { NotFoundError } from '../../../../../common/errors.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import {
   deleteTestProgramCycle,
   deleteTestUser,
@@ -10,7 +10,7 @@ import {
   sql,
 } from '../../../../../common/test/db.ts';
 import { sessionTypeSchema } from '../../../../../common/contracts/validation/programming.ts';
-import { sessionStatusSchema, type Session } from '../contracts/session.schemas.ts';
+import { sessionStatusSchema, type Session, type SetSessionInput } from '../contracts/session.schemas.ts';
 import { buildSessionFilters, deleteSession, getSessionReferenceData, getSessionRows, setSession } from './session.service.ts';
 
 interface ScheduleDates {
@@ -27,7 +27,7 @@ const secondId = '00000000-0000-4000-8000-000000000012';
 const excludedId = '00000000-0000-4000-8000-000000000013';
 
 describe('setSession', () => {
-  let user: AccessTokenPayload;
+  let user: SessionUser;
   let programId: string;
   let cycleId: string;
   let nextCycleId: string;
@@ -37,7 +37,7 @@ describe('setSession', () => {
     const account = await seedTestUser({ role: 'admin' });
     user = {
       userId: account.userId, email: account.email, role: account.role,
-      permissions: ['write:sessions'], tokenType: 'access', jti: crypto.randomUUID(), iat: 0, exp: 1,
+      permissions: ['write:sessions'],
     };
     const [program] = await sql<{ id: string }[]>`
       INSERT INTO programs (title, default_day_of_week, default_start_time, default_end_time)
@@ -115,23 +115,7 @@ describe('setSession', () => {
     }
   });
 
-  it('preserves the latest full edit when saving a date change', async () => {
-    const { id } = await setSession({ programId, sessionType: 'Regular', title: 'Original', date: dates.start }, user);
-    await setSession({
-      sessionType: 'Guest Speaker', title: 'Latest title', description: 'Latest description',
-      date: dates.edit, startTime: '02:30', endTime: '04:00',
-    }, user, id);
-
-    const session = await setSession({ date: dates.nextCycle }, user, id);
-
-    expect(session).toMatchObject({
-      id, programId, date: dates.nextCycle,
-      title: 'Latest title', description: 'Latest description', sessionType: 'Guest Speaker',
-      startTime: '02:30', endTime: '04:00',
-    });
-  });
-
-  it('replaces session details and clears nullable description when omitted or null', async () => {
+  it('replaces session details and clears a null description', async () => {
     const created = await setSession({
       programId, sessionType: 'Regular', title: 'Original', date: dates.start, description: 'Keep this description',
     }, user);
@@ -158,20 +142,19 @@ describe('setSession', () => {
     await expect(setSession({ ...input, date: dates.outside }, user))
       .rejects.toThrow('A session with this title, date, and start time in this program already exists');
 
-    await expect(setSession({
-      sessionType: 'Regular', title: 'Edited workshop', date: dates.nextCycle, startTime: '17:30', endTime: '19:30',
-    }, user, id)).resolves.toMatchObject({ date: dates.nextCycle, cycleId: nextCycleId });
-    await expect(setSession({ date: dates.outside }, user, id))
-      .resolves.toMatchObject({ date: dates.outside, cycleId: null, title: 'Edited workshop' });
+    await expect(setSession(workshopInput(dates.nextCycle), user, id))
+      .resolves.toMatchObject({ date: dates.nextCycle, cycleId: nextCycleId });
+    await expect(setSession(workshopInput(dates.outside), user, id))
+      .resolves.toMatchObject({ date: dates.outside, cycleId: null });
   });
 
   it('reschedules sessions across dates and preserves cancellation', async () => {
     const { id } = await setSession({ programId, sessionType: 'Regular', title: 'Workshop', date: dates.start }, user);
-    await expect(setSession({ date: dates.today }, user, id)).resolves.toMatchObject({ date: dates.today });
-    await expect(setSession({ date: dates.edit }, user, id)).resolves.toMatchObject({ date: dates.edit });
+    await expect(setSession(workshopInput(dates.today), user, id)).resolves.toMatchObject({ date: dates.today });
+    await expect(setSession(workshopInput(dates.edit), user, id)).resolves.toMatchObject({ date: dates.edit });
 
     await sql`UPDATE program_sessions SET cancelled_at = NOW() WHERE id = ${id}`;
-    await expect(setSession({ date: dates.past }, user, id)).resolves.toMatchObject({
+    await expect(setSession(workshopInput(dates.past), user, id)).resolves.toMatchObject({
       id, date: dates.past, status: 'cancelled', cancelledAt: expect.any(String),
     });
   });
@@ -183,7 +166,7 @@ describe('setSession', () => {
       VALUES (${id}, 'general', 'Planning note')
     `;
 
-    await expect(setSession({ date: dates.nextCycle }, user, id)).resolves.toMatchObject({ cycleId: nextCycleId, date: dates.nextCycle });
+    await expect(setSession(workshopInput(dates.nextCycle), user, id)).resolves.toMatchObject({ cycleId: nextCycleId, date: dates.nextCycle });
     expect(await sql`SELECT details FROM session_notes WHERE session_id = ${id}`).toEqual([{ details: 'Planning note' }]);
   });
 
@@ -199,7 +182,7 @@ describe('setSession', () => {
       VALUES (${user.userId}, ${programId}, 'session', ${dates.start}, 1.5, 'Delivery')
     `;
 
-    await setSession({ date: dates.outside }, user, id);
+    await setSession(workshopInput(dates.outside), user, id);
     await deleteSession(id, user);
 
     const entries = await sql`
@@ -212,11 +195,8 @@ describe('setSession', () => {
     ]);
   });
 
-  it('requires an existing record for a save, move, or delete with a session ID', async () => {
-    await expect(setSession({
-      sessionType: 'Regular', title: 'Missing', date: dates.edit, startTime: '17:30', endTime: '19:30',
-    }, user, crypto.randomUUID())).rejects.toBeInstanceOf(NotFoundError);
-    await expect(setSession({ date: dates.edit }, user, crypto.randomUUID())).rejects.toBeInstanceOf(NotFoundError);
+  it('requires an existing record for a save or delete with a session ID', async () => {
+    await expect(setSession(workshopInput(dates.edit), user, crypto.randomUUID())).rejects.toBeInstanceOf(NotFoundError);
     await expect(deleteSession(crypto.randomUUID(), user)).rejects.toBeInstanceOf(NotFoundError);
   });
 
@@ -233,9 +213,9 @@ describe('setSession', () => {
 describe('getSessionReferenceData', () => {
   it('lists only assigned programs, every session type alphabetically, and every session status', async () => {
     const account = await seedTestUser({ role: 'staff' });
-    const staff: AccessTokenPayload = {
+    const staff: SessionUser = {
       userId: account.userId, email: account.email, role: account.role,
-      permissions: ['read:sessions'], tokenType: 'access', jti: crypto.randomUUID(), iat: 0, exp: 1,
+      permissions: ['read:sessions'],
     };
     const [assigned] = await sql<{ id: string }[]>`
       INSERT INTO programs (title) VALUES (${`Assigned ${crypto.randomUUID()}`}) RETURNING id
@@ -289,9 +269,9 @@ describe('buildSessionFilters', () => {
 
   it('labels and filters sessions by the status shown on their rows', async () => {
     const account = await seedTestUser({ role: 'admin' });
-    const user: AccessTokenPayload = {
+    const user: SessionUser = {
       userId: account.userId, email: account.email, role: account.role,
-      permissions: ['read:sessions'], tokenType: 'access', jti: crypto.randomUUID(), iat: 0, exp: 1,
+      permissions: ['read:sessions'],
     };
     const [program] = await sql<{ id: string }[]>`
       INSERT INTO programs (title) VALUES (${`Session statuses ${crypto.randomUUID()}`}) RETURNING id
@@ -361,4 +341,13 @@ function sessionRows() {
       (${secondId}::uuid, 'Beta', 'Guest Speaker'::session_type)
     ) fixture(id, title, session_type)
   `;
+}
+
+/**
+ * Supplies the complete saved fields of a workshop created with the program's default times.
+ * @param date - Date to save.
+ * @example await setSession(workshopInput(dates.edit), user, id) // moves the workshop
+ */
+function workshopInput(date: string): SetSessionInput {
+  return { sessionType: 'Regular', title: 'Workshop', date, startTime: '17:30', endTime: '19:30', description: null };
 }

@@ -41,7 +41,7 @@ vi.mock('../../common/features/referenceData/hooks/useReferenceData', async impo
 
 vi.mock('../../common/features/referenceData/api/referenceData.api', () => ({ getCycleReferences: vi.fn(), getSchoolReferences: vi.fn().mockResolvedValue([]) }));
 
-vi.mock('../../auth/authContext', () => ({
+vi.mock('../../auth/session', () => ({
   useAuth: () => ({ permissions: authState.permissions }),
 }));
 

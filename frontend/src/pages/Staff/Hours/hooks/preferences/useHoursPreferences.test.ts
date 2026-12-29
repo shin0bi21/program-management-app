@@ -12,6 +12,7 @@ vi.mock('../../../../../common/features/Preferences/account/api/preferences.api'
   getPreference: vi.fn(),
   setPreference: vi.fn(),
 }));
+vi.mock('../../../../../auth/session', () => ({ useAuth: () => ({ user: { id: 'user-1' } }) }));
 
 /**
  * Mounts the supplied hook with an isolated preference query cache.
@@ -60,7 +61,6 @@ describe('useHoursPreferences', () => {
   });
 
   it('waits for dependencies and restores saved Hours controls', async () => {
-    localStorage.setItem('user', JSON.stringify({ id: 'user-1' }));
     localStorage.setItem('device-preferences:v1:user-1:view:hours-preferences', JSON.stringify({ view: 'table' }));
     savedPreference.preference = {
       search: '',

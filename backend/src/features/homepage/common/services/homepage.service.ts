@@ -1,6 +1,6 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../common/db/client.ts';
 import { BadRequestError, ConflictError, InternalServerError, NotFoundError } from '../../../../common/errors.ts';
-import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../common/types/auth.ts';
 import type {
   HomepageImage,
   ReorderHomepageImagesInput,
@@ -159,7 +159,7 @@ export async function submitPublicLead({ submittedByRole, website: _website, ...
 export async function createHomepageImage(
   data: SetHomepageImageInput,
   file: UploadedFile | undefined,
-  user: AccessTokenPayload,
+  user: SessionUser,
 ) {
   // 1. Validate the uploaded image type and bytes.
   const extension = await validateImageUpload(file, 'image');
@@ -206,7 +206,7 @@ export async function createHomepageImage(
  * @param user - Authorized user recorded on the update.
  * @example await setHomepageImage(imageId, { caption: 'Youth workshop.' }, user) // complete updated row
  */
-export async function setHomepageImage(imageId: string, data: SetHomepageImageInput, user: AccessTokenPayload) {
+export async function setHomepageImage(imageId: string, data: SetHomepageImageInput, user: SessionUser) {
   return transaction(user.userId, async trx => {
     await lockHomepageImage(trx, imageId);
     await setRow(trx, HOMEPAGE_IMAGE_TABLE, { altText: data.caption, caption: data.caption }, imageId);
@@ -220,7 +220,7 @@ export async function setHomepageImage(imageId: string, data: SetHomepageImageIn
  * @param user - Authorized user recorded as updater.
  * @example await reorderHomepageImages({ imageIds }, user) // saved image IDs in the requested order
  */
-export async function reorderHomepageImages({ imageIds }: ReorderHomepageImagesInput, user: AccessTokenPayload) {
+export async function reorderHomepageImages({ imageIds }: ReorderHomepageImagesInput, user: SessionUser) {
   return transaction(user.userId, async trx => {
     // 1. Lock the image set and require its complete ordering.
     await trx`LOCK TABLE homepage_images IN SHARE ROW EXCLUSIVE MODE`;

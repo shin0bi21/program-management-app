@@ -1,5 +1,5 @@
 import { apiClient } from '../../http/client';
-import type { AuthMessage, AuthSession, LoginResponse } from '../../../../backend/src/features/auth/common/contracts/auth.schemas';
+import type { AuthMessage, AuthSession, LoginResponse } from '../../../../backend/src/features/auth/contracts/auth.schemas';
 
 const NO_AUTH = { auth: false } as const;
 
@@ -29,7 +29,7 @@ export function login(
  * @param trustDevice - Whether successful verification should trust this browser.
  * @param deviceFingerprint - Browser identifier to associate with that trust.
  * @param deviceName - Human-readable browser name for the trusted-device record.
- * @example await verify2FA('user-1', '123456', false) // authenticated token and user
+ * @example await verify2FA('user-1', '123456', false) // who signed in and what they may do
  */
 export function verify2FA(
   userId: string,
@@ -39,6 +39,22 @@ export function verify2FA(
   deviceName?: string,
 ): Promise<AuthSession> {
   return apiClient.post<AuthSession>('/auth/verify', { userId, code, trustDevice, deviceFingerprint, deviceName }, NO_AUTH);
+}
+
+/**
+ * Reads who the session cookie belongs to; rejects with 401 when nobody is signed in.
+ * @example await getSession() // { user, role, permissions }
+ */
+export function getSession(): Promise<AuthSession> {
+  return apiClient.get<AuthSession>('/auth/me', NO_AUTH);
+}
+
+/**
+ * Ends the current session on the server and clears its cookie.
+ * @example await logout()
+ */
+export function logout(): Promise<AuthMessage> {
+  return apiClient.post<AuthMessage>('/auth/logout', undefined, NO_AUTH);
 }
 
 /**
@@ -67,12 +83,4 @@ export function forgotPassword(email: string): Promise<AuthMessage> {
  */
 export function resetPassword(token: string, newPassword: string): Promise<AuthMessage> {
   return apiClient.post<AuthMessage>('/auth/reset-password', { token, newPassword }, NO_AUTH);
-}
-
-/**
- * Requests server-side sign-out; the caller owns clearing local authentication state.
- * @example await logout() // completes the sign-out request
- */
-export function logout(): Promise<AuthMessage> {
-  return apiClient.post<AuthMessage>('/auth/logout', undefined, NO_AUTH);
 }

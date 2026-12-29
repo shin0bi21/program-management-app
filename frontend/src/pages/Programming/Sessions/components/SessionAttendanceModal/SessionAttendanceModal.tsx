@@ -46,7 +46,8 @@ function AttendanceForm(props: ModalContentProps<SessionAttendanceModalProps, At
         variant="form"
         ariaLabel="Youth attendance"
         options={form.youth.map(profile => ({ id: profile.id, label: `${profile.firstName} ${profile.lastName}` }))}
-        value={form.draft.youthIds}
+        savedOptions={props.data.roster.map(member => ({ id: member.youthId, label: `${member.firstName} ${member.lastName}` }))}
+        selectedIds={form.draft.youthIds}
         onChange={form.selectYouthIds}
         loading={form.youthLoading}
         error={form.youthError && <>

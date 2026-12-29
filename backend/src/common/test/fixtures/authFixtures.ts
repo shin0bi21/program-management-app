@@ -1,44 +1,35 @@
 /**
- * Shared token generation helpers for all test suites.
+ * Signed-in sessions for route tests.
  */
-import crypto from 'crypto';
-import jwt from 'jsonwebtoken';
-import { requireEnv } from '../../utils/env.ts';
+import { vi } from 'vitest';
+import { sql } from '../../db/client.ts';
+import * as sessions from '../../../features/auth/services/session.service.ts';
+import type { Permission } from '../../types/auth.ts';
 
-const JWT_SECRET = requireEnv('JWT_SECRET');
+const permissionOverrides = new Map<string, string[]>();
 
-export const ROLE_PERMISSIONS: Record<string, string[]> = {
-  admin: ['read:accounts', 'write:accounts', 'read:youth_profiles', 'write:youth_profiles', 'read:schools', 'write:schools', 'read:programs', 'write:programs', 'write:enrollments', 'read:sessions', 'write:sessions', 'read:attendance', 'write:attendance', 'read:outreach', 'write:outreach', 'read:homepage', 'write:homepage', 'read:settings', 'write:settings', 'read:hours', 'write:hours', 'read:tasks', 'write:tasks'],
-  staff: ['read:accounts', 'write:accounts', 'read:youth_profiles', 'write:youth_profiles', 'read:schools', 'write:schools', 'read:programs', 'write:enrollments', 'read:sessions', 'write:sessions', 'read:attendance', 'write:attendance', 'read:outreach', 'write:outreach', 'read:homepage', 'write:homepage', 'read:settings', 'write:settings', 'read:hours', 'write:hours', 'read:tasks', 'write:tasks'],
-  project_manager: ['read:accounts', 'write:accounts', 'read:youth_profiles', 'write:youth_profiles', 'read:schools', 'write:schools', 'read:programs', 'write:programs', 'write:enrollments', 'read:sessions', 'write:sessions', 'read:attendance', 'write:attendance', 'read:outreach', 'write:outreach', 'read:homepage', 'write:homepage', 'read:settings', 'write:settings', 'read:hours', 'write:hours', 'read:tasks', 'write:tasks'],
-  youth: [],
-};
-
-export function generateToken(
-  userId: string,
-  role: string,
-  email: string = 'test@test.local',
-  permissions: string[] = ROLE_PERMISSIONS[role] ?? [],
-) {
-  return jwt.sign(
-    { userId, email, role, permissions, jti: crypto.randomBytes(16).toString('hex'), tokenType: 'access' },
-    JWT_SECRET,
-    { expiresIn: 900 },
-  );
+/**
+ * Signs a seeded user in and returns the session cookie value, with their role's own permissions by default.
+ * @param permissions - Replaces the role's permissions for this session only, to test one capability alone.
+ * @example app.inject({ url: '/api/tasks', cookies: { session: await createTestSession(userId, ['read:tasks']) } })
+ */
+export async function createTestSession(userId: string, permissions?: string[]): Promise<string> {
+  const token = await sessions.createSession(sql, userId);
+  if (permissions) {
+    permissionOverrides.set(token, permissions);
+    applyPermissionOverrides();
+  }
+  return token;
 }
 
-export function generateExpiredToken(userId: string, role: string = 'admin') {
-  return jwt.sign(
-    {
-      userId,
-      email: 'test@test.local',
-      role,
-      permissions: ROLE_PERMISSIONS[role] ?? [],
-      jti: crypto.randomBytes(16).toString('hex'),
-      tokenType: 'access',
-      iat: Math.floor(Date.now() / 1000) - 3600,
-      exp: Math.floor(Date.now() / 1000) - 1,
-    },
-    JWT_SECRET,
-  );
+/** Wraps session reads once per suite so overridden sessions report their test permissions. */
+function applyPermissionOverrides(): void {
+  if (vi.isMockFunction(sessions.getSession)) return;
+
+  const readSession = sessions.getSession;
+  vi.spyOn(sessions, 'getSession').mockImplementation(async token => {
+    const session = await readSession(token);
+    const permissions = permissionOverrides.get(token);
+    return session && permissions ? { ...session, permissions: permissions as Permission[] } : session;
+  });
 }

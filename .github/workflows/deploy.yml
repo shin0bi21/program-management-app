@@ -40,15 +40,7 @@ jobs:
             -o StrictHostKeyChecking=accept-new \
             -o ConnectTimeout=30 \
             "$LIGHTSAIL_USER@$LIGHTSAIL_HOST" \
-            "cd '$LIGHTSAIL_APP_PATH' && \
-              if git status --porcelain | grep -q .; then \
-                echo 'ERROR: Server working tree has uncommitted changes'; \
-                git status --short; \
-                exit 1; \
-              fi; \
-              git fetch origin main && \
-              git reset --hard origin/main && \
-              ./scripts/deploy/main.sh"
+            "cd '$LIGHTSAIL_APP_PATH' && ./scripts/deploy/main.sh"
 
       - name: Verify public production routes
         env:

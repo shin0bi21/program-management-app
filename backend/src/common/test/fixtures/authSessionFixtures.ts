@@ -1,16 +1,11 @@
 /**
  * Auth suite helpers — covers the entire auth flow:
- *   login, 2FA verify, resend, refresh, logout, password-reset, full flow.
+ *   login, 2FA verify, resend, logout, password-reset, full flow.
  */
 import crypto from 'crypto';
-import jwt from 'jsonwebtoken';
-import { hashDeviceFingerprint } from '../../../features/auth/common/services/deviceUtils.service.ts';
-import { requireEnv } from '../../utils/env.ts';
+import { hashDeviceFingerprint } from '../../../features/auth/services/deviceUtils.service.ts';
 import { sql, seedTestUser, deleteTestUser } from '../db.ts';
 import type { SeededUser } from '../db.ts';
-
-const JWT_SECRET = requireEnv('JWT_SECRET');
-const REFRESH_SECRET = requireEnv('REFRESH_SECRET');
 
 // ─── Trusted Device ──────────────────────────────────────────────────────────
 
@@ -65,77 +60,6 @@ export async function insertExpired2FACode(userId: string, code: string = '99999
     INSERT INTO user_auth_codes (user_id, code, expires_at)
     VALUES (${userId}, ${code}, NOW() - INTERVAL '1 minute')
   `;
-}
-
-// ─── Tokens ──────────────────────────────────────────────────────────────────
-
-const ROLE_PERMISSIONS: Record<string, string[]> = {
-  admin: ['read:accounts', 'write:accounts', 'read:youth_profiles', 'write:youth_profiles', 'read:schools', 'read:programs', 'write:programs', 'write:enrollments', 'read:sessions', 'write:sessions', 'read:attendance', 'write:attendance', 'read:settings', 'write:settings'],
-  staff: ['read:accounts', 'write:accounts', 'read:youth_profiles', 'write:youth_profiles', 'read:schools', 'read:programs', 'write:enrollments', 'read:sessions', 'write:sessions', 'read:attendance', 'write:attendance', 'read:settings', 'write:settings'],
-  project_manager: ['read:accounts', 'write:accounts', 'read:youth_profiles', 'write:youth_profiles', 'read:schools', 'read:programs', 'write:programs', 'write:enrollments', 'read:sessions', 'write:sessions', 'read:attendance', 'write:attendance', 'read:settings', 'write:settings'],
-  youth: [],
-};
-
-/**
- * Signs an access token with the fixture role permissions and a fresh identifier.
- * @param role - Role whose test permissions should be embedded.
- * @example generateAccessToken(userId, email, 'staff') // raw signed access token
- */
-export function generateAccessToken(userId: string, email: string, role: string = 'admin') {
-  return jwt.sign(
-    { userId, email, role, permissions: ROLE_PERMISSIONS[role] ?? [], jti: crypto.randomBytes(16).toString('hex'), tokenType: 'access' },
-    JWT_SECRET,
-    { expiresIn: 900 },
-  );
-}
-
-/**
- * Signs a refresh token and returns its identifier for database seeding.
- * @param userId - Account to identify in the signed token.
- * @example generateRefreshToken(userId) // raw token and matching jti
- */
-export function generateRefreshToken(userId: string, email: string = 'test@test.local') {
-  const jti = crypto.randomBytes(16).toString('hex');
-  const token = jwt.sign({ userId, email, jti, tokenType: 'refresh' }, REFRESH_SECRET, { expiresIn: 604800 });
-  return { token, jti };
-}
-
-/**
- * Signs a legacy refresh token without an identifier to test format rejection.
- * @param userId - Account to identify in the rejected token.
- * @example generateRefreshTokenWithoutJTI(userId) // signed token missing jti
- */
-export function generateRefreshTokenWithoutJTI(userId: string, email: string = 'test@test.local') {
-  return jwt.sign({ userId, email, tokenType: 'refresh' }, REFRESH_SECRET, { expiresIn: 604800 });
-}
-
-/**
- * Stores a raw refresh token as a hash in a new seven-day fixture family.
- * @param token - Raw signed refresh token; only its SHA-256 hash is stored.
- * @example await storeRefreshToken(userId, jti, token) // stored token family ID
- */
-export async function storeRefreshToken(userId: string, jti: string, token: string): Promise<string> {
-  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-  const tokenFamily = crypto.randomUUID();
-  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-
-  await sql`
-    INSERT INTO user_refresh_tokens (user_id, jti, token_hash, token_family, expires_at)
-    VALUES (${userId}, ${jti}, ${tokenHash}, ${tokenFamily}, ${expiresAt})
-  `;
-
-  return tokenFamily;
-}
-
-/**
- * Signs a refresh token, stores its hash, and returns the raw cookie value.
- * @param userId - Account that owns the new fixture session.
- * @example await generateAndStoreRefreshToken(userId, email) // raw refresh token
- */
-export async function generateAndStoreRefreshToken(userId: string, email: string): Promise<string> {
-  const { token, jti } = generateRefreshToken(userId, email);
-  await storeRefreshToken(userId, jti, token);
-  return token;
 }
 
 // ─── Password Reset ──────────────────────────────────────────────────────────
@@ -198,7 +122,7 @@ export async function insertUsedResetToken(userId: string): Promise<string> {
 /**
  * Reads a named cookie value from one or several Set-Cookie response headers.
  * @param name - Cookie name to match exactly; a missing cookie returns undefined.
- * @example extractCookie(response.headers, 'refreshToken') // raw refresh-cookie value
+ * @example extractCookie(response.headers, 'session') // raw session token
  */
 export function extractCookie(headers: Record<string, unknown>, name: string): string | undefined {
   const setCookieHeaders = headers['set-cookie'];

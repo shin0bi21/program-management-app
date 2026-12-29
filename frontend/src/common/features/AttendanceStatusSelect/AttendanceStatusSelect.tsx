@@ -45,6 +45,7 @@ export default function AttendanceStatusSelect({
       className={statusClassName(value)}
       onChange={nextValue => onChange(nextValue as AttendanceStatus | '')}
       options={!enrollmentRequired ? openOptions : enrolledOptions}
+      savedOption={undefined}
     />
   );
 }

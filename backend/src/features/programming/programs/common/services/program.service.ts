@@ -2,7 +2,7 @@ import { sql, type QuerySql, type TransactionSql } from '../../../../../common/d
 import type { ConstraintErrors } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import { transaction, setRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import type { YouthProfile } from '../../../../youth/common/contracts/youth.schemas.ts';
 import { getYouthRows } from '../../../../youth/common/services/youth.service.ts';
 import type { ProgramTableRow } from '../../table/contracts/programTable.schemas.ts';
@@ -54,16 +54,13 @@ export function getProgramRows(appliedFilters = sql`TRUE`, query: QuerySql = sql
 }
 
 /**
- * Lists youth program lookup rows by title, optionally restricted to the user's program scope.
- * @param user - User whose program scope applies when assignedOnly is true.
- * @param assignedOnly - Whether to limit results to programs the user can access.
- * @example await getPrograms(assignedStaff, true) // Only programs assigned to this staff member.
+ * Lists youth program lookup rows by title, within the user's program access.
+ * @param user - User whose role and assignments define the scope.
+ * @example await getPrograms(assignedStaff) // Only programs assigned to this staff member.
  */
-export function getPrograms(user: AccessTokenPayload, assignedOnly = false) {
-  // 1. Load matching programs.
-  const scope = assignedOnly ? programAccessScope(user, sql`p.id`) : sql`TRUE`;
+export function getPrograms(user: SessionUser) {
   return sql<Program[]>`
-    ${getProgramRows(sql`p.type = 'youth' AND (${scope})`)}
+    ${getProgramRows(sql`p.type = 'youth' AND ${programAccessScope(user, sql`p.id`)}`)}
     ORDER BY title ASC
   `;
 }
@@ -77,7 +74,7 @@ export function getPrograms(user: AccessTokenPayload, assignedOnly = false) {
  * @returns The saved program with its cycle and youth rows, for the page to refresh.
  * @example await setProgram({ ...validatedSettings, title: ' Leadership ' }, user) // program.title is 'Leadership'.
  */
-export async function setProgram(data: SetProgramInput, user: AccessTokenPayload, id?: string) {
+export async function setProgram(data: SetProgramInput, user: SessionUser, id?: string) {
   // 1. Save the program.
   const program = await transaction(user.userId, async trx => {
     let previous: Program | undefined;

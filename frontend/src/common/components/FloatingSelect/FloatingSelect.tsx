@@ -3,6 +3,7 @@ import { faChevronDown } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import FloatingMenuPanel from '../FloatingMenu/FloatingMenuPanel';
 import { useFloatingMenu } from '../FloatingMenu/hooks/useFloatingMenu';
+import { withSavedOptions } from '../../utils/savedOptions';
 import SearchInput from '../SearchInput/SearchInput';
 import { useSelectOptions } from './hooks/useSelectOptions';
 import type { FloatingSelectOption, FloatingSelectOptionAction } from './types';
@@ -12,6 +13,8 @@ interface FloatingSelectProps {
   id: string;
   value: string;
   options: readonly FloatingSelectOption[];
+  /** The edited record's saved choice, always offered; undefined for a new record or a fixed list of options. */
+  savedOption: FloatingSelectOption | undefined;
   onChange?: (value: string) => void;
   placeholder?: string;
   ariaLabel?: string;
@@ -30,12 +33,14 @@ interface FloatingSelectProps {
 /**
  * Displays a single-choice field whose form input doubles as the live search field.
  * Uses useSelectOptions (backed by useListItems) for 25-item bidirectional scroll batching around the selection.
- * @example <FloatingSelect id="program" value={programId} options={programOptions} onChange={setProgramId} />
+ * @example <FloatingSelect id="program" value={programId} options={programOptions}
+ *   savedOption={task && { id: task.programId, label: task.program }} onChange={setProgramId} />
  */
 export default function FloatingSelect({
   id,
   value,
   options,
+  savedOption,
   onChange,
   placeholder = 'Select an option',
   ariaLabel,
@@ -54,6 +59,7 @@ export default function FloatingSelect({
     { side: 'bottom', align: 'start' },
     { widthEstimate: width ?? 240, heightEstimate: 260 },
   );
+  const choices = loading ? [] : withSavedOptions(options, savedOption && [savedOption]);
   const {
     search,
     changeSearch,
@@ -68,12 +74,10 @@ export default function FloatingSelect({
     handleScroll,
     setActiveValue,
     moveActiveOption,
-  } = useSelectOptions({ id, value, options, isOpen });
+  } = useSelectOptions({ id, value, options: choices, isOpen });
 
-  const selected = options.find(option => option.id === value);
-  let displayValue = selected?.label ?? '';
-  if (loading) displayValue = '';
-  else if (isOpen) displayValue = search;
+  const selected = choices.find(option => option.id === value);
+  const displayValue = isOpen && !loading ? search : selected?.label ?? '';
   const actions = activeOption && optionActions ? optionActions(activeOption) : [];
   const input = anchorRef.current?.querySelector('input');
   const label = ariaLabel ?? (Array.from(input?.labels ?? []).map(item => item.textContent).join(' ') || placeholder);

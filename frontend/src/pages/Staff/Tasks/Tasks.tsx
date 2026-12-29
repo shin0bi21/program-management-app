@@ -5,7 +5,7 @@ import TaskCalendar from './components/TaskCalendar/TaskCalendar';
 import TaskOverviewDashboard from './components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard';
 import TaskTable from './components/TaskTable/TaskTable';
 
-import { useAuth } from '../../../auth/authContext';
+import { useAuth } from '../../../auth/session';
 import useTaskActions from './hooks/actions/useTaskActions';
 import useTaskReferenceData from './hooks/data/useTaskReferenceData';
 import useTaskPreferences from './hooks/preferences/useTaskPreferences';

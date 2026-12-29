@@ -1,49 +1,43 @@
-import type { FastifyRequest } from 'fastify';
-import jwt from 'jsonwebtoken';
-import type { AccessTokenPayload, Permission } from '../types/auth.ts';
-import { requireEnv } from '../utils/env.ts';
-import { isBlacklisted } from '../../features/auth/common/services/tokenRevocation.service.ts';
-import { isAccountActive } from '../../features/auth/common/services/accountStatus.service.ts';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import { extendSession, getSession, SESSION_LIFETIME_MS } from '../../features/auth/services/session.service.ts';
 import { UnauthorizedError, ForbiddenError } from '../errors.ts';
+import type { Permission, SessionUser } from '../types/auth.ts';
+import { SESSION_COOKIE, setSessionCookie } from './sessionCookie.ts';
+
+const SESSION_RENEWAL_INTERVAL_MS = 15 * 60 * 1000;
 
 declare module 'fastify' {
   interface FastifyRequest {
-    /** Access-token identity; present on every route that runs `authenticate`. */
-    user: AccessTokenPayload;
+    /** Signed-in identity; present on every route that runs `authenticate`. */
+    user: SessionUser;
   }
 }
 
-const JWT_SECRET = requireEnv('JWT_SECRET');
-
 /**
- * Verifies an access token, rejects revoked tokens or inactive accounts, and attaches its identity.
- * Account status and revocation are read through auth services; failures reach the global handler.
+ * Requires an active session and account, and attaches the user's current role and permissions.
+ * Renews an active session and its cookie when the 15-minute renewal interval has elapsed.
  * @example app.get('/', { preValidation: [authenticate] }, handler);
  */
-export async function authenticate(request: FastifyRequest): Promise<void> {
-  const token = request.headers.authorization?.split(' ')[1];
-  if (!token) throw new UnauthorizedError('Access denied. No token provided.');
+export async function authenticate(request: FastifyRequest, reply: FastifyReply): Promise<void> {
+  const token = request.cookies[SESSION_COOKIE];
+  if (!token) throw new UnauthorizedError('Please sign in to continue.');
 
-  let verified: AccessTokenPayload;
-  try {
-    verified = jwt.verify(token, JWT_SECRET) as AccessTokenPayload;
-  } catch (error) {
-    if (error instanceof jwt.TokenExpiredError) throw new UnauthorizedError('Token expired');
-    if (error instanceof jwt.JsonWebTokenError) throw new ForbiddenError('Invalid token');
-    throw error;
+  const session = await getSession(token);
+  if (!session) throw new UnauthorizedError('Your session has expired. Please sign in again.');
+  if (session.status !== 'active') throw new ForbiddenError('Account is inactive');
+
+  const { user, role, permissions } = session;
+  request.user = { userId: user.id, email: user.email, role, permissions };
+
+  const lastRenewalMs = Date.parse(session.expiresAt) - SESSION_LIFETIME_MS;
+  if (Date.now() - lastRenewalMs >= SESSION_RENEWAL_INTERVAL_MS) {
+    await extendSession(token);
+    setSessionCookie(reply, token);
   }
-
-  if (verified.tokenType !== 'access') throw new ForbiddenError('Invalid token type');
-  if (verified.jti && await isBlacklisted(verified.jti)) throw new UnauthorizedError('Token has been revoked');
-  if (!(await isAccountActive(verified.userId))) throw new ForbiddenError('Account is inactive');
-
-  request.user = verified;
 }
 
 /**
- * Requires every listed endpoint capability after authentication; missing capabilities are 403.
- * @param required - Permissions the authenticated user must all hold.
- * @returns A hook rejecting unauthenticated requests with 401 and continuing authorized requests.
+ * Lets the request through only when the user has every listed permission; otherwise 403.
  * @example app.get('/', { preValidation: [authenticate, requirePermission('read:accounts')] }, handler);
  */
 export function requirePermission(...required: Permission[]) {
@@ -56,26 +50,10 @@ export function requirePermission(...required: Permission[]) {
 }
 
 /**
- * Requires at least one listed endpoint capability after authentication; missing capabilities are 403.
- * Reference lookups may serve several independently authorized page capabilities.
- * @param required - Alternative permissions, any one of which permits the request.
- * @returns A hook rejecting unauthenticated requests with 401 and continuing authorized requests.
- * @example app.get('/', { preValidation: [authenticate, requireAnyPermission('read:programs', 'read:sessions')] }, handler);
- */
-export function requireAnyPermission(...required: Permission[]) {
-  return async (request: FastifyRequest): Promise<void> => {
-    const permissions = authenticatedUser(request).permissions;
-    if (!required.some(permission => permissions.includes(permission))) {
-      throw new ForbiddenError('Insufficient permissions');
-    }
-  };
-}
-
-/**
  * Reads the identity attached by `authenticate`, rejecting requests that skipped it.
  * @example authenticatedUser(request).userId // signed-in account ID
  */
-function authenticatedUser(request: FastifyRequest): AccessTokenPayload {
+function authenticatedUser(request: FastifyRequest): SessionUser {
   if (!request.user) throw new UnauthorizedError('Not authenticated');
   return request.user;
 }

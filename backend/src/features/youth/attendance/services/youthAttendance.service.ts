@@ -6,7 +6,7 @@ import { sql, type QuerySql } from '../../../../common/db/client.ts';
 import { transaction } from '../../../../common/services/dataService.ts';
 import { ConflictError, NotFoundError } from '../../../../common/errors.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
-import type { AccessTokenPayload } from '../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../common/types/auth.ts';
 import type {
   Attendance,
   AttendanceGroup,
@@ -27,7 +27,7 @@ import type { Session } from '../../../programming/sessions/common/contracts/ses
  * @example getAttendance(user, { youthIds: [youthId], cycleId }) // the caller supplies the selected cycle ID
  */
 export async function getAttendance(
-  user: AccessTokenPayload,
+  user: SessionUser,
   filterValues: AttendanceQuery = {},
   query: QuerySql = sql,
 ): Promise<Attendance> {
@@ -146,7 +146,7 @@ export async function setAttendance(
   programId: string,
   cycleId: string,
   data: SetYouthAttendanceInput,
-  user: AccessTokenPayload,
+  user: SessionUser,
 ): Promise<SetYouthAttendanceResult> {
   return transaction(user.userId, async trx => {
     // 1. Lock the program assignment.
@@ -225,9 +225,10 @@ export async function setAttendance(
       `;
     }
 
-    // 4. Return the affected rows.
-    const [youth] = await getYouthRows(trx`youth.id = ${youthId}`, trx);
-    if (!youth) throw new NotFoundError('Youth profile not found');
+    // 4. Return the affected rows the user may read.
+    const updatedYouth = user.permissions.includes('read:youth_profiles')
+      ? (await getYouthRows(trx`youth.id = ${youthId}`, trx))[0]
+      : undefined;
     const updatedSessions = user.permissions.includes('read:sessions')
       ? await trx<Session[]>`
           SELECT session.*
@@ -239,6 +240,6 @@ export async function setAttendance(
       ? (await getProgramCycleRowsByKeys(trx, user, [{ programId, cycleId }]))[0]
       : undefined;
     const attendance = await getAttendance(user, { youthIds: [youthId], programId, cycleId }, trx);
-    return { attendance, updatedYouth: youth, updatedSessions, updatedProgramCycle };
+    return { attendance, updatedYouth, updatedSessions, updatedProgramCycle };
   });
 }

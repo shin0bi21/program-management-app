@@ -14,20 +14,20 @@ import './ProgramOverviewDashboard.css';
 
 interface ProgramOverviewDashboardProps {
   program: ProgramTableRow | null;
-  canManageRoster: boolean;
-  onManageRoster: (assignment: ProgramCycleAssignment) => void;
+  canManageEnrollments: boolean;
+  onManageEnrollments: (assignment: ProgramCycleAssignment) => void;
   canViewYouthReport: boolean;
 }
 
 /**
- * Loads the selected program's summaries and resolves roster/report targets from that query.
+ * Loads the selected program's summaries and resolves enrollment/report targets from that query.
  * @param props - Selected program context and permissions.
  * @example <ProgramOverviewDashboard program={selectedProgram} {...permissions} />
  */
 export default function ProgramOverviewDashboard({
   program,
-  canManageRoster,
-  onManageRoster,
+  canManageEnrollments,
+  onManageEnrollments,
   canViewYouthReport,
 }: ProgramOverviewDashboardProps) {
   const youthProgram = program?.type === 'youth' ? program : null;
@@ -70,7 +70,7 @@ export default function ProgramOverviewDashboard({
   let enrollmentValue: ReactNode = '—';
   let attendanceValue: ReactNode = '—';
   if (loading) {
-    enrollmentValue = <DashboardLoading label="Loading program rosters…" />;
+    enrollmentValue = <DashboardLoading label="Loading program enrollments…" />;
   } else if (assignment) {
     enrollmentValue = enrolled ? assignment.enrolledCount : assignment.uniqueAttendeeCount;
   }
@@ -82,7 +82,7 @@ export default function ProgramOverviewDashboard({
   let message: ReactNode;
   if (error) {
     message = <MessageOverlay inline messages={[{
-      message: 'Program rosters unavailable',
+      message: 'Program enrollments unavailable',
       details: error,
       action: { label: 'Retry', onClick: query.refresh },
     }]} />;
@@ -101,10 +101,10 @@ export default function ProgramOverviewDashboard({
       title={title}
       className="program-overview"
       action={<div className="actions">
-        {canManageRoster && enrolled && <Button
+        {canManageEnrollments && enrolled && <Button
           size="sm" variant="secondary" disabled={!assignment}
-          onClick={() => { if (assignment) onManageRoster(assignment); }}
-        >Manage Roster</Button>}
+          onClick={() => { if (assignment) onManageEnrollments(assignment); }}
+        >Manage Enrollments</Button>}
         {canViewYouthReport && <Button
           size="sm" variant="secondary" disabled={!assignment || !enrolled || !attendance}
           onClick={() => { if (attendance && assignment) openModal(ViewAttendanceModal, { attendance: { ...attendance, programCycle: assignment } }); }}

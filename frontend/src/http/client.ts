@@ -1,11 +1,11 @@
-import { getValidAccessToken, reauthenticateAccessToken } from '../auth/accessToken';
 import { ApiError } from './errors';
 import { apiUrl, request } from './transport';
+import { reauthenticate } from './unauthorized';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
 export interface RequestOptions {
-  /** Whether to attach a Bearer token. Default: true */
+  /** Whether a 401 asks the user to sign in again and retries. Default: true */
   auth?: boolean;
   /** Pass your own AbortSignal (e.g. from useEffect cleanup) */
   signal?: AbortSignal;
@@ -14,12 +14,12 @@ export interface RequestOptions {
 // ─── Core execute ─────────────────────────────────────────────────────────────
 
 /**
- * Sends an authenticated request and consumes its response with cancellation and one re-login retry.
+ * Sends a request with the session cookie and consumes its response with cancellation and one re-login retry.
  * @param method - HTTP method for this endpoint.
  * @param path - API-relative endpoint path.
  * @param consume - Reads the successful response body before cancellation/timeout cleanup.
  * @param body - JSON or FormData request payload, when required.
- * @param opts - Authentication and caller cancellation; requests time out after the shared default.
+ * @param opts - Re-login behavior and caller cancellation; requests time out after the shared default.
  * @example sendRequest("GET", "/youth", response => response.json())
  */
 async function sendRequest<T>(
@@ -35,11 +35,6 @@ async function sendRequest<T>(
   const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
   if (body !== undefined && !isFormData) headers['Content-Type'] = 'application/json';
 
-  if (auth) {
-    const token = await getValidAccessToken(signal);
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-
   const init: RequestInit = {
     method,
     credentials: 'include',
@@ -49,7 +44,7 @@ async function sendRequest<T>(
     }),
   };
 
-  const execute = () => request(apiUrl(path), { ...init, headers }, async res => {
+  const execute = () => request(apiUrl(path), init, async res => {
     if (!res.ok) {
       const err = await res.json().catch(error => {
         if (error instanceof DOMException && error.name === 'AbortError') throw error;
@@ -68,11 +63,10 @@ async function sendRequest<T>(
   try {
     return await execute();
   } catch (error) {
-    if (!auth || !(error instanceof ApiError) || error.status !== 401) throw error;
+    if (!auth || !reauthenticate || !(error instanceof ApiError) || error.status !== 401) throw error;
 
     // Each caller can leave the shared re-login workflow independently.
-    const freshToken = await reauthenticateAccessToken(signal);
-    headers.Authorization = `Bearer ${freshToken}`;
+    await reauthenticate(signal);
     return execute();
   }
 }

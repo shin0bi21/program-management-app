@@ -2,7 +2,6 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AuthContext, type AuthContextValue } from '../../../auth/authContext';
 import { useAppNavigation } from './useAppNavigation';
 
 const floatingMenus = vi.hoisted(() => Array.from({ length: 4 }, () => ({
@@ -14,23 +13,24 @@ const floatingMenus = vi.hoisted(() => Array.from({ length: 4 }, () => ({
 })));
 let floatingMenuCall = 0;
 
+const auth = vi.hoisted(() => ({
+  isAuthenticated: true,
+  logout: vi.fn(),
+}));
+
+vi.mock('../../../auth/session', () => ({
+  useAuth: () => auth,
+}));
 vi.mock('../../../common/components/FloatingMenu/hooks/useFloatingMenu', () => ({
   useFloatingMenu: () => floatingMenus[(floatingMenuCall++) % floatingMenus.length],
 }));
 
-const auth: AuthContextValue = {
-  isAuthenticated: true,
-  role: 'staff',
-  permissions: [],
-  loading: false,
-  login: vi.fn(),
-  logout: vi.fn(),
-};
+let openPaths: string[];
 let navigateFromRouter: ReturnType<typeof useNavigate>;
 
 describe('useAppNavigation', () => {
   beforeEach(() => {
-    auth.permissions = [];
+    openPaths = [];
     floatingMenuCall = 0;
     floatingMenus.forEach(menu => {
       menu.toggle.mockReset();
@@ -38,10 +38,10 @@ describe('useAppNavigation', () => {
     });
   });
 
-  it('derives Hours and Staff visibility from the canonical Hours permission', () => {
-    auth.permissions = ['read:hours'];
+  it('derives Hours and Staff visibility from access to the Hours page', () => {
+    openPaths = ['/staff/hours'];
 
-    const { result } = renderHook(() => useAppNavigation(), { wrapper });
+    const { result } = renderHook(() => useAppNavigation(path => openPaths.includes(path)), { wrapper });
 
     expect(result.current.permissions.canViewHours).toBe(true);
     expect(result.current.permissions.canViewTasks).toBe(false);
@@ -51,9 +51,9 @@ describe('useAppNavigation', () => {
   });
 
   it('keeps Staff visible for task-only users without granting Hours access', () => {
-    auth.permissions = ['read:tasks'];
+    openPaths = ['/staff/tasks'];
 
-    const { result } = renderHook(() => useAppNavigation(), { wrapper });
+    const { result } = renderHook(() => useAppNavigation(path => openPaths.includes(path)), { wrapper });
 
     expect(result.current.permissions.canViewHours).toBe(false);
     expect(result.current.permissions.canViewTasks).toBe(true);
@@ -61,19 +61,19 @@ describe('useAppNavigation', () => {
   });
 
   it.each([
-    [['read:sessions'], true],
-    [['read:programs'], true],
+    [['/programming/sessions'], true],
+    [['/programming/programs'], true],
     [[], false],
-  ] as const)('derives Programming access from its child read permissions: %j', (permissions, visible) => {
-    auth.permissions = [...permissions];
+  ] as const)('derives Programming access from its child pages: %j', (paths, visible) => {
+    openPaths = [...paths];
 
-    const { result } = renderHook(() => useAppNavigation(), { wrapper });
+    const { result } = renderHook(() => useAppNavigation(path => openPaths.includes(path)), { wrapper });
 
     expect(result.current.permissions.canViewProgramming).toBe(visible);
   });
 
   it('keeps Programming active across its pages and marks only the current page', async () => {
-    const { result } = renderHook(() => useAppNavigation(), { wrapper });
+    const { result } = renderHook(() => useAppNavigation(path => openPaths.includes(path)), { wrapper });
 
     act(() => navigateFromRouter('/programming/sessions?sessionId=42'));
 
@@ -88,7 +88,7 @@ describe('useAppNavigation', () => {
   });
 
   it('keeps menus mutually exclusive and closes navigation state after routing', async () => {
-    const { result } = renderHook(() => useAppNavigation(), { wrapper });
+    const { result } = renderHook(() => useAppNavigation(path => openPaths.includes(path)), { wrapper });
     floatingMenus.forEach(menu => menu.close.mockClear());
 
     act(() => result.current.toggleMenu('staff'));
@@ -108,7 +108,7 @@ describe('useAppNavigation', () => {
   });
 
   it('closes stale menus when routing happens outside the navigation hook', async () => {
-    const { result } = renderHook(() => useAppNavigation(), { wrapper });
+    const { result } = renderHook(() => useAppNavigation(path => openPaths.includes(path)), { wrapper });
     floatingMenus.forEach(menu => menu.close.mockClear());
 
     act(() => navigateFromRouter('/settings/account'));
@@ -122,7 +122,7 @@ function wrapper({ children }: { children: ReactNode }) {
   return (
     <MemoryRouter initialEntries={['/staff/hours']}>
       <NavigationDriver>
-        <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>
+        {children}
       </NavigationDriver>
     </MemoryRouter>
   );

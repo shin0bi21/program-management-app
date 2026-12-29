@@ -1,0 +1,123 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { buildApp } from '../../../../../app.ts';
+import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../../common/test/db.ts';
+import { createTestSession } from '../../../../../common/test/fixtures/authFixtures.ts';
+
+const app = buildApp();
+
+describe('Manage enrollments submission', () => {
+  let adminId: string;
+  let staffId: string;
+  let unassignedId: string;
+  let adminToken: string;
+  let programId: string;
+  let cycleId: string;
+  let youthIds: string[];
+
+  beforeAll(async () => {
+    adminId = (await seedTestUser({ role: 'admin' })).userId;
+    staffId = (await seedTestUser({ role: 'staff' })).userId;
+    unassignedId = (await seedTestUser({ role: 'staff' })).userId;
+    adminToken = await createTestSession(adminId);
+  });
+
+  beforeEach(async () => {
+    youthIds = [];
+    const [program] = await sql<{ id: string }[]>`
+      INSERT INTO programs (title, enrollment_required)
+      VALUES ('Manage enrollments submission test', TRUE)
+      RETURNING id
+    `;
+    if (!program) throw new Error('Failed to seed program');
+    programId = program.id;
+    ({ cycleId } = await seedTestProgramCycle({ programId }));
+    await sql`INSERT INTO user_program_assignments (user_id, program_id) VALUES (${staffId}, ${programId})`;
+    for (let index = 0; index < 3; index += 1) {
+      const youth = await seedTestUser({ role: 'youth' });
+      youthIds.push(youth.userId);
+      await sql`INSERT INTO youth_profiles (user_id, date_of_birth) VALUES (${youth.userId}, CURRENT_DATE - INTERVAL '14 years')`;
+    }
+    await sql`
+      INSERT INTO program_enrollments (program_id, cycle_id, youth_id, enrolled_on)
+      SELECT ${programId}, ${cycleId}, youth_id, CURRENT_DATE - 30
+      FROM UNNEST(${sql.array(youthIds.slice(0, 2))}::uuid[]) AS selected(youth_id)
+    `;
+  });
+
+  afterEach(async () => {
+    await sql`DELETE FROM program_enrollments WHERE program_id = ${programId}`;
+    await sql`DELETE FROM user_program_assignments WHERE program_id = ${programId}`;
+    await deleteTestProgramCycle(programId, cycleId);
+    await sql`DELETE FROM programs WHERE id = ${programId}`;
+    for (const id of youthIds) await deleteTestUser(id);
+  });
+
+  afterAll(async () => {
+    for (const id of [adminId, staffId, unassignedId]) await deleteTestUser(id);
+  });
+
+  /**
+   * Submits the complete enrollment selection to the public endpoint.
+   * @param selected - Youth IDs to retain or enroll.
+   * @param token - Authenticated caller, defaulting to this suite's administrator.
+   * @example save([]) // withdraws both initial members
+   */
+  const save = (selected: string[], token = adminToken) => app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${cycleId}/enrollments`, cookies: { session: token }, payload: { youthIds: selected } });
+
+  it('diffs current membership and preserves retained dates', async () => {
+    const [first, second, third] = youthIds;
+    if (!first || !second || !third) throw new Error('Expected three seeded youth');
+    const [retainedBefore] = await sql`SELECT * FROM program_enrollments WHERE youth_id = ${first}`;
+    const response = await save([first, third]);
+    expect(response.statusCode).toBe(200);
+    expect(response.json().programCycle).toMatchObject({ programId, cycleId, enrolledCount: 2 });
+    expect(response.json().updatedYouth.map((profile: { id: string }) => profile.id).sort()).toEqual([second, third].sort());
+
+    const [retainedAfter] = await sql`SELECT * FROM program_enrollments WHERE youth_id = ${first}`;
+    expect(retainedAfter).toEqual(retainedBefore);
+    const [withdrawn] = await sql`SELECT withdrawn_on = CURRENT_DATE AS withdrawn FROM program_enrollments WHERE youth_id = ${second}`;
+    expect(withdrawn?.withdrawn).toBe(true);
+  });
+
+  it('withdraws an empty selection and can re-enroll a previously withdrawn member', async () => {
+    const [first] = youthIds;
+    if (!first) throw new Error('Expected seeded youth');
+    expect((await save([])).statusCode).toBe(200);
+    expect(await sql`SELECT id FROM program_enrollments WHERE program_id = ${programId} AND withdrawn_on IS NULL`).toHaveLength(0);
+    expect((await save([first])).statusCode).toBe(200);
+    expect(await sql`SELECT id FROM program_enrollments WHERE program_id = ${programId} AND withdrawn_on IS NULL`).toHaveLength(1);
+  });
+
+  it('rejects an ineligible addition and still allows aged-out retained members', async () => {
+    const [first, , third] = youthIds;
+    if (!first || !third) throw new Error('Expected seeded youth');
+    await sql`UPDATE programs SET min_age = 12, max_age = 13 WHERE id = ${programId}`;
+    const response = await save([first, third]);
+    expect(response.statusCode).toBe(409);
+    // Retained members are allowed even after aging out; saving them does not rewrite their dates.
+    expect((await save(youthIds.slice(0, 2))).statusCode).toBe(200);
+  });
+
+  it('requires write permission independently from read access', async () => {
+    const reader = await createTestSession(adminId, ['read:enrollments', 'read:youth_profiles']);
+    expect((await save([], reader)).statusCode).toBe(403);
+    const writer = await createTestSession(adminId, ['write:enrollments']);
+    const response = await save(youthIds.slice(0, 2), writer);
+    expect(response.statusCode).toBe(200);
+    expect(response.json().updatedYouth).toEqual([]);
+  });
+
+  it('allows assigned staff and rejects unrelated staff', async () => {
+    expect((await save(youthIds.slice(0, 2), await createTestSession(staffId))).statusCode).toBe(200);
+    expect((await save([], await createTestSession(unassignedId))).statusCode).toBe(403);
+  });
+
+  it('validates duplicate and malformed IDs and rejects open attendance programs', async () => {
+    const [first] = youthIds;
+    if (!first) throw new Error('Expected seeded youth');
+    expect((await save([first, first])).statusCode).toBe(400);
+    expect((await save(['invalid'])).statusCode).toBe(400);
+    await sql`UPDATE programs SET enrollment_required = FALSE WHERE id = ${programId}`;
+    expect((await save([])).statusCode).toBe(409);
+  });
+});

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../../app.ts';
 import { deleteTestUser, seedTestUser, sql } from '../../test/db.ts';
-import { generateToken } from '../../test/fixtures/authFixtures.ts';
+import { createTestSession } from '../../test/fixtures/authFixtures.ts';
 
 const app = buildApp();
 
@@ -18,8 +18,7 @@ describe('Page-authorized reference data', () => {
   let schoolId: string;
   let youthId: string;
 
-  const token = (permissions: string[], id = staffId, role = 'staff') => generateToken(id, role, undefined, permissions);
-  const get = (path: string, permissions: string[], id = staffId, role = 'staff') => app.inject({ method: 'GET', url: `/api${path}`, headers: { authorization: `Bearer ${token(permissions, id, role)}` } });
+  const get = async (path: string, permissions: string[], id = staffId) => app.inject({ method: 'GET', url: `/api${path}`, cookies: { session: await createTestSession(id, permissions) } });
 
   beforeAll(async () => {
     const stamp = Date.now();
@@ -74,23 +73,13 @@ describe('Page-authorized reference data', () => {
     await sql`DELETE FROM schools WHERE id = ${schoolId}`;
   });
 
-  it.each(['cycles', 'programs', 'staff?feature=tasks', 'schools', 'youth'])('requires authentication and an entry capability for %s', async lookup => {
-    expect((await app.inject({ method: 'GET', url: `/api/reference-data/${lookup}` })).statusCode).toBe(401);
+  it.each(['programs', 'program-categories', 'staff?feature=tasks', 'schools', 'youth'])('requires an entry capability for %s', async lookup => {
     expect((await get(`/reference-data/${lookup}`, [])).statusCode).toBe(403);
     expect((await get(`/reference-data/${lookup}`, ['write:hours'])).statusCode).toBe(403);
   });
 
-  it.each([
-    'read:programs', 'write:programs', 'read:sessions', 'read:tasks', 'read:hours',
-    'read:youth_profiles', 'read:outreach', 'read:accounts',
-  ])('allows minimal program and cycle metadata for %s', async permission => {
-    const programs = await get('/reference-data/programs', [permission]);
-    expect(programs.statusCode).toBe(200);
-    expect(programs.json()).toContainEqual({ id: assignedProgramId, title: expect.any(String) });
-    expect(programs.json()).toContainEqual({ id: otherProgramId, title: expect.any(String) });
-    for (const program of programs.json()) expect(Object.keys(program).sort()).toEqual(['id', 'title']);
-
-    const cycles = await get('/reference-data/cycles', [permission]);
+  it('lists minimal cycle metadata for any signed-in user', async () => {
+    const cycles = await get('/reference-data/cycles', []);
     expect(cycles.statusCode).toBe(200);
     expect(cycles.json()).toContainEqual({
       id: cycleId, title: expect.any(String), startsOn: expect.any(String), endsOn: expect.any(String), status: 'active',
@@ -98,22 +87,36 @@ describe('Page-authorized reference data', () => {
     for (const cycle of cycles.json()) expect(Object.keys(cycle).sort()).toEqual(['endsOn', 'id', 'startsOn', 'status', 'title']);
   });
 
-  it('serves only enabled categories when Hours supplies a program', async () => {
-    await sql`INSERT INTO program_has_categories (program_id, category_id) VALUES (${assignedProgramId}, 'meeting')`;
+  it('requires program read access for program titles and categories', async () => {
+    const programs = await get('/reference-data/programs', ['read:programs']);
+    expect(programs.statusCode).toBe(200);
+    expect(programs.json()).toContainEqual({ id: assignedProgramId, title: expect.any(String) });
+    expect(programs.json()).toContainEqual({ id: otherProgramId, title: expect.any(String) });
+    for (const program of programs.json()) expect(Object.keys(program).sort()).toEqual(['id', 'title']);
+
+    for (const permission of ['write:programs', 'read:hours', 'read:tasks', 'write:accounts']) {
+      expect((await get('/reference-data/programs', [permission])).statusCode).toBe(403);
+      expect((await get('/reference-data/program-categories', [permission])).statusCode).toBe(403);
+    }
+  });
+
+  it('serves only the enabled categories of an accessible program when one is supplied', async () => {
+    await sql`INSERT INTO program_has_categories (program_id, category_id) VALUES (${assignedProgramId}, 'meeting'), (${otherProgramId}, 'meeting')`;
     const path = '/reference-data/program-categories';
-    const matching = await get(`${path}?programId=${assignedProgramId}`, ['read:hours']);
+    const matching = await get(`${path}?programId=${assignedProgramId}`, ['read:programs']);
     expect(matching.statusCode).toBe(200);
     expect(matching.json()).toEqual([{ id: 'meeting', name: 'Meeting' }]);
-    expect((await get(`${path}?programId=${otherProgramId}`, ['read:hours'])).json()).toEqual([]);
+    expect((await get(`${path}?programId=${otherProgramId}`, ['read:programs'])).json()).toEqual([]);
+    expect((await get(`${path}?programId=${otherProgramId}`, ['read:programs'], adminId)).json()).toEqual([{ id: 'meeting', name: 'Meeting' }]);
     expect((await get(path, ['read:programs'])).json()).toContainEqual({ id: 'session', name: 'Session' });
-    expect((await get(`${path}?programId=invalid`, ['read:hours'])).statusCode).toBe(400);
+    expect((await get(`${path}?programId=invalid`, ['read:programs'])).statusCode).toBe(400);
   });
 
   it('validates scope and returns assigned labels through program policy', async () => {
     const assigned = await get('/reference-data/programs?scope=assigned', ['read:sessions']);
     expect(assigned.statusCode).toBe(200);
     expect(assigned.json()).toEqual([{ id: assignedProgramId, title: expect.any(String) }]);
-    const admin = await get('/reference-data/programs?scope=assigned', ['read:programs'], adminId, 'admin');
+    const admin = await get('/reference-data/programs?scope=assigned', ['read:programs'], adminId);
     expect(admin.json()).toContainEqual({ id: otherProgramId, title: expect.any(String) });
     expect((await get('/reference-data/programs?scope=all', ['read:sessions'])).statusCode).toBe(400);
     expect((await get('/reference-data/programs?assignedOnly=true', ['read:sessions'])).statusCode).toBe(400);
@@ -129,17 +132,14 @@ describe('Page-authorized reference data', () => {
 
     expect((await get('/reference-data/programs', [])).statusCode).toBe(403);
 
-    const accountOptions = await get('/reference-data/programs', ['write:accounts']);
-    expect(accountOptions.statusCode).toBe(200);
-    expect(accountOptions.json()).toContainEqual({ id: otherProgramId, title: expect.any(String) });
-    for (const program of accountOptions.json()) expect(Object.keys(program).sort()).toEqual(['id', 'title']);
     expect((await get('/programs', ['write:accounts'])).statusCode).toBe(403);
-    expect((await get('/reference-data/cycles', ['write:accounts'])).statusCode).toBe(403);
-    expect((await get('/reference-data/cycles', [])).statusCode).toBe(403);
   });
 
-  it.each(['read:schools', 'write:schools', 'read:youth_profiles'])('allows only school labels for %s', async permission => {
-    const response = await get('/reference-data/schools', [permission]);
+  it('allows only school labels for school readers', async () => {
+    for (const permission of ['write:schools', 'read:youth_profiles']) {
+      expect((await get('/reference-data/schools', [permission])).statusCode).toBe(403);
+    }
+    const response = await get('/reference-data/schools', ['read:schools']);
     expect(response.statusCode).toBe(200);
     expect(response.json()).toContainEqual({ id: schoolId, name: expect.any(String) });
     for (const school of response.json()) expect(Object.keys(school).sort()).toEqual(['id', 'name']);
@@ -152,14 +152,14 @@ describe('Page-authorized reference data', () => {
     for (const youth of response.json()) expect(Object.keys(youth).sort()).toEqual(['firstName', 'id', 'lastName']);
   });
 
-  it.each(['tasks', 'hours'])('enforces %s feature read capability and its own write capability', async feature => {
+  it.each(['tasks', 'hours'])('requires staff read access and applies the %s write capability', async feature => {
     const other = feature === 'tasks' ? 'hours' : 'tasks';
-    expect((await get(`/reference-data/staff?feature=${feature}`, [`read:${other}`])).statusCode).toBe(403);
-    const readOnly = await get(`/reference-data/staff?feature=${feature}`, [`read:${feature}`, `write:${other}`]);
+    expect((await get(`/reference-data/staff?feature=${feature}`, [`read:${feature}`, `write:${feature}`])).statusCode).toBe(403);
+    const readOnly = await get(`/reference-data/staff?feature=${feature}`, ['read:staff', `write:${other}`]);
     expect(readOnly.statusCode).toBe(200);
     expect(readOnly.json().every((staffMember: { writable: boolean }) => !staffMember.writable)).toBe(true);
 
-    const scoped = await get(`/reference-data/staff?feature=${feature}`, [`read:${feature}`, `write:${feature}`]);
+    const scoped = await get(`/reference-data/staff?feature=${feature}`, ['read:staff', `write:${feature}`]);
     expect(scoped.statusCode).toBe(200);
     expect(scoped.json()).toEqual(expect.arrayContaining([
       { id: staffId, firstName: 'Reference', lastName: 'Owner', role: 'staff', writable: true },
@@ -168,9 +168,9 @@ describe('Page-authorized reference data', () => {
     expect(scoped.json().map((staffMember: { id: string }) => staffMember.id)).not.toContain(unrelatedId);
     expect(scoped.json().map((staffMember: { id: string }) => staffMember.id)).not.toContain(inactiveId);
 
-    const unrelated = await get(`/reference-data/staff?feature=${feature}`, [`read:${feature}`, `write:${feature}`], unrelatedId);
+    const unrelated = await get(`/reference-data/staff?feature=${feature}`, ['read:staff', `write:${feature}`], unrelatedId);
     expect(unrelated.json()).toEqual([expect.objectContaining({ id: unrelatedId, writable: true })]);
-    const admin = await get(`/reference-data/staff?feature=${feature}`, [`read:${feature}`, `write:${feature}`], adminId, 'admin');
+    const admin = await get(`/reference-data/staff?feature=${feature}`, ['read:staff', `write:${feature}`], adminId);
     expect(admin.json()).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: staffId, writable: true }),
       expect.objectContaining({ id: unrelatedId, writable: true }),
@@ -179,8 +179,8 @@ describe('Page-authorized reference data', () => {
   });
 
   it.each(['tasks', 'hours'])('keeps project managers in %s staff with staff read and write scope', async feature => {
-    const permissions = [`read:${feature}`, `write:${feature}`];
-    const manager = await get(`/reference-data/staff?feature=${feature}`, permissions, managerId, 'project_manager');
+    const permissions = ['read:staff', `write:${feature}`];
+    const manager = await get(`/reference-data/staff?feature=${feature}`, permissions, managerId);
 
     expect(manager.statusCode).toBe(200);
     expect(manager.json()).toEqual(expect.arrayContaining([
@@ -191,13 +191,13 @@ describe('Page-authorized reference data', () => {
 
     const staff = await get(`/reference-data/staff?feature=${feature}`, permissions);
     expect(staff.json()).toContainEqual(expect.objectContaining({ id: managerId, writable: false }));
-    const admin = await get(`/reference-data/staff?feature=${feature}`, permissions, adminId, 'admin');
+    const admin = await get(`/reference-data/staff?feature=${feature}`, permissions, adminId);
     expect(admin.json()).toContainEqual(expect.objectContaining({ id: managerId, writable: true }));
   });
 
   it('requires a valid staff feature', async () => {
     for (const suffix of ['', '?feature=schools']) {
-      expect((await get(`/reference-data/staff${suffix}`, ['read:tasks'])).statusCode).toBe(400);
+      expect((await get(`/reference-data/staff${suffix}`, ['read:staff'])).statusCode).toBe(400);
     }
   });
 
@@ -229,13 +229,13 @@ describe('Page-authorized reference data', () => {
     expect((await get('/reference-data/schools', ['read:tasks'])).statusCode).toBe(403);
   });
 
-  it('includes Operations only when a staff-work consumer requests internal programs', async () => {
-    const staffWork = await get('/reference-data/programs?includeInternal=true', ['read:hours']);
+  it('includes Operations only when internal programs are requested', async () => {
+    const withInternal = await get('/reference-data/programs?includeInternal=true', ['read:programs']);
     const youthWork = await get('/reference-data/programs', ['read:programs']);
     const forbidden = await get('/reference-data/programs?includeInternal=true', ['read:youth_profiles']);
 
-    expect(staffWork.statusCode).toBe(200);
-    expect(staffWork.json()).toContainEqual({ id: expect.any(String), title: 'Operations' });
+    expect(withInternal.statusCode).toBe(200);
+    expect(withInternal.json()).toContainEqual({ id: expect.any(String), title: 'Operations' });
     expect(youthWork.statusCode).toBe(200);
     expect(youthWork.json()).not.toContainEqual(expect.objectContaining({ title: 'Operations' }));
     expect(forbidden.statusCode).toBe(403);

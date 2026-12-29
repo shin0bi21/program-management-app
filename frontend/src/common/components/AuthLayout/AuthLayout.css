@@ -80,22 +80,22 @@
 /* ── Card ───────────────────────────────────────────── */
 .auth-card {
   background: var(--color-white);
-  border-radius: 16px;
-  padding: 48px 44px;
+  border-radius: 12px;
+  padding: 1.25rem 2rem;
   box-shadow: 0 8px 32px var(--ink-10), 0 2px 8px var(--ink-05);
   width: 100%;
-  max-width: 420px;
+  max-width: 380px;
   position: relative;
   z-index: 1;
 }
 
 .auth-title {
-  font-size: 1.75rem;
+  font-size: 1.4rem;
   font-weight: 800;
   color: var(--color-ink);
   letter-spacing: -0.03em;
   line-height: 1.15;
-  margin: 0 0 8px;
+  margin: 0 0 1rem;
 }
 
 /* ── Banners ────────────────────────────────────────── */
@@ -215,10 +215,6 @@
 @media (max-width: 768px) {
   .auth-form-panel {
     padding: 40px 20px;
-  }
-
-  .auth-card {
-    padding: 36px 28px;
   }
 
   .auth-container::before {

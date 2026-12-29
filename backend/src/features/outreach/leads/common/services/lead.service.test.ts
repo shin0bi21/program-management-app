@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../../common/test/db.ts';
 import { ConflictError, NotFoundError } from '../../../../../common/errors.ts';
-import type { AccessTokenPayload } from '../../../../../common/types/auth.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import type { SetLeadInput } from '../contracts/lead.schemas.ts';
 import { getProgramCycleRows } from '../../../../programming/programs/common/services/programCycles.service.ts';
 import { deleteLeadNote, setLeadNote } from '../../notes/services/leadNote.service.ts';
@@ -10,7 +10,7 @@ import { setExternalLead, deleteLead, setLead, setLeadStatus, signUpLead } from 
 import { birthDateForAge } from '../../../../../common/test/fixtures/dateFixtures.ts';
 
 describe('leadService', () => {
-  let staffUser: AccessTokenPayload;
+  let staffUser: SessionUser;
   let eligibleProgramId: string;
   let eligibleProgramName: string;
   let eligibleCycleId: string;
@@ -37,10 +37,6 @@ describe('leadService', () => {
       email: staff.email,
       role: 'staff',
       permissions: ['read:outreach', 'write:outreach', 'read:programs', 'write:youth_profiles', 'write:enrollments'],
-      tokenType: 'access',
-      iat: 0,
-      exp: 0,
-      jti: 'lead-service-test',
     };
 
     const [program] = await sql<{ id: string; title: string }[]>`
@@ -245,7 +241,7 @@ describe('leadService', () => {
     const created = await setLead({ ...baseInput, youthFirstName: 'ProjectionPermission' }, staffUser);
     createdLeadIds.push(created.id);
 
-    const limitedUser: AccessTokenPayload = {
+    const limitedUser: SessionUser = {
       ...staffUser,
       permissions: ['write:outreach', 'write:youth_profiles', 'write:enrollments'],
     };

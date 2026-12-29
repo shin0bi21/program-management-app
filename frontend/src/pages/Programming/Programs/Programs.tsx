@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { useAuth } from '../../../auth/authContext';
+import { useAuth } from '../../../auth/session';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import Button from '../../../common/components/Button/Button';
 import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
@@ -19,15 +19,15 @@ const PROGRAM_TABLE_QUERY_KEY = ['programs', 'table'] as const;
 export default function Programs() {
   const { permissions } = useAuth();
   const canWritePrograms = permissions.includes('write:programs');
-  const canManageRoster = permissions.includes('write:enrollments') && permissions.includes('read:youth_profiles');
-  const canViewYouthReport = permissions.includes('read:attendance') && permissions.includes('read:sessions');
+  const canManageEnrollments = permissions.includes('read:enrollments') && permissions.includes('write:enrollments');
+  const canViewYouthReport = permissions.includes('read:attendance');
 
   const tablePreferences = useTablePreferences({
     key: 'program-preferences',
     sortKeys: programSortKeySchema.options,
     defaultSorting: [{ id: 'title', desc: false }],
   });
-  const assignments = useProgramCycleAssignments(undefined, true, canWritePrograms);
+  const assignments = useProgramCycleAssignments(undefined, true);
 
   const [selectedProgram, setSelectedProgram] = useState<ProgramTableRow | null>(null);
   const syncSelectedProgram = useCallback(
@@ -43,8 +43,8 @@ export default function Programs() {
   const dashboardContainer = (
     <ProgramOverviewDashboard
       program={selectedProgram}
-      canManageRoster={canManageRoster}
-      onManageRoster={actions.manageRoster}
+      canManageEnrollments={canManageEnrollments}
+      onManageEnrollments={actions.manageEnrollments}
       canViewYouthReport={canViewYouthReport}
     />
   );
@@ -59,7 +59,6 @@ export default function Programs() {
       canWrite={canWritePrograms}
       actions={actions}
       queryKey={PROGRAM_TABLE_QUERY_KEY}
-      scope="assigned"
       preferences={tablePreferences}
       selectedProgramId={selectedProgram?.id}
       onProgramSelect={setSelectedProgram}

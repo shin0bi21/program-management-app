@@ -24,13 +24,14 @@ export default function TaskModal(data: TaskModalData) {
 function TaskForm(props: ModalContentProps<TaskModalData, SetTaskInput>) {
   const form = useTaskModal(props.data);
   const staffData = useStaffReferences('tasks');
-  const programData = useProgramReferences({ includeInternal: true });
+  const programData = useProgramReferences({ scope: 'assigned', includeInternal: true });
   const programId = form.draft.programId;
   const categoryData = useProgramCategoryReferences(programId, { enabled: Boolean(programId) });
   const staff = staffData.data?.filter(member => member.writable) ?? [];
   const programs = programData.data ?? [];
   const categories = categoryData.data ?? [];
   const categoryError = categoryData.error ? 'Could not load program categories.' : form.errors.category?.message;
+  const saved = props.data.task;
 
   return (
     <form id={props.formId} ref={props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
@@ -48,10 +49,11 @@ function TaskForm(props: ModalContentProps<TaskModalData, SetTaskInput>) {
           id="task-staff"
           value={form.draft.staffId}
           options={staff.map(({ id, firstName, lastName }) => ({ id, label: `${firstName} ${lastName}` }))}
+          savedOption={saved && { id: saved.staffId, label: `${saved.firstName} ${saved.lastName}` }}
           onChange={form.selectStaffId}
           placeholder="Select staff"
           ariaLabel="Task staff"
-          disabled={staff.length === 0}
+          loading={staffData.isLoading}
         />
       </FormField>
 
@@ -61,8 +63,10 @@ function TaskForm(props: ModalContentProps<TaskModalData, SetTaskInput>) {
             id="task-program"
             value={form.draft.programId}
             options={programs.map(({ id, title }) => ({ id, label: title }))}
+            savedOption={saved && { id: saved.programId, label: saved.program }}
             onChange={form.selectProgramId}
             placeholder="Select a program"
+            loading={programData.isLoading}
             ariaLabel="Task program"
           />
         </FormField>
@@ -72,9 +76,10 @@ function TaskForm(props: ModalContentProps<TaskModalData, SetTaskInput>) {
             id="task-category"
             value={form.draft.category ?? ''}
             options={categories.map(({ id, name }) => ({ id, label: name }))}
+            savedOption={saved?.programId === programId ? { id: saved.category, label: saved.categoryLabel } : undefined}
             onChange={form.selectCategory}
             placeholder={programId ? 'Select a category' : 'Select a program first'}
-            disabled={!programId || categories.length === 0 || Boolean(categoryData.error)}
+            disabled={!programId || Boolean(categoryData.error)}
             loading={categoryData.isLoading}
             ariaLabel="Task category"
           />

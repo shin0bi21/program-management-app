@@ -55,6 +55,7 @@ describe('useAccountModal', () => {
     });
 
     await waitFor(() => expect(result.current.programs).toEqual(programs));
+    expect(getProgramReferences).toHaveBeenCalledWith({ includeInternal: true }, { signal: expect.any(AbortSignal) });
     await act(() => result.current.selectRole('admin'));
     await act(() => result.current.selectProgramIds([softSkillsId, dropInId]));
     await act(() => result.current.handleSubmit(input => onSave(input))());

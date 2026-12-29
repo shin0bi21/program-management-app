@@ -1,6 +1,5 @@
 import { useController, useForm } from 'react-hook-form';
 
-import type { YouthReference } from '../../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
 import { useYouthReferences } from '../../../../../../common/features/referenceData/hooks/useReferenceData';
 import type { AttendanceStatus } from '../../../../../../../../backend/src/common/contracts/validation/programming';
 import type { SetSessionAttendanceInput } from '../../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
@@ -28,19 +27,6 @@ export default function useSessionAttendanceModal({ session, roster }: Pick<Sess
   const youthError = isOpenRoster && youthQuery.error
     ? getErrorMessage(youthQuery.error, 'Could not load youth profiles')
     : undefined;
-
-  let youth: YouthReference[] = [];
-  if (isOpenRoster) {
-    youth = [...(youthQuery.data ?? [])];
-    const youthIds = new Set(youth.map(profile => profile.id));
-    // Keep saved attendees available even if the current youth lookup no longer includes them.
-    for (const member of roster) {
-      if (!youthIds.has(member.youthId)) {
-        youth.push({ id: member.youthId, firstName: member.firstName, lastName: member.lastName });
-      }
-    }
-    youth.sort((a, b) => `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`));
-  }
 
   /**
    * Chooses one enrolled member's attendance status.
@@ -75,7 +61,7 @@ export default function useSessionAttendanceModal({ session, roster }: Pick<Sess
 
   return {
     draft: form.watch(),
-    youth,
+    youth: youthQuery.data ?? [],
     youthLoading,
     youthError,
     isOpenRoster,
