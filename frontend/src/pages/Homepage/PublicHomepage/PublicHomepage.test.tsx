@@ -19,9 +19,9 @@ vi.mock('./hooks/useHomepageImages', () => ({
   useHomepageImages: () => ({
     images: [{
       id: 'image-1',
-      imageUrl: '/programming/adventure_bay.png',
-      mobileUrl: '/programming/adventure_bay-mobile.webp',
-      thumbnailUrl: '/programming/adventure_bay.png',
+      imageUrl: '/adventure_bay.png',
+      mobileUrl: '/adventure_bay-mobile.webp',
+      thumbnailUrl: '/adventure_bay.png',
       altText: 'Youth trip',
       caption: 'Youth trip.',
       displayOrder: 0,

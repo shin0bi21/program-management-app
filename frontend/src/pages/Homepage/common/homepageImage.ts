@@ -2,24 +2,15 @@ import { apiUrl } from '../../../http/transport';
 import type { HomepageImage } from '../../../../../backend/src/features/homepage/common/contracts/homepage.schemas';
 
 /**
- * Resolves API-hosted image paths for rendering while retaining the saved record fields.
+ * Points an image's URLs at the API, which serves every homepage photo, and keeps its other fields.
  * @param image - Complete image returned by a managed or public homepage endpoint.
- * @example normalizeHomepageImage(image) // /public/ paths use the API origin; absolute URLs stay intact
+ * @example normalizeHomepageImage(image) // imageUrl: '<api>/public/homepage/images/<id>/display'
  */
 export function normalizeHomepageImage(image: HomepageImage) {
   return {
     ...image,
-    imageUrl: resolveImageUrl(image.imageUrl),
-    mobileUrl: resolveImageUrl(image.mobileUrl),
-    thumbnailUrl: resolveImageUrl(image.thumbnailUrl),
+    imageUrl: apiUrl(image.imageUrl),
+    mobileUrl: apiUrl(image.mobileUrl),
+    thumbnailUrl: apiUrl(image.thumbnailUrl),
   };
-}
-
-/**
- * Resolves a public API asset path and preserves URLs hosted elsewhere.
- * @param url - Image URL or backend-relative public asset path.
- * @example resolveImageUrl('https://cdn.example/image.webp') // unchanged
- */
-function resolveImageUrl(url: string) {
-  return url.startsWith('/public/') ? apiUrl(url) : url;
 }

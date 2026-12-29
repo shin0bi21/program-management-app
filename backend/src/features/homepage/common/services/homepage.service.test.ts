@@ -87,20 +87,6 @@ describe('homepageService', () => {
   });
 
   describe('Homepage images', () => {
-    it('returns seeded hero images with responsive variant URLs', async () => {
-      const { images } = await getPublicHomepageImages();
-
-      expect(images).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({
-            imageUrl: '/programming/adventure_bay-display.webp',
-            mobileUrl: '/programming/adventure_bay-mobile.webp',
-            thumbnailUrl: '/programming/adventure_bay-thumbnail.webp',
-          }),
-        ]),
-      );
-    });
-
     it('creates, updates, reorders, resolves variants for, and deletes a homepage image', async () => {
       const created = await createHomepageImage(
         { caption: 'Youth workshop.' },
