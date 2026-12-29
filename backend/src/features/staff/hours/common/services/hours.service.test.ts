@@ -1,9 +1,9 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ForbiddenError, NotFoundError } from '../../../../../common/errors.ts';
-import { deleteTestUser, sql } from '../../../../../common/test/db.ts';
+import { sql } from '../../../../../common/test/db.ts';
 import {
   createHoursFixture, clearHoursRecords, deleteHoursFixture, emptyHoursFilters,
-  hoursInput, seedHoursUser, type HoursFixture,
+  hoursInput, type HoursFixture,
 } from '../../../../../common/test/fixtures/hoursFixtures.ts';
 import type { HoursCalendarQuery } from '../../calendar/contracts/hoursCalendar.schemas.ts';
 import { getHoursCalendarData } from '../../calendar/services/hoursCalendar.service.ts';
@@ -183,6 +183,16 @@ describe('Hours service', () => {
       }
     });
 
+    it('rejects logging hours for a coworker or reassigning an own entry to them', async () => {
+      const { firstStaff, secondStaff } = fixture;
+      const forCoworker = hoursInput(fixture, { staffId: secondStaff.userId });
+      const own = await setHours(hoursInput(fixture), firstStaff.auth);
+
+      await expect(setHours(forCoworker, firstStaff.auth)).rejects.toBeInstanceOf(ForbiddenError);
+      await expect(setHours(forCoworker, firstStaff.auth, own.id)).rejects.toBeInstanceOf(ForbiddenError);
+      expect(await getHoursRows(firstStaff.auth)).toEqual([own]);
+    });
+
     it('keeps a saved program the staff member has left, but requires access to choose one', async () => {
       const { admin, secondStaff, programId, operationsId } = fixture;
       const operations = hoursInput(fixture, { staffId: secondStaff.userId, programId: operationsId, category: 'other' });
@@ -209,22 +219,6 @@ describe('Hours service', () => {
         await expect(setHours(input, admin.auth)).rejects.toBeInstanceOf(NotFoundError);
       } finally {
         await sql`UPDATE user_credentials SET status = 'active' WHERE user_id = ${secondStaff.userId}`;
-      }
-    });
-
-    it('lets project managers write their own hours and read shared staff without coworker writes', async () => {
-      const manager = await seedHoursUser({ role: 'project_manager' });
-      try {
-        await sql`INSERT INTO user_program_assignments (user_id, program_id) VALUES (${manager.userId}, ${fixture.programId})`;
-        const own = await setHours(hoursInput(fixture, { staffId: manager.userId }), manager.auth);
-        expect(own.staffId).toBe(manager.userId);
-        const shared = await setHours(hoursInput(fixture), fixture.admin.auth);
-        expect(await getHoursCalendarData(manager.auth, { ...emptyHoursFilters, staffIds: [fixture.firstStaff.userId] }))
-          .toEqual([expect.objectContaining({ id: shared.id })]);
-        await expect(deleteHours(shared.id, manager.auth)).rejects.toBeInstanceOf(NotFoundError);
-      } finally {
-        await sql`DELETE FROM time_entries WHERE staff_id = ${manager.userId}`;
-        await deleteTestUser(manager.userId);
       }
     });
   });

@@ -12,7 +12,6 @@ import {
   taskParamsSchema,
   taskReferenceDataSchema,
 } from '../contracts/task.schemas.ts';
-import { taskAssigneeGuard } from '../policies/task.policies.ts';
 import { deleteTask, setTask, setTaskStatus } from '../services/task.service.ts';
 
 /**
@@ -35,10 +34,10 @@ const taskRoutes: FastifyPluginAsyncZod = async app => {
     schedules: TASK_SCHEDULE_OPTIONS,
   }));
 
-  app.post('/', { preValidation: write, preHandler: taskAssigneeGuard, schema: setTaskSchema }, async (request, reply) => (
+  app.post('/', { preValidation: write, schema: setTaskSchema }, async (request, reply) => (
     reply.code(201).send(await setTask(request.body, request.user))
   ));
-  app.put('/:id', { preValidation: write, preHandler: taskAssigneeGuard, schema: { ...taskParamsSchema, ...setTaskSchema } }, request => (
+  app.put('/:id', { preValidation: write, schema: { ...taskParamsSchema, ...setTaskSchema } }, request => (
     setTask(request.body, request.user, request.params.id)
   ));
   app.patch('/:id/status', { preValidation: write, schema: { ...taskParamsSchema, ...setTaskStatusSchema } }, request => (

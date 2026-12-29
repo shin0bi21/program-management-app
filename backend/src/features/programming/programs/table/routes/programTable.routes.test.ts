@@ -10,10 +10,8 @@ const app = buildApp();
 describe('Programs table list', () => {
   let staffId: string;
   let adminId: string;
-  let managerId: string;
   let staffToken: string;
   let adminToken: string;
-  let managerToken: string;
   let assigned: Pick<ProgramTableRow, 'id' | 'title'>[];
   let unrelatedId: string;
   const prefix = `Program list ${crypto.randomUUID()}`;
@@ -21,13 +19,10 @@ describe('Programs table list', () => {
   beforeAll(async () => {
     const staff = await seedTestUser({ role: 'staff' });
     const admin = await seedTestUser({ role: 'admin' });
-    const manager = await seedTestUser({ role: 'project_manager' });
     staffId = staff.userId;
     adminId = admin.userId;
-    managerId = manager.userId;
     staffToken = await createTestSession(staffId);
     adminToken = await createTestSession(adminId);
-    managerToken = await createTestSession(managerId);
 
     const fixtures = Array.from({ length: 3 }, (_, index) => ({ title: `${prefix}-${index}` }));
     assigned = await Promise.all(fixtures.map(async fixture => {
@@ -53,7 +48,6 @@ describe('Programs table list', () => {
     await sql`DELETE FROM programs WHERE id = ANY(${sql.array(ids)}::uuid[])`;
     await deleteTestUser(staffId);
     await deleteTestUser(adminId);
-    await deleteTestUser(managerId);
   });
 
   /**
@@ -66,20 +60,18 @@ describe('Programs table list', () => {
     method: 'GET', url: '/api/programs', query, cookies: { session: token },
   });
 
-  it('limits staff to assigned programs while managers and administrators see every program', async () => {
+  it('limits staff to assigned programs while administrators see every program', async () => {
     const scopedStaff = await list();
     expect(scopedStaff.statusCode).toBe(200);
     expect(scopedStaff.json().rows.map((row: ProgramTableRow) => row.id).sort())
       .toEqual(assigned.map(row => row.id).sort());
 
-    for (const token of [managerToken, adminToken]) {
-      const response = await list(token);
-      expect(response.statusCode).toBe(200);
-      expect(response.json().rows).toEqual(expect.arrayContaining([
-        expect.objectContaining({ id: unrelatedId, type: 'youth' }),
-        expect.objectContaining({ title: 'Operations', type: 'internal', enrollmentRequired: null }),
-      ]));
-    }
+    const everyProgram = await list(adminToken);
+    expect(everyProgram.statusCode).toBe(200);
+    expect(everyProgram.json().rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: unrelatedId, type: 'youth' }),
+      expect.objectContaining({ title: 'Operations', type: 'internal', enrollmentRequired: null }),
+    ]));
   });
 
   it('returns the same complete program projection as an authoritative update', async () => {

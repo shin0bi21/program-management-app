@@ -10,7 +10,6 @@ vi.mock('../../api/accounts.api', () => ({
   getAccountReferenceData: vi.fn().mockResolvedValue({
     roles: [
       { id: 'staff', name: 'Staff' },
-      { id: 'project_manager', name: 'Project Manager' },
       { id: 'admin', name: 'Admin' },
       { id: 'youth', name: 'Youth' },
     ],
@@ -42,12 +41,12 @@ describe('useUserPreferences', () => {
 
   it('restores and saves admin role and status filters', async () => {
     preferenceApi.getPreference.mockResolvedValue({
-      filters: { statuses: ['active'], roles: ['staff', 'project_manager'] },
+      filters: { statuses: ['active'], roles: ['staff', 'admin'] },
     });
     const { result } = renderHook(() => useUserPreferences(true));
 
     await waitFor(() => expect(result.current.ready).toBe(true));
-    expect(result.current.appliedFilters.roles).toEqual(['staff', 'project_manager']);
+    expect(result.current.appliedFilters.roles).toEqual(['staff', 'admin']);
     expect(result.current.appliedFilters.statuses).toEqual(['active']);
 
     act(() => result.current.filters.apply({ statuses: ['inactive'], roles: ['youth'] }));

@@ -33,7 +33,7 @@ export interface SeedOverrides {
   password?: string;
   firstName?: string;
   lastName?: string;
-  role?: 'admin' | 'project_manager' | 'staff' | 'youth';
+  role?: 'admin' | 'staff' | 'youth';
 }
 
 // ─── Defaults ────────────────────────────────────────────────────────────────

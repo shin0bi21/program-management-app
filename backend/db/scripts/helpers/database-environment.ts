@@ -1,5 +1,5 @@
 /**
- * PostgreSQL child-process connection settings shared by migration and snapshot scripts.
+ * PostgreSQL child-process connection settings shared by the migration scripts.
  */
 
 /**

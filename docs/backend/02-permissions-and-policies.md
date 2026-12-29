@@ -38,14 +38,14 @@ The first answer becomes a **permission**. The rest become **policies**.
 
 ## Step 2: Add the Permission
 
-The generated policy file starts with the feature's permission type:
+The generated policy file holds the feature's permission type:
 
 ```ts
 export type BudgetPermission = 'read:budgets' | 'write:budgets';
 ```
 
 1. Add the type to `Permission` in `backend/src/common/types/auth.ts`. Until you
-   do, the generated policy and routes won't typecheck.
+   do, the generated routes won't typecheck.
 2. Create a migration that inserts the permissions into `user_permissions` and
    grants them to roles in `user_role_has_permissions`.
 3. Set the page's read permission on its `PROTECTED_ROUTES` entry in
@@ -66,7 +66,6 @@ Each route then asks for its own permission, such as
 | Role | Can reach |
 |------|-------------|
 | `admin` | Everything; manages all accounts |
-| `project_manager` | Everything staff can, plus editing programs; sees all programs |
 | `staff` | Day-to-day work in the programs they're assigned to |
 | `youth` | Nothing in the staff app |
 
@@ -87,13 +86,24 @@ Most features need only the shared policies in `common/policies/`, in
 `program.policies.ts` and `staff.policies.ts`. Write your own in the feature's
 policy file when none of them fit.
 
+Lay a policy file out in this order, with a comment above each section it needs:
+
+| Section | Name | Checks | Where it runs |
+|---|---|---|---|
+| Route policies | Ends in `RouteGuard` | Records named in the URL | On the route, before the handler |
+| Access policies, read then write | Ends in `Scope` | Saved rows | In the service's SQL |
+| Save policies | Starts with `assert` | Newly chosen values, or a locked record's saved values | Inside the save |
+
+Use `Read` or `Write` in a name when the two rules differ, as they do for staff,
+and `Access` when one rule covers both, as it does for programs.
+
 ### Limit What Users Read
 
 First decide what a record belongs to. That picks the scope:
 
 | Records belong to | Users see | Scope | Used by |
 |---|---|---|---|
-| A program | Records in their assigned programs; administrators and project managers see every program | `programAccessScope(user, programId)` | Sessions, attendance |
+| A program | Records in their assigned programs; administrators see every program | `programAccessScope(user, programId)` | Sessions, attendance |
 | A staff member | Their own, plus coworkers in a shared youth program; administrators see everyone | `staffReadScope(user, staffId)` | Tasks, hours |
 | Neither | Every record, once they have the read permission | None | Youth profiles, leads |
 
@@ -114,23 +124,22 @@ A save answers up to three questions, in this order:
 
 | Question | Policy | Where it runs |
 |---|---|---|
-| 1. Can they save for this person or program? | `assertSelfOrAdmin(...)` or `programGuard` | The route's `preHandler` |
+| 1. Can they reach the program in the URL? | `programAccessRouteGuard` | The route's `preHandler` |
 | 2. Can they change this record? | `staffWriteScope(user, permission, staffId)` or `programAccessScope(user, programId)` | The service, when it locks the row |
-| 3. Can they use what they newly picked? | `assertProgramChoice(...)`, `assertStaffChoice(...)` | The service, right after the lock |
+| 3. Can they use the program or staff member they picked? | `assertProgramChoice(...)`, `assertStaffChoice(...)` | The service, right after the lock |
 
 #### 1. Guard the Request
 
-A guard is an async function in the feature's policy file that throws when the
-request names something the user can't use:
+A guard is an async function that throws when the request names something the
+user can't use. For paths that start with `/:programId`, attach the shared one to
+the route as its `preHandler`:
 
 ```ts
-export async function hoursBodyStaffGuard(request: { user: SessionUser; body: { staffId: string } }) {
-  assertSelfOrAdmin(request.user, 'write:hours', request.body.staffId, OWN_HOURS_MESSAGE);
-}
+app.put('/:programId/cycles/:cycleId/enrollments', { preValidation: write, preHandler: programAccessRouteGuard, schema }, handler);
 ```
 
-Attach it to the route as its `preHandler`. For paths that start with
-`/:programId`, use the shared `programGuard`.
+Records with their own `/:id`, such as hours and tasks, need no guard. The next
+two steps check them inside the save.
 
 #### 2. Lock Only Records They Can Change
 
@@ -153,6 +162,9 @@ ${staffWriteScope(user, 'write:tasks', query`task.staff_id`)} AS writable
 
 #### 3. Check New Choices
 
+Users pick programs they can reach. Staff pick only themselves, and administrators
+pick anyone with an active staff account.
+
 A record keeps its saved program and staff member, even after the user leaves
 that program or the account is deactivated. Only a different choice is checked:
 
@@ -160,7 +172,7 @@ that program or the account is deactivated. Only a different choice is checked:
 let previous: Hours | undefined;
 if (id) previous = await lockHours(trx, id, user);
 await assertProgramChoice(user, input.programId, previous?.programId, trx);
-await assertStaffChoice(input.staffId, previous?.staffId, trx);
+await assertStaffChoice(user, input.staffId, previous?.staffId, trx);
 ```
 
 | Someone leaves a program, then | Result |
@@ -197,5 +209,5 @@ For Hours, that means:
 |---|---|
 | Staff logs hours for a coworker | 403 |
 | Staff picks a program they aren't assigned to | 403 |
-| Staff deletes a coworker's entry, even one they can see | 404, because the write scope hides it |
+| Staff edits or deletes a coworker's entry, even one they can see | 404, because the write scope hides it |
 | Administrator picks a deactivated staff member | 404 |

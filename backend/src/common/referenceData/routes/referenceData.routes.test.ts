@@ -11,7 +11,6 @@ describe('Page-authorized reference data', () => {
   let sharedId: string;
   let unrelatedId: string;
   let inactiveId: string;
-  let managerId: string;
   let assignedProgramId: string;
   let otherProgramId: string;
   let cycleId: string;
@@ -27,8 +26,6 @@ describe('Page-authorized reference data', () => {
     const shared = await seedTestUser({ role: 'staff', firstName: 'Reference', lastName: 'Coworker' });
     const unrelated = await seedTestUser({ role: 'staff', firstName: 'Reference', lastName: 'Unrelated' });
     const inactive = await seedTestUser({ role: 'staff' });
-    const manager = await seedTestUser({ role: 'project_manager' });
-    managerId = manager.userId;
     adminId = admin.userId;
     staffId = staff.userId;
     sharedId = shared.userId;
@@ -48,7 +45,7 @@ describe('Page-authorized reference data', () => {
     otherProgramId = other.id;
     await sql`
       INSERT INTO user_program_assignments (user_id, program_id)
-      VALUES (${staffId}, ${assignedProgramId}), (${sharedId}, ${assignedProgramId}), (${managerId}, ${assignedProgramId})
+      VALUES (${staffId}, ${assignedProgramId}), (${sharedId}, ${assignedProgramId})
     `;
     const [cycle] = await sql<{ id: string }[]>`
       INSERT INTO program_cycles (title, starts_on, ends_on)
@@ -67,13 +64,13 @@ describe('Page-authorized reference data', () => {
   });
 
   afterAll(async () => {
-    for (const id of [adminId, staffId, sharedId, unrelatedId, inactiveId, managerId, youthId]) await deleteTestUser(id);
+    for (const id of [adminId, staffId, sharedId, unrelatedId, inactiveId, youthId]) await deleteTestUser(id);
     await sql`DELETE FROM programs WHERE id IN (${assignedProgramId}, ${otherProgramId})`;
     await sql`DELETE FROM program_cycles WHERE id = ${cycleId}`;
     await sql`DELETE FROM schools WHERE id = ${schoolId}`;
   });
 
-  it.each(['programs', 'program-categories', 'staff?feature=tasks', 'schools', 'youth'])('requires an entry capability for %s', async lookup => {
+  it.each(['programs', 'program-categories', 'staff', 'staff?feature=tasks', 'schools', 'youth'])('requires an entry capability for %s', async lookup => {
     expect((await get(`/reference-data/${lookup}`, [])).statusCode).toBe(403);
     expect((await get(`/reference-data/${lookup}`, ['write:hours'])).statusCode).toBe(403);
   });
@@ -178,25 +175,18 @@ describe('Page-authorized reference data', () => {
     expect(admin.json().map((staffMember: { id: string }) => staffMember.id)).not.toContain(inactiveId);
   });
 
-  it.each(['tasks', 'hours'])('keeps project managers in %s staff with staff read and write scope', async feature => {
-    const permissions = ['read:staff', `write:${feature}`];
-    const manager = await get(`/reference-data/staff?feature=${feature}`, permissions, managerId);
-
-    expect(manager.statusCode).toBe(200);
-    expect(manager.json()).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: managerId, role: 'project_manager', writable: true }),
-      expect.objectContaining({ id: sharedId, writable: false }),
+  it('lists every active staff member as not writable without a feature', async () => {
+    const response = await get('/reference-data/staff', ['read:staff', 'write:tasks', 'write:hours']);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual(expect.arrayContaining([
+      { id: staffId, firstName: 'Reference', lastName: 'Owner', role: 'staff', writable: false },
+      { id: unrelatedId, firstName: 'Reference', lastName: 'Unrelated', role: 'staff', writable: false },
     ]));
-    expect(manager.json().map((staffMember: { id: string }) => staffMember.id)).not.toContain(unrelatedId);
-
-    const staff = await get(`/reference-data/staff?feature=${feature}`, permissions);
-    expect(staff.json()).toContainEqual(expect.objectContaining({ id: managerId, writable: false }));
-    const admin = await get(`/reference-data/staff?feature=${feature}`, permissions, adminId);
-    expect(admin.json()).toContainEqual(expect.objectContaining({ id: managerId, writable: true }));
+    expect(response.json().map((staffMember: { id: string }) => staffMember.id)).not.toContain(inactiveId);
   });
 
-  it('requires a valid staff feature', async () => {
-    for (const suffix of ['', '?feature=schools']) {
+  it('rejects unknown staff filters', async () => {
+    for (const suffix of ['?feature=schools', '?scope=assigned']) {
       expect((await get(`/reference-data/staff${suffix}`, ['read:staff'])).statusCode).toBe(400);
     }
   });

@@ -1,84 +1,147 @@
 #!/usr/bin/env bash
-# DOWNLOAD SERVER DATA — save a verified production archive locally over SSH.
-# Flow: parse options → acquire snapshot → report retained files.
+# DOWNLOAD SERVER DATA — save a production database snapshot locally over SSH.
+# Flow: parse options → dump into a private staging folder → describe → publish the folder.
 
 set -euo pipefail
+# Keep downloaded production data owner-only (0700/0600).
 umask 077
 
-script_directory="$(cd "$(dirname "$0")" && pwd -P)"
-# shellcheck source=scripts/dev/helpers/common.sh
-source "$script_directory/helpers/common.sh"
-# shellcheck source=scripts/dev/helpers/snapshot-server-data.sh
-source "$script_directory/helpers/snapshot-server-data.sh"
+repo="$(cd "$(dirname "$0")/../.." && pwd -P)"
 
 download_host=''
 download_destination=''
-download_identity=''
-download_container='myapp_backend'
+download_staging=''
 
-# Validate snapshot options, acquire the archive, and report retained paths.
+# Download the database into staging and publish the snapshot folder once it is complete.
 # Example: main "$@"
 main() {
   parse_args "$@"
+  validate_destination
 
-  local snapshot_archive
-  snapshot_archive="$(snapshot_server_data "$download_host" "$download_destination" "$download_identity" "$download_container")"
+  local captured_at snapshot
+  captured_at="$(date -u '+%Y%m%dT%H%M%SZ')"
+  snapshot="$download_destination/production-$captured_at"
+  [ ! -e "$snapshot" ] || fail "Snapshot already exists: $snapshot"
 
-  printf 'Snapshot saved: %s\nManifest: %s\nSHA-256: %s\n' \
-    "$snapshot_archive" \
-    "$snapshot_archive.txt" \
-    "$snapshot_archive.sha256"
+  trap cleanup EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  download_staging="$(mktemp -d "$download_destination/.snapshot-$captured_at.XXXXXX")"
+
+  download_database
+  describe_snapshot "$captured_at"
+
+  mv "$download_staging" "$snapshot"
+  printf 'Snapshot saved: %s\n' "$snapshot"
 }
 
-# Parse CLI flags before contacting the remote host.
+# Parse and validate CLI options before contacting the remote host.
 # Example: parse_args "$@"
 parse_args() {
   while [ "$#" -gt 0 ]; do
     case "$1" in
       --host)
-        require_option_value "$1" "$#" "${2:-}"
-        download_host="$2"
-        shift 2
+        download_host="${2:-}"
+        shift 2 || break
         ;;
       --destination)
-        require_option_value "$1" "$#" "${2:-}"
-        download_destination="$2"
-        shift 2
-        ;;
-      --identity)
-        require_option_value "$1" "$#" "${2:-}"
-        download_identity="$2"
-        shift 2
-        ;;
-      --container)
-        require_option_value "$1" "$#" "${2:-}"
-        download_container="$2"
-        shift 2
+        download_destination="${2:-}"
+        shift 2 || break
         ;;
       -h|--help)
         usage
         exit 0
         ;;
       *)
-        usage_error "Unknown option: $1"
+        fail "Unknown option: $1 (see --help)" 2
         ;;
     esac
   done
+
+  [ -n "$download_host" ] || fail '--host is required (see --help)' 2
+  [ -n "$download_destination" ] || fail '--destination is required (see --help)' 2
+  [[ "$download_host" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_@.:-]*$ ]] || fail 'Invalid SSH target (see --help)' 2
 }
 
-# Print source and private destination options without contacting production.
+# Print the options and output without contacting production.
 # Example: bash scripts/dev/download-server-data.sh --help
 usage() {
   cat <<'USAGE'
-Usage: bash scripts/dev/download-server-data.sh --host SSH_TARGET --destination DIRECTORY [--identity KEY_PATH] [--container NAME]
+Usage: bash scripts/dev/download-server-data.sh --host SSH_TARGET --destination DIRECTORY
        bash scripts/dev/download-server-data.sh -h | --help
 
-Stream a PostgreSQL custom-format archive over SSH into an existing local directory.
-The source database is read-only. This command does not restore data or copy uploads.
-SSH_TARGET can be a configured SSH alias or user@hostname. Default backend container: myapp_backend.
-Requires ssh, shasum or sha256sum, and a deployed backend with the snapshot-server-data exporter.
-  -h, --help  Show this help before starting the operation.
+Saves the production database as DIRECTORY/production-TIMESTAMP/, containing
+database.dump, SHA256SUMS, and manifest.txt. The source database is only read.
+  --host SSH_TARGET        SSH alias or user@hostname. Set its key in your SSH config.
+  --destination DIRECTORY  Existing directory outside this repository.
+  -h, --help               Show this help before starting the operation.
+
+Requires ssh and shasum. Uploaded files are not included.
+Import the folder with scripts/dev/import-server-data.sh.
 USAGE
+}
+
+# Resolve the destination and refuse this checkout, so live data can never be committed.
+# Example: validate_destination
+validate_destination() {
+  [ -d "$download_destination" ] || fail 'Destination must be an existing directory'
+  download_destination="$(cd "$download_destination" && pwd -P)"
+
+  case "$download_destination/" in
+    "$repo/"*) fail 'Choose a destination outside this repository for live data' ;;
+  esac
+}
+
+# Stream pg_dump from the production database container; credentials stay inside it.
+# Example: download_database
+download_database() {
+  printf 'Downloading the database from %s...\n' "$download_host"
+
+  ssh -T -o BatchMode=yes "$download_host" 'sh -s' > "$download_staging/database.dump" <<'REMOTE' \
+    || fail 'Database download failed; incomplete files were removed'
+exec docker exec myapp_db sh -c '
+  exec pg_dump --format=custom --no-owner --no-acl --no-tablespaces \
+    --username="$POSTGRES_USER" --dbname="$POSTGRES_DB"
+'
+REMOTE
+
+  # Anything the remote login prints to stdout would corrupt the start of the archive.
+  [ "$(head -c 5 "$download_staging/database.dump")" = 'PGDMP' ] \
+    || fail 'Downloaded file is not a PostgreSQL custom archive'
+}
+
+# Write the checksum and a short description beside the staged database.
+# Example: describe_snapshot 20261229T063235Z
+describe_snapshot() {
+  local captured_at="$1"
+
+  (cd "$download_staging" && shasum -a 256 database.dump > SHA256SUMS)
+
+  cat > "$download_staging/manifest.txt" <<MANIFEST
+Captured at (UTC): $captured_at
+Source SSH target: $download_host
+Contents: Database schema, records, and migration history. Uploaded files are not included.
+Data handling: Raw live data; not anonymized. Do not commit or share publicly.
+MANIFEST
+}
+
+# Preserve the exit status and remove staging; after publishing, the staging path no longer exists.
+# Example: cleanup # invoked by the EXIT trap
+cleanup() {
+  local result=$?
+  trap - EXIT INT TERM
+
+  if [ -n "$download_staging" ]; then
+    rm -rf "$download_staging"
+  fi
+  exit "$result"
+}
+
+# Print an error and exit; usage errors pass status 2.
+# Example: fail '--host is required (see --help)' 2
+fail() {
+  printf 'ERROR: %s\n' "$1" >&2
+  exit "${2:-1}"
 }
 
 main "$@"

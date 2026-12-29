@@ -9,8 +9,6 @@ const app = buildApp();
 describe('Program cycle assignments', () => {
   let adminId: string;
   let staffId: string;
-  let managerId: string;
-  let managerToken: string;
   let youthId: string;
   let adminToken: string;
   let staffToken: string;
@@ -21,9 +19,6 @@ describe('Program cycle assignments', () => {
     const admin = await seedTestUser({ role: 'admin' });
     const staff = await seedTestUser({ role: 'staff' });
     const youth = await seedTestUser({ role: 'youth' });
-    const manager = await seedTestUser({ role: 'project_manager' });
-    managerId = manager.userId;
-    managerToken = await createTestSession(managerId);
     adminId = admin.userId;
     staffId = staff.userId;
     youthId = youth.userId;
@@ -62,7 +57,6 @@ describe('Program cycle assignments', () => {
     await deleteTestUser(youthId);
     await deleteTestUser(staffId);
     await deleteTestUser(adminId);
-    await deleteTestUser(managerId);
   });
 
   const setCycles = (ids: string[], token = adminToken) => app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles`, cookies: { session: token }, payload: { cycleIds: ids } });
@@ -127,34 +121,10 @@ describe('Program cycle assignments', () => {
     expect((await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', cookies: { session: enrollmentOnly } })).statusCode).toBe(403);
   });
 
-  it('allows project managers to discover and manage unassigned programs, enrollments and sessions', async () => {
+  it('keeps programming route permissions authoritative for administrators', async () => {
     const [firstCycle] = cycleIds;
     if (!firstCycle) throw new Error('Expected seeded cycle');
-    const scopedPrograms = await app.inject({ method: 'GET', url: '/api/programs', cookies: { session: managerToken } });
-    expect(scopedPrograms.statusCode).toBe(200);
-    expect(scopedPrograms.json().rows).toEqual(expect.arrayContaining([expect.objectContaining({ id: programId })]));
-
-    expect((await app.inject({ method: 'PUT', url: `/api/programs/${programId}`, cookies: { session: managerToken }, payload: { title: 'Manager edited program', categoryIds: ['session', 'planning_prep'] } })).statusCode).toBe(200);
-    expect((await setCycles([firstCycle], managerToken)).statusCode).toBe(200);
-
-    const enrolled = await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/enrollments`, cookies: { session: managerToken }, payload: { youthIds: [youthId] } });
-    expect(enrolled.statusCode).toBe(200);
-    expect((await app.inject({ method: 'GET', url: `/api/programs/${programId}/cycles/${firstCycle}/enrollments`, cookies: { session: managerToken } })).statusCode).toBe(200);
-
-    const session = await app.inject({ method: 'POST', url: '/api/sessions', cookies: { session: managerToken }, payload: {
-        programId, sessionType: 'Regular', title: 'Manager session',
-        date: '2026-10-01', startTime: '17:00', endTime: '19:30',
-      } });
-    expect(session.statusCode).toBe(201);
-    expect((await app.inject({ method: 'DELETE', url: `/api/sessions/${session.json().id}`, cookies: { session: managerToken } })).statusCode).toBe(204);
-
-    expect((await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/enrollments`, cookies: { session: managerToken }, payload: { youthIds: [] } })).statusCode).toBe(200);
-  });
-
-  it('keeps programming route permissions authoritative for project managers', async () => {
-    const [firstCycle] = cycleIds;
-    if (!firstCycle) throw new Error('Expected seeded cycle');
-    const reader = await createTestSession(managerId, ['read:programs']);
+    const reader = await createTestSession(adminId, ['read:programs']);
 
     expect((await setCycles([firstCycle], reader)).statusCode).toBe(403);
     expect((await app.inject({ method: 'POST', url: '/api/sessions', cookies: { session: reader }, payload: {} })).statusCode).toBe(403);

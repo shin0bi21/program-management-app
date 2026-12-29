@@ -9,7 +9,6 @@ vi.mock('../../Admin/Users/api/accounts.api', () => ({
   getAccountReferenceData: vi.fn().mockResolvedValue({
     roles: [
       { id: 'staff', name: 'Staff' },
-      { id: 'project_manager', name: 'Project Manager' },
       { id: 'admin', name: 'Admin' },
       { id: 'youth', name: 'Youth' },
     ],
@@ -67,13 +66,10 @@ describe('My Account', () => {
     expect(getProgramReferences).toHaveBeenCalledWith({ scope: 'assigned', includeInternal: true }, { signal: expect.any(AbortSignal) });
   });
 
-  it.each([
-    ['project_manager', 'Project Manager'],
-    ['admin', 'Admin'],
-  ] as const)('labels the %s role as the Users table does', async (role, label) => {
-    renderAccount({ ...baseAuth, role });
+  it('labels the role as the Users table does', async () => {
+    renderAccount({ ...baseAuth, role: 'admin' });
 
-    expect(await screen.findByText(label)).toBeInTheDocument();
+    expect(await screen.findByText('Admin')).toBeInTheDocument();
   });
 
   it('reports program failures through the page overlay and retries them', async () => {

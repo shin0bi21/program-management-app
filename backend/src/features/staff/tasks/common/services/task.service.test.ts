@@ -29,23 +29,13 @@ describe('Task service', () => {
       await expect(getTaskRows(firstStaff.auth, sql`task.id = ${saved.id}`)).resolves.toEqual([saved]);
     });
 
-    it('lets project managers manage their own tasks and read shared staff tasks', async () => {
-      const { manager } = fixture;
-      const sharedId = await seedTask(fixture);
-
-      const own = await setTask(taskInput(fixture, { staffId: manager.userId }), manager.auth);
-
-      expect(own).toMatchObject({ staffId: manager.userId, writable: true });
-      await expect(getTaskRows(manager.auth, sql`task.id = ${sharedId}`)).resolves.toEqual([
-        expect.objectContaining({ id: sharedId, writable: false }),
-      ]);
-      await expect(setTaskStatus(sharedId, 'closed', manager.auth)).rejects.toBeInstanceOf(NotFoundError);
-    });
-
     it('keeps staff writes self-scoped even when the task is readable', async () => {
       const { firstStaff, secondStaff } = fixture;
       const id = await seedTask(fixture);
 
+      await expect(getTaskRows(secondStaff.auth, sql`task.id = ${id}`)).resolves.toEqual([
+        expect.objectContaining({ id, writable: false }),
+      ]);
       await expect(setTask(taskInput(fixture), secondStaff.auth, id))
         .rejects.toBeInstanceOf(NotFoundError);
       await expect(setTaskStatus(id, 'closed', secondStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
@@ -53,6 +43,16 @@ describe('Task service', () => {
 
       await deleteTask(id, firstStaff.auth);
       expect(await sql`SELECT id FROM tasks WHERE id = ${id}`).toEqual([]);
+    });
+
+    it('rejects creating a task for a coworker or reassigning an own task to them', async () => {
+      const { firstStaff, secondStaff } = fixture;
+      const forCoworker = taskInput(fixture, { staffId: secondStaff.userId });
+      const own = await setTask(taskInput(fixture), firstStaff.auth);
+
+      await expect(setTask(forCoworker, firstStaff.auth)).rejects.toBeInstanceOf(ForbiddenError);
+      await expect(setTask(forCoworker, firstStaff.auth, own.id)).rejects.toBeInstanceOf(ForbiddenError);
+      await expect(getTaskRows(firstStaff.auth, sql`task.id = ${own.id}`)).resolves.toEqual([own]);
     });
 
     it('keeps a saved program the staff member has left, but requires access to choose one', async () => {

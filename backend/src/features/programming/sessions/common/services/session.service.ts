@@ -1,7 +1,7 @@
 import type { PendingQuery } from 'postgres';
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../../common/errors.ts';
-import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
+import { assertProgramChoice, programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
 import { transaction, setRow, deleteRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
@@ -282,7 +282,8 @@ export function setSession(
 
   const [input, user] = args;
   return transaction(user.userId, async trx => {
-    // 1. Lock the program and resolve any omitted schedule defaults.
+    // 1. Check the chosen program, lock it, and resolve any omitted schedule defaults.
+    await assertProgramChoice(user, input.programId, undefined, trx);
     await lockAssignmentProgram(trx, input.programId, user);
     const schedule = await getProgramSchedule(input.programId, trx);
     const date = input.date ?? schedule.nextSessionDate;

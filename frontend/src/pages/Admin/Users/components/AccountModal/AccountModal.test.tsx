@@ -21,7 +21,6 @@ it('submits an invitation for the selected role', async () => {
   vi.mocked(getAccountReferenceData).mockResolvedValue({
     roles: [
       { id: 'staff', name: 'Staff' },
-      { id: 'project_manager', name: 'Project Manager' },
       { id: 'admin', name: 'Admin' },
       { id: 'youth', name: 'Youth' },
     ],
@@ -35,18 +34,18 @@ it('submits an invitation for the selected role', async () => {
   const onSave = vi.fn<ComponentProps<typeof AccountModal>['onSave']>().mockResolvedValue(undefined);
   renderOpenModal(AccountModal, { onSave });
 
-  await user.type(screen.getByLabelText('First Name *'), 'Project');
-  await user.type(screen.getByLabelText('Last Name *'), 'Manager');
-  await user.type(screen.getByLabelText('Email *'), 'manager@example.com');
+  await user.type(screen.getByLabelText('First Name *'), 'Alex');
+  await user.type(screen.getByLabelText('Last Name *'), 'Lee');
+  await user.type(screen.getByLabelText('Email *'), 'alex@example.com');
   await user.click(screen.getByRole('combobox', { name: 'Role' }));
-  await user.click(screen.getByRole('option', { name: 'Project Manager' }));
+  await user.click(screen.getByRole('option', { name: 'Admin' }));
   await user.click(screen.getByRole('button', { name: 'Save' }));
 
   await waitFor(() => expect(onSave).toHaveBeenCalledWith({
-    firstName: 'Project',
-    lastName: 'Manager',
-    email: 'manager@example.com',
-    role: 'project_manager',
+    firstName: 'Alex',
+    lastName: 'Lee',
+    email: 'alex@example.com',
+    role: 'admin',
     programIds: [],
   }));
 });

@@ -175,14 +175,15 @@ describe('Grouped attendance', () => {
     expect(scoped.json()).toEqual({ groups: [enrolled] });
   });
 
-  it('validates filters, requires access to a requested program, and matches nothing for an unknown cycle', async () => {
+  it('validates filters and matches nothing for an unassigned program or an unknown cycle', async () => {
     const malformedFilters: Array<Record<string, string>> = [{ cycleId: 'invalid' }, { programId: 'invalid' }];
     for (const query of malformedFilters) {
       const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: adminToken }, query: { youthIds: youthId, ...query } });
       expect(response.statusCode).toBe(400);
     }
-    const denied = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: staffToken }, query: { youthIds: youthId, ...openCycle } });
-    expect(denied.statusCode).toBe(403);
+    const unassigned = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: staffToken }, query: { youthIds: youthId, ...openCycle } });
+    expect(unassigned.statusCode).toBe(200);
+    expect(unassigned.json()).toEqual({ groups: [] });
     const unmatched = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: adminToken }, query: { youthIds: youthId, cycleId: '00000000-0000-4000-8000-000000000000' } });
     expect(unmatched.json()).toEqual({ groups: [] });
   });

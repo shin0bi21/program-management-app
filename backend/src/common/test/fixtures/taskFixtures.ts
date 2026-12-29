@@ -10,7 +10,6 @@ export interface TaskFixture {
   firstStaff: TaskTestUser;
   secondStaff: TaskTestUser;
   unrelatedStaff: TaskTestUser;
-  manager: TaskTestUser;
   programId: string;
   program: string;
   cycleId: string;
@@ -24,14 +23,13 @@ export const emptyTaskFilters: TaskFilters = {
 
 /**
  * Creates a program, a current cycle, and staff with distinct task scopes.
- * @example await createTaskFixture() // both staff members share a program with the manager
+ * @example await createTaskFixture() // first and second staff share the program
  */
 export async function createTaskFixture(): Promise<TaskFixture> {
   const admin = await seedTaskUser({ role: 'admin' });
   const firstStaff = await seedTaskUser({ role: 'staff', firstName: 'Zoe', lastName: 'Wilson' });
   const secondStaff = await seedTaskUser({ role: 'staff', firstName: 'Alex', lastName: 'Smith' });
   const unrelatedStaff = await seedTaskUser({ role: 'staff' });
-  const manager = await seedTaskUser({ role: 'project_manager' });
   const [dates] = await sql<Array<{ date: string; nextDate: string; startsOn: string; endsOn: string }>>`
     SELECT
       CURRENT_DATE AS date,
@@ -52,11 +50,11 @@ export async function createTaskFixture(): Promise<TaskFixture> {
   const { cycleId } = await seedTestProgramCycle({ programId: program.id, startsOn: dates.startsOn, endsOn: dates.endsOn });
   await sql`
     INSERT INTO user_program_assignments (user_id, program_id)
-    VALUES (${firstStaff.userId}, ${program.id}), (${secondStaff.userId}, ${program.id}), (${manager.userId}, ${program.id})
+    VALUES (${firstStaff.userId}, ${program.id}), (${secondStaff.userId}, ${program.id})
   `;
 
   return {
-    admin, firstStaff, secondStaff, unrelatedStaff, manager, programId: program.id, program: program.title, cycleId,
+    admin, firstStaff, secondStaff, unrelatedStaff, programId: program.id, program: program.title, cycleId,
     date: dates.date, nextDate: dates.nextDate,
   };
 }
@@ -133,5 +131,5 @@ async function seedTaskUser(input: Parameters<typeof seedTestUser>[0]): Promise<
  * @example getTaskFixtureUsers(fixture).map(user => user.userId)
  */
 function getTaskFixtureUsers(fixture: TaskFixture) {
-  return [fixture.admin, fixture.firstStaff, fixture.secondStaff, fixture.unrelatedStaff, fixture.manager];
+  return [fixture.admin, fixture.firstStaff, fixture.secondStaff, fixture.unrelatedStaff];
 }

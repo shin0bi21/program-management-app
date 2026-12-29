@@ -3,7 +3,7 @@ import { commaSeparated } from '../../../../../common/contracts/validation/query
 import { emailSchema } from '../../../../../common/contracts/validation/contact.ts';
 import { optionSchema } from '../../../../../common/referenceData/contracts/referenceData.schemas.ts';
 
-export const staffRoleSchema = z.enum(['staff', 'project_manager', 'admin'], { error: 'Select a role' });
+export const staffRoleSchema = z.enum(['staff', 'admin'], { error: 'Select a role' });
 export const accountRoleSchema = z.enum([...staffRoleSchema.options, 'youth']);
 export const accountStatusSchema = z.enum(['invited', 'active', 'inactive']);
 
@@ -93,7 +93,6 @@ export type AccountReferenceData = z.infer<typeof accountReferenceDataSchema.res
 
 export const ACCOUNT_ROLE_OPTIONS = [
   { id: 'staff', name: 'Staff' },
-  { id: 'project_manager', name: 'Project Manager' },
   { id: 'admin', name: 'Admin' },
   { id: 'youth', name: 'Youth' },
 ] satisfies AccountReferenceData['roles'];
