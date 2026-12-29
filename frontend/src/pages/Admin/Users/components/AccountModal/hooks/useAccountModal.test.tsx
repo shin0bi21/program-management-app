@@ -39,7 +39,6 @@ describe('useAccountModal', () => {
     vi.mocked(getAccountReferenceData).mockResolvedValue({
       roles: [
         { id: 'staff', name: 'Staff' },
-        { id: 'project_manager', name: 'Project Manager' },
         { id: 'admin', name: 'Admin' },
         { id: 'youth', name: 'Youth' },
       ],

@@ -6,12 +6,12 @@ type SqlFragment = ReturnType<typeof sql>;
 type GuardedRequest<Parts> = { user: SessionUser } & Parts;
 
 /**
- * Checks broad program authority: administrators and project managers see every program.
+ * Checks broad program authority: administrators see every program.
  * @param user - Signed-in user.
- * @example hasGlobalProgramAccess(projectManager) // true
+ * @example hasGlobalProgramAccess(admin) // true
  */
 export function hasGlobalProgramAccess(user: SessionUser): boolean {
-  return user.role === 'admin' || user.role === 'project_manager';
+  return user.role === 'admin';
 }
 
 /**

@@ -66,7 +66,6 @@ Each route then asks for its own permission, such as
 | Role | Can reach |
 |------|-------------|
 | `admin` | Everything; manages all accounts |
-| `project_manager` | Everything staff can, plus editing programs; sees all programs |
 | `staff` | Day-to-day work in the programs they're assigned to |
 | `youth` | Nothing in the staff app |
 
@@ -93,7 +92,7 @@ First decide what a record belongs to. That picks the scope:
 
 | Records belong to | Users see | Scope | Used by |
 |---|---|---|---|
-| A program | Records in their assigned programs; administrators and project managers see every program | `programAccessScope(user, programId)` | Sessions, attendance |
+| A program | Records in their assigned programs; administrators see every program | `programAccessScope(user, programId)` | Sessions, attendance |
 | A staff member | Their own, plus coworkers in a shared youth program; administrators see everyone | `staffReadScope(user, staffId)` | Tasks, hours |
 | Neither | Every record, once they have the read permission | None | Youth profiles, leads |
 

@@ -26,7 +26,7 @@ export function assertAccountCreationAccess(user: SessionUser, role: UserRole) {
  */
 export function assertAccountRoleAccess(user: SessionUser, accountRole: string) {
   if (user.role === 'admin') return;
-  if (['staff', 'project_manager'].includes(user.role) && accountRole === 'youth') return;
+  if (user.role === 'staff' && accountRole === 'youth') return;
   throw new ForbiddenError('Insufficient permissions for this account');
 }
 
