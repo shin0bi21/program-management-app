@@ -1,10 +1,12 @@
 import crypto from 'crypto';
 import { sql, type QuerySql } from '../../../common/db/client.ts';
+import { ForbiddenError, UnauthorizedError } from '../../../common/errors.ts';
 import type { Permission, UserRole } from '../../../common/types/auth.ts';
 import type { AuthUser } from '../contracts/auth.schemas.ts';
 
 /** Lifetime of a newly issued or renewed session and its cookie. */
 export const SESSION_LIFETIME_MS = 8 * 60 * 60 * 1000;
+const SESSION_RENEWAL_INTERVAL_MS = 15 * 60 * 1000;
 
 interface StoredSession {
   user: AuthUser;
@@ -69,15 +71,27 @@ export async function getSession(token: string): Promise<StoredSession | undefin
 }
 
 /**
- * Restarts a session's eight-hour lifetime.
- * @example await extendSession(token)
+ * Requires an unexpired session and active account. Renews the session after 15 minutes.
+ * @returns The authenticated session and whether its cookie needs refreshing.
+ * @example const { session, renewed } = await authenticateSession(token);
  */
-export async function extendSession(token: string): Promise<void> {
-  await sql`
+export async function authenticateSession(token: string): Promise<{ session: StoredSession; renewed: boolean }> {
+  const session = await getSession(token);
+  if (!session) throw new UnauthorizedError('Your session has expired. Please sign in again.');
+  if (session.status !== 'active') throw new ForbiddenError('Account is inactive');
+
+  const lastRenewalMs = Date.parse(session.expiresAt) - SESSION_LIFETIME_MS;
+  if (Date.now() - lastRenewalMs < SESSION_RENEWAL_INTERVAL_MS) return { session, renewed: false };
+
+  const [updated] = await sql<{ expiresAt: string }[]>`
     UPDATE user_sessions
     SET expires_at = ${sessionExpiry()}
     WHERE token_hash = ${hashToken(token)}
+      AND expires_at > NOW()
+    RETURNING expires_at
   `;
+  if (!updated) throw new UnauthorizedError('Your session has expired. Please sign in again.');
+  return { session: { ...session, expiresAt: updated.expiresAt }, renewed: true };
 }
 
 /**

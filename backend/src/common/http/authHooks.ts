@@ -1,10 +1,8 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { extendSession, getSession, SESSION_LIFETIME_MS } from '../../features/auth/services/session.service.ts';
+import { authenticateSession } from '../../features/auth/services/session.service.ts';
 import { UnauthorizedError, ForbiddenError } from '../errors.ts';
 import type { Permission, SessionUser } from '../types/auth.ts';
 import { SESSION_COOKIE, setSessionCookie } from './sessionCookie.ts';
-
-const SESSION_RENEWAL_INTERVAL_MS = 15 * 60 * 1000;
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -15,25 +13,18 @@ declare module 'fastify' {
 
 /**
  * Requires an active session and account, and attaches the user's current role and permissions.
- * Renews an active session and its cookie when the 15-minute renewal interval has elapsed.
+ * Refreshes the cookie when the auth service renews the session.
  * @example app.get('/', { preValidation: [authenticate] }, handler);
  */
 export async function authenticate(request: FastifyRequest, reply: FastifyReply): Promise<void> {
   const token = request.cookies[SESSION_COOKIE];
   if (!token) throw new UnauthorizedError('Please sign in to continue.');
 
-  const session = await getSession(token);
-  if (!session) throw new UnauthorizedError('Your session has expired. Please sign in again.');
-  if (session.status !== 'active') throw new ForbiddenError('Account is inactive');
-
+  const { session, renewed } = await authenticateSession(token);
   const { user, role, permissions } = session;
   request.user = { userId: user.id, email: user.email, role, permissions };
 
-  const lastRenewalMs = Date.parse(session.expiresAt) - SESSION_LIFETIME_MS;
-  if (Date.now() - lastRenewalMs >= SESSION_RENEWAL_INTERVAL_MS) {
-    await extendSession(token);
-    setSessionCookie(reply, token);
-  }
+  if (renewed) setSessionCookie(reply, token);
 }
 
 /**
