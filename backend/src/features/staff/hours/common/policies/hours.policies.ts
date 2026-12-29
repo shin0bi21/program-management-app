@@ -1,4 +1,4 @@
-import { assertSelfOrAdmin, assertStaffActive } from '../../../../../common/policies/staff.policies.ts';
+import { assertSelfOrAdmin } from '../../../../../common/policies/staff.policies.ts';
 import { NotFoundError } from '../../../../../common/errors.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { getStaffReferenceData } from '../../../../../common/referenceData/services/staffReferenceData.service.ts';
@@ -8,16 +8,11 @@ export type HoursPermission = 'read:hours' | 'write:hours';
 export const OWN_HOURS_MESSAGE = 'Staff can only manage their own logged hours';
 
 /**
- * Allows staff to log their own time and administrators to select another active staff member.
- * An omitted staff ID keeps the stored owner.
+ * Route guard: staff log only their own time; administrators log for anyone.
  * @example app.post('/', { preHandler: hoursBodyStaffGuard, ... }, handler)
  */
-export async function hoursBodyStaffGuard(request: { user: SessionUser; body: { staffId?: string } }) {
-  const { user, body: { staffId } } = request;
-  if (staffId === undefined) return;
-
-  assertSelfOrAdmin(user, 'write:hours', staffId, OWN_HOURS_MESSAGE);
-  if (staffId !== user.userId) await assertStaffActive(staffId);
+export async function hoursBodyStaffGuard(request: { user: SessionUser; body: { staffId: string } }) {
+  assertSelfOrAdmin(request.user, 'write:hours', request.body.staffId, OWN_HOURS_MESSAGE);
 }
 
 /**

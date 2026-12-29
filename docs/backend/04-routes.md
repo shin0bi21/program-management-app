@@ -22,7 +22,6 @@ Match each service function to a route:
 |---|---|---|
 | `GET /` | `get<Domain>TableData(user, query)` | 200 and one page of the table |
 | `POST /` | `set<Domain>(body, user)` | 201 and the new record |
-| `PATCH /:id` | `set<Domain>(body, user, id)` | 200 and the record; updates only the fields sent |
 | `PUT /:id` | `set<Domain>(body, user, id)` | 200 and the record; replaces every field |
 | `PUT /:id/<part>` | `set<Domain><Part>` | 200; replaces a whole list, such as `/youth/:id/contacts` |
 | `PATCH /:id/<change>` | `set<Domain><Change>` | 200; one change with its own rules, such as `/:id/status` |
@@ -31,8 +30,8 @@ Match each service function to a route:
 - A feature's table is always `GET /`, with its schema named
   `<domain>TableQuerySchema`. Give its other reads a named path, such as
   `/calendar` or `/assigned`.
-- Use `PATCH /:id` for normal edits; it leaves fields the user didn't touch
-  alone.
+- Every edit sends the full record with `PUT /:id`, including a calendar drag, so
+  creating and editing share one body schema.
 - A `PATCH /:id/<change>` body carries the new value (`{ status: 'closed' }`), so
   sending it twice has the same result.
 - In nested paths, name the parameter after its record, such as `/:programId`.
@@ -63,15 +62,7 @@ const taskRoutes: FastifyPluginAsyncZod = async app => {
   app.post('/', { preValidation: write, preHandler: taskAssigneeGuard, schema: setTaskSchema }, async (request, reply) => (
     reply.code(201).send(await setTask(request.body, request.user))
   ));
-  app.patch('/:id', {
-    preValidation: write,
-    preHandler: taskAssigneeGuard,
-    schema: {
-      ...taskParamsSchema,
-      body: setTaskSchema.patchBody,
-      response: { 200: setTaskSchema.response[200] },
-    },
-  }, request => (
+  app.put('/:id', { preValidation: write, preHandler: taskAssigneeGuard, schema: { ...taskParamsSchema, ...setTaskSchema } }, request => (
     setTask(request.body, request.user, request.params.id)
   ));
 };

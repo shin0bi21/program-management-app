@@ -1,6 +1,6 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../../../common/errors.ts';
-import { staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
+import { assertStaffChoice, staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
 import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
@@ -108,21 +108,17 @@ export function buildHoursFilters(filterValues: HoursFilters) {
 }
 
 /**
- * Creates or updates an hours entry (keeping omitted fields on edit) and returns the complete row.
- * @param input - Complete entry fields on create, or the fields to change on an existing entry.
+ * Creates or updates an hours entry and returns the complete row.
+ * @param input - Complete entry fields.
  * @param user - User whose access to the current and requested staff members is enforced; another staff member's entry is 404.
  * @param id - Existing entry to update; omit to create.
- * @example await setHours({ date: '2030-03-10' }, user, id) // updates only the entry date
+ * @example await setHours(input, user, id) // replaces the entry's saved fields
  */
-export function setHours(input: SetHoursInput, user: SessionUser): Promise<Hours>;
-export function setHours(input: Partial<SetHoursInput>, user: SessionUser, id: string): Promise<Hours>;
-export function setHours(
-  input: SetHoursInput | Partial<SetHoursInput>,
-  user: SessionUser,
-  id?: string,
-): Promise<Hours> {
+export function setHours(input: SetHoursInput, user: SessionUser, id?: string): Promise<Hours> {
   return transaction(user.userId, async trx => {
-    if (id) await lockHours(trx, id, user);
+    let previous: Hours | undefined;
+    if (id) previous = await lockHours(trx, id, user);
+    await assertStaffChoice(input.staffId, previous?.staffId, trx);
 
     const row = await setRow(trx, HOURS_TABLE, input, id);
     return validateRow(await getHoursRows(user, trx`entry.id = ${row.id}`, trx), HOURS_TABLE);

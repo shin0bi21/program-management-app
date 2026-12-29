@@ -57,8 +57,8 @@ Add each operation your feature needs, then continue to
 ### Save a Record
 
 One form saves through one function, `set<Domain>(input, user, id?)`. Without an
-`id` it creates the record; with one, it updates only the fields sent. Print the
-outline:
+`id` it creates the record; with one, it replaces the record's editable fields.
+Print the outline:
 
 ```bash
 npm run --silent scaffold:backend -- mutation save <table>

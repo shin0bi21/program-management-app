@@ -60,19 +60,11 @@ const taskFields = z.object({
   staffId: z.string().min(1, 'Select a staff member').uuid('Invalid staff ID'),
 });
 
-const taskDateOrder = {
-  check: (input: { startDate?: string; dueDate?: string }) => !input.startDate || !input.dueDate || input.startDate <= input.dueDate,
-  issue: { path: ['dueDate'], message: 'Due date must be on or after start date' },
-};
-
 export const setTaskSchema = {
-  body: taskFields.refine(taskDateOrder.check, taskDateOrder.issue),
-  patchBody: taskFields.partial()
-    .refine(
-      input => Object.keys(input).length > 0,
-      { message: 'Include at least one change in the edit request.' },
-    )
-    .refine(taskDateOrder.check, taskDateOrder.issue),
+  body: taskFields.refine(
+    input => input.startDate <= input.dueDate,
+    { path: ['dueDate'], message: 'Due date must be on or after start date' },
+  ),
   response: { 200: taskSchema, 201: taskSchema },
 };
 

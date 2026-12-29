@@ -118,10 +118,8 @@ A guard checks the record named in the request body or URL before the handler
 runs. Write it in the feature's policy file as an async function that throws:
 
 ```ts
-export async function taskAssigneeGuard(request: { user: SessionUser; body: { staffId?: string } }) {
-  if (request.body.staffId) {
-    assertSelfOrAdmin(request.user, 'write:tasks', request.body.staffId, 'Staff can only manage their own tasks');
-  }
+export async function taskAssigneeGuard(request: { user: SessionUser; body: { staffId: string } }) {
+  assertSelfOrAdmin(request.user, 'write:tasks', request.body.staffId, 'Staff can only manage their own tasks');
 }
 ```
 

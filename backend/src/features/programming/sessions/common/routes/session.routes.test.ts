@@ -57,25 +57,21 @@ describe('Session saves', () => {
     return created.json();
   }
 
-  it('creates with POST, updates or moves with PATCH, and rejects empty, unknown, or body-addressed edits', async () => {
+  it('creates with POST, updates with PUT, and rejects incomplete, unknown, or body-addressed edits', async () => {
     const created = await createSession();
     const editPayload = { sessionType: 'Regular', title: 'Edited workshop', date, startTime: '17:00', endTime: '18:00', description: null };
 
-    const edited = await app.inject({ method: 'PATCH', url: `/api/sessions/${sessionId}`, cookies: { session: adminToken }, payload: editPayload });
+    const edited = await app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}`, cookies: { session: adminToken }, payload: editPayload });
     expect(edited.statusCode).toBe(200);
     expect(edited.json()).toEqual({ ...created, title: 'Edited workshop' });
 
-    const moved = await app.inject({ method: 'PATCH', url: `/api/sessions/${sessionId}`, cookies: { session: adminToken }, payload: { date } });
-    expect(moved.statusCode).toBe(200);
-    expect(moved.json()).toEqual({ ...created, title: 'Edited workshop' });
+    const incomplete = await app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}`, cookies: { session: adminToken }, payload: { date } });
+    expect(incomplete.statusCode).toBe(400);
 
-    const empty = await app.inject({ method: 'PATCH', url: `/api/sessions/${sessionId}`, cookies: { session: adminToken }, payload: {} });
-    expect(empty.statusCode).toBe(400);
+    const invalidTime = await app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}`, cookies: { session: adminToken }, payload: { ...editPayload, startTime: '19:00' } });
+    expect(invalidTime.statusCode).toBe(400);
 
-    const invalidTime = await app.inject({ method: 'PATCH', url: `/api/sessions/${sessionId}`, cookies: { session: adminToken }, payload: { startTime: '19:00' } });
-    expect(invalidTime.statusCode).toBe(409);
-
-    const unknown = await app.inject({ method: 'PATCH', url: `/api/sessions/${randomUUID()}`, cookies: { session: adminToken }, payload: editPayload });
+    const unknown = await app.inject({ method: 'PUT', url: `/api/sessions/${randomUUID()}`, cookies: { session: adminToken }, payload: editPayload });
     expect(unknown.statusCode).toBe(404);
 
     const bodyAddressed = await app.inject({ method: 'POST', url: '/api/sessions', cookies: { session: adminToken }, payload: { id: sessionId, title: 'Old edit shape' } });
