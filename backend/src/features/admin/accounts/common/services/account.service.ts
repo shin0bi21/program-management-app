@@ -16,7 +16,7 @@ import {
 } from '../contracts/account.schemas.ts';
 import { sendStaffInvite, sendYouthInvite, sendInviteEmailChanged, sendEmailChangedOldAddress, sendEmailChangedNewAddress } from '../../../../../common/utils/emailService.ts';
 import { ConflictError, NotFoundError, InternalServerError, type ConstraintErrors } from '../../../../../common/errors.ts';
-import { accountRoleScope, assertAccountCreationAccess, assertAccountRoleAccess } from '../policies/account.policies.ts';
+import { accountRoleScope, assertAccountRoleAccess } from '../policies/account.policies.ts';
 import { requireEnv } from '../../../../../common/utils/env.ts';
 
 const ACCOUNT_TABLE = 'users';
@@ -31,8 +31,8 @@ const INVITE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 /**
  * Creates an invited employee account or replaces an existing one.
- * Access is checked against the locked account's stored role. Invitation and email-change mail is
- * awaited after commit, so delivery failures reject after the account has been saved.
+ * Only administrators can save employees. Invitation and email-change mail is awaited after commit,
+ * so delivery failures reject after the account has been saved.
  * @param data - Validated employee fields; an omitted role saves staff. Omitted programIds keeps the
  * saved assignments on update; an empty list clears them.
  * @param user - Signed-in user whose authority is checked and who is recorded on the save.
@@ -50,9 +50,8 @@ export async function setAccount(data: SetAccountInput, user: SessionUser, id?: 
   const saved = await transaction(user.userId, async trx => {
     if (id) previous = await lockAccount(trx, id);
 
-    // 1. Check that the user may manage the account's saved role and the requested role.
-    if (previous) assertAccountRoleAccess(user, previous.role);
-    assertAccountCreationAccess(user, role);
+    // 1. Check that the user may manage the requested role, and that the saved account is an employee.
+    assertAccountRoleAccess(user, role);
     if (previous && !staffRoleSchema.safeParse(previous.role).success) throw new NotFoundError('Staff user not found');
 
     // 2. Resolve the requested role.

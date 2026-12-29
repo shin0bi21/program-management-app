@@ -5,7 +5,6 @@ import hoursDashboardRoutes from '../../dashboard/routes/hoursDashboard.routes.t
 import { getProgramCategories } from '../../../../../common/referenceData/services/programCategoryReferenceData.service.ts';
 import { hoursParamsSchema, hoursReferenceDataSchema, setHoursSchema } from '../contracts/hours.schemas.ts';
 import { deleteHours, setHours } from '../services/hours.service.ts';
-import { hoursBodyStaffGuard } from '../policies/hours.policies.ts';
 import hoursTableRoutes from '../../table/routes/hoursTable.routes.ts';
 
 /**
@@ -25,10 +24,10 @@ const hoursRoutes: FastifyPluginAsyncZod = async app => {
     schema: hoursReferenceDataSchema,
   }, async () => ({ categories: await getProgramCategories() }));
 
-  app.post('/', { preValidation: write, preHandler: hoursBodyStaffGuard, schema: setHoursSchema }, async (request, reply) => (
+  app.post('/', { preValidation: write, schema: setHoursSchema }, async (request, reply) => (
     reply.code(201).send(await setHours(request.body, request.user))
   ));
-  app.put('/:id', { preValidation: write, preHandler: hoursBodyStaffGuard, schema: { ...hoursParamsSchema, ...setHoursSchema } }, request => (
+  app.put('/:id', { preValidation: write, schema: { ...hoursParamsSchema, ...setHoursSchema } }, request => (
     setHours(request.body, request.user, request.params.id)
   ));
   app.delete('/:id', { preValidation: write, schema: hoursParamsSchema }, async (request, reply) => {

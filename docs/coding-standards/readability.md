@@ -9,8 +9,8 @@
 - Avoid repeated derivation and chains of lookups, fallbacks, and transformations.
 - Keep simple, immediately understandable expressions inline.
 - Name throwing guards `assert<Resource><Condition or Operation>`, with the
-  resource first: `assertProgramAccess`, `assertStaffReadAccess`,
-  `assertAccountCreationAccess`, or `assertStaffChoice`.
+  resource first: `assertAccountRoleAccess`, `assertProgramChoice`, or
+  `assertStaffChoice`.
 - Reserve `can…`, `is…`, and `has…` for boolean checks. Assertions return normally
   when their condition holds and throw when it fails; avoid `assertCan…` names.
 - Keep descriptive condition names such as `assertProgramExists`,

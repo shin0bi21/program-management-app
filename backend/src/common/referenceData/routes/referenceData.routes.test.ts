@@ -70,7 +70,7 @@ describe('Page-authorized reference data', () => {
     await sql`DELETE FROM schools WHERE id = ${schoolId}`;
   });
 
-  it.each(['programs', 'program-categories', 'staff?feature=tasks', 'schools', 'youth'])('requires an entry capability for %s', async lookup => {
+  it.each(['programs', 'program-categories', 'staff', 'staff?feature=tasks', 'schools', 'youth'])('requires an entry capability for %s', async lookup => {
     expect((await get(`/reference-data/${lookup}`, [])).statusCode).toBe(403);
     expect((await get(`/reference-data/${lookup}`, ['write:hours'])).statusCode).toBe(403);
   });
@@ -175,8 +175,18 @@ describe('Page-authorized reference data', () => {
     expect(admin.json().map((staffMember: { id: string }) => staffMember.id)).not.toContain(inactiveId);
   });
 
-  it('requires a valid staff feature', async () => {
-    for (const suffix of ['', '?feature=schools']) {
+  it('lists every active staff member as not writable without a feature', async () => {
+    const response = await get('/reference-data/staff', ['read:staff', 'write:tasks', 'write:hours']);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual(expect.arrayContaining([
+      { id: staffId, firstName: 'Reference', lastName: 'Owner', role: 'staff', writable: false },
+      { id: unrelatedId, firstName: 'Reference', lastName: 'Unrelated', role: 'staff', writable: false },
+    ]));
+    expect(response.json().map((staffMember: { id: string }) => staffMember.id)).not.toContain(inactiveId);
+  });
+
+  it('rejects unknown staff filters', async () => {
+    for (const suffix of ['?feature=schools', '?scope=assigned']) {
       expect((await get(`/reference-data/staff${suffix}`, ['read:staff'])).statusCode).toBe(400);
     }
   });

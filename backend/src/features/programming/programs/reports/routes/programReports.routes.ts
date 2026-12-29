@@ -1,9 +1,9 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { attendanceReportSchema } from '../../../../../common/contracts/attendance.schemas.ts';
+import { attendanceReportSchema, type AttendanceGroup } from '../../../../../common/contracts/attendance.schemas.ts';
 import { authenticate, requirePermission } from '../../../../../common/http/authHooks.ts';
 import { contentDisposition } from '../../../../../common/http/fileReply.ts';
-import { programGuard } from '../../../../../common/policies/program.policies.ts';
-import { reportTargetGuard } from '../../common/policies/program.policies.ts';
+import { createValidationError } from '../../../../../common/errors.ts';
+import { programAccessRouteGuard } from '../../../../../common/policies/program.policies.ts';
 import { renderAttendanceReportPdf } from '../services/programReports.service.ts';
 
 /** Full cycle attendance submitted for a report is larger than ordinary command payloads. */
@@ -17,7 +17,7 @@ const programReportsRoutes: FastifyPluginAsyncZod = async app => {
   app.post('/:programId/cycles/:cycleId/reports/youth.pdf', {
     bodyLimit: REPORT_BODY_LIMIT,
     preValidation: readAttendance,
-    preHandler: [reportTargetGuard, programGuard],
+    preHandler: [assertReportTarget, programAccessRouteGuard],
     schema: attendanceReportSchema,
   }, async (request, reply) => {
     const pdf = await renderAttendanceReportPdf(request.body);
@@ -30,3 +30,14 @@ const programReportsRoutes: FastifyPluginAsyncZod = async app => {
 };
 
 export default programReportsRoutes;
+
+/**
+ * Checks that the report body describes the program cycle named in the URL; a mismatch is 400.
+ * @example app.post('/:programId/cycles/:cycleId/reports/youth.pdf', { preHandler: [assertReportTarget, programAccessRouteGuard], ... }, handler)
+ */
+async function assertReportTarget({ params, body }: { params: { programId: string; cycleId: string }; body: AttendanceGroup }) {
+  const { programCycle } = body;
+  if (programCycle.programId !== params.programId || programCycle.cycleId !== params.cycleId) {
+    throw createValidationError([{ field: 'body.programCycle', message: 'Report data must match the requested program and cycle' }]);
+  }
+}

@@ -57,6 +57,14 @@ describe('Program authorization before missing-record responses', () => {
     expect(response.statusCode).toBe(status);
   });
 
+  it('rejects a session for an existing program the staff member is not assigned to', async () => {
+    const payload = { programId, sessionType: 'Regular', title: 'Unassigned program', date: '2026-06-01', startTime: '10:00', endTime: '11:00' };
+    const response = await app.inject({ method: 'POST', url: '/api/sessions', cookies: { session: tokens.unassigned! }, payload });
+
+    expect(response.statusCode).toBe(403);
+    expect(await sql`SELECT id FROM program_sessions WHERE program_id = ${programId} AND title = 'Unassigned program'`).toEqual([]);
+  });
+
   it.each([
     ['admin', 404], ['assigned', 404], ['unassigned', 403],
   ])('uses known parent authority for a missing cycle requested by %s', async (user, status) => {

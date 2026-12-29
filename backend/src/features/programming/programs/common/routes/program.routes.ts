@@ -1,7 +1,7 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { programCycleAttendanceSchema } from '../../../../../common/contracts/attendance.schemas.ts';
 import { authenticate, requirePermission } from '../../../../../common/http/authHooks.ts';
-import { programGuard } from '../../../../../common/policies/program.policies.ts';
+import { programAccessRouteGuard } from '../../../../../common/policies/program.policies.ts';
 import { getAttendance } from '../../../../youth/attendance/services/youthAttendance.service.ts';
 import programEnrollmentsRoutes from '../../enrollments/routes/programEnrollments.routes.ts';
 import programReportsRoutes from '../../reports/routes/programReports.routes.ts';
@@ -36,7 +36,7 @@ const programRoutes: FastifyPluginAsyncZod = async app => {
   app.put('/:programId/cycles', { preValidation: write, schema: setProgramCyclesSchema }, request => (
     setProgramCycles(request.params.programId, request.body.cycleIds, request.user)
   ));
-  app.get('/:programId/cycles/:cycleId/attendance', { preValidation: readAttendance, preHandler: programGuard, schema: programCycleAttendanceSchema }, request => (
+  app.get('/:programId/cycles/:cycleId/attendance', { preValidation: readAttendance, preHandler: programAccessRouteGuard, schema: programCycleAttendanceSchema }, request => (
     getAttendance(request.user, { ...request.query, ...request.params })
   ));
 };

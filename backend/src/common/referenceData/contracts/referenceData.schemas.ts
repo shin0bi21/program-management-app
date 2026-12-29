@@ -38,7 +38,7 @@ export const programReferenceSchema = z.object({
   title: z.string(),
 });
 
-/** An active staff member; `writable` says whether the user may change their records in the requested feature. */
+/** An active staff member; `writable` says whether the user may change their records in the requested feature, and is false without one. */
 export const staffReferenceSchema = z.object({
   id: z.string(),
   firstName: z.string(),
@@ -78,7 +78,7 @@ export const programReferenceDataSchema = {
 };
 
 export const staffReferenceDataSchema = {
-  querystring: z.object({ feature: z.enum(['tasks', 'hours']) }),
+  querystring: z.strictObject({ feature: z.enum(['tasks', 'hours']).optional() }),
   response: { 200: z.array(staffReferenceSchema) },
 };
 

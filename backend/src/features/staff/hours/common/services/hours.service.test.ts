@@ -183,6 +183,16 @@ describe('Hours service', () => {
       }
     });
 
+    it('rejects logging hours for a coworker or reassigning an own entry to them', async () => {
+      const { firstStaff, secondStaff } = fixture;
+      const forCoworker = hoursInput(fixture, { staffId: secondStaff.userId });
+      const own = await setHours(hoursInput(fixture), firstStaff.auth);
+
+      await expect(setHours(forCoworker, firstStaff.auth)).rejects.toBeInstanceOf(ForbiddenError);
+      await expect(setHours(forCoworker, firstStaff.auth, own.id)).rejects.toBeInstanceOf(ForbiddenError);
+      expect(await getHoursRows(firstStaff.auth)).toEqual([own]);
+    });
+
     it('keeps a saved program the staff member has left, but requires access to choose one', async () => {
       const { admin, secondStaff, programId, operationsId } = fixture;
       const operations = hoursInput(fixture, { staffId: secondStaff.userId, programId: operationsId, category: 'other' });

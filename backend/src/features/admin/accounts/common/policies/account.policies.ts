@@ -1,39 +1,32 @@
+import { sql, type SqlFragment } from '../../../../../common/db/client.ts';
+import { ForbiddenError } from '../../../../../common/errors.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
+
 export type AccountPermission = 'read:accounts' | 'write:accounts';
 
-import { sql } from '../../../../../common/db/client.ts';
-import { ForbiddenError } from '../../../../../common/errors.ts';
-import type { SessionUser, UserRole } from '../../../../../common/types/auth.ts';
-import { staffRoleSchema } from '../contracts/account.schemas.ts';
+// Access policies, read: SQL conditions on saved rows, limiting which ones a user sees.
 
 /**
- * Rejects saving an employee account with a role outside administrator authority.
- * @param user - Signed-in user.
- * @param role - Requested account role.
- * @example assertAccountCreationAccess(admin, 'staff')
+ * Limits rows to accounts the user can manage: every role for administrators, youth for everyone else.
+ * @param role - SQL expression identifying the row's account role.
+ * @example sql`WHERE ${accountRoleScope(user, sql`role.name`)}`
  */
-export function assertAccountCreationAccess(user: SessionUser, role: UserRole) {
-  if (user.role !== 'admin' || !staffRoleSchema.safeParse(role).success) {
-    throw new ForbiddenError('Insufficient permissions for this account');
-  }
+export function accountRoleScope(user: SessionUser, role: SqlFragment) {
+  if (user.role === 'admin') return sql`TRUE`;
+
+  return sql`${role} = 'youth'`;
 }
 
+// Save policies: check the locked account's saved role or the newly chosen role, inside the save.
+
 /**
- * Rejects management of an account whose stored role is outside the user's hierarchy:
- * administrators manage every role; others manage youth.
- * @param user - Signed-in user.
- * @param accountRole - Stored role of the account being changed.
- * @example assertAccountRoleAccess(staffUser, 'youth')
+ * Checks that the user can manage accounts with this role: administrators manage every role; staff manage youth.
+ * @param accountRole - The account's saved role, or the role submitted for it.
+ * @example assertAccountRoleAccess(staffUser, 'admin') // 403
  */
 export function assertAccountRoleAccess(user: SessionUser, accountRole: string) {
   if (user.role === 'admin') return;
   if (user.role === 'staff' && accountRole === 'youth') return;
-  throw new ForbiddenError('Insufficient permissions for this account');
-}
 
-/**
- * Restricts accounts to roles the user may manage: administrators manage every role; others manage youth.
- * @example sql`WHERE ${accountRoleScope(user, sql`role.name`)}`
- */
-export function accountRoleScope(user: SessionUser, role: ReturnType<typeof sql>) {
-  return user.role === 'admin' ? sql`TRUE` : sql`${role} = 'youth'`;
+  throw new ForbiddenError('Insufficient permissions for this account');
 }

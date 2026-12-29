@@ -120,7 +120,7 @@ export function setHours(input: SetHoursInput, user: SessionUser, id?: string): 
     let previous: Hours | undefined;
     if (id) previous = await lockHours(trx, id, user);
     await assertProgramChoice(user, input.programId, previous?.programId, trx);
-    await assertStaffChoice(input.staffId, previous?.staffId, trx);
+    await assertStaffChoice(user, input.staffId, previous?.staffId, trx);
 
     const row = await setRow(trx, HOURS_TABLE, input, id);
     return validateRow(await getHoursRows(user, trx`entry.id = ${row.id}`, trx), HOURS_TABLE);

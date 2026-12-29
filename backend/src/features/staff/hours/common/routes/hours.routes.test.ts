@@ -130,14 +130,4 @@ describe('Hours HTTP boundary', () => {
       expect((await app.inject({ method: 'GET', url: path, cookies: { session: noRead } })).statusCode).toBe(403);
     }
   });
-
-  it('applies the staff guards before writes and dashboard reads', async () => {
-    const { secondStaff, unrelatedStaff, activeCycleId } = fixture;
-    const cookies = { session: token };
-    const forOther = await app.inject({ method: 'POST', url: '/api/hours', cookies, payload: hoursInput(fixture, { staffId: secondStaff.userId }) });
-    const hiddenSummary = await app.inject({ method: 'GET', url: '/api/hours/cycle-summary', cookies, query: { staffId: unrelatedStaff.userId, cycleId: activeCycleId } });
-
-    expect(forOther.statusCode).toBe(403);
-    expect(hiddenSummary.statusCode).toBe(404);
-  });
 });

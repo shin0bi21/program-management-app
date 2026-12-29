@@ -1,21 +1,20 @@
-import { sql, type QuerySql } from '../db/client.ts';
+import { sql, type QuerySql, type SqlFragment } from '../db/client.ts';
 import { ForbiddenError, NotFoundError } from '../errors.ts';
 import type { SessionUser, Permission } from '../types/auth.ts';
 
-type SqlFragment = ReturnType<typeof sql>;
-
 export type StaffPermission = 'read:staff';
 
+// Access policies, read: SQL conditions on saved rows, limiting which ones a user sees.
+
 /**
- * Restricts rows to staff visible to the user: administrators see everyone; others see
- * themselves and staff sharing one of their youth programs. Internal programs don't count, because
- * everyone can be assigned to them.
- * @param user - Signed-in user whose role and assignments define visibility.
+ * Limits rows to staff the user can see: themselves and anyone sharing one of their youth programs.
+ * Administrators see everyone. Internal programs don't count, because everyone can be assigned to them.
  * @param staffId - SQL expression identifying the row's staff member.
  * @example sql`WHERE ${staffReadScope(user, sql`task.staff_id`)}`
  */
 export function staffReadScope(user: SessionUser, staffId: SqlFragment) {
   if (user.role === 'admin') return sql`TRUE`;
+
   return sql`(
     ${staffId} = ${user.userId}
     OR EXISTS (
@@ -31,50 +30,46 @@ export function staffReadScope(user: SessionUser, staffId: SqlFragment) {
   )`;
 }
 
+// Access policies, write: SQL conditions on saved rows, limiting which ones a user can change.
+
 /**
- * Restricts writes to the user's own rows, or every row for administrators, when the user holds the permission.
- * @param user - Signed-in user.
+ * Limits rows to those the user can change: their own, or everyone's for administrators.
+ * Users without the permission can change none, so read-only users get `writable: false`.
  * @param permission - Write permission the feature requires.
  * @param staffId - SQL expression identifying the row's staff member.
  * @example sql`WHERE ${staffWriteScope(user, 'write:tasks', sql`task.staff_id`)}`
  */
 export function staffWriteScope(user: SessionUser, permission: Permission, staffId: SqlFragment) {
   if (!user.permissions.includes(permission)) return sql`FALSE`;
-  return user.role === 'admin' ? sql`TRUE` : sql`${staffId} = ${user.userId}`;
+  if (user.role === 'admin') return sql`TRUE`;
+
+  return sql`${staffId} = ${user.userId}`;
 }
 
-/**
- * Rejects staff targets other than the user unless the user is an administrator holding the permission.
- * @param user - Signed-in user.
- * @param permission - Write permission the feature requires.
- * @param staffId - Staff member the write targets.
- * @param message - 403 message naming the feature.
- * @example assertSelfOrAdmin(user, 'write:hours', staffId, 'Staff can only manage their own logged hours')
- */
-export function assertSelfOrAdmin(user: SessionUser, permission: Permission, staffId: string, message: string) {
-  if (!user.permissions.includes(permission) || (user.role !== 'admin' && user.userId !== staffId)) {
-    throw new ForbiddenError(message);
-  }
-}
+// Save policies: check newly chosen values, inside the save.
 
 /**
- * Checks the staff member chosen on a save is an active staff account. A record keeps its saved
- * staff member even after their account is deactivated.
+ * Checks that the user can save a record for a newly chosen staff member, and that the account is active.
+ * Staff save records only for themselves; administrators save for anyone.
+ * A record keeps its saved staff member even after their account is deactivated.
  * @param staffId - Submitted staff member.
  * @param savedStaffId - The record's current staff member; undefined when creating.
  * @param query - The save's open transaction.
- * @example await assertStaffChoice(input.staffId, previous?.staffId, trx) // 404 for a newly chosen inactive account
+ * @example await assertStaffChoice(user, input.staffId, previous?.staffId, trx) // 403 for a coworker, 404 for an inactive account
  */
 export async function assertStaffChoice(
+  user: SessionUser,
   staffId: string,
   savedStaffId: string | undefined,
   query: QuerySql,
-): Promise<void> {
+) {
   if (staffId === savedStaffId) return;
+  if (user.role !== 'admin' && staffId !== user.userId) {
+    throw new ForbiddenError('Staff can only manage their own records');
+  }
 
-  const rows = await query<{ id: string }[]>`
-    SELECT
-      staff.id
+  const staff = await query`
+    SELECT 1
     FROM users staff
     INNER JOIN user_roles role ON role.id = staff.role_id
     INNER JOIN user_credentials credentials ON credentials.user_id = staff.id
@@ -83,5 +78,5 @@ export async function assertStaffChoice(
       AND credentials.status = 'active'
     LIMIT 1
   `;
-  if (!rows.length) throw new NotFoundError('Staff member not found');
+  if (!staff.length) throw new NotFoundError('Staff member not found');
 }
