@@ -33,6 +33,7 @@ const SEED_TABLES = [
   'public.user_roles',
   'public.user_permissions',
   'public.user_role_has_permissions',
+  'public.program_categories',
 ] as const;
 
 const FRESH_INSTALL_SEED_HEADING =
@@ -242,7 +243,7 @@ function pgDump(databaseUrl: string, databaseName: string, flags: string[]): str
 }
 
 /**
- * Computes a deterministic JSON snapshot of all fresh-install seed tables and the Operations program row.
+ * Computes a deterministic JSON snapshot of all fresh-install seed tables, the Operations program row, and its category links.
  * @example seedFingerprint(databaseUrl, 'collapse_build_123456')
  */
 function seedFingerprint(databaseUrl: string, databaseName: string): string {
@@ -251,6 +252,7 @@ function seedFingerprint(databaseUrl: string, databaseName: string): string {
       `SELECT '${table}', coalesce(jsonb_agg(to_jsonb(t) ORDER BY to_jsonb(t)::text), '[]'::jsonb) FROM ${table} t`,
     ),
     `SELECT 'public.programs', coalesce(jsonb_agg(jsonb_build_object('title', title, 'type', type, 'enrollment_required', enrollment_required) ORDER BY title), '[]'::jsonb) FROM public.programs`,
+    `SELECT 'public.program_has_categories', coalesce(jsonb_agg(jsonb_build_object('program', program.title, 'category', link.category_id) ORDER BY program.title, link.category_id), '[]'::jsonb) FROM public.program_has_categories link JOIN public.programs program ON program.id = link.program_id`,
   ];
   return runPsqlCommand(databaseUrl, databaseName, queries.join(' UNION ALL ') + ';');
 }
