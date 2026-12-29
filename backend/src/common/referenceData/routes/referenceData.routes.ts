@@ -1,5 +1,5 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate, requireAnyPermission, requirePermission } from '../../http/authHooks.ts';
+import { authenticate, requirePermission } from '../../http/authHooks.ts';
 import { getCycleReferenceData } from '../services/cycleReferenceData.service.ts';
 import { getEnabledProgramCategories, getProgramCategories } from '../services/programCategoryReferenceData.service.ts';
 import { getProgramReferenceData } from '../services/programReferenceData.service.ts';
@@ -20,13 +20,8 @@ import {
  * @example await app.register(referenceDataRoutes, { prefix: '/api/reference-data' });
  */
 const referenceDataRoutes: FastifyPluginAsyncZod = async app => {
-  app.get('/cycles', {
-    preValidation: [authenticate, requireAnyPermission(
-      'read:programs', 'write:programs', 'read:sessions', 'read:tasks', 'read:hours',
-      'read:youth_profiles', 'read:outreach', 'read:accounts',
-    ), app.limits.general],
-    schema: cycleReferenceDataSchema,
-  }, () => getCycleReferenceData());
+  // Cycles are dates for filtering data, so they have no permission of their own.
+  app.get('/cycles', { preValidation: [authenticate, app.limits.general], schema: cycleReferenceDataSchema }, () => getCycleReferenceData());
   app.get('/program-categories', {
     preValidation: [authenticate, requirePermission('read:programs'), app.limits.general],
     schema: programCategoryReferenceDataSchema,

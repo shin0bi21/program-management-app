@@ -19,8 +19,8 @@ const PROGRAM_TABLE_QUERY_KEY = ['programs', 'table'] as const;
 export default function Programs() {
   const { permissions } = useAuth();
   const canWritePrograms = permissions.includes('write:programs');
-  const canManageRoster = permissions.includes('write:enrollments') && permissions.includes('read:youth_profiles');
-  const canViewYouthReport = permissions.includes('read:attendance') && permissions.includes('read:sessions');
+  const canManageEnrollments = permissions.includes('read:enrollments') && permissions.includes('write:enrollments');
+  const canViewYouthReport = permissions.includes('read:attendance');
 
   const tablePreferences = useTablePreferences({
     key: 'program-preferences',
@@ -43,8 +43,8 @@ export default function Programs() {
   const dashboardContainer = (
     <ProgramOverviewDashboard
       program={selectedProgram}
-      canManageRoster={canManageRoster}
-      onManageRoster={actions.manageRoster}
+      canManageEnrollments={canManageEnrollments}
+      onManageEnrollments={actions.manageEnrollments}
       canViewYouthReport={canViewYouthReport}
     />
   );

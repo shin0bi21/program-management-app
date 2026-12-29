@@ -7,7 +7,7 @@ import { createTestSession } from '../../../../../common/test/fixtures/authFixtu
 
 const app = buildApp();
 
-describe('Program cycle roster eligibility', () => {
+describe('Program cycle enrollment eligibility', () => {
   const userIds: string[] = [];
   const programIds: string[] = [];
   const programCycles: ProgramCycleKey[] = [];
@@ -45,10 +45,10 @@ describe('Program cycle roster eligibility', () => {
   async function makeProgram(label: string, enrollmentRequired: boolean, hasAgeLimits: boolean) {
     const [program] = await sql<{ id: string }[]>`
       INSERT INTO programs (title, enrollment_required, min_age, max_age)
-      VALUES (${`Roster ${label} ${Date.now()}`}, ${enrollmentRequired}, ${hasAgeLimits ? 12 : null}, ${hasAgeLimits ? 15 : null})
+      VALUES (${`Enrollments ${label} ${Date.now()}`}, ${enrollmentRequired}, ${hasAgeLimits ? 12 : null}, ${hasAgeLimits ? 15 : null})
       RETURNING id
     `;
-    if (!program) throw new Error('Failed to seed roster program');
+    if (!program) throw new Error('Failed to seed enrollment program');
     programIds.push(program.id);
     const programCycle = await seedTestProgramCycle({ programId: program.id });
     programCycles.push(programCycle);
@@ -56,20 +56,20 @@ describe('Program cycle roster eligibility', () => {
   }
 
   /**
-   * Requests the enrollment roster for a program and cycle.
+   * Requests the enrollable youth for a program and cycle.
    * @param programCycle - Program and cycle IDs; defaults to the age-limited fixture.
    * @param token - Authentication token; defaults to the test administrator's token.
-   * @example loadRoster(ageLimitedCycle, staffToken) // roster response for the assigned staff member
+   * @example loadEnrollments(ageLimitedCycle, staffToken) // response for the assigned staff member
    */
-  const loadRoster = (programCycle = ageLimitedCycle, token = adminToken) => app.inject({ method: 'GET', url: `/api/programs/${programCycle.programId}/cycles/${programCycle.cycleId}/roster`, cookies: { session: token } });
+  const loadEnrollments = (programCycle = ageLimitedCycle, token = adminToken) => app.inject({ method: 'GET', url: `/api/programs/${programCycle.programId}/cycles/${programCycle.cycleId}/enrollments`, cookies: { session: token } });
 
   /**
-   * Saves the active roster as the test administrator, preserving retained members on the bounded fixture.
+   * Saves the active enrollments as the test administrator, preserving retained members on the bounded fixture.
    * @param youthIds - IDs of the youth to enroll together.
    * @param programCycle - Program and cycle IDs; defaults to the age-limited fixture.
-   * @example enroll([youth.eligible]) // roster save response
+   * @example enroll([youth.eligible]) // save response
    */
-  const enroll = (youthIds: string[], programCycle = ageLimitedCycle) => app.inject({ method: 'PUT', url: `/api/programs/${programCycle.programId}/cycles/${programCycle.cycleId}/roster`, cookies: { session: adminToken }, payload: { youthIds: programCycle === ageLimitedCycle ? [youth.retained!, ...youthIds] : youthIds } });
+  const enroll = (youthIds: string[], programCycle = ageLimitedCycle) => app.inject({ method: 'PUT', url: `/api/programs/${programCycle.programId}/cycles/${programCycle.cycleId}/enrollments`, cookies: { session: adminToken }, payload: { youthIds: programCycle === ageLimitedCycle ? [youth.retained!, ...youthIds] : youthIds } });
 
   beforeAll(async () => {
     const admin = await makeUser('admin');
@@ -112,7 +112,7 @@ describe('Program cycle roster eligibility', () => {
 
     const extras = await sql<{ id: string }[]>`
       INSERT INTO users (first_name, last_name, role_id)
-      SELECT 'Roster extra', sequence::text, (SELECT id FROM user_roles WHERE name = 'youth')
+      SELECT 'Enrollment extra', sequence::text, (SELECT id FROM user_roles WHERE name = 'youth')
       FROM generate_series(1, 26) sequence
       RETURNING id
     `;
@@ -135,29 +135,30 @@ describe('Program cycle roster eligibility', () => {
     for (const id of userIds) await deleteTestUser(id);
   });
 
-  it.each(['read:programs', 'read:youth_profiles'])('requires %s independently', async permission => {
-    const remaining = ['read:programs', 'read:youth_profiles'].filter(value => value !== permission);
-    const token = await createTestSession(adminId, remaining);
-    expect((await loadRoster(ageLimitedCycle, token)).statusCode).toBe(403);
+  it('requires only enrollment read access', async () => {
+    const reader = await createTestSession(adminId, ['read:enrollments']);
+    expect((await loadEnrollments(ageLimitedCycle, reader)).statusCode).toBe(200);
+    const other = await createTestSession(adminId, ['read:programs', 'read:youth_profiles', 'write:enrollments']);
+    expect((await loadEnrollments(ageLimitedCycle, other)).statusCode).toBe(403);
   });
 
   it('allows administrators and assigned staff while denying unassigned staff', async () => {
-    expect((await loadRoster()).statusCode).toBe(200);
-    expect((await loadRoster(ageLimitedCycle, staffToken)).statusCode).toBe(200);
-    expect((await loadRoster(ageLimitedCycle, unassignedToken)).statusCode).toBe(403);
+    expect((await loadEnrollments()).statusCode).toBe(200);
+    expect((await loadEnrollments(ageLimitedCycle, staffToken)).statusCode).toBe(200);
+    expect((await loadEnrollments(ageLimitedCycle, unassignedToken)).statusCode).toBe(403);
   });
 
   it('validates identifiers and reports missing program-cycle assignments after program authorization', async () => {
-    expect((await loadRoster({ ...ageLimitedCycle, cycleId: 'invalid' })).statusCode).toBe(400);
-    expect((await loadRoster({ ...ageLimitedCycle, cycleId: '00000000-0000-4000-8000-000000000000' })).statusCode).toBe(404);
+    expect((await loadEnrollments({ ...ageLimitedCycle, cycleId: 'invalid' })).statusCode).toBe(400);
+    expect((await loadEnrollments({ ...ageLimitedCycle, cycleId: '00000000-0000-4000-8000-000000000000' })).statusCode).toBe(404);
   });
 
-  it('rejects enrollment roster lookup for open attendance programs', async () => {
-    expect((await loadRoster(openAttendanceCycle)).statusCode).toBe(409);
+  it('rejects enrollment lookup for open attendance programs', async () => {
+    expect((await loadEnrollments(openAttendanceCycle)).statusCode).toBe(409);
   });
 
   it('returns inclusive age bounds, authoritative numeric ages, and existing aged-out enrollment', async () => {
-    const response = await loadRoster();
+    const response = await loadEnrollments();
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: youth.minimum, age: 12, dateOfBirth: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }),
@@ -169,7 +170,7 @@ describe('Program cycle roster eligibility', () => {
   });
 
   it('returns only target-pair membership and all eligible candidates beyond 25 rows', async () => {
-    const response = await loadRoster();
+    const response = await loadEnrollments();
     expect(response.statusCode).toBe(200);
     expect(response.json().find((profile: { id: string }) => profile.id === youth.eligible).programCycles).toEqual([]);
     const ids = response.json().map((profile: { id: string }) => profile.id);
@@ -177,7 +178,7 @@ describe('Program cycle roster eligibility', () => {
   });
 
   it('allows unknown birth dates when both program age bounds are absent', async () => {
-    const response = await loadRoster(noAgeLimitCycle);
+    const response = await loadEnrollments(noAgeLimitCycle);
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: youth.unknown, age: null, dateOfBirth: null }),
@@ -205,14 +206,14 @@ describe('Program cycle roster eligibility', () => {
     ]));
   });
 
-  it('returns canonical roster changes without exposing Youth rows to enrollment-only tokens', async () => {
+  it('returns canonical enrollment changes without exposing Youth rows to enrollment-only tokens', async () => {
     const token = await createTestSession(adminId, ['write:enrollments']);
-    const enrolled = await app.inject({ method: 'PUT', url: `/api/programs/${noAgeLimitCycle.programId}/cycles/${noAgeLimitCycle.cycleId}/roster`, cookies: { session: token }, payload: { youthIds: [youth.unknown, extraYouthIds[0]] } });
+    const enrolled = await app.inject({ method: 'PUT', url: `/api/programs/${noAgeLimitCycle.programId}/cycles/${noAgeLimitCycle.cycleId}/enrollments`, cookies: { session: token }, payload: { youthIds: [youth.unknown, extraYouthIds[0]] } });
     expect(enrolled.statusCode).toBe(200);
     expect(enrolled.json().programCycle).toMatchObject(noAgeLimitCycle);
     expect(enrolled.json().updatedYouth).toEqual([]);
 
-    const withdrawn = await app.inject({ method: 'PUT', url: `/api/programs/${noAgeLimitCycle.programId}/cycles/${noAgeLimitCycle.cycleId}/roster`, cookies: { session: token }, payload: { youthIds: [youth.unknown] } });
+    const withdrawn = await app.inject({ method: 'PUT', url: `/api/programs/${noAgeLimitCycle.programId}/cycles/${noAgeLimitCycle.cycleId}/enrollments`, cookies: { session: token }, payload: { youthIds: [youth.unknown] } });
     expect(withdrawn.statusCode).toBe(200);
     expect(withdrawn.json().programCycle.enrolledCount).toBe(enrolled.json().programCycle.enrolledCount - 1);
     expect(withdrawn.json().updatedYouth).toEqual([]);

@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { ProgramCycleKey } from '../contracts/programCycle.schemas.ts';
-import type { ProgramRosterYouth } from '../../roster/contracts/programRoster.schemas.ts';
+import type { ProgramEnrollmentYouth } from '../../enrollments/contracts/programEnrollments.schemas.ts';
 import crypto from 'crypto';
 import { buildApp } from '../../../../../app.ts';
 import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../../common/test/db.ts';
@@ -73,26 +73,26 @@ describe('Single enrolled program per youth', () => {
   };
 
   /**
-   * Saves the selected roster through the public roster command.
+   * Saves the selected youth through the public enrollments command.
    * @param pair - Assigned program and cycle to update.
-   * @param selectedYouthIds - Complete roster selection, defaulting to the first test youth.
+   * @param selectedYouthIds - Complete enrollment selection, defaulting to the first test youth.
    * @example enroll(fixturePair(0)) // enrolls the first youth
    */
-  const enroll = (pair: ProgramCycleKey, selectedYouthIds = [fixtureYouth(0)]) => app.inject({ method: 'PUT', url: `/api/programs/${pair.programId}/cycles/${pair.cycleId}/roster`, cookies: { session: token }, payload: { youthIds: selectedYouthIds } });
+  const enroll = (pair: ProgramCycleKey, selectedYouthIds = [fixtureYouth(0)]) => app.inject({ method: 'PUT', url: `/api/programs/${pair.programId}/cycles/${pair.cycleId}/enrollments`, cookies: { session: token }, payload: { youthIds: selectedYouthIds } });
 
   it('rejects a conflicting batch and keeps its retained membership available for withdrawal', async () => {
     expect((await enroll(fixturePair(0))).statusCode).toBe(200);
 
-    const roster = await app.inject({ method: 'GET', url: `/api/programs/${fixturePair(1).programId}/cycles/${fixturePair(1).cycleId}/roster`, cookies: { session: token } });
-    expect(roster.statusCode).toBe(200);
-    expect(roster.json().map((row: ProgramRosterYouth) => row.id)).not.toContain(fixtureYouth(0));
-    expect(roster.json().map((row: ProgramRosterYouth) => row.id)).toContain(fixtureYouth(1));
+    const available = await app.inject({ method: 'GET', url: `/api/programs/${fixturePair(1).programId}/cycles/${fixturePair(1).cycleId}/enrollments`, cookies: { session: token } });
+    expect(available.statusCode).toBe(200);
+    expect(available.json().map((row: ProgramEnrollmentYouth) => row.id)).not.toContain(fixtureYouth(0));
+    expect(available.json().map((row: ProgramEnrollmentYouth) => row.id)).toContain(fixtureYouth(1));
 
     const rejected = await enroll(fixturePair(1), youthIds);
     expect(rejected.statusCode).toBe(409);
 
-    const retained = await app.inject({ method: 'GET', url: `/api/programs/${fixturePair(0).programId}/cycles/${fixturePair(0).cycleId}/roster`, cookies: { session: token } });
-    expect(retained.json().map((row: ProgramRosterYouth) => row.id)).toContain(fixtureYouth(0));
+    const retained = await app.inject({ method: 'GET', url: `/api/programs/${fixturePair(0).programId}/cycles/${fixturePair(0).cycleId}/enrollments`, cookies: { session: token } });
+    expect(retained.json().map((row: ProgramEnrollmentYouth) => row.id)).toContain(fixtureYouth(0));
     expect((await enroll(fixturePair(0), [])).statusCode).toBe(200);
     expect((await enroll(fixturePair(1))).statusCode).toBe(200);
     expect((await enroll(fixturePair(0))).statusCode).toBe(409);

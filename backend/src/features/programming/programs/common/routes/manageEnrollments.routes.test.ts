@@ -5,7 +5,7 @@ import { createTestSession } from '../../../../../common/test/fixtures/authFixtu
 
 const app = buildApp();
 
-describe('Manage roster submission', () => {
+describe('Manage enrollments submission', () => {
   let adminId: string;
   let staffId: string;
   let unassignedId: string;
@@ -25,7 +25,7 @@ describe('Manage roster submission', () => {
     youthIds = [];
     const [program] = await sql<{ id: string }[]>`
       INSERT INTO programs (title, enrollment_required)
-      VALUES ('Manage roster submission test', TRUE)
+      VALUES ('Manage enrollments submission test', TRUE)
       RETURNING id
     `;
     if (!program) throw new Error('Failed to seed program');
@@ -57,12 +57,12 @@ describe('Manage roster submission', () => {
   });
 
   /**
-   * Submits the complete roster selection to the public endpoint.
+   * Submits the complete enrollment selection to the public endpoint.
    * @param selected - Youth IDs to retain or enroll.
    * @param token - Authenticated caller, defaulting to this suite's administrator.
    * @example save([]) // withdraws both initial members
    */
-  const save = (selected: string[], token = adminToken) => app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${cycleId}/roster`, cookies: { session: token }, payload: { youthIds: selected } });
+  const save = (selected: string[], token = adminToken) => app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${cycleId}/enrollments`, cookies: { session: token }, payload: { youthIds: selected } });
 
   it('diffs current membership and preserves retained dates', async () => {
     const [first, second, third] = youthIds;
@@ -99,7 +99,7 @@ describe('Manage roster submission', () => {
   });
 
   it('requires write permission independently from read access', async () => {
-    const reader = await createTestSession(adminId, ['read:programs', 'read:youth_profiles']);
+    const reader = await createTestSession(adminId, ['read:enrollments', 'read:youth_profiles']);
     expect((await save([], reader)).statusCode).toBe(403);
     const writer = await createTestSession(adminId, ['write:enrollments']);
     const response = await save(youthIds.slice(0, 2), writer);
@@ -112,7 +112,7 @@ describe('Manage roster submission', () => {
     expect((await save([], await createTestSession(unassignedId))).statusCode).toBe(403);
   });
 
-  it('validates duplicate and malformed IDs and rejects open attendance rosters', async () => {
+  it('validates duplicate and malformed IDs and rejects open attendance programs', async () => {
     const [first] = youthIds;
     if (!first) throw new Error('Expected seeded youth');
     expect((await save([first, first])).statusCode).toBe(400);

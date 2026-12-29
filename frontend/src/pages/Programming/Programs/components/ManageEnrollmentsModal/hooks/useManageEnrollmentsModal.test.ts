@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ProgramCycleAssignment } from '../../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
-import { makeProgramRosterYouth } from '../../../../../../tests/factories/programRoster';
-import useManageRosterModal from './useManageRosterModal';
+import { makeProgramEnrollmentYouth } from '../../../../../../tests/factories/programEnrollments';
+import useManageEnrollmentsModal from './useManageEnrollmentsModal';
 
 const assignment: ProgramCycleAssignment = {
   programId: 'program-1', program: 'Soft Skills', enrollmentRequired: true,
@@ -11,14 +11,14 @@ const assignment: ProgramCycleAssignment = {
   uniqueAttendeeCount: 0,
 };
 const youth = [
-  makeProgramRosterYouth({ id: 'youth-1', programCycles: [{ programId: assignment.programId, cycleId: assignment.cycleId, withdrawnOn: null }] }),
-  makeProgramRosterYouth({ id: 'youth-2' }),
+  makeProgramEnrollmentYouth({ id: 'youth-1', programCycles: [{ programId: assignment.programId, cycleId: assignment.cycleId, withdrawnOn: null }] }),
+  makeProgramEnrollmentYouth({ id: 'youth-2' }),
 ];
 
-describe('useManageRosterModal', () => {
+describe('useManageEnrollmentsModal', () => {
   it('keeps checkbox changes local, preserves the draft on refresh, and hands the complete selected set to the owner once', async () => {
     const onSave = vi.fn<(input: { youthIds: string[] }) => void>();
-    const { result, rerender } = renderHook(({ rows }) => useManageRosterModal({ assignment, roster: { youth: rows } }), {
+    const { result, rerender } = renderHook(({ rows }) => useManageEnrollmentsModal({ assignment, enrollments: { youth: rows } }), {
       initialProps: { rows: youth },
     });
     expect(result.current.draft.youthIds).toEqual(['youth-1']);

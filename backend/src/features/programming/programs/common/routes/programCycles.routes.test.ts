@@ -116,9 +116,9 @@ describe('Program cycle assignments', () => {
     expect((await setCycles([], staffToken)).statusCode).toBe(403);
 
     const enrollmentOnly = await createTestSession(staffId, ['write:enrollments']);
-    const enrolled = await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/roster`, cookies: { session: enrollmentOnly }, payload: { youthIds: [youthId] } });
+    const enrolled = await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/enrollments`, cookies: { session: enrollmentOnly }, payload: { youthIds: [youthId] } });
     expect(enrolled.statusCode).toBe(200);
-    const denied = await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/roster`, cookies: { session: await createTestSession(adminId, ['write:programs']) }, payload: { youthIds: [youthId] } });
+    const denied = await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/enrollments`, cookies: { session: await createTestSession(adminId, ['write:programs']) }, payload: { youthIds: [youthId] } });
     expect(denied.statusCode).toBe(403);
 
     const readable = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', cookies: { session: await createTestSession(staffId, ['read:programs']) } });
@@ -127,7 +127,7 @@ describe('Program cycle assignments', () => {
     expect((await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', cookies: { session: enrollmentOnly } })).statusCode).toBe(403);
   });
 
-  it('allows project managers to discover and manage unassigned programs, rosters and sessions', async () => {
+  it('allows project managers to discover and manage unassigned programs, enrollments and sessions', async () => {
     const [firstCycle] = cycleIds;
     if (!firstCycle) throw new Error('Expected seeded cycle');
     const scopedPrograms = await app.inject({ method: 'GET', url: '/api/programs', cookies: { session: managerToken } });
@@ -137,9 +137,9 @@ describe('Program cycle assignments', () => {
     expect((await app.inject({ method: 'PUT', url: `/api/programs/${programId}`, cookies: { session: managerToken }, payload: { title: 'Manager edited program', categoryIds: ['session', 'planning_prep'] } })).statusCode).toBe(200);
     expect((await setCycles([firstCycle], managerToken)).statusCode).toBe(200);
 
-    const enrolled = await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/roster`, cookies: { session: managerToken }, payload: { youthIds: [youthId] } });
+    const enrolled = await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/enrollments`, cookies: { session: managerToken }, payload: { youthIds: [youthId] } });
     expect(enrolled.statusCode).toBe(200);
-    expect((await app.inject({ method: 'GET', url: `/api/programs/${programId}/cycles/${firstCycle}/roster`, cookies: { session: managerToken } })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'GET', url: `/api/programs/${programId}/cycles/${firstCycle}/enrollments`, cookies: { session: managerToken } })).statusCode).toBe(200);
 
     const session = await app.inject({ method: 'POST', url: '/api/sessions', cookies: { session: managerToken }, payload: {
         programId, sessionType: 'Regular', title: 'Manager session',
@@ -148,7 +148,7 @@ describe('Program cycle assignments', () => {
     expect(session.statusCode).toBe(201);
     expect((await app.inject({ method: 'DELETE', url: `/api/sessions/${session.json().id}`, cookies: { session: managerToken } })).statusCode).toBe(204);
 
-    expect((await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/roster`, cookies: { session: managerToken }, payload: { youthIds: [] } })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/enrollments`, cookies: { session: managerToken }, payload: { youthIds: [] } })).statusCode).toBe(200);
   });
 
   it('keeps programming route permissions authoritative for project managers', async () => {

@@ -106,13 +106,10 @@ describe('Grouped attendance', () => {
     await deleteTestUser(adminId);
   });
 
-  it('requires each read capability', async () => {
-    for (const missing of ['read:youth_profiles', 'read:attendance', 'read:sessions']) {
-      const permissions = ['read:youth_profiles', 'read:attendance', 'read:sessions'].filter(permission => permission !== missing);
-      const token = await createTestSession(adminId, permissions);
-      const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: token }, query: { youthIds: youthId } });
-      expect(response.statusCode).toBe(403);
-    }
+  it('requires only attendance read access', async () => {
+    const load = async (permissions: string[]) => app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: await createTestSession(adminId, permissions) }, query: { youthIds: youthId } });
+    expect((await load(['read:attendance'])).statusCode).toBe(200);
+    expect((await load(['read:youth_profiles', 'read:sessions', 'read:programs'])).statusCode).toBe(403);
   });
 
   it('validates requested IDs and returns no records for unknown youth', async () => {
@@ -178,7 +175,7 @@ describe('Grouped attendance', () => {
     expect(scoped.json()).toEqual({ groups: [enrolled] });
   });
 
-  it('validates filters and preserves explicit-target authorization and missing-assignment errors', async () => {
+  it('validates filters, requires access to a requested program, and matches nothing for an unknown cycle', async () => {
     const malformedFilters: Array<Record<string, string>> = [{ cycleId: 'invalid' }, { programId: 'invalid' }];
     for (const query of malformedFilters) {
       const response = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: adminToken }, query: { youthIds: youthId, ...query } });
@@ -186,13 +183,11 @@ describe('Grouped attendance', () => {
     }
     const denied = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: staffToken }, query: { youthIds: youthId, ...openCycle } });
     expect(denied.statusCode).toBe(403);
-    const missing = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: staffToken }, query: { youthIds: youthId, programId: enrolledCycle.programId, cycleId: '00000000-0000-4000-8000-000000000000' } });
-    expect(missing.statusCode).toBe(404);
     const unmatched = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: adminToken }, query: { youthIds: youthId, cycleId: '00000000-0000-4000-8000-000000000000' } });
     expect(unmatched.json()).toEqual({ groups: [] });
   });
 
-  it('filters a cycle across programs and keeps program/cycle selections on the same assignment', async () => {
+  it('filters attendance by cycle across programs and by program', async () => {
     await sql`INSERT INTO program_cycle_assignments (program_id, cycle_id) VALUES (${openProgramId}, ${enrolledCycle.cycleId})`;
     const [session] = await sql<{ id: string }[]>`
       INSERT INTO program_sessions (program_id, title, date, start_time, end_time)
@@ -209,8 +204,6 @@ describe('Grouped attendance', () => {
       expect(selected.json().groups).toHaveLength(1);
       expect(selected.json().groups[0].youth[0].sessions).toHaveLength(2);
       expect(selected.json().groups.every((group: { programCycle: { programId: string } }) => group.programCycle.programId === openProgramId)).toBe(true);
-      const mismatched = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: adminToken }, query: { youthIds: youthId, programId: enrolledProgramId, cycleId: openCycle.cycleId } });
-      expect(mismatched.statusCode).toBe(404);
     } finally {
       await sql`DELETE FROM attendance_records WHERE session_id = ${session.id}`;
       await sql`DELETE FROM program_sessions WHERE id = ${session.id}`;
@@ -337,14 +330,13 @@ describe('Grouped attendance', () => {
       await deleteTestProgramCycle(openProgramId, openCycleId);
     });
 
-    it('requires every attendance-save capability', async () => {
-      const path = `/api/youth/${youthId}/programs/${enrolledProgramId}/cycles/${cycleId}/attendance`;
-      const required = ['read:youth_profiles', 'write:attendance', 'read:sessions'];
-      for (const missing of required) {
-        const permissions = required.filter(permission => permission !== missing);
-        const response = await app.inject({ method: 'PUT', url: path, cookies: { session: await createTestSession(adminId, permissions) }, payload: { records: [] } });
-        expect(response.statusCode).toBe(403);
-      }
+    it('requires only attendance write access and leaves out rows the user cannot read', async () => {
+      const save = async (permissions: string[]) => app.inject({ method: 'PUT', url: `/api/youth/${youthId}/programs/${enrolledProgramId}/cycles/${cycleId}/attendance`, cookies: { session: await createTestSession(adminId, permissions) }, payload: { records: [{ sessionId: firstSessionId, status: 'present' }] } });
+      expect((await save(['read:attendance', 'read:youth_profiles', 'read:sessions'])).statusCode).toBe(403);
+
+      const saved = await save(['write:attendance']);
+      expect(saved.statusCode).toBe(200);
+      expect(saved.json()).toEqual({ attendance: expect.any(Object) });
     });
 
     it('replaces one youth attendance without changing another youth', async () => {

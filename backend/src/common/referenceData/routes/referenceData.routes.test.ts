@@ -73,16 +73,13 @@ describe('Page-authorized reference data', () => {
     await sql`DELETE FROM schools WHERE id = ${schoolId}`;
   });
 
-  it.each(['cycles', 'programs', 'program-categories', 'staff?feature=tasks', 'schools', 'youth'])('requires an entry capability for %s', async lookup => {
+  it.each(['programs', 'program-categories', 'staff?feature=tasks', 'schools', 'youth'])('requires an entry capability for %s', async lookup => {
     expect((await get(`/reference-data/${lookup}`, [])).statusCode).toBe(403);
     expect((await get(`/reference-data/${lookup}`, ['write:hours'])).statusCode).toBe(403);
   });
 
-  it.each([
-    'read:programs', 'write:programs', 'read:sessions', 'read:tasks', 'read:hours',
-    'read:youth_profiles', 'read:outreach', 'read:accounts',
-  ])('allows minimal cycle metadata for %s', async permission => {
-    const cycles = await get('/reference-data/cycles', [permission]);
+  it('lists minimal cycle metadata for any signed-in user', async () => {
+    const cycles = await get('/reference-data/cycles', []);
     expect(cycles.statusCode).toBe(200);
     expect(cycles.json()).toContainEqual({
       id: cycleId, title: expect.any(String), startsOn: expect.any(String), endsOn: expect.any(String), status: 'active',
@@ -136,8 +133,6 @@ describe('Page-authorized reference data', () => {
     expect((await get('/reference-data/programs', [])).statusCode).toBe(403);
 
     expect((await get('/programs', ['write:accounts'])).statusCode).toBe(403);
-    expect((await get('/reference-data/cycles', ['write:accounts'])).statusCode).toBe(403);
-    expect((await get('/reference-data/cycles', [])).statusCode).toBe(403);
   });
 
   it('allows only school labels for school readers', async () => {

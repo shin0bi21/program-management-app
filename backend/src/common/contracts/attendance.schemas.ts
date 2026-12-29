@@ -86,7 +86,7 @@ export const setAttendanceSchema = {
   response: {
     200: z.object({
       attendance: attendanceSchema,
-      updatedYouth: youthProfileSchema,
+      updatedYouth: youthProfileSchema.optional(),
       updatedSessions: z.array(sessionSchema).optional(),
       updatedProgramCycle: programCycleAssignmentSchema.optional(),
     }),

@@ -2,7 +2,6 @@
 import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
 
 const ROUTE_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete']);
-const PERMISSION_HELPERS = new Set(['requirePermission', 'requireAnyPermission']);
 
 /**
  * Enforces the backend route contract from docs/backend/04-routes.md:
@@ -17,7 +16,7 @@ export const backendRouteGuards: TSESLint.RuleModule<'missingOptions' | 'invalid
     schema: [],
     messages: {
       missingOptions: 'Declare route options with preValidation (and schema on non-DELETE routes) on every app.<method>() handler (docs/backend/04-routes.md).',
-      invalidPreValidation: 'Order preValidation as [authenticate, require*Permission(...), app.limits.<tier>] (or [app.limits.<tier>] on public routes) so rate limits and auth run before validation (docs/backend/04-routes.md).',
+      invalidPreValidation: 'Order preValidation as [authenticate, requirePermission(...), app.limits.<tier>] (or [app.limits.<tier>] on public routes) so rate limits and auth run before validation (docs/backend/04-routes.md).',
       missingSchema: 'Declare a route schema on every non-DELETE endpoint (docs/backend/04-routes.md).',
     },
   },
@@ -113,7 +112,7 @@ function isValidPreValidationOrder(array: TSESTree.ArrayExpression): boolean {
     if (
       element.type === 'CallExpression'
       && element.callee.type === 'Identifier'
-      && PERMISSION_HELPERS.has(element.callee.name)
+      && element.callee.name === 'requirePermission'
     ) {
       permissionIndex = index;
     }
