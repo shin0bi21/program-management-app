@@ -45,6 +45,16 @@ describe('Task service', () => {
       expect(await sql`SELECT id FROM tasks WHERE id = ${id}`).toEqual([]);
     });
 
+    it('rejects creating a task for a coworker or reassigning an own task to them', async () => {
+      const { firstStaff, secondStaff } = fixture;
+      const forCoworker = taskInput(fixture, { staffId: secondStaff.userId });
+      const own = await setTask(taskInput(fixture), firstStaff.auth);
+
+      await expect(setTask(forCoworker, firstStaff.auth)).rejects.toBeInstanceOf(ForbiddenError);
+      await expect(setTask(forCoworker, firstStaff.auth, own.id)).rejects.toBeInstanceOf(ForbiddenError);
+      await expect(getTaskRows(firstStaff.auth, sql`task.id = ${own.id}`)).resolves.toEqual([own]);
+    });
+
     it('keeps a saved program the staff member has left, but requires access to choose one', async () => {
       const { admin, unrelatedStaff } = fixture;
       const input = taskInput(fixture, { staffId: unrelatedStaff.userId });

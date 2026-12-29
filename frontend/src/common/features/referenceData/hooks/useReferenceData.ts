@@ -21,7 +21,7 @@ export const referenceDataKeys = {
   programs: (scope?: ProgramScope, includeInternal = false) => [
     'reference-data', 'programs', scope, ...(includeInternal ? [{ includeInternal }] : []),
   ] as const,
-  staff: (feature: StaffReferenceFeature) => ['reference-data', 'staff', feature] as const,
+  staff: (feature?: StaffReferenceFeature) => ['reference-data', 'staff', feature] as const,
   schools: ['reference-data', 'schools'] as const,
   youth: ['reference-data', 'youth'] as const,
   youthProfileNoteCategories: ['reference-data', 'youth-profile-note-categories'] as const,
@@ -76,11 +76,12 @@ export function useProgramReferences(query: Partial<ProgramReferenceQuery> = {})
 }
 
 /**
- * Supplies visible staff for one feature, cached separately because `writable` differs by feature.
- * @param feature - Tasks or Hours, which decides both read access and `writable`.
- * @example const { data: staff = [] } = useStaffReferences('hours');
+ * Supplies active staff, cached separately for everyone and for each feature.
+ * @param feature - Limits the list to visible staff and sets `writable`; omit to list everyone as not writable.
+ * @example const { data: staff = [] } = useStaffReferences(); // every active staff member
+ * @example const { data: staff = [] } = useStaffReferences('hours'); // staff whose hours the user can see
  */
-export function useStaffReferences(feature: StaffReferenceFeature) {
+export function useStaffReferences(feature?: StaffReferenceFeature) {
   return useQuery({
     queryKey: referenceDataKeys.staff(feature),
     queryFn: ({ signal }) => getStaffReferences(feature, { signal }),

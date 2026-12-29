@@ -46,13 +46,14 @@ export function getProgramReferences({ scope, includeInternal }: Partial<Program
 }
 
 /**
- * Loads active staff the user can see, marking those whose records the user can change in the feature.
- * @param feature - Tasks or Hours, which decides both read access and `writable`.
+ * Loads active staff: everyone, or only those the user can see in one feature.
+ * @param feature - Limits the list to visible staff and sets `writable`; omit to load everyone as not writable.
  * @param opts - Request cancellation options.
  * @example getStaffReferences('hours', { signal }) // [{ id, firstName: 'Avery', lastName: 'Lee', role: 'staff', writable: true }]
  */
-export function getStaffReferences(feature: StaffReferenceFeature, opts?: RequestOptions): Promise<StaffReference[]> {
-  return apiClient.get<StaffReference[]>(`/reference-data/staff?feature=${feature}`, opts);
+export function getStaffReferences(feature?: StaffReferenceFeature, opts?: RequestOptions): Promise<StaffReference[]> {
+  const query = feature ? `?${new URLSearchParams({ feature })}` : '';
+  return apiClient.get<StaffReference[]>(`/reference-data/staff${query}`, opts);
 }
 
 /**

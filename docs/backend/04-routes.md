@@ -59,10 +59,10 @@ Add your route, then continue to [Step 3](#step-3-register-the-routes):
 const taskRoutes: FastifyPluginAsyncZod = async app => {
   const write = [authenticate, requirePermission('write:tasks'), app.limits.general];
 
-  app.post('/', { preValidation: write, preHandler: taskAssigneeGuard, schema: setTaskSchema }, async (request, reply) => (
+  app.post('/', { preValidation: write, schema: setTaskSchema }, async (request, reply) => (
     reply.code(201).send(await setTask(request.body, request.user))
   ));
-  app.put('/:id', { preValidation: write, preHandler: taskAssigneeGuard, schema: { ...taskParamsSchema, ...setTaskSchema } }, request => (
+  app.put('/:id', { preValidation: write, schema: { ...taskParamsSchema, ...setTaskSchema } }, request => (
     setTask(request.body, request.user, request.params.id)
   ));
 };
@@ -70,6 +70,9 @@ const taskRoutes: FastifyPluginAsyncZod = async app => {
 
 - `request.body`, `request.params`, and `request.query` are already validated and
   typed by the schema; `request.user` comes from `authenticate`.
+- Paths that start with `/:programId` also need a
+  [guard](02-permissions-and-policies.md#1-guard-the-request) as their
+  `preHandler`.
 - Public routes, such as the homepage, leave out `authenticate` but keep a rate
   limit.
 

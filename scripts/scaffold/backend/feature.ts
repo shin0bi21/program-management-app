@@ -154,23 +154,8 @@ function addCommonFiles(
     export type Set${Domain}Input = z.infer<typeof set${Domain}Schema.body>;
   `));
 
-  const errorsFromPolicies = workspace.relativeImport(policiesDir, join(backendSrcRoot, 'common/errors'), '.ts');
-  const authTypesFromPolicies = workspace.relativeImport(policiesDir, join(backendSrcRoot, 'common/types/auth'), '.ts');
   plan.set(policiesPath, workspace.sourceFile(policiesPath, `
-    import { ForbiddenError } from '${errorsFromPolicies}';
-    import type { SessionUser } from '${authTypesFromPolicies}';
-
     export type ${Domain}Permission = 'read:${resource}' | 'write:${resource}';
-
-    /**
-     * Verifies that the signed-in user holds write access for ${resource}.
-     * @example assert${Domain}WriteAccess(request.user)
-     */
-    export function assert${Domain}WriteAccess(user: SessionUser): void {
-      if (!user.permissions.includes('write:${resource}')) {
-        throw new ForbiddenError('Insufficient permissions to modify ${resource}');
-      }
-    }
   `));
 
   const authTypesFromServices = workspace.relativeImport(servicesDir, join(backendSrcRoot, 'common/types/auth'), '.ts');

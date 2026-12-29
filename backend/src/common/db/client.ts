@@ -55,6 +55,8 @@ export const sql = postgres(DATABASE_URL, clientOptions);
 export type TransactionSql = PostgresTransactionSql<{ date: string; timestamptz: string }>;
 /** Read-capable client accepting either the shared pool or an active transaction. */
 export type QuerySql = typeof sql | TransactionSql;
+/** SQL expression composed into a larger query, such as a row's program ID column. */
+export type SqlFragment = ReturnType<typeof sql>;
 
 /**
  * Connection health check

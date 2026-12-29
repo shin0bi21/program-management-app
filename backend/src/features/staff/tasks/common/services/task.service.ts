@@ -125,7 +125,7 @@ export function buildTaskFilters(filterValues: TaskFilters) {
 /**
  * Creates an open task, or updates a task while keeping its status, and returns the saved record.
  * @param input - Complete task fields.
- * @param user - User whose write access, and access to a newly chosen program, are checked.
+ * @param user - User whose write access, and access to a newly chosen program or staff member, are checked.
  * @param id - Existing task to update; omit to create. Unknown or inaccessible IDs are 404.
  * @example await setTask(input, user, taskId) // replaces the task's saved fields
  */
@@ -134,7 +134,7 @@ export function setTask(input: SetTaskInput, user: SessionUser, id?: string): Pr
     let previous: Task | undefined;
     if (id) previous = await lockTask(trx, id, user);
     await assertProgramChoice(user, input.programId, previous?.programId, trx);
-    await assertStaffChoice(input.staffId, previous?.staffId, trx);
+    await assertStaffChoice(user, input.staffId, previous?.staffId, trx);
 
     const values = id ? input : { ...input, status: 'open' };
     const row = await setRow(trx, TASK_TABLE, values, id);

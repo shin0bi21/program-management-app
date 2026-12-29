@@ -1,6 +1,4 @@
-import { sql, type QuerySql } from '../db/client.ts';
-
-type SqlFragment = ReturnType<typeof sql>;
+import { sql, type QuerySql, type SqlFragment } from '../db/client.ts';
 
 /**
  * Matches rows whose date or inclusive date range overlaps any selected program cycle.

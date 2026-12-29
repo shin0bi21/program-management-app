@@ -23,10 +23,10 @@ describe('Hours dashboard queries', () => {
       (${firstStaff.userId}, ${fixture.programId}, 'outreach', ${date}, 3, 'Current outreach'),
       (${firstStaff.userId}, ${fixture.programId}, 'meeting', ${upcomingDate}, 1, 'Other cycle in period')`;
 
-    expect(await getHoursPayPeriodData({ staffId: firstStaff.userId, date: period.periodStart })).toEqual({
+    expect(await getHoursPayPeriodData(firstStaff.auth, { staffId: firstStaff.userId, date: period.periodStart })).toEqual({
       ...period, totalHours: 3, breakdown: [{ category: 'meeting', categoryLabel: 'Meeting', hours: 3 }],
     });
-    expect(await getHoursCycleSummaryData({ staffId: firstStaff.userId, cycleId: activeCycleId })).toEqual({
+    expect(await getHoursCycleSummaryData(firstStaff.auth, { staffId: firstStaff.userId, cycleId: activeCycleId })).toEqual({
       periodCount: 1, averageHours: 5, breakdown: [{ category: 'outreach', categoryLabel: 'Outreach', hours: 3 }, { category: 'meeting', categoryLabel: 'Meeting', hours: 2 }],
     });
   });
@@ -39,8 +39,8 @@ describe('Hours dashboard queries', () => {
     const [requested] = await sql<Array<{ periodStart: string; periodEnd: string }>>`
       SELECT ${upcomingDate}::date AS period_start, ${upcomingDate}::date + 13 AS period_end
     `;
-    expect(await getHoursPayPeriodData({ staffId: firstStaff.userId })).toEqual(expect.objectContaining(current));
-    expect(await getHoursPayPeriodData({ staffId: firstStaff.userId, date: upcomingDate }))
+    expect(await getHoursPayPeriodData(firstStaff.auth, { staffId: firstStaff.userId })).toEqual(expect.objectContaining(current));
+    expect(await getHoursPayPeriodData(firstStaff.auth, { staffId: firstStaff.userId, date: upcomingDate }))
       .toEqual(expect.objectContaining(requested));
   });
 
@@ -52,7 +52,7 @@ describe('Hours dashboard queries', () => {
     `;
     if (!overlap) throw new Error('Expected overlapping cycle');
     try {
-      expect(await getHoursPayPeriodData({ staffId: firstStaff.userId }))
+      expect(await getHoursPayPeriodData(firstStaff.auth, { staffId: firstStaff.userId }))
         .toEqual(expect.objectContaining({ totalHours: 0 }));
     } finally {
       await sql`DELETE FROM program_cycles WHERE id = ${overlap.id}`;
@@ -60,26 +60,40 @@ describe('Hours dashboard queries', () => {
   });
 
   it('reads shared staff summaries without matching entry metadata', async () => {
-    const { secondStaff, activeCycleId, date } = fixture;
+    const { firstStaff, secondStaff, activeCycleId, date } = fixture;
     await sql`INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
       VALUES (${secondStaff.userId}, ${fixture.programId}, 'meeting', ${date}, 2, 'Shared overview')`;
-    expect(await getHoursPayPeriodData({ staffId: secondStaff.userId }))
+    expect(await getHoursPayPeriodData(firstStaff.auth, { staffId: secondStaff.userId }))
       .toEqual(expect.objectContaining({ totalHours: 2, breakdown: [{ category: 'meeting', categoryLabel: 'Meeting', hours: 2 }] }));
-    expect(await getHoursCycleSummaryData({ staffId: secondStaff.userId, cycleId: activeCycleId }))
+    expect(await getHoursCycleSummaryData(firstStaff.auth, { staffId: secondStaff.userId, cycleId: activeCycleId }))
+      .toEqual(expect.objectContaining({ averageHours: 2 }));
+  });
+
+  it('totals zero hours for staff outside the read scope', async () => {
+    const { firstStaff, unrelatedStaff, admin, activeCycleId, date } = fixture;
+    await sql`INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
+      VALUES (${unrelatedStaff.userId}, ${fixture.programId}, 'meeting', ${date}, 2, 'Hidden overview')`;
+    const staffId = unrelatedStaff.userId;
+
+    expect(await getHoursPayPeriodData(firstStaff.auth, { staffId }))
+      .toEqual(expect.objectContaining({ totalHours: 0, breakdown: [] }));
+    expect(await getHoursCycleSummaryData(firstStaff.auth, { staffId, cycleId: activeCycleId }))
+      .toEqual(expect.objectContaining({ averageHours: 0, breakdown: [] }));
+    expect(await getHoursPayPeriodData(admin.auth, { staffId })).toEqual(expect.objectContaining({ totalHours: 2 }));
+    expect(await getHoursCycleSummaryData(admin.auth, { staffId, cycleId: activeCycleId }))
       .toEqual(expect.objectContaining({ averageHours: 2 }));
   });
 
   it('returns empty summaries and conceals missing cycles or unavailable pay periods', async () => {
     const { firstStaff, activeCycleId } = fixture;
-    expect(await getHoursPayPeriodData({ staffId: firstStaff.userId }))
+    expect(await getHoursPayPeriodData(firstStaff.auth, { staffId: firstStaff.userId }))
       .toEqual(expect.objectContaining({ totalHours: 0, breakdown: [] }));
-    expect(await getHoursCycleSummaryData({ staffId: firstStaff.userId, cycleId: activeCycleId }))
+    expect(await getHoursCycleSummaryData(firstStaff.auth, { staffId: firstStaff.userId, cycleId: activeCycleId }))
       .toEqual({ periodCount: 1, averageHours: 0, breakdown: [] });
-    await expect(getHoursCycleSummaryData({
+    await expect(getHoursCycleSummaryData(firstStaff.auth, {
       staffId: firstStaff.userId, cycleId: '00000000-0000-4000-8000-000000000000',
     })).rejects.toBeInstanceOf(NotFoundError);
-    await expect(getHoursPayPeriodData({ staffId: firstStaff.userId, date: '0001-01-01' }))
+    await expect(getHoursPayPeriodData(firstStaff.auth, { staffId: firstStaff.userId, date: '0001-01-01' }))
       .rejects.toBeInstanceOf(NotFoundError);
   });
-
 });

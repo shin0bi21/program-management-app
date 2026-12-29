@@ -1,5 +1,7 @@
 import { sql } from '../../../../../common/db/client.ts';
 import { InternalServerError, NotFoundError } from '../../../../../common/errors.ts';
+import { staffReadScope } from '../../../../../common/policies/staff.policies.ts';
+import type { SessionUser } from '../../../../../common/types/auth.ts';
 import type { Hours } from '../../common/contracts/hours.schemas.ts';
 import type { HoursCycleSummaryQuery, HoursPayPeriodQuery } from '../contracts/hoursDashboard.schemas.ts';
 
@@ -7,10 +9,11 @@ type HoursCategoryTotal = Pick<Hours, 'category' | 'categoryLabel' | 'hours'>;
 
 /**
  * Summarizes accessible staff hours for the pay period containing the requested date.
+ * @param user - Signed-in user; staff outside their read scope total zero hours.
  * @param query - Staff member and optional date; omission uses the database's current date.
- * @example getHoursPayPeriodData({ staffId }) // current pay-period total and breakdown
+ * @example getHoursPayPeriodData(user, { staffId }) // current pay-period total and breakdown
  */
-export async function getHoursPayPeriodData(query: HoursPayPeriodQuery) {
+export async function getHoursPayPeriodData(user: SessionUser, query: HoursPayPeriodQuery) {
   // 1. Find the pay period independently of the dashboard's selected cycle.
   const [payPeriod] = await sql<Array<{ periodStart: string; periodEnd: string }>>`
     WITH anchor AS (
@@ -38,6 +41,7 @@ export async function getHoursPayPeriodData(query: HoursPayPeriodQuery) {
     FROM time_entries entry
     INNER JOIN program_categories category ON category.id = entry.category
     WHERE entry.staff_id = ${query.staffId}
+      AND ${staffReadScope(user, sql`entry.staff_id`)}
       AND entry.date BETWEEN ${payPeriod.periodStart}::date AND ${payPeriod.periodEnd}::date
     GROUP BY entry.category, category.name
   `;
@@ -51,10 +55,11 @@ export async function getHoursPayPeriodData(query: HoursPayPeriodQuery) {
 
 /**
  * Summarizes accessible staff hours as a biweekly average for one cycle.
+ * @param user - Signed-in user; staff outside their read scope total zero hours.
  * @param query - Staff member and cycle whose entries contribute to the average.
- * @example getHoursCycleSummaryData({ staffId, cycleId }) // cycle average and breakdown
+ * @example getHoursCycleSummaryData(user, { staffId, cycleId }) // cycle average and breakdown
  */
-export async function getHoursCycleSummaryData(query: HoursCycleSummaryQuery) {
+export async function getHoursCycleSummaryData(user: SessionUser, query: HoursCycleSummaryQuery) {
   // 1. Count elapsed pay periods, capped at the cycle's inclusive end date.
   const [cycle] = await sql<Array<{ startsOn: string; endsOn: string; periodCount: number }>>`
     SELECT starts_on, ends_on,
@@ -73,6 +78,7 @@ export async function getHoursCycleSummaryData(query: HoursCycleSummaryQuery) {
     FROM time_entries entry
     INNER JOIN program_categories category ON category.id = entry.category
     WHERE entry.staff_id = ${query.staffId}
+      AND ${staffReadScope(user, sql`entry.staff_id`)}
       AND entry.date BETWEEN ${cycle.startsOn}::date AND ${cycle.endsOn}::date
     GROUP BY entry.category, category.name
   `;
