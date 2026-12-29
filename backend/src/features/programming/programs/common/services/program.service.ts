@@ -54,16 +54,13 @@ export function getProgramRows(appliedFilters = sql`TRUE`, query: QuerySql = sql
 }
 
 /**
- * Lists youth program lookup rows by title, optionally restricted to the user's program scope.
- * @param user - User whose program scope applies when assignedOnly is true.
- * @param assignedOnly - Whether to limit results to programs the user can access.
- * @example await getPrograms(assignedStaff, true) // Only programs assigned to this staff member.
+ * Lists youth program lookup rows by title, within the user's program access.
+ * @param user - User whose role and assignments define the scope.
+ * @example await getPrograms(assignedStaff) // Only programs assigned to this staff member.
  */
-export function getPrograms(user: SessionUser, assignedOnly = false) {
-  // 1. Load matching programs.
-  const scope = assignedOnly ? programAccessScope(user, sql`p.id`) : sql`TRUE`;
+export function getPrograms(user: SessionUser) {
   return sql<Program[]>`
-    ${getProgramRows(sql`p.type = 'youth' AND (${scope})`)}
+    ${getProgramRows(sql`p.type = 'youth' AND ${programAccessScope(user, sql`p.id`)}`)}
     ORDER BY title ASC
   `;
 }

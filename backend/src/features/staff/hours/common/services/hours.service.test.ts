@@ -36,6 +36,21 @@ describe('Hours service', () => {
     ]);
   });
 
+  it('keeps hours private between staff who share only an internal program', async () => {
+    const { firstStaff, unrelatedStaff, programId, operationsId, date } = fixture;
+    await sql`INSERT INTO user_program_assignments (user_id, program_id)
+      VALUES (${firstStaff.userId}, ${operationsId}), (${unrelatedStaff.userId}, ${operationsId})`;
+    await sql`INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
+      VALUES (${unrelatedStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Unrelated')`;
+
+    try {
+      expect(await getHoursRows(firstStaff.auth)).toEqual([]);
+    } finally {
+      await sql`DELETE FROM user_program_assignments WHERE program_id = ${operationsId}
+        AND user_id IN (${firstStaff.userId}, ${unrelatedStaff.userId})`;
+    }
+  });
+
   describe('Table and calendar reads', () => {
     it('searches the complete policy-scoped calendar collection', async () => {
       const { firstStaff, programId, date } = fixture;

@@ -1,25 +1,18 @@
 import { sql } from '../../db/client.ts';
 import { ForbiddenError } from '../../errors.ts';
 import { programAccessScope } from '../../policies/program.policies.ts';
-import type { SessionUser, Permission } from '../../types/auth.ts';
+import type { SessionUser } from '../../types/auth.ts';
 import type { ProgramReference, ProgramReferenceQuery } from '../contracts/referenceData.schemas.ts';
-
-const programLabelPermissions: readonly Permission[] = [
-  'read:programs', 'write:programs', 'read:sessions', 'read:tasks', 'read:hours',
-  'read:youth_profiles', 'read:outreach', 'read:accounts', 'write:accounts',
-];
 
 /**
  * Loads program titles under the requested assignment and program-type filters.
+ * Anyone may read their own assigned programs; reading the rest requires `read:programs`.
  * @param user - Signed-in account whose permissions and program assignments apply.
  * @param query - Assignment scope and whether to include internal programs.
  * @example getProgramReferenceData(user, { scope: 'assigned', includeInternal: false })
  */
 export function getProgramReferenceData(user: SessionUser, { scope, includeInternal }: ProgramReferenceQuery) {
-  if (scope === undefined && !user.permissions.some(permission => programLabelPermissions.includes(permission))) {
-    throw new ForbiddenError('Insufficient permissions');
-  }
-  if (includeInternal && !user.permissions.some(permission => permission === 'read:hours' || permission === 'read:tasks')) {
+  if (scope === undefined && !user.permissions.includes('read:programs')) {
     throw new ForbiddenError('Insufficient permissions');
   }
 

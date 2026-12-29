@@ -1,19 +1,16 @@
 import type { TableSortState } from '../../../../../../common/features/Preferences/device/table/useTablePreferences';
 import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQuery';
-import type { ProgramScope } from '../../../../../../../../backend/src/common/contracts/programScope.schemas';
 import type { ProgramSortKey, ProgramTableRow } from '../../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
 import { getProgramTableData } from '../api/programTable.api';
 
 /**
- * Loads complete program table rows for the supplied scope and sorting.
+ * Loads complete program table rows in the selected order.
  * @param queryKey - Program list-only key prefix.
- * @param scope - Assignment scope selected by the page.
  * @param sorting - Selected TanStack sorting state.
- * @example useProgramTableData(['programs', 'table'], 'assigned', sorting).rows
+ * @example useProgramTableData(['programs', 'table'], sorting).rows
  */
 export default function useProgramTableData(
   queryKey: readonly unknown[],
-  scope: ProgramScope | undefined,
   sorting: TableSortState<ProgramSortKey>,
 ) {
   const [{ id: key, desc }] = sorting;
@@ -21,9 +18,8 @@ export default function useProgramTableData(
 
   return useInfiniteListQuery<ProgramTableRow>({
     ordering: { direction, getValue: program => getProgramSortValue(program, key) },
-    queryKey: [...queryKey, scope, sorting],
+    queryKey: [...queryKey, sorting],
     queryFn: ({ signal, pageParam }) => getProgramTableData(
-      scope,
       { signal },
       { key, direction, cursor: pageParam },
     ),

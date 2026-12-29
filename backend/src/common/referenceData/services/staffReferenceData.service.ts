@@ -1,21 +1,16 @@
 import { sql } from '../../db/client.ts';
-import { ForbiddenError } from '../../errors.ts';
 import { staffWriteScope, staffReadScope } from '../../policies/staff.policies.ts';
 import type { SessionUser } from '../../types/auth.ts';
 import type { StaffReference, StaffReferenceFeature } from '../contracts/referenceData.schemas.ts';
 
 /**
  * Lists active staff visible to the user with feature-specific write access.
- * @param user - Signed-in user who must have the feature's read permission.
+ * @param user - Signed-in user whose visibility and write access apply.
  * @param feature - Tasks or Hours policy used to determine writability.
  * @example getStaffReferenceData(user, 'hours') // readable staff with Hours capabilities
  */
 export function getStaffReferenceData(user: SessionUser, feature: StaffReferenceFeature) {
-  // 1. Require read access and derive write access for the requested feature.
-  if (!user.permissions.includes(feature === 'tasks' ? 'read:tasks' : 'read:hours')) {
-    throw new ForbiddenError('Insufficient permissions');
-  }
-
+  // 1. Derive write access for the requested feature.
   const writable = feature === 'tasks'
     ? staffWriteScope(user, 'write:tasks', sql`staff.id`)
     : staffWriteScope(user, 'write:hours', sql`staff.id`);

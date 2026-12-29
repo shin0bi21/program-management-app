@@ -75,7 +75,7 @@ Start from the shared policies before writing your own:
 |---|---|---|
 | `programAccessScope(user, programId)` | `common/policies/program.policies.ts` | Rows in the user's programs (all programs for admins and project managers) |
 | `programCycleGuard` | `common/policies/program.policies.ts` | Route guard for `/:programId/cycles/:cycleId` |
-| `staffReadScope(user, staffId)` | `common/policies/staff.policies.ts` | Rows owned by the user or a coworker in a shared program (everyone for admins) |
+| `staffReadScope(user, staffId)` | `common/policies/staff.policies.ts` | Rows owned by the user or a coworker in a shared youth program (everyone for admins) |
 | `staffWriteScope(user, permission, staffId)` | `common/policies/staff.policies.ts` | Rows owned by the user (everyone for admins) |
 | `assertSelfOrAdmin(user, permission, staffId, message)` | `common/policies/staff.policies.ts` | Rejects a target staff member other than the user, unless admin |
 

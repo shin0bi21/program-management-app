@@ -9,7 +9,6 @@ import { programSortKeySchema, type ProgramTableRow } from '../../../../../../..
 import ProgramTable from './ProgramTable';
 
 const PROGRAM_TABLE_QUERY_KEY = ['programs', 'table'] as const;
-const scope = 'assigned';
 const program: Program = {
   id: 'program-1', title: 'Art', enrollmentRequired: true, minAge: null, maxAge: null,
   defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', description: null, categoryIds: ['session', 'planning_prep'], type: 'youth',
@@ -37,7 +36,7 @@ export function ProgramManagementTable() {
   const [selectedProgram, setSelectedProgram] = useState<ProgramTableRow>();
   const [client] = useState(() => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-    queryClient.setQueryData([...PROGRAM_TABLE_QUERY_KEY, scope, preferences.sorting], {
+    queryClient.setQueryData([...PROGRAM_TABLE_QUERY_KEY, preferences.sorting], {
       pages: [{ rows: [program, operations], nextCursor: null }],
       pageParams: [null],
     });
@@ -53,7 +52,6 @@ export function ProgramManagementTable() {
           assignments: [activeCycle], loading: false, ready: true, error: '', refresh: async () => {},
         }}
         queryKey={PROGRAM_TABLE_QUERY_KEY}
-        scope={scope}
         preferences={preferences}
         selectedProgramId={selectedProgram?.id}
         onProgramSelect={setSelectedProgram}

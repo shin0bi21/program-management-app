@@ -243,10 +243,9 @@ export async function syncSessionYouthLinks(
  * @example await getSessionReferenceData(staffUser) // assigned programs, all session types, and statuses
  */
 export async function getSessionReferenceData(user: SessionUser) {
-  const assignedOnly = true;
   const programs = await sql<SessionReferenceData['programs']>`
     SELECT program.*, ${nextSessionDate} AS next_session_date
-    FROM (${getPrograms(user, assignedOnly)}) program
+    FROM (${getPrograms(user)}) program
     ORDER BY program.title ASC
   `;
 

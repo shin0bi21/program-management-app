@@ -8,7 +8,7 @@ import { useProgramReferences } from '../../../../../common/features/referenceDa
  */
 export default function useAccountData() {
   const { user, role } = useAuth();
-  const programData = useProgramReferences({ scope: 'assigned' });
+  const programData = useProgramReferences({ scope: 'assigned', includeInternal: true });
 
   return {
     name: [user?.firstName, user?.lastName].filter(Boolean).join(' '),
