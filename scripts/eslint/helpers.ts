@@ -16,7 +16,7 @@ const REPO_ROOT = resolve(import.meta.dirname, '../..');
 export const PAGES = `${FRONTEND_PAGES_ROOT}/`;
 export const CONTRACT_FILES = [
   'backend/src/common/contracts/**/*.ts',
-  'backend/src/common/referenceData/contracts/**/*.ts',
+  'backend/src/common/referenceData/**/contracts/**/*.ts',
   'backend/src/features/*/**/contracts/**/*.ts',
 ];
 

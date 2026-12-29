@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { calendarDateSchema } from '../../../../../common/contracts/validation/dateRange.ts';
 import { commaSeparated } from '../../../../../common/contracts/validation/queryParams.ts';
-import { optionSchema } from '../../../../../common/referenceData/contracts/referenceData.schemas.ts';
+import { optionSchema } from '../../../../../common/referenceData/contracts/option.schemas.ts';
 
-import { programCategorySchema } from '../../../../../common/referenceData/contracts/referenceData.schemas.ts';
+import { programCategorySchema } from '../../../../../common/referenceData/programs/contracts/programCategoryReferenceData.schemas.ts';
 
 export const hoursReferenceDataSchema = {
   response: { 200: z.object({ categories: z.array(optionSchema(programCategorySchema)) }) },

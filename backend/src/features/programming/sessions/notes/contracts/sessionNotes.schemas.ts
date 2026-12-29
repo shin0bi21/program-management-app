@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { optionSchema } from '../../../../../common/referenceData/contracts/referenceData.schemas.ts';
+import { optionSchema } from '../../../../../common/referenceData/contracts/option.schemas.ts';
 import { sessionLinkedYouthSchema } from '../../common/contracts/session.schemas.ts';
 
 export const sessionNoteCategorySchema = z.enum(['general', 'attendance', 'behaviour', 'achievement'], { error: 'Choose a category' });

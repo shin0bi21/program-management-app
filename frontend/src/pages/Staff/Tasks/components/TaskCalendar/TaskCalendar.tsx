@@ -9,7 +9,7 @@ import type {
   RenderRowContext,
 } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
-import type { StaffReference } from '../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
+import type { StaffReference } from '../../../../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';
 import buildTaskItem from './TaskItem/TaskItem';
 import useTaskCalendarData from './hooks/useTaskCalendarData';
 import type { Task, TaskFilters } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';

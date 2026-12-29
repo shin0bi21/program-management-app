@@ -12,7 +12,7 @@ import { PAGES, repositoryPath } from '../helpers.ts';
 const COMMON_FEATURES = `${FRONTEND_FEATURES_ROOT}/`;
 const COMMON_COMPONENTS = `${FRONTEND_COMPONENTS_ROOT}/`;
 const PAGE_FAMILY_COMMON = /^frontend\/src\/pages\/[^/]+\/common(?:\/|$)/;
-const CONTRACT_PATH = /^backend\/src\/(?:common\/(?:referenceData\/)?contracts\/|features\/(?:[^/]+\/)+contracts\/)/;
+const CONTRACT_PATH = /^backend\/src\/(?:common\/(?:referenceData\/(?:[^/]+\/)?)?contracts\/|features\/(?:[^/]+\/)+contracts\/)/;
 const HTTP_CLIENT_PATH = /^frontend\/src\/http\/client(?:\.ts)?$/;
 const FRONTEND_HTTP_ROOT = 'frontend/src/http/';
 const FRONTEND_LOCAL_TYPES_PATH = /^frontend\/src\/(?:pages|common)\/(?:.+\/)?[^/]*types(?:\.ts)?$/i;

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { ReferenceDataQuery } from '../../../../common/features/referenceData/hooks/useReferenceData';
-import type { ProgramReference } from '../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
+import type { ProgramReference } from '../../../../../../backend/src/common/referenceData/programs/contracts/programReferenceData.schemas';
 import useFilterPreferences from '../../../../common/features/Preferences/account/filters/useFilterPreferences';
 import useSearchPreference from '../../../../common/features/Preferences/account/search/useSearchPreference';
 import useTablePreferences from '../../../../common/features/Preferences/device/table/useTablePreferences';

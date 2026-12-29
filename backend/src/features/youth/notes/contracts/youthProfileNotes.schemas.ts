@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { optionSchema } from '../../../../common/referenceData/contracts/referenceData.schemas.ts';
+import { optionSchema } from '../../../../common/referenceData/contracts/option.schemas.ts';
 
 const params = z.object({ id: z.string().uuid('Invalid youth ID') });
 

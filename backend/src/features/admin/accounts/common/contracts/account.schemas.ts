@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { commaSeparated } from '../../../../../common/contracts/validation/queryParams.ts';
 import { emailSchema } from '../../../../../common/contracts/validation/contact.ts';
-import { optionSchema } from '../../../../../common/referenceData/contracts/referenceData.schemas.ts';
+import { optionSchema } from '../../../../../common/referenceData/contracts/option.schemas.ts';
 
 export const staffRoleSchema = z.enum(['staff', 'admin'], { error: 'Select a role' });
 export const accountRoleSchema = z.enum([...staffRoleSchema.options, 'youth']);

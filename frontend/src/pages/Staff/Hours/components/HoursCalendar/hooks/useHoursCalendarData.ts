@@ -4,7 +4,7 @@ import type { DateRange } from '../../../../../../common/utils/dateRange';
 import { getHoursCalendarData } from '../api/hoursCalendar.api';
 import type useHoursActions from '../../../hooks/actions/useHoursActions';
 import type { Hours, HoursFilters } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
-import type { CycleReference } from '../../../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
+import type { CycleReference } from '../../../../../../../../backend/src/common/referenceData/cycles/contracts/cycleReferenceData.schemas';
 
 /**
  * Loads complete Hours rows into the calendar range buffer.

@@ -11,7 +11,9 @@ import type { YouthFilters } from '../../../../../../backend/src/features/youth/
 import { youthSortKeySchema } from '../../../../../../backend/src/features/youth/table/contracts/youthTable.schemas';
 
 import type { ReferenceDataQuery } from '../../../../common/features/referenceData/hooks/useReferenceData';
-import type { CycleReference, ProgramReference, SchoolReference } from '../../../../../../backend/src/common/referenceData/contracts/referenceData.schemas';
+import type { SchoolReference } from '../../../../../../backend/src/common/referenceData/schools/contracts/schoolReferenceData.schemas';
+import type { CycleReference } from '../../../../../../backend/src/common/referenceData/cycles/contracts/cycleReferenceData.schemas';
+import type { ProgramReference } from '../../../../../../backend/src/common/referenceData/programs/contracts/programReferenceData.schemas';
 
 interface YouthReferences {
   programData: ReferenceDataQuery<ProgramReference[]>;

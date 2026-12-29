@@ -441,24 +441,52 @@ describe('Session cookie', () => {
     await deleteTestUser(user.userId);
   });
 
-  it('returns who is signed in with their current role and permissions', async () => {
+  it('returns who is signed in with their current role and permissions without re-querying the session', async () => {
     const session = await createTestSession(user.userId);
+    const authLookup = vi.spyOn(sessions, 'authenticateSession');
+    const directLookup = vi.spyOn(sessions, 'getSession');
 
-    const res = await app.inject({ method: 'GET', url: '/api/auth/me', cookies: { session } });
+    try {
+      const res = await app.inject({ method: 'GET', url: '/api/auth/me', cookies: { session } });
 
-    expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({
-      user: { id: user.userId, firstName: expect.any(String), lastName: expect.any(String), email: user.email },
-      role: 'admin',
-      permissions: expect.arrayContaining(['read:accounts']),
-    });
+      expect(res.statusCode).toBe(200);
+      expect(authLookup).toHaveBeenCalledTimes(1);
+      expect(directLookup).not.toHaveBeenCalled();
+      expect(res.json()).toEqual({
+        user: { id: user.userId, firstName: expect.any(String), lastName: expect.any(String), email: user.email },
+        role: 'admin',
+        permissions: expect.arrayContaining(['read:accounts']),
+      });
+    } finally {
+      authLookup.mockRestore();
+      directLookup.mockRestore();
+    }
   });
 
-  it('rejects requests without a session or with an unknown one', async () => {
+  it('rejects requests without a session or with an unknown one, clearing only a rejected cookie', async () => {
     const missing = await app.inject({ method: 'GET', url: '/api/auth/me' });
     const unknown = await app.inject({ method: 'GET', url: '/api/auth/me', cookies: { session: 'unknown-token' } });
 
     expect([missing.statusCode, unknown.statusCode]).toEqual([401, 401]);
+    expect(missing.cookies).toEqual([]);
+    expect(unknown.cookies).toEqual([
+      expect.objectContaining({ name: 'session', value: '', path: '/', httpOnly: true, sameSite: 'Strict' }),
+    ]);
+  });
+
+  it('keeps the session cookie when session lookup fails transiently', async () => {
+    const session = await createTestSession(user.userId);
+    const failure = Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' });
+    const lookup = vi.spyOn(sessions, 'authenticateSession').mockRejectedValueOnce(failure);
+
+    try {
+      const res = await app.inject({ method: 'GET', url: '/api/auth/me', cookies: { session } });
+
+      expect(res.statusCode).toBe(503);
+      expect(res.cookies).toEqual([]);
+    } finally {
+      lookup.mockRestore();
+    }
   });
 
   it.each([
@@ -561,7 +589,9 @@ describe('POST /api/auth/logout', () => {
     const res = await app.inject({ method: 'POST', url: '/api/auth/logout' });
     expect(res.statusCode).toBe(200);
     expect(res.json().message).toMatch(/logged out/i);
-    expect(extractCookie(res.headers, 'session')).toBe('');
+    expect(res.cookies).toEqual([
+      expect.objectContaining({ name: 'session', value: '', path: '/', httpOnly: true, sameSite: 'Strict' }),
+    ]);
   });
 
   it('should succeed when the session has already ended', async () => {

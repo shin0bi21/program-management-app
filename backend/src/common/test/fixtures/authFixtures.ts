@@ -22,14 +22,25 @@ export async function createTestSession(userId: string, permissions?: string[]):
   return token;
 }
 
-/** Wraps session reads once per suite so overridden sessions report their test permissions. */
+/** Applies the test session's permissions to both authentication and direct session reads. */
 function applyPermissionOverrides(): void {
-  if (vi.isMockFunction(sessions.getSession)) return;
+  if (vi.isMockFunction(sessions.authenticateSession)) return;
+
+  const authenticate = sessions.authenticateSession;
+  vi.spyOn(sessions, 'authenticateSession').mockImplementation(async token => {
+    const result = await authenticate(token);
+    return { ...result, session: withTestPermissions(token, result.session) };
+  });
 
   const readSession = sessions.getSession;
   vi.spyOn(sessions, 'getSession').mockImplementation(async token => {
     const session = await readSession(token);
-    const permissions = permissionOverrides.get(token);
-    return session && permissions ? { ...session, permissions: permissions as Permission[] } : session;
+    return session && withTestPermissions(token, session);
   });
+}
+
+/** Replaces the role permissions only for tokens issued with an explicit override. */
+function withTestPermissions(token: string, session: NonNullable<Awaited<ReturnType<typeof sessions.getSession>>>) {
+  const permissions = permissionOverrides.get(token);
+  return permissions ? { ...session, permissions: permissions as Permission[] } : session;
 }

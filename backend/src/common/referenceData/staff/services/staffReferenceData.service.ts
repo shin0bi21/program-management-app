@@ -1,7 +1,7 @@
-import { sql } from '../../db/client.ts';
-import { staffWriteScope, staffReadScope } from '../../policies/staff.policies.ts';
-import type { SessionUser } from '../../types/auth.ts';
-import type { StaffReference, StaffReferenceFeature } from '../contracts/referenceData.schemas.ts';
+import { sql } from '../../../db/client.ts';
+import { staffWriteScope, staffReadScope } from '../../../policies/staff.policies.ts';
+import type { SessionUser } from '../../../types/auth.ts';
+import type { StaffReference, StaffReferenceFeature } from '../contracts/staffReferenceData.schemas.ts';
 
 /**
  * Lists active staff: everyone, or only those whose records the user can see in one feature.

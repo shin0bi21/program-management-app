@@ -31,9 +31,10 @@ flowchart TD
 
 ## Sessions
 
-Signing in creates a `user_sessions` row and sends its random token in the
-`session` cookie, which page scripts can't read. On every protected request,
-`authenticate` looks up the session and sets `request.user`.
+Signing in creates a `user_sessions` row and sends its random token in an
+`httpOnly` session cookie (`__Host-session` in production, `session` locally).
+On every protected request, `authenticate` looks up the session and sets
+`request.user` and `request.session`.
 
 - A protected request renews the session and cookie once at least 15 minutes have passed
   since sign-in or the last renewal. The request continues without a retry.
