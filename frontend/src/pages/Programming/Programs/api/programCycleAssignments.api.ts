@@ -20,23 +20,17 @@ export function getProgramRosterYouth(
 }
 
 /**
- * Loads program-cycle assignments within the caller's requested scope.
+ * Loads program-cycle assignments for the user's accessible programs.
  * @param programId - Optional program to restrict the returned assignments.
- * @param options - Whether to include unassigned programs.
  * @param opts - Optional cancellation and request controls.
  * @example getProgramCycleAssignments('program-1') // assignments for one program
  */
 export function getProgramCycleAssignments(
   programId?: Program['id'],
-  { includeAllPrograms = false }: { includeAllPrograms?: boolean } = {},
   opts?: RequestOptions,
 ): Promise<ProgramCycleAssignment[]> {
-  const query = new URLSearchParams();
-  if (programId) query.set('programId', programId);
-  if (includeAllPrograms) query.set('scope', 'all');
-  const suffix = query.toString();
-  const path = `/programs/cycle-assignments${suffix ? `?${suffix}` : ''}`;
-  return apiClient.get<ProgramCycleAssignment[]>(path, opts);
+  const query = programId ? `?${new URLSearchParams({ programId })}` : '';
+  return apiClient.get<ProgramCycleAssignment[]>(`/programs/cycle-assignments${query}`, opts);
 }
 
 /**

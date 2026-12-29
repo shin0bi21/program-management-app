@@ -70,7 +70,6 @@ describe('useSignUpLeadModal', () => {
 
     expect(getProgramCycleAssignments).toHaveBeenCalledWith(
       undefined,
-      {},
       { signal: expect.any(AbortSignal) },
     );
     expect(result.current.programCycles.map(item => item.cycleId)).toEqual([

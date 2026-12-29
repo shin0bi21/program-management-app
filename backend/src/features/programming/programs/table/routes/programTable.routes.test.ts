@@ -60,20 +60,20 @@ describe('Programs table list', () => {
    * Requests programs visible to the selected test user.
    * @param token - Defaults to the assigned staff member's access token.
    * @param query - Optional list query parameters.
-   * @example await list(adminToken, { scope: 'assigned' }) // programs visible to the administrator
+   * @example await list(adminToken) // programs visible to the administrator
    */
   const list = (token = staffToken, query?: Record<string, string>) => app.inject({
     method: 'GET', url: '/api/programs', query, cookies: { session: token },
   });
 
-  it('keeps staff scope assigned while managers and administrators discover unassigned programs', async () => {
-    const scopedStaff = await list(staffToken, { scope: 'assigned' });
+  it('limits staff to assigned programs while managers and administrators see every program', async () => {
+    const scopedStaff = await list();
     expect(scopedStaff.statusCode).toBe(200);
     expect(scopedStaff.json().rows.map((row: ProgramTableRow) => row.id).sort())
       .toEqual(assigned.map(row => row.id).sort());
 
     for (const token of [managerToken, adminToken]) {
-      const response = await list(token, { scope: 'assigned' });
+      const response = await list(token);
       expect(response.statusCode).toBe(200);
       expect(response.json().rows).toEqual(expect.arrayContaining([
         expect.objectContaining({ id: unrelatedId, type: 'youth' }),
@@ -88,13 +88,25 @@ describe('Programs table list', () => {
     const updated = await app.inject({ method: 'PUT', url: `/api/programs/${program.id}`, cookies: { session: adminToken }, payload: { title: program.title, description: 'Edited table row', enrollmentRequired: false, minAge: 12, maxAge: 16, categoryIds: ['session', 'planning_prep'] } });
     expect(updated.statusCode).toBe(200);
 
-    const response = await list(staffToken, { scope: 'assigned' });
+    const response = await list();
     expect(response.statusCode).toBe(200);
     expect(response.json().rows.find((row: ProgramTableRow) => row.id === program.id)).toEqual(updated.json().program);
     expect(updated.json().program).toEqual(expect.objectContaining({
       type: 'youth', description: 'Edited table row', enrollmentRequired: false, minAge: 12, maxAge: 16,
       defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
     }));
+  });
+
+  it('shows an internal program to staff assigned to it', async () => {
+    const isOperations = expect.objectContaining({ title: 'Operations', type: 'internal' });
+    expect((await list()).json().rows).not.toContainEqual(isOperations);
+
+    await sql`INSERT INTO user_program_assignments (user_id, program_id) SELECT ${staffId}, id FROM programs WHERE title = 'Operations'`;
+    try {
+      expect((await list()).json().rows).toContainEqual(isOperations);
+    } finally {
+      await sql`DELETE FROM user_program_assignments WHERE user_id = ${staffId} AND program_id IN (SELECT id FROM programs WHERE title = 'Operations')`;
+    }
   });
 
   it('requires the explicit program read capability', async () => {
@@ -104,8 +116,8 @@ describe('Programs table list', () => {
 
   it.each<Record<string, string>>([
     { cursor: 'not-a-cursor' },
-    { sort: 'unsupported' }, { direction: 'sideways' }, { scope: 'all' },
-  ])('rejects malformed pagination and scope %j', async query => {
+    { sort: 'unsupported' }, { direction: 'sideways' },
+  ])('rejects malformed pagination %j', async query => {
     expect((await list(staffToken, query)).statusCode).toBe(400);
   });
 });

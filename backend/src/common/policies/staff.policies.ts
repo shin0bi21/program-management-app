@@ -4,9 +4,12 @@ import type { SessionUser, Permission } from '../types/auth.ts';
 
 type SqlFragment = ReturnType<typeof sql>;
 
+export type StaffPermission = 'read:staff';
+
 /**
  * Restricts rows to staff visible to the user: administrators see everyone; others see
- * themselves and staff sharing one of their programs.
+ * themselves and staff sharing one of their youth programs. Internal programs don't count, because
+ * everyone can be assigned to them.
  * @param user - Signed-in user whose role and assignments define visibility.
  * @param staffId - SQL expression identifying the row's staff member.
  * @example sql`WHERE ${staffReadScope(user, sql`task.staff_id`)}`
@@ -20,8 +23,10 @@ export function staffReadScope(user: SessionUser, staffId: SqlFragment) {
       FROM user_program_assignments user_program
       INNER JOIN user_program_assignments staff_program
         ON staff_program.program_id = user_program.program_id
+      INNER JOIN programs shared_program ON shared_program.id = user_program.program_id
       WHERE user_program.user_id = ${user.userId}
         AND staff_program.user_id = ${staffId}
+        AND shared_program.type = 'youth'
     )
   )`;
 }

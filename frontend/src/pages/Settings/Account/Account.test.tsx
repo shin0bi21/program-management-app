@@ -64,7 +64,7 @@ describe('My Account', () => {
     expect(screen.getByText('Sofia Soft Skills')).toBeInTheDocument();
     expect(screen.getByText('softskills.staff@local.test')).toBeInTheDocument();
     expect(await screen.findByText('Soft Skills, Drop In')).toBeInTheDocument();
-    expect(getProgramReferences).toHaveBeenCalledWith({ scope: 'assigned' }, { signal: expect.any(AbortSignal) });
+    expect(getProgramReferences).toHaveBeenCalledWith({ scope: 'assigned', includeInternal: true }, { signal: expect.any(AbortSignal) });
   });
 
   it.each([

@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { programScopeSchema } from '../../../../../common/contracts/programScope.schemas.ts';
 import { cursorListFields, cursorPageSchema } from '../../../../../common/contracts/validation/queryParams.ts';
 import { programFields, programSchema } from '../../common/contracts/program.schemas.ts';
 
@@ -22,7 +21,6 @@ export const programSortKeySchema = z.enum(['title']);
 
 export const programTableQuerySchema = {
   querystring: z.object({
-    scope: programScopeSchema.optional(),
     ...cursorListFields(programSortKeySchema.options, 'title', 'asc'),
   }),
   response: { 200: cursorPageSchema(programTableRowSchema) },

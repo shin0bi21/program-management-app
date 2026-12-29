@@ -30,7 +30,6 @@ export const programCycleQuerySchema = {
   querystring: z.object({
     programId: z.string().uuid('Invalid program ID').optional(),
     cycleId: z.string().uuid('Invalid cycle ID').optional(),
-    scope: z.enum(['all']).optional(),
   }),
   response: { 200: z.array(programCycleAssignmentSchema) },
 };

@@ -82,21 +82,18 @@ export function getProgramCycleRows(appliedFilters = sql`TRUE`, query: QuerySql 
 
 /**
  * Lists matching program-cycle summaries.
- * @param user - User whose program access limits scoped results.
- * @param filterValues - Validated program, cycle, and discovery selections.
+ * @param user - User whose program access limits the results.
+ * @param filterValues - Validated program and cycle selections.
  * @example getProgramCycles(user, filterValues) // newest cycles first
  */
 export function getProgramCycles(user: SessionUser, filterValues: ProgramCycleQuery) {
   // 1. Collect the selected filters.
-  const filters = [];
+  const filters = [programAccessScope(user, sql`pc.program_id`)];
   if (filterValues.programId) {
     filters.push(sql`pc.program_id = ${filterValues.programId}`);
   }
   if (filterValues.cycleId) {
     filters.push(sql`pc.cycle_id = ${filterValues.cycleId}`);
-  }
-  if (filterValues.scope !== 'all') {
-    filters.push(programAccessScope(user, sql`pc.program_id`));
   }
 
   let appliedFilters = sql`TRUE`;

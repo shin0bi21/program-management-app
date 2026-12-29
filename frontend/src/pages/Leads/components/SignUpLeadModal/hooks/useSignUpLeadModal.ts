@@ -30,7 +30,7 @@ export default function useSignUpLeadModal({ queryKey, lead }: Pick<SignUpLeadMo
 
   const programCyclesQuery = useQuery({
     queryKey: [...queryKey, 'all-programs'],
-    queryFn: ({ signal }) => getProgramCycleAssignments(undefined, {}, { signal }),
+    queryFn: ({ signal }) => getProgramCycleAssignments(undefined, { signal }),
     select: rows => rows.filter(programCycle => (
       programCycle.status !== 'completed' && programCycle.enrollmentRequired
     )),

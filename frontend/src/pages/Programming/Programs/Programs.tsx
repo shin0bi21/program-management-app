@@ -27,7 +27,7 @@ export default function Programs() {
     sortKeys: programSortKeySchema.options,
     defaultSorting: [{ id: 'title', desc: false }],
   });
-  const assignments = useProgramCycleAssignments(undefined, true, canWritePrograms);
+  const assignments = useProgramCycleAssignments(undefined, true);
 
   const [selectedProgram, setSelectedProgram] = useState<ProgramTableRow | null>(null);
   const syncSelectedProgram = useCallback(
@@ -59,7 +59,6 @@ export default function Programs() {
       canWrite={canWritePrograms}
       actions={actions}
       queryKey={PROGRAM_TABLE_QUERY_KEY}
-      scope="assigned"
       preferences={tablePreferences}
       selectedProgramId={selectedProgram?.id}
       onProgramSelect={setSelectedProgram}
