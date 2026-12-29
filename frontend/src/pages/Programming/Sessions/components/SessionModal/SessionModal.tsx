@@ -65,13 +65,13 @@ function SessionForm(props: ModalContentProps<Pick<SessionModalProps, 'target'> 
   return <form id={props.formId} ref={props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
     {!isEdit && <FormField id="session-program" label="Program" error={form.errors.programId?.message}>
       <FloatingSelect id="session-program" value={form.draft.programId} onChange={form.selectProgramId}
-        options={programs.map(({ id, title }) => ({ id, label: title }))} />
+        options={programs.map(({ id, title }) => ({ id, label: title }))} savedOption={undefined} />
     </FormField>}
 
     <FormField id="session-type" label="Type" error={form.errors.sessionType?.message}>
       <FloatingSelect id="session-type" value={form.draft.sessionType ?? ''}
         onChange={form.selectSessionType}
-        options={sessionTypes.map(({ id, name }) => ({ id, label: name }))} />
+        options={sessionTypes.map(({ id, name }) => ({ id, label: name }))} savedOption={undefined} />
     </FormField>
 
     <FormField id="session-title" label="Title" error={form.errors.title?.message}>

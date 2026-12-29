@@ -68,6 +68,7 @@ export default function OutreachFormFields<T extends OutreachFormValues, TOutput
                 ariaLabel="Relationship"
                 value={String(relationshipField.value ?? '')}
                 options={contactRelationshipOptions.map(({ id, name }) => ({ id, label: name }))}
+                savedOption={undefined}
                 onChange={relationshipField.onChange}
                 disabled={disabled}
               />
@@ -88,6 +89,7 @@ export default function OutreachFormFields<T extends OutreachFormValues, TOutput
               ariaLabel="How Did You Hear About Us?"
               value={String(discoveryField.value ?? '')}
               options={discoverySourceOptions.map(({ id, name }) => ({ id, label: name }))}
+              savedOption={undefined}
               onChange={discoveryField.onChange}
               disabled={disabled}
             />

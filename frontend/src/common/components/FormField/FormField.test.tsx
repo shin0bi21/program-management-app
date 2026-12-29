@@ -28,6 +28,7 @@ describe('FormField', () => {
           id="role"
           value=""
           options={[]}
+          savedOption={undefined}
           onChange={() => undefined}
         />
       </FormField>,

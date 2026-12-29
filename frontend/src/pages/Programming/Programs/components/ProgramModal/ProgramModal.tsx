@@ -80,6 +80,7 @@ function ProgramForm(props: ModalContentProps<ProgramModalData, SetProgramInput>
             id: day,
             label: day[0].toUpperCase() + day.slice(1),
           }))}
+          savedOption={undefined}
         />
       </FormField>
       <div className="form-pair">
@@ -107,6 +108,7 @@ function ProgramForm(props: ModalContentProps<ProgramModalData, SetProgramInput>
             { id: 'yes', label: 'Yes' },
             { id: 'no', label: 'No' },
           ]}
+          savedOption={undefined}
         />
       </FormField>
       <fieldset className="form-field-group">
@@ -115,7 +117,8 @@ function ProgramForm(props: ModalContentProps<ProgramModalData, SetProgramInput>
           variant="form"
           ariaLabel="Categories"
           options={categoryOptions.map(({ id, name }) => ({ id, label: name }))}
-          value={form.draft.categoryIds}
+          savedOptions={undefined}
+          selectedIds={form.draft.categoryIds}
           onChange={form.selectCategoryIds}
           loading={isLoading}
           error={error && <>{getErrorMessage(error, 'Could not load categories')} <Button onClick={() => refetch()}>Retry categories</Button></>}

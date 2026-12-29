@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { clearTaskRecords, createTaskFixture, deleteTaskFixture, emptyTaskFilters, seedTask, taskInput, type TaskFixture } from '../../../../../common/test/fixtures/taskFixtures.ts';
 import { sql } from '../../../../../common/test/db.ts';
-import { NotFoundError } from '../../../../../common/errors.ts';
+import { ForbiddenError, NotFoundError } from '../../../../../common/errors.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { buildTaskFilters, deleteTask, getTaskRows, setTask, setTaskStatus } from './task.service.ts';
 
@@ -53,6 +53,16 @@ describe('Task service', () => {
 
       await deleteTask(id, firstStaff.auth);
       expect(await sql`SELECT id FROM tasks WHERE id = ${id}`).toEqual([]);
+    });
+
+    it('keeps a saved program the staff member has left, but requires access to choose one', async () => {
+      const { admin, unrelatedStaff } = fixture;
+      const input = taskInput(fixture, { staffId: unrelatedStaff.userId });
+      await expect(setTask(input, unrelatedStaff.auth)).rejects.toBeInstanceOf(ForbiddenError);
+      const { id } = await setTask(input, admin.auth);
+
+      const edited = await setTask({ ...input, title: 'Edited task' }, unrelatedStaff.auth, id);
+      expect(edited).toMatchObject({ title: 'Edited task', programId: fixture.programId, category: input.category });
     });
 
     it('requires an assignee at the database boundary', async () => {

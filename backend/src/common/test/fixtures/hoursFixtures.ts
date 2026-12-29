@@ -44,7 +44,7 @@ export async function seedHoursUser(input: SeedOverrides): Promise<HoursTestUser
 
 /**
  * Creates suite-owned staff, a program, and disjoint cycles.
- * @example await createHoursFixture() // first and second staff share the program; unrelated staff does not
+ * @example await createHoursFixture() // first and second staff share the program; only first staff has Operations
  */
 export async function createHoursFixture(): Promise<HoursFixture> {
   const admin = await seedHoursUser({ role: 'admin' });
@@ -79,7 +79,8 @@ export async function createHoursFixture(): Promise<HoursFixture> {
   `;
   if (!operations || !activeCycle || !upcomingCycle) throw new Error('Failed to seed hours fixture cycles');
   await sql`INSERT INTO user_program_assignments (user_id, program_id)
-    VALUES (${admin.userId}, ${program.id}), (${firstStaff.userId}, ${program.id}), (${secondStaff.userId}, ${program.id})`;
+    VALUES (${admin.userId}, ${program.id}), (${firstStaff.userId}, ${program.id}), (${secondStaff.userId}, ${program.id}),
+      (${firstStaff.userId}, ${operations.id})`;
   return {
     admin, firstStaff, secondStaff, unrelatedStaff, ...dates,
     programId: program.id, program: program.title, operationsId: operations.id, activeCycleId: activeCycle.id,

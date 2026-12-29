@@ -1,5 +1,6 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import { ConflictError, type ConstraintErrors } from '../../../../../common/errors.ts';
+import { assertProgramChoice } from '../../../../../common/policies/program.policies.ts';
 import { assertStaffChoice, staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
 import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
@@ -124,7 +125,7 @@ export function buildTaskFilters(filterValues: TaskFilters) {
 /**
  * Creates an open task, or updates a task while keeping its status, and returns the saved record.
  * @param input - Complete task fields.
- * @param user - User whose write access is checked.
+ * @param user - User whose write access, and access to a newly chosen program, are checked.
  * @param id - Existing task to update; omit to create. Unknown or inaccessible IDs are 404.
  * @example await setTask(input, user, taskId) // replaces the task's saved fields
  */
@@ -132,6 +133,7 @@ export function setTask(input: SetTaskInput, user: SessionUser, id?: string): Pr
   return transaction(user.userId, async trx => {
     let previous: Task | undefined;
     if (id) previous = await lockTask(trx, id, user);
+    await assertProgramChoice(user, input.programId, previous?.programId, trx);
     await assertStaffChoice(input.staffId, previous?.staffId, trx);
 
     const values = id ? input : { ...input, status: 'open' };

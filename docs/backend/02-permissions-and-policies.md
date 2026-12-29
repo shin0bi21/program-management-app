@@ -62,69 +62,106 @@ Routes check it with `requirePermission('write:budgets')`.
 
 ## Step 3: Write the Policies
 
-Each remaining answer from Step 1 becomes one kind of policy. Write the ones
-your feature needs, then continue to [Step 4](#step-4-choose-between-403-and-404):
+A permission opens the feature. Policies then decide which records the user can
+work with. Reading and writing are separate, so a user can often see a record
+they can't change:
 
-- [Read Scope](#read-scope): which rows a user sees
-- [Write Scope](#write-scope): which rows a user may change
-- [Record Guard](#record-guard): whether the record named in a request is allowed
-
-Start from the shared policies before writing your own:
-
-| Shared policy | In | Does |
+| | Question | Hours example |
 |---|---|---|
-| `programAccessScope(user, programId)` | `common/policies/program.policies.ts` | Rows in the user's programs (all programs for admins and project managers) |
-| `programCycleGuard` | `common/policies/program.policies.ts` | Route guard for `/:programId/cycles/:cycleId` |
-| `staffReadScope(user, staffId)` | `common/policies/staff.policies.ts` | Rows owned by the user or a coworker in a shared youth program (everyone for admins) |
-| `staffWriteScope(user, permission, staffId)` | `common/policies/staff.policies.ts` | Rows owned by the user (everyone for admins) |
-| `assertSelfOrAdmin(user, permission, staffId, message)` | `common/policies/staff.policies.ts` | Rejects a target staff member other than the user, unless admin |
+| [Read](#limit-what-users-read) | Which records can they see? | Their own hours, and those of coworkers in a shared youth program |
+| [Write](#check-what-users-write) | Which records can they change, and to what? | Only their own hours, in a program they're assigned to |
 
-### Read Scope
+Administrators can do both for everyone.
 
-A read scope is a SQL condition added to the service's row query, so users only
-ever get rows they may see:
+Most features need only the shared policies in `common/policies/`, in
+`program.policies.ts` and `staff.policies.ts`. Write your own in the feature's
+policy file when none of them fit.
+
+### Limit What Users Read
+
+First decide what a record belongs to. That picks the scope:
+
+| Records belong to | Users see | Scope | Used by |
+|---|---|---|---|
+| A program | Records in their assigned programs; administrators and project managers see every program | `programAccessScope(user, programId)` | Sessions, attendance |
+| A staff member | Their own, plus coworkers in a shared youth program; administrators see everyone | `staffReadScope(user, staffId)` | Tasks, hours |
+| Neither | Every record, once they have the read permission | None | Youth profiles, leads |
+
+Add the scope to the service's row query, so every list, calendar, and saved
+record goes through it:
 
 ```ts
-WHERE ${staffReadScope(user, query`task.staff_id`)}
+WHERE ${staffReadScope(user, query`entry.staff_id`)}
 ```
 
-Use it in the row query itself, so every list, calendar, and single-record read
-gets it.
+- **A filter is not a policy.** Filters narrow what the user can already see.
 
-### Write Scope
+### Check What Users Write
 
-A write scope is the same kind of condition, used in two places in the service:
+A save answers up to three questions, in this order:
 
-1. **When locking a row to update or delete it**, so a row the user can't change
-   reads as not found:
+| Question | Policy | Where it runs |
+|---|---|---|
+| 1. Can they save for this person or program? | `assertSelfOrAdmin(...)` or `programCycleGuard` | The route's `preHandler` |
+| 2. Can they change this record? | `staffWriteScope(user, permission, staffId)` or `programAccessScope(user, programId)` | The service, when it locks the row |
+| 3. Can they use what they newly picked? | `assertProgramChoice(...)`, `assertStaffChoice(...)` | The service, right after the lock |
 
-   ```ts
-   () => getTaskRows(user, trx`
-     task.id = ${taskId}
-     AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
-   `, trx)
-   ```
+#### 1. Guard the Request
 
-2. **As the record's `writable` flag** in the row query, so the page shows only
-   the buttons the API will accept:
-
-   ```ts
-   ${staffWriteScope(user, 'write:tasks', query`task.staff_id`)} AS writable
-   ```
-
-### Record Guard
-
-A guard checks the record named in the request body or URL before the handler
-runs. Write it in the feature's policy file as an async function that throws:
+A guard is an async function in the feature's policy file that throws when the
+request names something the user can't use:
 
 ```ts
-export async function taskAssigneeGuard(request: { user: SessionUser; body: { staffId: string } }) {
-  assertSelfOrAdmin(request.user, 'write:tasks', request.body.staffId, 'Staff can only manage their own tasks');
+export async function hoursBodyStaffGuard(request: { user: SessionUser; body: { staffId: string } }) {
+  assertSelfOrAdmin(request.user, 'write:hours', request.body.staffId, OWN_HOURS_MESSAGE);
 }
 ```
 
-Attach it to the route as its `preHandler`. A guard used by several features
-goes in `common/policies/` instead.
+Attach it to the route as its `preHandler`. For paths that start with
+`/:programId/cycles/:cycleId`, use the shared `programCycleGuard`.
+
+#### 2. Lock Only Records They Can Change
+
+Add the write scope to the query that locks the row. A record the user can't
+change then reads as not found:
+
+```ts
+() => getHoursRows(user, trx`
+  entry.id = ${id}
+  AND ${staffWriteScope(user, 'write:hours', trx`entry.staff_id`)}
+`, trx)
+```
+
+If the page shows edit buttons per record, return the same scope from the row
+query as `writable`, so the buttons match what the API accepts:
+
+```ts
+${staffWriteScope(user, 'write:tasks', query`task.staff_id`)} AS writable
+```
+
+#### 3. Check New Choices
+
+A record keeps its saved program and staff member, even after the user leaves
+that program or the account is deactivated. Only a different choice is checked:
+
+```ts
+let previous: Hours | undefined;
+if (id) previous = await lockHours(trx, id, user);
+await assertProgramChoice(user, input.programId, previous?.programId, trx);
+await assertStaffChoice(input.staffId, previous?.staffId, trx);
+```
+
+| Someone leaves a program, then | Result |
+|---|---|
+| Opens an old entry for it | The form still shows the program |
+| Changes the note and saves | Saved |
+| Moves the entry to another program they have | Saved |
+| Picks the old program on another entry | Rejected |
+
+The form does its half by passing the record's saved value to `savedOption` on
+`FloatingSelect`, or `savedOptions` on a form `Checklist`. The label comes from
+the record itself, so [reference data](reference-data.md) only lists what the
+user can pick.
 
 :::danger[Never trust the browser]
 Hidden buttons, IDs in the request, and filters can all be faked. Only the
@@ -142,4 +179,11 @@ wrong (following [Google AIP-211](https://google.aip.dev/211)):
 3. If they're allowed but the record doesn't exist, throw `NotFoundError`
    (**404**).
 
-A row hidden by a write scope reads as missing, so it returns 404.
+For Hours, that means:
+
+| Request | Status |
+|---|---|
+| Staff logs hours for a coworker | 403 |
+| Staff picks a program they aren't assigned to | 403 |
+| Staff deletes a coworker's entry, even one they can see | 404, because the write scope hides it |
+| Administrator picks a deactivated staff member | 404 |

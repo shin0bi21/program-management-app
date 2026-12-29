@@ -1,4 +1,4 @@
-import { sql } from '../db/client.ts';
+import { sql, type QuerySql } from '../db/client.ts';
 import { ForbiddenError, NotFoundError } from '../errors.ts';
 import type { SessionUser } from '../types/auth.ts';
 
@@ -75,13 +75,33 @@ export function programCycleGuard(request: GuardedRequest<{ params: { programId:
 }
 
 /**
+ * Checks the program chosen on a save. A record keeps its saved program even after the user leaves it.
+ * @param user - Signed-in user.
+ * @param programId - Submitted program.
+ * @param savedProgramId - The record's current program; undefined when creating.
+ * @param query - The save's open transaction.
+ * @example await assertProgramChoice(user, input.programId, previous?.programId, trx) // 403 for a new program the user can't use
+ */
+export async function assertProgramChoice(
+  user: SessionUser,
+  programId: string,
+  savedProgramId: string | undefined,
+  query: QuerySql,
+) {
+  if (programId !== savedProgramId) await assertProgramScope(user, programId, query);
+}
+
+/**
  * Establishes authority from the program assignment without probing whether the program exists.
+ * @param user - Signed-in user.
+ * @param programId - Requested program.
+ * @param query - Database client; pass trx inside a transaction.
  * @example await assertProgramScope(unassignedStaff, programId) // 403 even if the program is missing
  */
-async function assertProgramScope(user: SessionUser, programId: string) {
+async function assertProgramScope(user: SessionUser, programId: string, query: QuerySql = sql) {
   if (hasGlobalProgramAccess(user)) return;
 
-  const [scope] = await sql<{ allowed: boolean }[]>`
+  const [scope] = await query<{ allowed: boolean }[]>`
     SELECT ${programAccessScope(user, sql`${programId}::uuid`)} AS allowed
   `;
   if (!scope?.allowed) throw new ForbiddenError('You do not have access to this program');
