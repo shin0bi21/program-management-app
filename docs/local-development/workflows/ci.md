@@ -25,7 +25,7 @@ CI looks at which files you changed and runs only the checks they affect:
 | Backend database, setup, or dependencies | The full backend suite |
 | Frontend code | Frontend tests related to your files, plus the build |
 | A `contracts/` file | Backend tests plus the full frontend suite and build |
-| Docker, nginx, or deploy files | Production image builds and Compose validation |
+| Compose, nginx, or deploy files | A [deploy rehearsal](#the-deploy-rehearsal), production image builds, and Compose validation |
 | Anything CI doesn't recognize | Everything |
 
 `scripts/ci/select-tests.ts` makes these choices. Skipped checks still show as
@@ -60,9 +60,23 @@ code hasn't changed, use **Re-run failed jobs** instead.
 Once the required checks pass, merge the pull request into `develop`.
 
 Releases are a separate pull request from `develop` to `main`, merged with a
-regular merge commit. It runs only the production image builds and Compose
-validation, because every change in it already passed on `develop`. Merging into
-`main` deploys to production.
+regular merge commit. It runs only the deploy rehearsal, production image builds,
+and Compose validation, because every change in it already passed on `develop`.
+Merging into `main` deploys to production.
+
+### The Deploy Rehearsal
+
+`Deploy Rehearsal` runs the real deploy script on a temporary machine, so a broken
+deploy is caught before it reaches the server. It:
+
+1. Deploys the current `main`.
+2. Deploys your change over it, then checks that the site loads and data is kept.
+3. Deploys again with nothing new and checks that nothing restarts.
+4. Deploys a broken migration and checks that the database is restored.
+5. Deploys a fix and checks that it recovers.
+
+It starts with an empty database, so it can't catch a migration that fails only on
+production's data. It also doesn't use the server's own settings or certificate.
 
 ## Other Workflows
 
