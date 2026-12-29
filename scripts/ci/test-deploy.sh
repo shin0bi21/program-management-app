@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify deployment planning, backend readiness, preview isolation, CLI handling, and signal cleanup.
+# Verify deployment planning, step order, backend readiness, CLI handling, and signal cleanup.
 # Uses disposable Git checkouts and stubbed tools so no live Docker services or remotes are touched.
 # Flow: setup fixture → source deploy script → run scenario tests → clean up temp workspace.
 
@@ -24,19 +24,17 @@ main() {
   # Computed path keeps the test runnable from any working directory.
   # shellcheck disable=SC1090
   source "$DEPLOY_SCRIPT"
+  cd "$TEST_REPO"
 
   test_deploy_exports
   test_repository_bootstrap
   test_change_classification
   test_service_orchestration
   test_backend_readiness
-
-  setup_preview_fixture
-  test_preview_isolation
   test_cli_arguments_and_help
   test_signal_cleanup
 
-  echo "Deployment classification, readiness, preview, help, and interruption tests passed!"
+  echo "Deployment classification, step order, readiness, help, and interruption tests passed!"
 }
 
 # Create a disposable Git checkout with baseline frontend, backend, migration, and infra files.
@@ -63,15 +61,16 @@ test_deploy_exports() {
   for required_function in \
     parse_arguments \
     initialize_process \
-    synchronize_repository \
+    pull_main \
     load_environment \
     load_revision_state \
     classify_changes \
     print_deployment_summary \
-    preview_deployment \
-    deploy_backend \
-    deploy_frontend \
-    deploy_infrastructure \
+    build_image \
+    apply_migrations \
+    restart_backend \
+    restart_frontend \
+    record_all_revisions \
     cleanup; do
     declare -F "$required_function" > /dev/null \
       || fail "deploy component did not define $required_function"
@@ -105,7 +104,7 @@ test_repository_bootstrap() {
 
     # shellcheck disable=SC2034
     DEPLOY_BOOTSTRAPPED=false
-    synchronize_repository
+    pull_main
   )
 
   assert_equals "0" "$(tr -d '\n' < "$recorded_args")" "repository bootstrap did not preserve deploy arguments"
@@ -114,7 +113,7 @@ test_repository_bootstrap() {
 # Verify component change classification across frontend, backend, contract, migration, infra, and doc commits.
 # Example: test_change_classification
 test_change_classification() {
-  local frontend_sha backend_sha contracts_sha shared_contract_sha migration_sha baseline_sha infra_sha
+  local frontend_sha backend_sha contracts_sha shared_contract_sha migration_sha baseline_sha infra_sha documentation_sha
 
   write_test_file frontend/src/app.tsx "export default 'frontend';"
   frontend_sha="$(commit_test_state frontend)"
@@ -146,46 +145,22 @@ test_change_classification() {
   assert_plan infrastructure "$infra_sha" "$baseline_sha" true true true true
 
   write_test_file README.md "documentation only"
-  DOCUMENTATION_REVISION_SHA="$(commit_test_state documentation)"
-  assert_plan documentation-only "$DOCUMENTATION_REVISION_SHA" "$infra_sha" false false false false
+  documentation_sha="$(commit_test_state documentation)"
+  assert_plan documentation-only "$documentation_sha" "$infra_sha" false false false false
 }
 
-# Verify backend and infrastructure deployment orchestration without invoking Docker.
+# Verify the deploy entrypoint runs its steps in order without invoking Docker.
 # Example: test_service_orchestration
 test_service_orchestration() {
-  (
-    local steps=()
-
-    # shellcheck disable=SC2317,SC2329
-    require_database() { steps+=(database); }
-    # shellcheck disable=SC2317,SC2329
-    run_migration_status() { steps+=(status); }
-    # shellcheck disable=SC2317,SC2329
-    run_migration_flow() { steps+=(migrate); }
-    # shellcheck disable=SC2317,SC2329
-    build_backend_image() { steps+=(build-backend); }
-    # shellcheck disable=SC2317,SC2329
-    build_frontend_image() { steps+=(build-frontend); }
-    # shellcheck disable=SC2317,SC2329
-    restart_backend() { steps+=(backend); }
-    # shellcheck disable=SC2317,SC2329
-    restart_frontend() { steps+=(frontend); }
-    # shellcheck disable=SC2317,SC2329
-    docker() { fail "unexpected Docker call: $*"; }
-
-    MIGRATIONS_CHANGED=false
-    deploy_backend > /dev/null
-    assert_equals "database status backend" "${steps[*]}" "backend deployment steps"
-
-    steps=()
-    MIGRATIONS_CHANGED=true
-    deploy_backend > /dev/null
-    assert_equals "database migrate backend" "${steps[*]}" "backend migration deployment steps"
-
-    steps=()
-    deploy_infrastructure > /dev/null
-    assert_equals "build-backend build-frontend migrate backend frontend" "${steps[*]}" "infrastructure deployment steps"
-  )
+  # Flags: frontend, backend, migrations.
+  assert_deploy_steps "frontend" true false false \
+    "pull diff build-nginx frontend record-frontend record-all"
+  assert_deploy_steps "backend" false true false \
+    "pull diff build-backend database status backend record-backend record-all"
+  assert_deploy_steps "infrastructure" true true true \
+    "pull diff build-backend build-nginx snapshot status migrate status backend record-backend frontend record-frontend record-all"
+  assert_deploy_steps "unchanged" false false false \
+    "pull diff record-all"
 }
 
 # Verify backend restart retries health polling when Docker initially reports unhealthy.
@@ -210,118 +185,42 @@ test_backend_readiness() (
     esac
   }
 
-  # shellcheck disable=SC2034,SC2317,SC2329
-  wait_for_replacement() { REPLACED_CONTAINER_ID=new-backend; }
   # shellcheck disable=SC2317,SC2329
-  timeout() { shift; "$@"; }
+  wait_for_replacement() { printf '%s\n' new-backend; }
   # shellcheck disable=SC2317,SC2329
   sleep() {
     [ ! -e "$HEALTH_RETRY_MARKER" ] || exit 1
     touch "$HEALTH_RETRY_MARKER"
   }
-  export -f docker sleep
 
   restart_backend > /dev/null
   [ -e "$HEALTH_RETRY_MARKER" ] || fail "unhealthy backend was accepted"
 )
 
-# Attach a disposable remote commit plus tripwires to verify preview never mutates state or runs tools.
-# Example: setup_preview_fixture
-setup_preview_fixture() {
-  git -C "$TEST_REPO" branch -M main
-
-  git clone --quiet "$TEST_REPO" "$TEST_ROOT/remote"
-  git -C "$TEST_ROOT/remote" config user.name "Deploy Test"
-  git -C "$TEST_ROOT/remote" config user.email "deploy-test@example.invalid"
-  printf '%s\n' "export default 'remote change';" > "$TEST_ROOT/remote/frontend/src/app.tsx"
-  git -C "$TEST_ROOT/remote" commit -qam 'remote frontend change'
-  PREVIEW_TARGET="$(git -C "$TEST_ROOT/remote" rev-parse HEAD)"
-
-  git -C "$TEST_REPO" remote add origin ../remote
-
-  mkdir -p \
-    "$TEST_REPO/.deploy-state" \
-    "$TEST_REPO/logs" \
-    "$TEST_ROOT/bin" \
-    "$TEST_ROOT/temporary" \
-    "$TEST_ROOT/hooks"
-
-  # Tripwire Git hook: isolated preview fetch must never trigger repository or global hooks.
-  printf '#!/usr/bin/env bash\ntouch "%s"\n' "$TEST_ROOT/hook-called" > "$TEST_ROOT/hooks/reference-transaction"
-  chmod +x "$TEST_ROOT/hooks/reference-transaction"
-  git config --file "$TEST_ROOT/gitconfig" core.hooksPath "$TEST_ROOT/hooks"
-
-  local component
-  for component in frontend backend infrastructure; do
-    printf '%s\n' "$DOCUMENTATION_REVISION_SHA" > "$TEST_REPO/.deploy-state/$component-revision"
-  done
-
-  printf '%s\n' 'existing log' > "$TEST_REPO/logs/deploy.log"
-  printf '%s\n' 'existing lock' > "$TEST_ROOT/deploy.lock"
-  printf '%s\n' 'exit 99 # Preview must never source this file.' > "$TEST_REPO/.env"
-  printf '%s\n' 'uncommitted work' >> "$TEST_REPO/README.md"
-
-  # Tripwire shims: preview and help must never call Docker or acquire flock.
-  local tool
-  for tool in docker flock; do
-    printf '#!/usr/bin/env bash\necho "FAIL: preview invoked %s" >&2\nexit 98\n' "$tool" > "$TEST_ROOT/bin/$tool"
-    chmod +x "$TEST_ROOT/bin/$tool"
-  done
-}
-
-# Verify --preview classifies remote commits cleanly, handles missing state, and enforces transport policy.
-# Example: test_preview_isolation
-test_preview_isolation() {
-  local output="$TEST_ROOT/output"
-
-  # 1. With recorded revisions, preview should classify only the remote frontend commit.
-  snapshot_checkout > "$TEST_ROOT/before"
-  run_preview > "$output"
-  assert_output_contains "Target:         $PREVIEW_TARGET" "$output" "preview target sha"
-  assert_output_contains 'Frontend:       true' "$output" "preview frontend flag"
-  assert_output_contains 'Backend:        false' "$output" "preview backend flag"
-  assert_output_contains 'Migrations:     false' "$output" "preview migrations flag"
-  assert_output_contains 'Infrastructure: false' "$output" "preview infrastructure flag"
-  assert_output_contains 'local edits are excluded' "$output" "preview local edits note"
-  assert_preview_unchanged
-
-  # 2. Without revision markers, preview should plan a full deploy without creating .deploy-state.
-  mv "$TEST_REPO/.deploy-state" "$TEST_ROOT/saved-state"
-  snapshot_checkout > "$TEST_ROOT/before"
-  run_preview > "$output"
-  assert_output_contains 'Infrastructure: true' "$output" "no-state preview infrastructure flag"
-  assert_preview_unchanged
-
-  # 3. Repository-local Git transport policy must apply to the isolated preview fetch too.
-  git -C "$TEST_REPO" config protocol.file.allow never
-  snapshot_checkout > "$TEST_ROOT/before"
-  if run_preview > "$output" 2>&1; then
-    fail "preview ignored the repository transport policy"
-  fi
-  assert_output_contains "transport 'file' not allowed" "$output" "preview transport policy message"
-  assert_preview_unchanged
-}
-
-# Verify retired flags fail fast and --help exits before logging, locking, fetching, or reading .env.
+# Verify unknown flags fail fast and --help exits before logging, locking, pulling, or reading .env.
 # Example: test_cli_arguments_and_help
 test_cli_arguments_and_help() {
   local output="$TEST_ROOT/output"
+  local tool
 
+  printf '%s\n' 'existing lock' > "$TEST_ROOT/deploy.lock"
+  printf '%s\n' 'exit 99 # Help must never source this file.' > "$TEST_REPO/.env"
+  mkdir -p "$TEST_ROOT/bin"
+  for tool in docker flock; do
+    printf '#!/usr/bin/env bash\necho "FAIL: help invoked %s" >&2\nexit 98\n' "$tool" > "$TEST_ROOT/bin/$tool"
+    chmod +x "$TEST_ROOT/bin/$tool"
+  done
   snapshot_checkout > "$TEST_ROOT/before"
-  if bash "$DEPLOY_SCRIPT" --plan > "$output" 2>&1; then
-    fail "retired --plan argument is still accepted"
+
+  if run_deploy --preview > "$output" 2>&1; then
+    fail "unknown argument is accepted"
   fi
-  assert_output_contains "Unknown deploy argument '--plan'" "$output" "retired --plan error"
-  assert_preview_unchanged
+  assert_output_contains "Unknown deploy argument '--preview'" "$output" "unknown argument error"
+  assert_checkout_unchanged
 
-  snapshot_checkout > "$TEST_ROOT/before"
-  DEPLOY_REPO_ROOT="$TEST_REPO" \
-    DEPLOY_LOCKFILE="$TEST_ROOT/deploy.lock" \
-    PATH="$TEST_ROOT/bin:$PATH" \
-    bash "$DEPLOY_SCRIPT" --help > "$output"
+  run_deploy --help > "$output"
   assert_output_contains '^Usage:' "$output" "help usage header"
-  assert_output_contains '--preview' "$output" "help preview flag"
-  assert_preview_unchanged
+  assert_checkout_unchanged
 }
 
 # Verify INT and TERM interruptions invoke EXIT cleanup with their standard failing signal exit codes.
@@ -387,7 +286,7 @@ assert_plan() {
   local expected_migrations="$6"
   local expected_infrastructure="$7"
 
-  # Globals read by classify_changes in sourced scripts/deploy/05-classify-changes.sh.
+  # Globals read by classify_changes in sourced scripts/deploy/03-determine-diff.sh.
   # shellcheck disable=SC2034
   TARGET_SHA="$target"
   # shellcheck disable=SC2034
@@ -409,15 +308,54 @@ assert_plan() {
   assert_equals "$expected_infrastructure" "$INFRASTRUCTURE_CHANGED" "$label infrastructure"
 }
 
-# Run scripts/deploy/main.sh --preview against the disposable checkout with deployment tools blocked.
-# Example: run_preview > "$TEST_ROOT/output"
-run_preview() {
+# Run the deploy entrypoint with stubbed steps and assert the order they ran in.
+# Example: assert_deploy_steps frontend true false false "pull diff build-nginx frontend record-frontend record-all"
+assert_deploy_steps() (
+  local label="$1"
+  local frontend="$2"
+  local backend="$3"
+  local migrations="$4"
+  local expected="$5"
+  local steps=()
+
+  # ShellCheck cannot see overrides invoked by sourced deploy functions.
+  # shellcheck disable=SC2317,SC2329
+  {
+    initialize_process() { :; }
+    pull_main() { steps+=(pull); }
+    load_environment() { :; }
+    load_revision_state() { :; }
+    classify_changes() {
+      steps+=(diff)
+      FRONTEND_CHANGED="$frontend"
+      BACKEND_CHANGED="$backend"
+      MIGRATIONS_CHANGED="$migrations"
+    }
+    build_image() { steps+=("build-$1"); }
+    require_database() { steps+=(database); }
+    take_database_snapshot() { steps+=(snapshot); }
+    run_migration_status() { steps+=(status); }
+    run_schema_update() { steps+=(migrate); }
+    restart_backend() { steps+=(backend); }
+    restart_frontend() { steps+=(frontend); }
+    write_revision() { steps+=("record-$1"); }
+    record_all_revisions() { steps+=(record-all); }
+    deployment_complete() { :; }
+    docker() { fail "unexpected Docker call: $*"; }
+  }
+
+  # Sourcing the deploy script replaced this file's main with the deploy workflow.
+  main > /dev/null
+  assert_equals "$expected" "${steps[*]}" "$label deployment steps"
+)
+
+# Run the deploy script against the disposable checkout with deployment tools blocked.
+# Example: run_deploy --help > "$TEST_ROOT/output"
+run_deploy() {
   DEPLOY_REPO_ROOT="$TEST_REPO" \
     DEPLOY_LOCKFILE="$TEST_ROOT/deploy.lock" \
-    GIT_CONFIG_GLOBAL="$TEST_ROOT/gitconfig" \
-    TMPDIR="$TEST_ROOT/temporary" \
     PATH="$TEST_ROOT/bin:$PATH" \
-    bash "$DEPLOY_SCRIPT" --preview
+    bash "$DEPLOY_SCRIPT" "$@"
 }
 
 # Print sorted checksums for every file in the disposable checkout to detect unintended writes.
@@ -431,14 +369,12 @@ snapshot_checkout() {
   )
 }
 
-# Assert that preview or help left the checkout, lockfile, Git hooks, and temp directory untouched.
-# Example: assert_preview_unchanged
-assert_preview_unchanged() {
+# Assert that the command left the checkout and lockfile untouched.
+# Example: assert_checkout_unchanged
+assert_checkout_unchanged() {
   snapshot_checkout > "$TEST_ROOT/after"
-  cmp "$TEST_ROOT/before" "$TEST_ROOT/after" || fail "preview changed checkout or deployment state"
-  assert_equals 'existing lock' "$(cat "$TEST_ROOT/deploy.lock")" "preview changed deploy lock"
-  [ ! -e "$TEST_ROOT/hook-called" ] || fail "preview ran a Git hook"
-  [ -z "$(ls -A "$TEST_ROOT/temporary")" ] || fail "preview left temporary files"
+  cmp "$TEST_ROOT/before" "$TEST_ROOT/after" || fail "command changed checkout or deployment state"
+  assert_equals 'existing lock' "$(cat "$TEST_ROOT/deploy.lock")" "deploy lock"
 }
 
 # Assert two strings match or fail with expected/actual details.

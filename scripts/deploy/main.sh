@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 # Smart production deploy — run on the Lightsail server.
-# Numbered files in this directory contain the implementation steps.
+# Numbered files in this directory match the execution order below.
 
 set -euo pipefail
 
-DEPLOY_SCRIPT_SOURCE="${BASH_SOURCE[0]}"
-# shellcheck disable=SC2034 # Used by the sourced repository synchronization step.
-SCRIPT_PATH="$(cd "$(dirname "$DEPLOY_SCRIPT_SOURCE")" && pwd)/$(basename "$DEPLOY_SCRIPT_SOURCE")"
-DEPLOY_PARTS_DIR="$(dirname "$SCRIPT_PATH")"
+DEPLOY_PARTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck disable=SC2034 # Used by the sourced pull step.
+SCRIPT_PATH="$DEPLOY_PARTS_DIR/$(basename "${BASH_SOURCE[0]}")"
 
 for deploy_part in "$DEPLOY_PARTS_DIR"/[0-9][0-9]-*.sh; do
   # shellcheck source=/dev/null
@@ -15,59 +14,48 @@ for deploy_part in "$DEPLOY_PARTS_DIR"/[0-9][0-9]-*.sh; do
 done
 unset deploy_part
 
-# Validate the request, select preview or deployment, then run selected phases and record success.
-# Example: main --preview # classifies remote main without deploying
+# Pull main, work out what changed, then build, migrate, restart, and record revisions.
+# Example: main
 main() {
-  # 1. Validate arguments and handle preview before acquiring deployment resources.
+  # 1. Set up.
   parse_arguments "$@"
-  if [ "$PREVIEW_ONLY" = true ]; then
-    preview_deployment
-    return
-  fi
-
-  # 2. Lock deployment, synchronize the target, and classify changes from recorded revisions.
+  cd "$REPO_ROOT"
+  export COMPOSE_FILE="docker-compose.prod.yml"
   initialize_process
-  synchronize_repository "$@"
+
+  # 2. Pull main; the script re-executes itself when the checkout advances.
+  pull_main "$@"
   load_environment
+
+  # 3. Determine the diff. Infrastructure changes select every component.
   load_revision_state
   classify_changes
   print_deployment_summary
 
-  # 3. Use the complete flow for infrastructure changes and record only successful revisions.
-  if [ "$INFRASTRUCTURE_CHANGED" = true ]; then
-    deploy_infrastructure
-    record_all_revisions
-    deployment_complete
-    return
-  fi
-
-  # 4. Record an already-current target without replacing services.
-  if [ "$BACKEND_CHANGED" = false ] && [ "$FRONTEND_CHANGED" = false ]; then
-    echo "No production changes detected."
-    record_all_revisions
-    deployment_complete
-    return
-  fi
-
-  # 5. Build required artifacts before replacing either running service.
-  [ "$BACKEND_CHANGED" = false ] || build_backend_image
-  [ "$FRONTEND_CHANGED" = false ] || build_frontend_image
-
-  # 6. Deploy selected components and record each revision after its health gate.
+  # 4. Build every image first, so a failed build leaves the database and services untouched.
   if [ "$BACKEND_CHANGED" = true ]; then
-    deploy_backend
+    build_image backend
+  fi
+  if [ "$FRONTEND_CHANGED" = true ]; then
+    build_image nginx
+  fi
+
+  # 5. Apply migrations with the new backend image.
+  if [ "$BACKEND_CHANGED" = true ]; then
+    apply_migrations
+  fi
+
+  # 6. Restart services, recording each revision once its health gate passes.
+  if [ "$BACKEND_CHANGED" = true ]; then
+    restart_backend
     write_revision backend "$TARGET_SHA"
   fi
-
   if [ "$FRONTEND_CHANGED" = true ]; then
-    deploy_frontend
+    restart_frontend
     write_revision frontend "$TARGET_SHA"
   fi
 
-  # 7. Advance unchanged component markers and report completion.
-  [ "$BACKEND_CHANGED" = true ] || write_revision backend "$TARGET_SHA"
-  [ "$FRONTEND_CHANGED" = true ] || write_revision frontend "$TARGET_SHA"
-  write_revision infrastructure "$TARGET_SHA"
+  record_all_revisions
   deployment_complete
 }
 
