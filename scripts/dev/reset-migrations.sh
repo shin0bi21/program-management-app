@@ -4,10 +4,6 @@
 
 set -euo pipefail
 
-script_directory="$(cd "$(dirname "$0")" && pwd -P)"
-# shellcheck source=scripts/dev/helpers/common.sh
-source "$script_directory/helpers/common.sh"
-
 # Print usage before checking Docker prerequisites.
 # Example: bash scripts/dev/reset-migrations.sh --help
 usage() {
@@ -33,7 +29,11 @@ for arg in "$@"; do
   esac
 done
 
-require_local_docker
-repo="$(cd "$script_directory/../.." && pwd -P)"
+if [[ "$(docker context inspect --format '{{.Endpoints.docker.Host}}')" != unix://* ]]; then
+  printf 'ERROR: A local Docker context is required\n' >&2
+  exit 1
+fi
+
+repo="$(cd "$(dirname "$0")/../.." && pwd -P)"
 docker compose --project-directory "$repo" -f "$repo/docker-compose.dev.yml" \
   exec -T backend npm run db:reset-migrations -- "$@"
