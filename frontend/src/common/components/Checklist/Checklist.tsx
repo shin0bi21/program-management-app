@@ -25,7 +25,6 @@ interface ChecklistBaseProps {
   ariaLabel: string;
   inMenu?: boolean;
   selectionMode?: 'single' | 'multiple';
-  dynamicItems?: boolean;
   search?: boolean;
   loading?: boolean;
   error?: ReactNode;
@@ -33,7 +32,8 @@ interface ChecklistBaseProps {
 }
 
 /**
- * Displays controlled checkbox choices, optionally filtered by a local search field.
+ * Displays controlled checkbox choices, revealing 25 choices at a time on scroll or keyboard navigation,
+ * optionally filtered by a local search field.
  * In a floating panel, search requires keyboardMode="form" and the default inMenu=false.
  * @param props.options - Available choices with unique IDs and display labels.
  * @param props.savedOptions - The edited record's saved choices, always offered; undefined for a new record or when options always include them.
@@ -42,7 +42,6 @@ interface ChecklistBaseProps {
  * @param props.inMenu - Uses checkbox menu items; the caller supplies the surrounding menu and its keyboard navigation.
  * @param props.selectionMode - Single-choice activation replaces the selection with that choice. Defaults to multiple.
  * @param props.search - Includes live filtering; choose once for the mounted checklist.
- * @param props.dynamicItems - Reveals 25 choices at a time as the user scrolls or tabs.
  * @param props.loading - Shows a loading status in place of the choices.
  * @param props.error - Shows an alert in place of the choices, such as a load failure with its retry action.
  * @param props.emptyMessage - Shown in place of the choices when there are none.
@@ -57,7 +56,6 @@ export default function Checklist({
   inMenu = false,
   selectionMode = 'multiple',
   variant = 'compact',
-  dynamicItems = false,
   search: searchEnabled = false,
   loading = false,
   error,
@@ -68,11 +66,10 @@ export default function Checklist({
     containerRef: itemsRef,
     setSearch,
     items,
-    loadMoreAfter: loadMoreItems,
+    loadNext,
     handleScroll,
   } = useListItems({
     options: choices,
-    dynamicItems,
     searchEnabled,
   });
 
@@ -82,7 +79,7 @@ export default function Checklist({
 
   return (
     <div
-      className={`checklist ${variant}${dynamicItems ? ' dynamic' : ''}`}
+      className={`checklist ${variant}`}
       role="group"
       aria-label={ariaLabel}
     >
@@ -119,7 +116,7 @@ export default function Checklist({
               aria-checked={checked}
               className="checklist-option"
               onClick={() => onChange(nextIds)}
-              onFocus={isLastItem ? loadMoreItems : undefined}
+              onFocus={isLastItem ? loadNext : undefined}
             >
               {content}
             </button>
@@ -130,7 +127,7 @@ export default function Checklist({
                 value={option.id}
                 checked={checked}
                 onChange={() => onChange(nextIds)}
-                onFocus={isLastItem ? loadMoreItems : undefined}
+                onFocus={isLastItem ? loadNext : undefined}
               />
               {content}
             </label>

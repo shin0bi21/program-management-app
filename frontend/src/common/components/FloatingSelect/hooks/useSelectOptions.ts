@@ -25,7 +25,7 @@ export function useSelectOptions({ id, value, options, isOpen = true }: UseSelec
     ensureIndexVisible,
     resetToAnchor,
     handleScroll,
-  } = useListItems({ options, dynamicItems: true, anchorId: value });
+  } = useListItems({ options, anchorId: value });
   const [activeValue, setActiveValue] = useState<string | null>(value);
 
   const activeIndex = Math.max(0, matches.findIndex(option => option.id === activeValue));
