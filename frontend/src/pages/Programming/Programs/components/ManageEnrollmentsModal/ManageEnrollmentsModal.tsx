@@ -57,7 +57,6 @@ function EnrollmentsForm(props: UseManageEnrollmentsModalOptions & {
       <Checklist
         ariaLabel="Program cycle enrollments"
         variant="form"
-        dynamicItems
         search
         options={options}
         // The server's list always includes the youth already enrolled.

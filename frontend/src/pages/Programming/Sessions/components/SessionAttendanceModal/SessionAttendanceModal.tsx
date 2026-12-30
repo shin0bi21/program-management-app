@@ -55,7 +55,6 @@ function AttendanceForm(props: ModalContentProps<SessionAttendanceModalProps, At
         </>}
         emptyMessage="No youth profiles available."
         search
-        dynamicItems
       />
     ) : (
       <SessionAttendanceRoster
