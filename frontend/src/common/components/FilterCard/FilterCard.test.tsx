@@ -10,6 +10,16 @@ const categories = [{
 }];
 
 describe('FilterCard', () => {
+  it('shows a loading spinner instead of categories while loading', () => {
+    render(<FilterCard categories={categories} values={{ status: ['active'] }} loading onApply={vi.fn()} onClearAll={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+    expect(screen.queryByRole('menuitem', { name: /Status/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Clear all' })).not.toBeInTheDocument();
+  });
+
   it('submits the category ID with the selected option IDs', () => {
     const onApply = vi.fn<ComponentProps<typeof FilterCard>['onApply']>();
     const cycle = { id: 'cycleIds', label: 'Cycle', options: [{ id: 'cycle-1', label: 'Fall' }] };
@@ -78,16 +88,6 @@ describe('FilterCard', () => {
 
     expect(screen.queryByLabelText('1 active filters')).not.toBeInTheDocument();
     expect(screen.getByRole('menuitem', { name: 'Clear all' })).toBeDisabled();
-  });
-
-  it('shows a loading spinner instead of categories while loading', () => {
-    render(<FilterCard categories={categories} values={{ status: ['active'] }} loading onApply={vi.fn()} onClearAll={vi.fn()} />);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
-
-    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
-    expect(screen.queryByRole('menuitem', { name: /Status/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Clear all' })).not.toBeInTheDocument();
   });
 });
 

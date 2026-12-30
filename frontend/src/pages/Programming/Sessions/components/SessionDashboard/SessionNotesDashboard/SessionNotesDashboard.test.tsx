@@ -120,4 +120,14 @@ describe('SessionNotesDashboard', () => {
     await waitFor(() => expect(api.deleteSessionNote).toHaveBeenCalledWith(session.id, note.id));
     expect(await screen.findByText('No notes.')).toBeInTheDocument();
   });
+
+  it('recovers when notes fail to load', async () => {
+    api.getSessionNotes.mockRejectedValueOnce(new Error('Offline')).mockResolvedValue([note]);
+    renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} canWrite />);
+    expect(await screen.findByText('Session notes unavailable')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByRole('button', { name: 'View session note' })).toBeInTheDocument();
+  });
 });

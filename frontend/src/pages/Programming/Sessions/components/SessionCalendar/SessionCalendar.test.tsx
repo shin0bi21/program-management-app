@@ -70,6 +70,16 @@ describe('SessionCalendar', () => {
     expect(buildSessionItem()).toMatchObject({ id: session.id, start: '2026-08-10', end: '2026-08-10' });
   });
 
+  it('omits write actions for a read-only consumer', () => {
+    renderCalendar({}, { canWrite: false });
+    const item = buildSessionItem();
+    const calendar = calendarState.props!;
+    expect(calendar.onCellActivate).toBeUndefined();
+    expect(item.draggable).toBe(false);
+    expect(item.onEdit).toBeUndefined();
+    expect(item.onDelete).toBeUndefined();
+  });
+
   it('keeps selected program rows and connects program/session selection and edit/delete actions', () => {
     const rendered = renderCalendar({ programIds: ['program-1'] });
     const calendar = calendarState.props!;
@@ -88,16 +98,6 @@ describe('SessionCalendar', () => {
     expect(rendered.selection.selectSession).toHaveBeenCalledWith(session);
     expect(rendered.actions.edit).toHaveBeenCalledWith(session);
     expect(rendered.actions.delete).toHaveBeenCalledWith(session);
-  });
-
-  it('omits write actions for a read-only consumer', () => {
-    renderCalendar({}, { canWrite: false });
-    const item = buildSessionItem();
-    const calendar = calendarState.props!;
-    expect(calendar.onCellActivate).toBeUndefined();
-    expect(item.draggable).toBe(false);
-    expect(item.onEdit).toBeUndefined();
-    expect(item.onDelete).toBeUndefined();
   });
 
   it('allows cancelled sessions to move within the same program', async () => {

@@ -53,19 +53,28 @@ describe('HoursCalendar', () => {
     calendarState.props = null;
   });
 
-  it('removes an entry moved outside the selected date ranges and clears callbacks on unmount', async () => {
-    const { calendarCacheRef, unmount } = renderCalendar({ filters: { cycleIds: ['cycle-1', 'cycle-3'] } });
-    const item = buildItem({ date: '2026-08-10' });
-    act(() => {
-      calendarCacheRef.current!.upsert(item);
+  it('loads the initialized range with all page filters and adapts the returned records for display', async () => {
+    const periods = buildInitialDayPeriods('2026-08-10', 3);
+    const item = buildItem({ date: periods[1].key });
+    renderCalendar({
+      data: [item],
+      search: 'workshop',
+      filters: { staffIds: ['staff-1'], categories: ['session'], programIds: ['program-1'] },
+      dateRange: { start: '2026-08-01', end: '2026-08-31' },
     });
-    await waitFor(() => expect(calendarState.props!.records).toEqual({ 'staff-1': [item] }));
 
-    act(() => calendarCacheRef.current!.upsert({ ...item, date: '2026-08-11' }));
-    expect(calendarState.props!.records?.[item.staffId] ?? []).toEqual([]);
+    await initializeCalendar(periods);
 
-    unmount();
-    expect(calendarCacheRef.current).toBeNull();
+    expect(calendarState.props?.dateRange).toEqual({ start: '2026-08-01', end: '2026-08-31' });
+    expect(calendarState.props?.errorTitle).toBe('Hours calendar unavailable');
+    expect(getHoursCalendarData).toHaveBeenCalledWith({
+      staffIds: ['staff-1'], categories: ['session'], programIds: ['program-1'],
+      cycleIds: ['cycle-1'], search: 'workshop',
+    }, {
+      start: expect.any(String),
+      end: expect.any(String),
+    }, { signal: expect.any(AbortSignal) });
+    await waitFor(() => expect(calendarState.props?.records).toEqual({ 'staff-1': [item] }));
   });
 
   it('filters staff and offers dragging and logging for writable entries', () => {
@@ -91,28 +100,15 @@ describe('HoursCalendar', () => {
     });
   });
 
-  it('loads the initialized range with all page filters and adapts the returned records for display', async () => {
-    const periods = buildInitialDayPeriods('2026-08-10', 3);
-    const item = buildItem({ date: periods[1].key });
-    renderCalendar({
-      data: [item],
-      search: 'workshop',
-      filters: { staffIds: ['staff-1'], categories: ['session'], programIds: ['program-1'] },
-      dateRange: { start: '2026-08-01', end: '2026-08-31' },
-    });
+  it('disables dragging, logging, editing, and deleting in read-only mode', () => {
+    renderCalendar({ canWrite: false });
+    const props = calendarState.props!;
+    const item = props.getItem(buildItem(), staffMember);
 
-    await initializeCalendar(periods);
-
-    expect(calendarState.props?.dateRange).toEqual({ start: '2026-08-01', end: '2026-08-31' });
-    expect(calendarState.props?.errorTitle).toBe('Hours calendar unavailable');
-    expect(getHoursCalendarData).toHaveBeenCalledWith({
-      staffIds: ['staff-1'], categories: ['session'], programIds: ['program-1'],
-      cycleIds: ['cycle-1'], search: 'workshop',
-    }, {
-      start: expect.any(String),
-      end: expect.any(String),
-    }, { signal: expect.any(AbortSignal) });
-    await waitFor(() => expect(calendarState.props?.records).toEqual({ 'staff-1': [item] }));
+    expect(props.onCellActivate).toBeUndefined();
+    expect(item.draggable).toBe(false);
+    expect(item.onEdit).toBeUndefined();
+    expect(item.onDelete).toBeUndefined();
   });
 
   it('translates a calendar drop into the page-owned move action', async () => {
@@ -136,15 +132,19 @@ describe('HoursCalendar', () => {
     expect(rendered.onMove).toHaveBeenCalledWith(item, periods[2].key);
   });
 
-  it('disables dragging, logging, editing, and deleting in read-only mode', () => {
-    renderCalendar({ canWrite: false });
-    const props = calendarState.props!;
-    const item = props.getItem(buildItem(), staffMember);
+  it('removes an entry moved outside the selected date ranges and clears callbacks on unmount', async () => {
+    const { calendarCacheRef, unmount } = renderCalendar({ filters: { cycleIds: ['cycle-1', 'cycle-3'] } });
+    const item = buildItem({ date: '2026-08-10' });
+    act(() => {
+      calendarCacheRef.current!.upsert(item);
+    });
+    await waitFor(() => expect(calendarState.props!.records).toEqual({ 'staff-1': [item] }));
 
-    expect(props.onCellActivate).toBeUndefined();
-    expect(item.draggable).toBe(false);
-    expect(item.onEdit).toBeUndefined();
-    expect(item.onDelete).toBeUndefined();
+    act(() => calendarCacheRef.current!.upsert({ ...item, date: '2026-08-11' }));
+    expect(calendarState.props!.records?.[item.staffId] ?? []).toEqual([]);
+
+    unmount();
+    expect(calendarCacheRef.current).toBeNull();
   });
 });
 

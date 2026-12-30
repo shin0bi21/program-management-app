@@ -35,7 +35,7 @@ describe('useSessionModal', () => {
     expect(result.current.draft.date).toBe(editedDate);
   });
 
-  it('keeps the saved program when editing', async () => {
+  it('keeps the saved program and submits every field when editing', async () => {
     const session = makeProgramSession({ programId: artProgramId, title: 'Music', description: 'Practice session' });
     const onSave = vi.fn<SubmitSession>();
     const { result } = renderHook(() => useSessionModal({ session, programs }), {

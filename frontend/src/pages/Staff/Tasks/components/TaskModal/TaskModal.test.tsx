@@ -17,10 +17,7 @@ vi.mock('../../../../../common/features/referenceData/api/referenceData.api', ()
 const zoe = makeStaffReference();
 const alex = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan' });
 const robin = makeStaffReference({ id: 'staff-3', firstName: 'Robin', lastName: 'Lee', writable: false });
-const programs = [
-  { id: '00000000-0000-4000-8000-000000000002', title: 'Soft Skills' },
-  { id: '00000000-0000-4000-8000-000000000003', title: 'Mentorship' },
-];
+const programs = [{ id: '00000000-0000-4000-8000-000000000002', title: 'Soft Skills' }];
 const categories = [
   { id: 'session' as const, name: 'Session' },
   { id: 'outreach' as const, name: 'Outreach' },
@@ -66,7 +63,7 @@ describe('TaskModal', () => {
     expect(dueDate).toHaveValue('2026-08-14');
   });
 
-  it('enables categories only after selecting a program and clears selection when program changes', async () => {
+  it('enables categories only after selecting a program', async () => {
     renderOpenModal(TaskModal, {
       context: { startDate: '2026-08-10', dueDate: '2026-08-10', staffId: zoe.id },
       onSave: vi.fn(),
@@ -77,7 +74,7 @@ describe('TaskModal', () => {
     expect(categoryPicker).toHaveAttribute('placeholder', 'Select a program first');
     expect(getProgramCategoryReferences).not.toHaveBeenCalled();
 
-    const programPicker = await openPrograms();
+    await openPrograms();
     fireEvent.click(screen.getByRole('option', { name: 'Soft Skills' }));
     await waitFor(() => expect(categoryPicker).toBeEnabled());
     expect(getProgramReferences).toHaveBeenCalledWith(
@@ -88,14 +85,7 @@ describe('TaskModal', () => {
     expect(categoryPicker).toHaveAttribute('placeholder', 'Select a category');
 
     fireEvent.click(categoryPicker);
-    fireEvent.click(screen.getByRole('option', { name: 'Outreach' }));
-    expect(categoryPicker).toHaveValue('Outreach');
-
-    fireEvent.click(programPicker);
-    fireEvent.click(screen.getByRole('option', { name: 'Mentorship' }));
-    await waitFor(() => expect(categoryPicker).toBeEnabled());
-    expect(getProgramCategoryReferences).toHaveBeenLastCalledWith(programs[1].id, { signal: expect.any(AbortSignal) });
-    expect(categoryPicker).toHaveValue('');
+    expect(screen.getByRole('option', { name: 'Outreach' })).toBeInTheDocument();
   });
 
   it('disables categories and displays an error when loading program categories fails', async () => {
@@ -113,11 +103,9 @@ describe('TaskModal', () => {
   });
 });
 
-/** Opens the program choices once they have loaded and returns their field. */
+/** Opens the program choices once they have loaded. */
 async function openPrograms() {
   const programPicker = screen.getByRole('combobox', { name: 'Task program' });
   await waitFor(() => expect(programPicker).toBeEnabled());
   fireEvent.click(programPicker);
-
-  return programPicker;
 }

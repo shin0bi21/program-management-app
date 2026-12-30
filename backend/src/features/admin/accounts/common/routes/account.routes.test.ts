@@ -61,19 +61,15 @@ describe('Accounts API', () => {
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
   describe('GET /api/accounts', () => {
-    it('should filter accounts by search, role, and status', async () => {
-      const filteredUser = await seedTestUser({
-        email: `account-filter-${Date.now()}@test.local`,
-        role: 'staff',
-      });
+    it('should reject youth access (403)', async () => {
+      const youthUser = await seedTestUser({ email: `user-youth-${Date.now()}@test.local`, role: 'youth' });
+      const youthToken = await createTestSession(youthUser.userId);
 
-      const res = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session: adminToken }, query: { search: filteredUser.email, roles: 'staff', statuses: 'active' } });
+      const res = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session: youthToken } });
+      expect(res.statusCode).toBe(403);
+      expect(res.json().error).toMatch(/permission/i);
 
-      expect(res.statusCode).toBe(200);
-      expect(res.json().rows).toHaveLength(1);
-      expect(res.json().rows[0]).toMatchObject({ id: filteredUser.userId, role: 'staff', status: 'active' });
-
-      await deleteTestUser(filteredUser.userId);
+      await deleteTestUser(youthUser.userId);
     });
 
     it('should reject invalid account filter values', async () => {
@@ -88,6 +84,21 @@ describe('Accounts API', () => {
 
       expect(res.statusCode).toBe(400);
       expect(res.json().error).toMatch(/validation/i);
+    });
+
+    it('should filter accounts by search, role, and status', async () => {
+      const filteredUser = await seedTestUser({
+        email: `account-filter-${Date.now()}@test.local`,
+        role: 'staff',
+      });
+
+      const res = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session: adminToken }, query: { search: filteredUser.email, roles: 'staff', statuses: 'active' } });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.json().rows).toHaveLength(1);
+      expect(res.json().rows[0]).toMatchObject({ id: filteredUser.userId, role: 'staff', status: 'active' });
+
+      await deleteTestUser(filteredUser.userId);
     });
 
     it('should return only youth accounts to staff', async () => {
@@ -115,17 +126,6 @@ describe('Accounts API', () => {
 
       await deleteTestUser(staffUser.userId);
     });
-
-    it('should reject youth access (403)', async () => {
-      const youthUser = await seedTestUser({ email: `user-youth-${Date.now()}@test.local`, role: 'youth' });
-      const youthToken = await createTestSession(youthUser.userId);
-
-      const res = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session: youthToken } });
-      expect(res.statusCode).toBe(403);
-      expect(res.json().error).toMatch(/permission/i);
-
-      await deleteTestUser(youthUser.userId);
-    });
   });
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -139,47 +139,6 @@ describe('Accounts API', () => {
       for (const id of createdUserIds) {
         await deleteTestUser(id);
       }
-    });
-
-    it('should create staff user with valid data (admin)', async () => {
-      const uniqueEmail = `create-${Date.now()}@test.local`;
-      const [program] = await sql<{ id: string }[]>`
-        SELECT id FROM programs WHERE title = 'Drop In'
-      `;
-      if (!program) throw new Error('Drop In program missing');
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: {
-          firstName: 'Created',
-          lastName: 'User',
-          email: uniqueEmail,
-          role: 'staff',
-          programIds: [program.id],
-        } });
-
-      expect(res.statusCode).toBe(201);
-      expect(res.json().id).toBeDefined();
-      expect(res.json().email).toBe(uniqueEmail);
-      expect(res.json().programIds).toEqual([program.id]);
-      createdUserIds.push(res.json().id);
-    });
-
-    it('should reject missing firstName', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { lastName: 'User', email: 'x@x.com' } });
-      expect(res.statusCode).toBe(400);
-    });
-
-    it('should reject missing lastName', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { firstName: 'Test', email: 'x@x.com' } });
-      expect(res.statusCode).toBe(400);
-    });
-
-    it('should reject invalid email', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { firstName: 'Test', lastName: 'User', email: 'not-email' } });
-      expect(res.statusCode).toBe(400);
-    });
-
-    it('should reject invalid role', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { firstName: 'Test', lastName: 'User', email: 'x@x.com', role: 'youth' } });
-      expect(res.statusCode).toBe(400);
     });
 
     it('should reject staff from creating staff (403)', async () => {
@@ -210,6 +169,47 @@ describe('Accounts API', () => {
 
       await deleteTestUser(youthUser.userId);
     });
+
+    it('should reject missing firstName', async () => {
+      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { lastName: 'User', email: 'x@x.com' } });
+      expect(res.statusCode).toBe(400);
+    });
+
+    it('should reject missing lastName', async () => {
+      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { firstName: 'Test', email: 'x@x.com' } });
+      expect(res.statusCode).toBe(400);
+    });
+
+    it('should reject invalid email', async () => {
+      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { firstName: 'Test', lastName: 'User', email: 'not-email' } });
+      expect(res.statusCode).toBe(400);
+    });
+
+    it('should reject invalid role', async () => {
+      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { firstName: 'Test', lastName: 'User', email: 'x@x.com', role: 'youth' } });
+      expect(res.statusCode).toBe(400);
+    });
+
+    it('should create staff user with valid data (admin)', async () => {
+      const uniqueEmail = `create-${Date.now()}@test.local`;
+      const [program] = await sql<{ id: string }[]>`
+        SELECT id FROM programs WHERE title = 'Drop In'
+      `;
+      if (!program) throw new Error('Drop In program missing');
+      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: {
+          firstName: 'Created',
+          lastName: 'User',
+          email: uniqueEmail,
+          role: 'staff',
+          programIds: [program.id],
+        } });
+
+      expect(res.statusCode).toBe(201);
+      expect(res.json().id).toBeDefined();
+      expect(res.json().email).toBe(uniqueEmail);
+      expect(res.json().programIds).toEqual([program.id]);
+      createdUserIds.push(res.json().id);
+    });
   });
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -234,6 +234,40 @@ describe('Accounts API', () => {
 
     afterAll(async () => {
       if (testStaffId) await deleteTestUser(testStaffId);
+    });
+
+    it('should reject unauthorized staff from updating', async () => {
+      const staffUser = await seedTestUser({ email: `staff-update-${Date.now()}@test.local`, role: 'staff' });
+      const staffToken = await createTestSession(staffUser.userId);
+
+      const res = await app.inject({ method: 'PUT', url: `/api/accounts/${testStaffId}`, cookies: { session: staffToken }, payload: {
+          firstName: 'Updated',
+          lastName: 'Name',
+          email: `update-${Date.now()}@test.local`,
+          programIds: [],
+          role: 'staff',
+        } });
+
+      expect(res.statusCode).toBe(404);
+
+      await deleteTestUser(staffUser.userId);
+    });
+
+    it('rejects a create request that names an existing account', async () => {
+      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { id: testStaffId, firstName: 'Stale', lastName: 'Client', email: `stale-${Date.now()}@test.local`, role: 'staff' } });
+
+      expect(res.statusCode).toBe(400);
+    });
+
+    it('should return 404 for an unknown account id', async () => {
+      const res = await app.inject({ method: 'PUT', url: '/api/accounts/00000000-0000-0000-0000-000000000000', cookies: { session: adminToken }, payload: {
+          firstName: 'Test',
+          lastName: 'User',
+          email: 'test@test.local',
+          role: 'staff',
+        } });
+
+      expect(res.statusCode).toBe(404);
     });
 
     it('should update an admin account with explicit program assignments', async () => {
@@ -269,34 +303,6 @@ describe('Accounts API', () => {
 
       expect(res.statusCode).toBe(200);
       expect(res.json().programIds).toEqual(account.programIds);
-    });
-
-    it('should return 404 for an unknown account id', async () => {
-      const res = await app.inject({ method: 'PUT', url: '/api/accounts/00000000-0000-0000-0000-000000000000', cookies: { session: adminToken }, payload: {
-          firstName: 'Test',
-          lastName: 'User',
-          email: 'test@test.local',
-          role: 'staff',
-        } });
-
-      expect(res.statusCode).toBe(404);
-    });
-
-    it('should reject unauthorized staff from updating', async () => {
-      const staffUser = await seedTestUser({ email: `staff-update-${Date.now()}@test.local`, role: 'staff' });
-      const staffToken = await createTestSession(staffUser.userId);
-
-      const res = await app.inject({ method: 'PUT', url: `/api/accounts/${testStaffId}`, cookies: { session: staffToken }, payload: {
-          firstName: 'Updated',
-          lastName: 'Name',
-          email: `update-${Date.now()}@test.local`,
-          programIds: [],
-          role: 'staff',
-        } });
-
-      expect(res.statusCode).toBe(404);
-
-      await deleteTestUser(staffUser.userId);
     });
 
     describe('assignments and mail', () => {
@@ -358,64 +364,6 @@ describe('Accounts API', () => {
         }
       });
     });
-
-    it('rejects a create request that names an existing account', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { id: testStaffId, firstName: 'Stale', lastName: 'Client', email: `stale-${Date.now()}@test.local`, role: 'staff' } });
-
-      expect(res.statusCode).toBe(400);
-    });
-  });
-
-  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  // DELETE /api/accounts/:id  (revoke pending invite — hard delete)
-  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-  describe('DELETE /api/accounts/:id', () => {
-    it('should hard-delete a pending-invite staff user', async () => {
-      const uniqueEmail = `delete-${Date.now()}@test.local`;
-      const createRes = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { firstName: 'Delete', lastName: 'Me', email: uniqueEmail, role: 'staff' } });
-
-      expect(createRes.statusCode).toBe(201);
-      const staffId = createRes.json().id;
-
-      const deleteRes = await app.inject({ method: 'DELETE', url: `/api/accounts/${staffId}`, cookies: { session: adminToken } });
-
-      expect(deleteRes.statusCode).toBe(204);
-      expect(deleteRes.body).toBe('');
-
-      // User should be completely removed from the database
-      const dbCheck = await sql`SELECT id FROM users WHERE id = ${staffId}`;
-      expect(dbCheck.length).toBe(0);
-    });
-
-    it('should reject DELETE on an activated account (use PATCH instead)', async () => {
-      // Seed an active user (active=true, no pending token)
-      const activeUser = await seedTestUser({ email: `active-delete-${Date.now()}@test.local`, role: 'staff' });
-
-      const res = await app.inject({ method: 'DELETE', url: `/api/accounts/${activeUser.userId}`, cookies: { session: adminToken } });
-
-      expect(res.statusCode).toBe(409);
-      expect(res.json().error).toMatch(/activated/i);
-
-      await deleteTestUser(activeUser.userId);
-    });
-
-    it('should reject delete with invalid id', async () => {
-      const res = await app.inject({ method: 'DELETE', url: '/api/accounts/00000000-0000-0000-0000-000000000000', cookies: { session: adminToken } });
-
-      expect(res.statusCode).toBe(404);
-    });
-
-    it('should reject unauthorized staff from deleting', async () => {
-      const staffUser = await seedTestUser({ email: `staff-delete-${Date.now()}@test.local`, role: 'staff' });
-      const staffToken = await createTestSession(staffUser.userId);
-
-      const res = await app.inject({ method: 'DELETE', url: `/api/accounts/${staffUser.userId}`, cookies: { session: staffToken } });
-
-      expect(res.statusCode).toBe(404);
-
-      await deleteTestUser(staffUser.userId);
-    });
   });
 
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -428,6 +376,50 @@ describe('Accounts API', () => {
       url: `/api/accounts/${id}/status`,
       cookies: { session: token },
       payload,
+    });
+
+    it('should reject unauthorized staff from changing an employee status', async () => {
+      const targetUser = await seedTestUser({ email: `patch-target-${Date.now()}@test.local`, role: 'staff' });
+      const staffUser = await seedTestUser({ email: `patch-user-${Date.now()}@test.local`, role: 'staff' });
+      const staffToken = await createTestSession(staffUser.userId);
+
+      try {
+        const res = await setStatus(targetUser.userId, { status: 'inactive' }, staffToken);
+        expect(res.statusCode).toBe(404);
+      } finally {
+        await deleteTestUser(targetUser.userId);
+        await deleteTestUser(staffUser.userId);
+      }
+    });
+
+    it('should reject a missing or invited status', async () => {
+      const staff = await seedTestUser({ email: `status-body-${Date.now()}@test.local`, role: 'staff' });
+
+      try {
+        expect((await setStatus(staff.userId, {})).statusCode).toBe(400);
+        expect((await setStatus(staff.userId, { status: 'invited' })).statusCode).toBe(400);
+      } finally {
+        await deleteTestUser(staff.userId);
+      }
+    });
+
+    it('should return 404 for an unknown account', async () => {
+      const res = await setStatus('00000000-0000-0000-0000-000000000000', { status: 'inactive' });
+      expect(res.statusCode).toBe(404);
+    });
+
+    it('should reject a status change on a pending-invite user', async () => {
+      const uniqueEmail = `patch-invite-${Date.now()}@test.local`;
+      const createRes = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { firstName: 'Pending', lastName: 'User', email: uniqueEmail, role: 'staff' } });
+      const staffId = createRes.json().id;
+
+      try {
+        const res = await setStatus(staffId, { status: 'active' });
+        expect(res.statusCode).toBe(409);
+        expect(res.json().error).toMatch(/pending invite/i);
+      } finally {
+        await app.inject({ method: 'DELETE', url: `/api/accounts/${staffId}`, cookies: { session: adminToken } });
+      }
     });
 
     it('should apply the requested status and leave a repeated request unchanged', async () => {
@@ -449,49 +441,57 @@ describe('Accounts API', () => {
         await deleteTestUser(staff.userId);
       }
     });
+  });
 
-    it('should reject a missing or invited status', async () => {
-      const staff = await seedTestUser({ email: `status-body-${Date.now()}@test.local`, role: 'staff' });
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // DELETE /api/accounts/:id  (revoke pending invite — hard delete)
+  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-      try {
-        expect((await setStatus(staff.userId, {})).statusCode).toBe(400);
-        expect((await setStatus(staff.userId, { status: 'invited' })).statusCode).toBe(400);
-      } finally {
-        await deleteTestUser(staff.userId);
-      }
+  describe('DELETE /api/accounts/:id', () => {
+    it('should reject unauthorized staff from deleting', async () => {
+      const staffUser = await seedTestUser({ email: `staff-delete-${Date.now()}@test.local`, role: 'staff' });
+      const staffToken = await createTestSession(staffUser.userId);
+
+      const res = await app.inject({ method: 'DELETE', url: `/api/accounts/${staffUser.userId}`, cookies: { session: staffToken } });
+
+      expect(res.statusCode).toBe(404);
+
+      await deleteTestUser(staffUser.userId);
     });
 
-    it('should reject a status change on a pending-invite user', async () => {
-      const uniqueEmail = `patch-invite-${Date.now()}@test.local`;
-      const createRes = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { firstName: 'Pending', lastName: 'User', email: uniqueEmail, role: 'staff' } });
-      const staffId = createRes.json().id;
+    it('should reject delete with invalid id', async () => {
+      const res = await app.inject({ method: 'DELETE', url: '/api/accounts/00000000-0000-0000-0000-000000000000', cookies: { session: adminToken } });
 
-      try {
-        const res = await setStatus(staffId, { status: 'active' });
-        expect(res.statusCode).toBe(409);
-        expect(res.json().error).toMatch(/pending invite/i);
-      } finally {
-        await app.inject({ method: 'DELETE', url: `/api/accounts/${staffId}`, cookies: { session: adminToken } });
-      }
-    });
-
-    it('should return 404 for an unknown account', async () => {
-      const res = await setStatus('00000000-0000-0000-0000-000000000000', { status: 'inactive' });
       expect(res.statusCode).toBe(404);
     });
 
-    it('should reject unauthorized staff from changing an employee status', async () => {
-      const targetUser = await seedTestUser({ email: `patch-target-${Date.now()}@test.local`, role: 'staff' });
-      const staffUser = await seedTestUser({ email: `patch-user-${Date.now()}@test.local`, role: 'staff' });
-      const staffToken = await createTestSession(staffUser.userId);
+    it('should reject DELETE on an activated account (use PATCH instead)', async () => {
+      // Seed an active user (active=true, no pending token)
+      const activeUser = await seedTestUser({ email: `active-delete-${Date.now()}@test.local`, role: 'staff' });
 
-      try {
-        const res = await setStatus(targetUser.userId, { status: 'inactive' }, staffToken);
-        expect(res.statusCode).toBe(404);
-      } finally {
-        await deleteTestUser(targetUser.userId);
-        await deleteTestUser(staffUser.userId);
-      }
+      const res = await app.inject({ method: 'DELETE', url: `/api/accounts/${activeUser.userId}`, cookies: { session: adminToken } });
+
+      expect(res.statusCode).toBe(409);
+      expect(res.json().error).toMatch(/activated/i);
+
+      await deleteTestUser(activeUser.userId);
+    });
+
+    it('should hard-delete a pending-invite staff user', async () => {
+      const uniqueEmail = `delete-${Date.now()}@test.local`;
+      const createRes = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: adminToken }, payload: { firstName: 'Delete', lastName: 'Me', email: uniqueEmail, role: 'staff' } });
+
+      expect(createRes.statusCode).toBe(201);
+      const staffId = createRes.json().id;
+
+      const deleteRes = await app.inject({ method: 'DELETE', url: `/api/accounts/${staffId}`, cookies: { session: adminToken } });
+
+      expect(deleteRes.statusCode).toBe(204);
+      expect(deleteRes.body).toBe('');
+
+      // User should be completely removed from the database
+      const dbCheck = await sql`SELECT id FROM users WHERE id = ${staffId}`;
+      expect(dbCheck.length).toBe(0);
     });
   });
 });

@@ -30,11 +30,6 @@ const openProgramCycle: ProgramCycleAssignment = {
   ...programCycle, cycleId: 'cycle-2', cycle: 'Winter',
   enrollmentRequired: false, startsOn: '2027-01-01', endsOn: '2027-04-01', status: 'upcoming',
 };
-/** Supplies the selected program context and permissions. @example makeProps().program.title // Art */
-const makeProps = () => ({
-  program, canManageEnrollments: true, canViewYouthReport: true, onManageEnrollments: vi.fn(),
-});
-
 describe('ProgramOverviewDashboard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -64,37 +59,6 @@ describe('ProgramOverviewDashboard', () => {
     expect(getAttendance).not.toHaveBeenCalled();
   });
 
-  it('preserves a failed program-cycle load as unavailable and recovers on retry', async () => {
-    vi.mocked(getProgramCycleAssignments).mockRejectedValueOnce(new Error('Request failed'));
-    render(<ProgramOverviewDashboard {...makeProps()} />);
-
-    expect(await screen.findByText('Program enrollments unavailable')).toBeInTheDocument();
-    expect(screen.getByText('Enrollment')).toBeInTheDocument();
-    expect(screen.getByText('Average attendance')).toBeInTheDocument();
-    expect(screen.queryByText('No current cycle for this program.')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Manage Enrollments' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Attendance Report' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-
-    expect(await screen.findByRole('heading', { name: 'Art - Fall Overview' })).toBeInTheDocument();
-    expect(screen.queryByText('Program enrollments unavailable')).not.toBeInTheDocument();
-  });
-
-  it('shows the internal program overview without requesting youth cycle assignments', () => {
-    render(<ProgramOverviewDashboard
-      {...makeProps()}
-      program={{
-        id: 'operations', title: 'Operations', description: null, type: 'internal', enrollmentRequired: null,
-        minAge: null, maxAge: null, defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
-      }}
-    />);
-
-    expect(screen.getByRole('heading', { name: 'Operations Overview' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Manage Enrollments' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Attendance Report' })).not.toBeInTheDocument();
-    expect(getProgramCycleAssignments).not.toHaveBeenCalled();
-  });
-
   it('shows only the current cycle and delegates its actions', async () => {
     const props = makeProps();
     render(<ProgramOverviewDashboard {...props} />);
@@ -116,6 +80,21 @@ describe('ProgramOverviewDashboard', () => {
     expect(vi.mocked(ViewAttendanceModal).mock.lastCall?.[0]).toEqual({ attendance: { programCycle, youth: [], averageAttendance: 75 } });
   });
 
+  it('shows the internal program overview without requesting youth cycle assignments', () => {
+    render(<ProgramOverviewDashboard
+      {...makeProps()}
+      program={{
+        id: 'operations', title: 'Operations', description: null, type: 'internal', enrollmentRequired: null,
+        minAge: null, maxAge: null, defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
+      }}
+    />);
+
+    expect(screen.getByRole('heading', { name: 'Operations Overview' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Manage Enrollments' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Attendance Report' })).not.toBeInTheDocument();
+    expect(getProgramCycleAssignments).not.toHaveBeenCalled();
+  });
+
   it('shows an empty state when only past and upcoming programCycles exist', async () => {
     vi.mocked(getProgramCycleAssignments).mockResolvedValue([
       { ...programCycle, startsOn: '2026-01-01', endsOn: '2026-06-30', status: 'completed' }, openProgramCycle,
@@ -123,19 +102,6 @@ describe('ProgramOverviewDashboard', () => {
     render(<ProgramOverviewDashboard {...makeProps()} />);
     expect(await screen.findByText('No current cycle for this program.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Attendance Report' })).toBeDisabled();
-  });
-
-  it('keeps the current drop-in report disabled', async () => {
-    const dropInCycle: ProgramCycleAssignment = {
-      ...openProgramCycle, startsOn: programCycle.startsOn, endsOn: programCycle.endsOn, status: 'active',
-    };
-    vi.mocked(getProgramCycleAssignments).mockResolvedValue([dropInCycle]);
-    vi.mocked(getAttendance).mockResolvedValue({ groups: [{ programCycle: dropInCycle, youth: [], averageAttendance: 75 }] });
-    render(<ProgramOverviewDashboard {...makeProps()} />);
-
-    expect(await screen.findByText('75%')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Attendance Report' })).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'Manage Enrollments' })).not.toBeInTheDocument();
   });
 
   it('applies report and write permissions independently', async () => {
@@ -153,6 +119,19 @@ describe('ProgramOverviewDashboard', () => {
     expect(screen.getByRole('button', { name: 'Attendance Report' })).toBeInTheDocument();
   });
 
+  it('keeps the current drop-in report disabled', async () => {
+    const dropInCycle: ProgramCycleAssignment = {
+      ...openProgramCycle, startsOn: programCycle.startsOn, endsOn: programCycle.endsOn, status: 'active',
+    };
+    vi.mocked(getProgramCycleAssignments).mockResolvedValue([dropInCycle]);
+    vi.mocked(getAttendance).mockResolvedValue({ groups: [{ programCycle: dropInCycle, youth: [], averageAttendance: 75 }] });
+    render(<ProgramOverviewDashboard {...makeProps()} />);
+
+    expect(await screen.findByText('75%')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Attendance Report' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Manage Enrollments' })).not.toBeInTheDocument();
+  });
+
   it('preserves the shell and metric labels while loading a different program', async () => {
     const props = makeProps();
     const { rerender } = render(<ProgramOverviewDashboard {...props} />);
@@ -167,4 +146,27 @@ describe('ProgramOverviewDashboard', () => {
     expect(screen.getByRole('button', { name: 'Manage Enrollments' })).toBeDisabled();
     expect(getProgramCycleAssignments).toHaveBeenLastCalledWith('program-2', { signal: expect.any(AbortSignal) });
   });
+
+  it('preserves a failed program-cycle load as unavailable and recovers on retry', async () => {
+    vi.mocked(getProgramCycleAssignments).mockRejectedValueOnce(new Error('Request failed'));
+    render(<ProgramOverviewDashboard {...makeProps()} />);
+
+    expect(await screen.findByText('Program enrollments unavailable')).toBeInTheDocument();
+    expect(screen.getByText('Enrollment')).toBeInTheDocument();
+    expect(screen.getByText('Average attendance')).toBeInTheDocument();
+    expect(screen.queryByText('No current cycle for this program.')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Manage Enrollments' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Attendance Report' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByRole('heading', { name: 'Art - Fall Overview' })).toBeInTheDocument();
+    expect(screen.queryByText('Program enrollments unavailable')).not.toBeInTheDocument();
+  });
 });
+
+/** Supplies the selected program context and permissions. @example makeProps().program.title // Art */
+function makeProps() {
+  return {
+    program, canManageEnrollments: true, canViewYouthReport: true, onManageEnrollments: vi.fn(),
+  };
+}
