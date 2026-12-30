@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { makeLead } from '../../../../tests/factories/lead';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import { readTable, seedTableRows } from '../../../../tests/tableTestUtils';
 import { deleteLead, setLead, setLeadStatus, signUpLead } from '../../api/leads.api';
@@ -23,14 +24,7 @@ vi.mock('../../api/leads.api', () => ({
   setLeadStatus: vi.fn(),
 }));
 
-const lead: Lead = {
-  id: 'lead-1', origin: 'external', submittedByRole: 'parent', convertedYouthId: null,
-  youthFirstName: 'Avery', youthLastName: 'Outreach', age: 14, dateOfBirth: '2012-01-01', school: 'Central',
-  recommendedProgramId: 'program-1', recommendedProgram: 'Future Ready',
-  contactPhoneNumber: '416-555-0142', contactRelationship: 'guardian',
-  discoverySource: 'online', notes: null, status: 'new',
-  statusUpdatedAt: '2026-01-01T12:00:00.000Z', createdAt: '2026-01-01T12:00:00.000Z',
-};
+const lead = makeLead();
 const tableKey = ['leads', 'table', 'external'] as const;
 
 const input: SetLeadInput = {

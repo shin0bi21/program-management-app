@@ -1,3 +1,4 @@
+import { makeLead } from '../../tests/factories/lead';
 import { renderWithQueryClient } from '../../tests/queryClientTestUtils';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,7 +17,7 @@ vi.mock('../../common/components/PageContainer/PageContainer', async importOrigi
 });
 
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
-let lead: Lead;
+const lead = makeLead();
 
 vi.mock('./components/LeadTable/api/leadTable.api', () => ({
   getLeadTableData: vi.fn(),
@@ -41,15 +42,6 @@ describe('Leads', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     auth.permissions = ['read:outreach', 'write:outreach'];
-    lead = {
-      id: 'lead-1', origin: 'external', submittedByRole: 'parent', convertedYouthId: null,
-      youthFirstName: 'Avery', youthLastName: 'Outreach', age: 14,
-      dateOfBirth: `${new Date().getFullYear() - 14}-01-01`, school: 'Outreach Test School',
-      recommendedProgramId: 'program-1', recommendedProgram: 'Future Ready',
-      contactPhoneNumber: '416-555-0142', contactRelationship: 'guardian',
-      discoverySource: 'community_outreach', notes: null, status: 'new',
-      statusUpdatedAt: new Date().toISOString(), createdAt: new Date().toISOString(),
-    };
     preferenceApi.getPreference.mockResolvedValue(null);
     preferenceApi.setPreference.mockImplementation((_key, value) => Promise.resolve(value));
     vi.mocked(setLead).mockReset();

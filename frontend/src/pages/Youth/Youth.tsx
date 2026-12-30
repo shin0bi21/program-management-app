@@ -34,13 +34,14 @@ export default function Youth() {
   const preferences = useYouthPreferences({ programData, cycleData, schoolData });
 
   // Selection and selection-dependent workflow synchronization.
-  const { selectedProfile, selectedProfileId, selectProfile, updateSelectedProfile } = useYouthSelection();
+  const selection = useYouthSelection();
+  const { selectedProfile, selectedProfileId } = selection;
 
   // Page actions.
   const actions = useYouthActions({
     youthQueryKey: YOUTH_QUERY_KEY,
     youthTableQueryKey: YOUTH_TABLE_QUERY_KEY,
-    onYouthSynced: updateSelectedProfile,
+    onYouthSynced: selection.updateSelectedProfile,
   });
 
   // Profile-note actions.
@@ -99,12 +100,10 @@ export default function Youth() {
     <YouthTable
       queryKey={YOUTH_TABLE_QUERY_KEY}
       canWrite={canWrite}
-      onEdit={actions.editYouth}
-      onAddNote={addProfileNote}
+      actions={{ editYouth: actions.editYouth, addNote: addProfileNote }}
       filters={preferences.appliedFilters}
       preferences={preferences.table}
-      selectedProfileId={selectedProfileId}
-      onRowSelect={selectProfile}
+      selection={selection}
       ready={preferences.ready}
     />
   );

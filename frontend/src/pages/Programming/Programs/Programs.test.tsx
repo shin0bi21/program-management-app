@@ -91,10 +91,10 @@ describe('Programs', () => {
     renderPage();
     await screen.findByTestId('program-table');
 
-    act(() => children.table!.onProgramSelect!(program));
+    act(() => children.table!.selection.selectProgram(program));
 
     expect(children.overview?.program).toBe(program);
-    expect(children.table?.selectedProgramId).toBe(program.id);
+    expect(children.table?.selection.selectedProgramId).toBe(program.id);
   });
 
   // Commands and dialogs.
@@ -112,7 +112,7 @@ describe('Programs', () => {
     vi.mocked(setProgram).mockResolvedValue(saved);
     renderPage();
     await screen.findByTestId('program-table');
-    act(() => children.table!.onProgramSelect!(program));
+    act(() => children.table!.selection.selectProgram(program));
     act(() => children.table!.actions.editProgram(program));
 
     await screen.findByLabelText('Session');

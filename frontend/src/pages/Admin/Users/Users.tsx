@@ -7,6 +7,7 @@ import ActionsMenu from '../../../common/components/ActionsMenu/ActionsMenu';
 import UserTable from './components/UserTable/UserTable';
 import useAccountActions from './hooks/actions/useAccountActions';
 import useUserPreferences from './hooks/preferences/useUserPreferences';
+import useAccountSelection from './hooks/selection/useAccountSelection';
 
 const ACCOUNTS_TABLE_QUERY_KEY = ['accounts', 'table'] as const;
 
@@ -25,9 +26,12 @@ export default function Users() {
   // Page data and preferences.
   const preferences = useUserPreferences(isAdmin);
 
-  // Page-spanning account actions, dialogs, and cache reconciliation.
+  // Selection and actions.
+  const selection = useAccountSelection();
   const actions = useAccountActions({
     accountTableQueryKey: ACCOUNTS_TABLE_QUERY_KEY,
+    onAccountRemoved: selection.removeSelectedAccount,
+    onAccountSynced: selection.updateSelectedAccount,
   });
 
   // Page messages.
@@ -42,6 +46,7 @@ export default function Users() {
       isAdmin={isAdmin}
       actions={actions}
       preferences={preferences.table}
+      selection={selection}
       ready={preferences.ready}
     />
   );

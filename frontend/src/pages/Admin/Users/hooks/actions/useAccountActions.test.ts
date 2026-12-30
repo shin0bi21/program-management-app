@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Account } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
+import { makeAccount } from '../../../../../tests/factories/account';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { readTable, seedTableRows } from '../../../../../tests/tableTestUtils';
 import { revokeAccountInvite, setAccount, setAccountStatus } from '../../api/accounts.api';
@@ -11,6 +11,8 @@ import type ConfirmModal from '../../../../../common/components/ConfirmModal/Con
 import type { AccountModalProps } from '../../components/AccountModal/AccountModal';
 import type { YouthModalProps } from '../../../../Youth/components/YouthModal/YouthModal';
 import useAccountActions from './useAccountActions';
+
+type AccountActionsOptions = Parameters<typeof useAccountActions>[0];
 
 const openModal = vi.hoisted(() => vi.fn());
 vi.mock('../../../../../common/components/Modal/hooks/useOpenModal', () => ({ default: () => openModal }));
@@ -22,18 +24,7 @@ vi.mock('../../api/accounts.api', () => ({
 }));
 vi.mock('../../../../Youth/api/youth.api', () => ({ setYouth: vi.fn() }));
 
-const account: Account = {
-  id: 'admin-1',
-  firstName: 'Alice',
-  lastName: 'Admin',
-  email: 'alice@example.com',
-  role: 'admin',
-  roleLabel: 'Admin',
-  status: 'active',
-  statusLabel: 'Active',
-  createdAt: '2026-01-01T00:00:00Z',
-  programIds: [],
-};
+const account = makeAccount();
 const tableQueryKey = ['accounts', 'table'] as const;
 
 describe('useAccountActions', () => {
@@ -73,10 +64,10 @@ describe('useAccountActions', () => {
     expect(readTable(queryClient, tableQueryKey).reloading).toBe(true);
   });
 
-  it('updates the row after saving an edited account', async () => {
+  it('updates the row and selected account after saving an edited account', async () => {
     const savedAccount = { ...account, firstName: 'Alicia' };
     vi.mocked(setAccount).mockResolvedValue(savedAccount);
-    const { result, queryClient } = renderActions();
+    const { result, queryClient, onAccountSynced } = renderActions();
     const input = {
       firstName: savedAccount.firstName,
       lastName: account.lastName,
@@ -91,6 +82,7 @@ describe('useAccountActions', () => {
 
     expect(setAccount).toHaveBeenCalledWith(input, account.id);
     expect(readTable(queryClient, tableQueryKey)).toEqual({ rows: [savedAccount], reloading: false });
+    expect(onAccountSynced).toHaveBeenCalledWith(savedAccount);
   });
 
   it('confirms activation and sends the active status', async () => {
@@ -109,10 +101,10 @@ describe('useAccountActions', () => {
     expect(setAccountStatus).toHaveBeenCalledWith(account.id, 'active');
   });
 
-  it('updates the row after confirming deactivation', async () => {
+  it('updates the row and selected account after confirming deactivation', async () => {
     const savedAccount = { ...account, status: 'inactive' as const };
     vi.mocked(setAccountStatus).mockResolvedValue(savedAccount);
-    const { result, queryClient } = renderActions();
+    const { result, queryClient, onAccountSynced } = renderActions();
 
     act(() => result.current.setStatus(account, 'inactive'));
     const action = openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>;
@@ -125,10 +117,11 @@ describe('useAccountActions', () => {
 
     expect(setAccountStatus).toHaveBeenCalledWith(account.id, 'inactive');
     expect(readTable(queryClient, tableQueryKey)).toEqual({ rows: [savedAccount], reloading: false });
+    expect(onAccountSynced).toHaveBeenCalledWith(savedAccount);
   });
 
-  it('removes the row after confirming a revoked invitation', async () => {
-    const { result, queryClient } = renderActions();
+  it('removes the row and clears the selected account after confirming a revoked invitation', async () => {
+    const { result, queryClient, onAccountRemoved } = renderActions();
 
     act(() => result.current.revoke(account));
     const action = openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>;
@@ -141,19 +134,24 @@ describe('useAccountActions', () => {
 
     expect(revokeAccountInvite).toHaveBeenCalledWith(account.id);
     expect(readTable(queryClient, tableQueryKey)).toEqual({ rows: [], reloading: false });
+    expect(onAccountRemoved).toHaveBeenCalledWith(account.id);
   });
 });
 
 /**
- * Mounts account actions with the account already loaded in an isolated table cache.
+ * Mounts account actions with the account already loaded in an isolated table cache, and selected-account callbacks.
  * @example renderActions() // hook result and the cache it updates
  */
 function renderActions() {
   const queryClient = createTestQueryClient();
   seedTableRows(queryClient, tableQueryKey, [account]);
+  const onAccountSynced = vi.fn<NonNullable<AccountActionsOptions['onAccountSynced']>>();
+  const onAccountRemoved = vi.fn<NonNullable<AccountActionsOptions['onAccountRemoved']>>();
   return {
     queryClient,
-    ...renderHook(() => useAccountActions({ accountTableQueryKey: tableQueryKey }), {
+    onAccountSynced,
+    onAccountRemoved,
+    ...renderHook(() => useAccountActions({ accountTableQueryKey: tableQueryKey, onAccountSynced, onAccountRemoved }), {
       wrapper: createQueryClientWrapper(queryClient),
     }),
   };

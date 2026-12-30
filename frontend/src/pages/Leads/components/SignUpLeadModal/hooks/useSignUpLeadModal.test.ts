@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { makeLead } from '../../../../../tests/factories/lead';
 import { getProgramCycleAssignments } from '../../../../Programming/Programs/api/programCycleAssignments.api';
 import {
   createQueryClientWrapper,
@@ -14,26 +15,7 @@ vi.mock('../../../../Programming/Programs/api/programCycleAssignments.api', () =
   getProgramCycleAssignments: vi.fn(),
 }));
 
-const lead: Lead = {
-  id: 'lead-1',
-  origin: 'internal',
-  submittedByRole: 'staff',
-  convertedYouthId: null,
-  youthFirstName: 'Avery',
-  youthLastName: 'Outreach',
-  age: 14,
-  dateOfBirth: `${new Date().getFullYear() - 14}-01-01`,
-  school: 'Test School',
-  recommendedProgramId: 'program-1',
-  recommendedProgram: 'Future Ready',
-  contactPhoneNumber: '416-555-0142',
-  contactRelationship: 'guardian',
-  discoverySource: 'online',
-  notes: 'Follow up with guardian.',
-  status: 'new',
-  statusUpdatedAt: '2026-07-24T12:00:00.000Z',
-  createdAt: '2026-07-24T12:00:00.000Z',
-};
+const lead = makeLead();
 
 const programCycle = {
   programId: 'program-1',

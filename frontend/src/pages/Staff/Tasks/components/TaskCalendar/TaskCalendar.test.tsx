@@ -28,7 +28,14 @@ vi.mock('./api/taskCalendar.api', () => ({ getTaskCalendarData: vi.fn() }));
 
 const staffMember = makeStaffReference();
 const coworker = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan' });
-const task = { ...makeTask(), startDate: '2026-08-10', dueDate: '2026-08-12' };
+const task = makeTask({ startDate: '2026-08-10', dueDate: '2026-08-12' });
+const drop = {
+  row: staffMember,
+  destinationRow: coworker,
+  record: task,
+  originalRange: { start: '2026-08-10', end: '2026-08-12' },
+  nextRange: { start: '2026-08-12', end: '2026-08-14' },
+};
 
 describe('TaskCalendar', () => {
   beforeEach(() => {
@@ -52,152 +59,112 @@ describe('TaskCalendar', () => {
     expect(calendarState.props?.errorTitle).toBe('Task calendar unavailable');
   });
 
-  it('disables dragging, resizing, and adding in read-only mode', () => {
+  it('disables dragging, resizing, adding, and task actions in read-only mode', () => {
     renderCalendar({ canWrite: false });
+    const props = calendarState.props!;
+    const item = props.getItem(task, staffMember);
 
-    expect(calendarState.props?.getItem(task, staffMember)).toMatchObject({ draggable: false, resizable: false });
-    expect(calendarState.props?.onCellActivate).toBeUndefined();
+    expect(props.onCellActivate).toBeUndefined();
+    expect(item).toMatchObject({ draggable: false, resizable: false, actions: [] });
+    expect(item.onEdit).toBeUndefined();
+    expect(item.onDelete).toBeUndefined();
   });
 
-  it('forwards the selected task ID to TimelineCalendar', () => {
-    renderCalendar({ selectedTaskId: task.id });
+  it('selects the clicked staff row or task', () => {
+    const { onStaffSelect, onTaskSelect } = renderCalendar({ selectedTaskId: task.id });
+    const props = calendarState.props!;
 
-    expect(calendarState.props?.selectedItemId).toBe(task.id);
+    expect(props.selectedRowId).toBe('staff-1');
+    expect(props.selectedItemId).toBe(task.id);
+    props.onRowSelect?.(coworker);
+    props.onItemActivate?.({ row: staffMember, record: task, item: props.getItem(task, staffMember) });
+    expect(onStaffSelect).toHaveBeenCalledWith('staff-2');
+    expect(onTaskSelect).toHaveBeenCalledWith(task);
   });
 
-  it('routes item activation through the shared calendar contract', () => {
-    const rendered = renderCalendar();
-
-    calendarState.props?.onItemActivate?.({
-      row: staffMember,
-      record: task,
-      item: calendarState.props.getItem(task, staffMember),
-    });
-
-    expect(rendered.onTaskSelect).toHaveBeenCalledWith(task);
-  });
-
-  it('builds lifecycle actions from task status and write capability', () => {
-    const rendered = renderCalendar();
-    const openTask = task;
-    const item = calendarState.props!.getItem(openTask, staffMember);
-
-    act(() => item.actions!.find(action => action.id === 'close')!.onClick());
-    act(() => item.onEdit!());
-    expect(rendered.actions.setStatus).toHaveBeenCalledWith(openTask, 'closed');
-    expect(rendered.actions.edit).toHaveBeenCalledWith(openTask);
-  });
-
-  it('opens a prefilled add form only for writable staff', () => {
+  it('adds a task for the clicked day only in writable staff rows', () => {
     const readOnlyStaff = { ...coworker, writable: false };
-    const rendered = renderCalendar({ staff: [staffMember, readOnlyStaff] });
-    const periods = buildInitialDayPeriods('2026-08-10', 3);
-    expect(calendarState.props?.canActivateRowCells?.(staffMember)).toBe(true);
-    expect(calendarState.props?.canActivateRowCells?.(readOnlyStaff)).toBe(false);
+    const { actions } = renderCalendar({ staff: [staffMember, readOnlyStaff] });
+    const props = calendarState.props!;
+    const [period] = buildInitialDayPeriods('2026-08-10', 3);
 
-    calendarState.props?.onCellActivate?.({ row: staffMember, period: periods[1] });
-    expect(rendered.actions.add).toHaveBeenCalledWith({
-      startDate: periods[1].key, dueDate: periods[1].key, staffId: 'staff-1',
+    expect(props.canActivateRowCells?.(staffMember)).toBe(true);
+    expect(props.canActivateRowCells?.(readOnlyStaff)).toBe(false);
+    props.onCellActivate?.({ row: staffMember, period });
+    expect(actions.add).toHaveBeenCalledWith({
+      startDate: period.key, dueDate: period.key, staffId: 'staff-1',
     });
   });
 
-  it('allows date changes, editing, and reassignment for both open and closed writable tasks', () => {
-    const rendered = renderCalendar();
-    const range = { start: task.startDate, end: task.dueDate };
-    const closed = { ...task, status: 'closed' as const, schedule: null, scheduleLabel: null };
-    const readOnlyRow = makeStaffReference({ id: 'staff-3', writable: false });
+  it('edits, deletes, closes, and reopens only writable tasks', () => {
+    const { actions } = renderCalendar();
+    const props = calendarState.props!;
+    const closedTask = makeTask({ status: 'closed' });
+    const openItem = props.getItem(task, staffMember);
+    const closedItem = props.getItem(closedTask, staffMember);
 
-    expect(calendarState.props?.getItem(task, staffMember)).toEqual(expect.objectContaining({
-      draggable: true,
-      resizable: true,
-    }));
-    const closedItem = calendarState.props!.getItem(closed, staffMember);
-    expect(closedItem).toEqual(expect.objectContaining({
-      draggable: true,
-      resizable: true,
-    }));
-    expect(calendarState.props?.canItemMove?.({
-      row: staffMember,
-      destinationRow: coworker,
-      record: task,
-      originalRange: range,
-      nextRange: range,
-    })).toBe(true);
-    expect(calendarState.props?.canItemMove?.({
-      row: staffMember,
-      destinationRow: coworker,
-      record: closed,
-      originalRange: range,
-      nextRange: range,
-    })).toBe(true);
-    expect(calendarState.props?.canItemMove?.({
-      row: staffMember,
-      destinationRow: readOnlyRow,
-      record: closed,
-      originalRange: range,
-      nextRange: range,
-    })).toBe(false);
+    openItem.onEdit!();
+    openItem.onDelete!();
+    openItem.actions!.find(action => action.id === 'close')!.onClick();
+    closedItem.actions!.find(action => action.id === 'reopen')!.onClick();
+    expect(actions.edit).toHaveBeenCalledWith(task);
+    expect(actions.delete).toHaveBeenCalledWith(task);
+    expect(actions.setStatus).toHaveBeenNthCalledWith(1, task, 'closed');
+    expect(actions.setStatus).toHaveBeenNthCalledWith(2, closedTask, 'open');
 
-    act(() => closedItem.onEdit!());
-    act(() => closedItem.actions!.find(action => action.id === 'reopen')!.onClick());
-    expect(rendered.actions.edit).toHaveBeenCalledWith(closed);
-    expect(rendered.actions.setStatus).toHaveBeenCalledWith(closed, 'open');
+    const readOnlyItem = props.getItem({ ...task, writable: false }, staffMember);
+    expect(readOnlyItem).toMatchObject({ draggable: false, resizable: false, actions: [] });
+    expect(readOnlyItem.onEdit).toBeUndefined();
+    expect(readOnlyItem.onDelete).toBeUndefined();
   });
 
-  it('emits narrow resize and cross-staff member move commands with selection changes', async () => {
-    const rendered = renderCalendar();
-    const resizedTask = makeTask({ startDate: '2026-08-11', dueDate: '2026-08-13' });
+  it('moves a task to another writable staff member and selects it', async () => {
+    const { actions, onTaskSelect } = renderCalendar();
+    const props = calendarState.props!;
     const movedTask = makeTask({
       startDate: '2026-08-12', dueDate: '2026-08-14', staffId: coworker.id,
       firstName: coworker.firstName, lastName: coworker.lastName,
     });
-    vi.mocked(rendered.actions.setTaskRange)
-      .mockResolvedValueOnce(resizedTask)
-      .mockResolvedValueOnce(movedTask);
+    vi.mocked(actions.setTaskRange).mockResolvedValueOnce(movedTask);
 
-    await act(async () => calendarState.props?.onItemResize?.({
+    expect(props.getItem(task, staffMember).draggable).toBe(true);
+    expect(props.canItemMove?.(drop)).toBe(true);
+    expect(props.canItemMove?.({ ...drop, destinationRow: { ...coworker, writable: false } })).toBe(false);
+    await act(async () => props.onItemMove?.(drop));
+    expect(actions.setTaskRange).toHaveBeenCalledWith(task, drop.nextRange, 'move', 'staff-2');
+    expect(onTaskSelect).toHaveBeenCalledExactlyOnceWith(movedTask);
+  });
+
+  it('resizes a task and selects it', async () => {
+    const { actions, onTaskSelect } = renderCalendar();
+    const props = calendarState.props!;
+    const resizedTask = makeTask({ startDate: '2026-08-10', dueDate: '2026-08-13' });
+    const nextRange = { start: '2026-08-10', end: '2026-08-13' };
+    vi.mocked(actions.setTaskRange).mockResolvedValueOnce(resizedTask);
+
+    expect(props.getItem(task, staffMember).resizable).toBe(true);
+    await act(async () => props.onItemResize?.({
       row: staffMember,
       record: task,
-      originalRange: { start: task.startDate, end: task.dueDate },
-      nextRange: { start: '2026-08-11', end: '2026-08-13' },
+      originalRange: drop.originalRange,
+      nextRange,
       edge: 'end',
     }));
-    await act(async () => calendarState.props?.onItemMove?.({
-      row: staffMember,
-      destinationRow: coworker,
-      record: task,
-      originalRange: { start: task.startDate, end: task.dueDate },
-      nextRange: { start: '2026-08-12', end: '2026-08-14' },
-    }));
-
-    expect(rendered.actions.setTaskRange).toHaveBeenNthCalledWith(
-      1, task, { start: '2026-08-11', end: '2026-08-13' }, 'resize',
-    );
-    expect(rendered.actions.setTaskRange).toHaveBeenNthCalledWith(
-      2, task, { start: '2026-08-12', end: '2026-08-14' }, 'move', 'staff-2',
-    );
-    expect(rendered.onTaskSelect).toHaveBeenNthCalledWith(1, resizedTask);
-    expect(rendered.onTaskSelect).toHaveBeenNthCalledWith(2, movedTask);
-    expect(rendered.onStaffSelect).not.toHaveBeenCalled();
+    expect(actions.setTaskRange).toHaveBeenCalledWith(task, nextRange, 'resize');
+    expect(onTaskSelect).toHaveBeenCalledExactlyOnceWith(resizedTask);
   });
 
-  it('keeps the current selection when a range mutation fails', async () => {
-    const rendered = renderCalendar();
-    vi.mocked(rendered.actions.setTaskRange).mockResolvedValueOnce(null);
+  it('keeps the current selection when a move fails', async () => {
+    const { actions, onTaskSelect, onStaffSelect } = renderCalendar();
+    vi.mocked(actions.setTaskRange).mockResolvedValueOnce(null);
 
-    await act(async () => calendarState.props?.onItemMove?.({
-      row: staffMember,
-      destinationRow: coworker,
-      record: task,
-      originalRange: { start: task.startDate, end: task.dueDate },
-      nextRange: { start: '2026-08-12', end: '2026-08-14' },
-    }));
+    await act(async () => calendarState.props?.onItemMove?.(drop));
 
-    expect(rendered.onTaskSelect).not.toHaveBeenCalled();
-    expect(rendered.onStaffSelect).not.toHaveBeenCalled();
+    expect(onTaskSelect).not.toHaveBeenCalled();
+    expect(onStaffSelect).not.toHaveBeenCalled();
   });
 
-  it('updates full buffered rows through mutation callbacks after saves and deletes', async () => {
+  it('updates its tasks after saves and deletes', async () => {
     const { calendarCacheRef, unmount } = renderCalendar();
     act(() => calendarState.props!.onInitialPeriods!(buildInitialDayPeriods('2026-08-10', 3)));
     await waitFor(() => expect(calendarState.props!.records['staff-1']).toEqual([task]));
