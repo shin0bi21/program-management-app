@@ -60,20 +60,17 @@ code hasn't changed, use **Re-run failed jobs** instead.
 Once the required checks pass, merge the pull request into `develop`.
 
 Releases are a separate pull request from `develop` to `main`, merged with a
-regular merge commit. It runs only the deploy rehearsal, production image builds,
-and Compose validation, because every change in it already passed on `develop`.
-Merging into `main` deploys to production.
+regular merge commit. It runs only the production image builds and Compose
+validation, plus the deploy rehearsal when deploy files changed, because every
+change in it already passed on `develop`. Merging into `main` deploys to
+production.
 
 ### The Deploy Rehearsal
 
-`Deploy Rehearsal` runs the real deploy script on a temporary machine, so a broken
-deploy is caught before it reaches the server. It:
-
-1. Deploys the current `main`.
-2. Deploys your change over it, then checks that the site loads and data is kept.
-3. Deploys again with nothing new and checks that nothing restarts.
-4. Deploys a broken migration and checks that the database is restored.
-5. Deploys a fix and checks that it recovers.
+`Deploy Rehearsal` runs the real deploy script in a sandbox, a temporary machine
+with its own containers and database, so a broken deploy is caught before it
+reaches the server. It deploys the current `main`, deploys your change over it,
+then checks that the site loads and data is kept.
 
 It starts with an empty database, so it can't catch a migration that fails only on
 production's data. It also doesn't use the server's own settings or certificate.
