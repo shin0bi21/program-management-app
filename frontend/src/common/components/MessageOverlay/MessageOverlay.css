@@ -1,13 +1,27 @@
-.message-overlay {
-  position: absolute;
+.message-layer {
+  position: fixed;
   z-index: 20;
   top: var(--space-4);
   left: 50%;
+  display: grid;
   width: min(560px, calc(100% - 2rem));
+  gap: var(--space-2);
+  transform: translateX(-50%);
+}
+
+@media (max-width: 768px) {
+  /* Clears the 52px mobile navigation bar. */
+  .message-layer {
+    top: calc(52px + var(--space-2));
+  }
+}
+
+.message-overlay {
+  position: relative;
+  width: 100%;
   max-height: min(50vh, 360px);
   padding: 14px 44px 14px 16px;
   overflow-y: auto;
-  transform: translateX(-50%);
   border: 1px solid var(--color-danger-border);
   border-radius: 8px;
   background: var(--color-danger-bg);
@@ -17,13 +31,6 @@
 
 :where(.message-overlay) {
   color: var(--color-danger);
-}
-
-.message-overlay.inline {
-  position: relative;
-  inset: auto;
-  width: 100%;
-  transform: none;
 }
 
 .message-overlay > ul {

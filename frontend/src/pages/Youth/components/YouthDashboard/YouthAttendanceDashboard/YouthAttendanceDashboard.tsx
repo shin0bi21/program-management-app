@@ -32,7 +32,7 @@ export default function YouthAttendanceDashboard({ queryKey, youthId, youth, can
 
   let content: ReactNode = null;
   if (error) {
-    content = <MessageOverlay inline messages={[{
+    content = <MessageOverlay messages={[{
       message: 'Attendance unavailable',
       action: { label: 'Retry', onClick: () => { void retry(); } },
     }]} />;

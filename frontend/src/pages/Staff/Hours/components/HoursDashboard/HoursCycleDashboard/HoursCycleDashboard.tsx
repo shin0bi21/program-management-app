@@ -52,7 +52,7 @@ export default function HoursCycleDashboard({
 
   let content: ReactNode;
   if (queryError) {
-    content = <MessageOverlay inline messages={[{
+    content = <MessageOverlay messages={[{
       message: 'Cycle hours unavailable',
       details: error ?? undefined,
       action: { label: 'Retry', onClick: query.refetch },

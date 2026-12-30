@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import './MessageOverlay.css';
@@ -20,21 +21,27 @@ export type MessageValue = string | MessageItem | readonly MessageItem[] | null 
 
 interface MessageOverlayProps {
   messages: readonly MessageValue[];
-  dismissLabel?: string;
   inline?: boolean;
 }
 
+// Shared by every page and outside the React tree, so any component can show messages without a provider.
+const messageLayer = document.createElement('div');
+messageLayer.className = 'message-layer';
+document.body.append(messageLayer);
+
 /**
- * Displays messages with optional recovery actions.
- * @param props.messages - Message text, detailed messages, or groups from different page areas.
+ * Displays a component's messages, with optional recovery actions, in the app-level message layer.
+ * The component owns when its messages show and what their actions do; they leave the layer when it unmounts.
+ * @param props.messages - Message text, detailed messages, or groups of messages.
  * Empty entries are ignored; the first item for each text/severity pair wins. The group
  * announces as an alert if any error is present, otherwise as status. Dismissal tracks
  * severity, text, details, and action labels; clearing all messages resets it. Callers
  * supply user-facing copy and handle action requests, failures, and pending state.
- * @param props.inline - Keeps the message within the content layout instead of positioning it above.
+ * @param props.inline - Shows the messages in place. Use inside modals, whose focus trap keeps
+ * keyboard users from reaching the layer.
  * @example <MessageOverlay messages={[loadError, { message: 'Order changed', severity: 'warning', action: refreshAction }]} />
  */
-export default function MessageOverlay({ messages, dismissLabel = 'Dismiss messages', inline = false }: MessageOverlayProps) {
+export default function MessageOverlay({ messages, inline = false }: MessageOverlayProps) {
   const [dismissedSignature, setDismissedSignature] = useState<string | null>(null);
   const visibleMessages = useMemo(() => {
     const items: MessageItem[] = [];
@@ -73,18 +80,18 @@ export default function MessageOverlay({ messages, dismissLabel = 'Dismiss messa
 
   if (!visibleMessages.length || signature === dismissedSignature) return null;
 
-  const classes = ['message-overlay', tone, inline && 'inline'];
+  const classes = ['message-overlay', tone];
   if (tone === 'warning') classes.push('text-warning');
   if (tone === 'pending') classes.push('text-info');
 
-  return <div
+  const overlay = <div
     className={classes.filter(Boolean).join(' ')}
     role={tone === 'error' ? 'alert' : 'status'}
   >
     {(tone === 'error' || tone === 'warning') && <button
       type="button"
       className="close"
-      aria-label={dismissLabel}
+      aria-label="Dismiss messages"
       onClick={() => setDismissedSignature(signature)}
     >×</button>}
     {tone === 'pending' && <LoadingSpinner size="sm" />}
@@ -94,6 +101,8 @@ export default function MessageOverlay({ messages, dismissLabel = 'Dismiss messa
         <MessageContent item={item} />
       </li>)}</ul>}
   </div>;
+
+  return inline ? overlay : createPortal(overlay, messageLayer);
 }
 
 /**

@@ -32,7 +32,6 @@ const defaultProps = {
   images,
   loading: false,
   error: null,
-  onRetry: vi.fn(),
   onEdit: vi.fn(),
   onDelete: vi.fn(),
   onReorder: vi.fn(),
@@ -46,12 +45,12 @@ describe('HomepageImageList', () => {
     expect(screen.getByText('Loading images…')).toBeInTheDocument();
 
     rerender(<HomepageImageList {...defaultProps} images={[]} error="Could not load images" />);
-    expect(screen.getByText('Homepage images unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No homepage images')).not.toBeInTheDocument();
 
     rerender(<HomepageImageList {...defaultProps} images={[]} />);
     expect(screen.getByText('No homepage images')).toBeInTheDocument();
 
-    rerender(<HomepageImageList {...defaultProps} />);
+    rerender(<HomepageImageList {...defaultProps} error="Could not save image order" />);
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
   });
 

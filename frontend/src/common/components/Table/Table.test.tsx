@@ -3,7 +3,6 @@ import { functionalUpdate, type CellContext } from '@tanstack/react-table';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeListQuery } from '../../../tests/factories/listQuery';
-import PageContainer from '../PageContainer/PageContainer';
 import Table, { type TableColumnDef } from './Table';
 import { ACTIONS_COLUMN, type TABLE_FEATURES } from './table.utils';
 
@@ -28,7 +27,7 @@ describe('Table', () => {
   it('shows retry for a refresh failure and refresh for an out-of-order warning', () => {
     const retry = vi.fn<() => void>();
     const refresh = vi.fn<() => void>();
-    render(<PageContainer title="Accounts" ariaLabel="Accounts page" table={<Table
+    render(<Table
       label="Accounts"
       columns={columns}
       query={makeListQuery([{ id: 'one', name: 'Avery' }], {
@@ -36,10 +35,9 @@ describe('Table', () => {
         retry,
         refreshNotice: { refreshing: false, onRefresh: refresh },
       })}
-    />} />);
+    />);
 
     const alert = screen.getByRole('alert');
-    expect(alert.parentElement).toHaveAttribute('data-page-messages');
     expect(alert).toHaveTextContent('Could not refresh accounts');
     expect(alert).toHaveTextContent('This table’s data is out of order.');
     fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }));
@@ -50,8 +48,8 @@ describe('Table', () => {
 
   it('keeps loaded rows with an explicit load-more recovery action', () => {
     const retry = vi.fn<() => void>();
-    render(<PageContainer title="Accounts" ariaLabel="Accounts page" table={<Table label="Accounts" columns={columns}
-      query={makeListQuery([{ id: 'one', name: 'Avery' }], { nextPageError: 'Could not load more rows', retryNextPage: retry })} />} />);
+    render(<Table label="Accounts" columns={columns}
+      query={makeListQuery([{ id: 'one', name: 'Avery' }], { nextPageError: 'Could not load more rows', retryNextPage: retry })} />);
 
     expect(screen.getByText('Avery')).toBeInTheDocument();
     expect(screen.getByText('More rows unavailable')).toBeInTheDocument();
@@ -248,11 +246,11 @@ describe('Table', () => {
 
   it('replaces the empty message with a load failure and retry', () => {
     const onRetry = vi.fn<() => void>();
-    render(<PageContainer title="Accounts" ariaLabel="Accounts page" table={<Table
+    render(<Table
       label="Accounts"
       columns={columns}
       query={makeListQuery([], { error: 'Could not load accounts', retry: onRetry })}
-    />} />);
+    />);
 
     expect(screen.getByText('Accounts unavailable')).toBeInTheDocument();
     expect(screen.queryByText('No accounts found')).not.toBeInTheDocument();

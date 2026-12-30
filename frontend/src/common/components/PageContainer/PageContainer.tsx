@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import FilterCard, { type FilterCardValues } from '../FilterCard/FilterCard';
 import type { FilterCardCategory } from '../FilterCard/types';
 import PageHeader from '../PageHeader/PageHeader';
-import MessageOverlay, { type MessageValue } from '../MessageOverlay/MessageOverlay';
 import SearchInput from '../SearchInput/SearchInput';
 import ViewMenu from '../ViewMenu/ViewMenu';
 import './PageContainer.css';
@@ -40,7 +39,6 @@ type PageContainerProps<Filters extends FilterCardValues> = PageContent<Filters>
   ariaLabel: string;
   fillViewport?: boolean;
   actions?: ReactNode;
-  messages?: readonly MessageValue[];
   dashboardContainer?: ReactNode;
   search?: PageSearch;
 };
@@ -51,8 +49,8 @@ const VIEW_OPTIONS = [
 ];
 
 /**
- * Displays a page with its header, messages, dashboards, and content or collection views.
- * The header, messages, dashboards, tables, and calendars mount immediately; search and filter
+ * Displays a page with its header, dashboards, and content or collection views.
+ * The header, dashboards, tables, and calendars mount immediately; search and filter
  * menus wait until preferences are ready. Each view owns its own loading state.
  * @param props.preferences - Readiness, applied search, filters, and the current view. Defaults to ready when omitted.
  * @param props.ariaLabel - Name announced for the page's main content.
@@ -69,7 +67,6 @@ export default function PageContainer<Filters extends FilterCardValues = FilterC
   ariaLabel,
   fillViewport = false,
   actions,
-  messages = [],
   preferences,
   dashboardContainer,
   search: searchConfig,
@@ -130,9 +127,6 @@ export default function PageContainer<Filters extends FilterCardValues = FilterC
           options={VIEW_OPTIONS}
         /> : undefined}
       />
-      <div className="page-messages" data-page-messages>
-        <MessageOverlay inline dismissLabel="Dismiss page messages" messages={messages} />
-      </div>
       {dashboardContainer != null && <aside className="dashboard-container">{dashboardContainer}</aside>}
       {children !== undefined ? children : <div className="page-body">{content}</div>}
     </main>

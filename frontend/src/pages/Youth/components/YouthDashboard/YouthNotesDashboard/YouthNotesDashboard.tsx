@@ -30,7 +30,7 @@ export default function YouthNotesDashboard({
 
   let content: ReactNode;
   if (!selected) content = <p className="empty">Select a row to view notes.</p>;
-  else if (error) content = <MessageOverlay inline messages={[{
+  else if (error) content = <MessageOverlay messages={[{
     message: 'Profile notes unavailable',
     details: error,
     action: { label: 'Retry', onClick: retry },

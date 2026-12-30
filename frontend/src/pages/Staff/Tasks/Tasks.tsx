@@ -1,5 +1,5 @@
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
-import type { MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
+import MessageOverlay, { type MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
 import Button from '../../../common/components/Button/Button';
 import TaskCalendar from './components/TaskCalendar/TaskCalendar';
 import TaskOverviewDashboard from './components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard';
@@ -101,15 +101,17 @@ export default function Tasks() {
 
   const addTaskAction = canWrite ? <Button onClick={() => actions.add({})}>+ Add</Button> : undefined;
 
-  return <PageContainer
-    title="Tasks"
-    ariaLabel="Task overview and assignments"
-    messages={pageMessages}
-    preferences={preferences}
-    search={{ label: 'Search tasks', placeholder: 'Search tasks' }}
-    dashboardContainer={dashboardContainer}
-    table={table}
-    calendar={calendar}
-    actions={addTaskAction}
-  />;
+  return <>
+    <MessageOverlay messages={pageMessages} />
+    <PageContainer
+      title="Tasks"
+      ariaLabel="Task overview and assignments"
+      preferences={preferences}
+      search={{ label: 'Search tasks', placeholder: 'Search tasks' }}
+      dashboardContainer={dashboardContainer}
+      table={table}
+      calendar={calendar}
+      actions={addTaskAction}
+    />
+  </>;
 }

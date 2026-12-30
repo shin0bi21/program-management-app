@@ -1,6 +1,6 @@
 import { useAuth } from '../../../auth/session';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
-import type { MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
+import MessageOverlay, { type MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
 import Button from '../../../common/components/Button/Button';
 import SessionAttendanceDashboard from './components/SessionDashboard/SessionAttendanceDashboard/SessionAttendanceDashboard';
 import SessionNotesDashboard from './components/SessionDashboard/SessionNotesDashboard/SessionNotesDashboard';
@@ -112,18 +112,20 @@ export default function Sessions() {
     <Button onClick={() => actions.add({ programId: selection.selectedProgram?.id })}>+ Add</Button>
   ) : undefined;
 
-  return <PageContainer
-    title="Sessions"
-    ariaLabel={preferences.view === 'table' ? 'Programming sessions and overview' : 'Programming calendar and overview'}
-    messages={pageMessages}
-    preferences={preferences}
-    search={{
-      label: 'Search sessions',
-      placeholder: 'Search titles, descriptions, or program cycles',
-    }}
-    dashboardContainer={dashboardContainer}
-    table={table}
-    calendar={calendar}
-    actions={addSessionAction}
-  />;
+  return <>
+    <MessageOverlay messages={pageMessages} />
+    <PageContainer
+      title="Sessions"
+      ariaLabel={preferences.view === 'table' ? 'Programming sessions and overview' : 'Programming calendar and overview'}
+      preferences={preferences}
+      search={{
+        label: 'Search sessions',
+        placeholder: 'Search titles, descriptions, or program cycles',
+      }}
+      dashboardContainer={dashboardContainer}
+      table={table}
+      calendar={calendar}
+      actions={addSessionAction}
+    />
+  </>;
 }

@@ -1,4 +1,4 @@
-// Scope: verifies page-level error presentation, actions, and dismissal behavior.
+// Scope: verifies message placement, presentation, actions, and dismissal behavior.
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -8,6 +8,23 @@ describe('MessageOverlay', () => {
   it('renders nothing when no errors are present', () => {
     render(<MessageOverlay messages={[null, undefined, false, '']} />);
 
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('leaves its component for the shared layer unless inline, and clears on unmount', () => {
+    const view = render(<>
+      <MessageOverlay messages={['Unable to load tasks.']} />
+      <MessageOverlay messages={['Unable to load hours.']} />
+      <MessageOverlay inline messages={['Could not save changes.']} />
+    </>);
+
+    const [saveAlert, taskAlert, hoursAlert] = ['Could not save changes.', 'Unable to load tasks.', 'Unable to load hours.']
+      .map(message => screen.getByText(message).closest('[role="alert"]'));
+    expect(view.container).toContainElement(saveAlert as HTMLElement);
+    expect(view.container).not.toContainElement(taskAlert as HTMLElement);
+    expect(taskAlert?.parentElement).toBe(hoursAlert?.parentElement);
+
+    view.unmount();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 

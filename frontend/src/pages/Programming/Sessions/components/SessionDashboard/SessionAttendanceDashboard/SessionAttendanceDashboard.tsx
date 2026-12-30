@@ -29,7 +29,7 @@ export default function SessionAttendanceDashboard({
   let content: ReactNode;
   if (session) {
     if (query.error) {
-      content = <MessageOverlay inline messages={[{
+      content = <MessageOverlay messages={[{
         message: 'Session attendance unavailable',
         action: { label: 'Retry', onClick: query.refetch },
       }]} />;
