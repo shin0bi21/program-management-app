@@ -11,8 +11,8 @@ is to give the feature its permissions and policies:
 | Policy | Which records a user may see or change | Scopes and guards in the feature's `policies/` file |
 
 This guide walks you through planning access, adding the permission, and writing
-each policy. The scaffold already created the feature's
-`common/policies/<feature>.policies.ts` with its permission type.
+each policy. The scaffold already created a stub at
+`common/policies/<domain>.policies.ts`.
 
 :::note[Common patterns]
 This guide covers the common patterns: permissions, record guards, and read and
@@ -38,7 +38,7 @@ The first answer becomes a **permission**. The rest become **policies**.
 
 ## Step 2: Add the Permission
 
-The generated policy file holds the feature's permission type:
+Start the policy file with the feature's permission type:
 
 ```ts
 export type BudgetPermission = 'read:budgets' | 'write:budgets';
