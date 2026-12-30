@@ -18,7 +18,7 @@ interface SessionCalendarProps {
   ready?: boolean;
   revision?: number;
   filters: SessionFilters;
-  dateRange?: DateRange | null;
+  dateRange?: DateRange;
   programs: Program[];
   cycles: readonly CycleReference[];
   canWrite: boolean;
@@ -51,10 +51,11 @@ export default function SessionCalendar({
   const calendar = useSessionCalendarData(filters, dateRange, cycles, calendarCacheRef, ready, revision);
 
   const visiblePrograms = useMemo(() => {
+    if (!dateRange) return [];
     if (!programIds.length) return programs;
 
     return programs.filter(program => programIds.includes(program.id));
-  }, [programIds, programs]);
+  }, [dateRange, programIds, programs]);
 
   const getItem = useCallback((session: Session) => ({
     ...buildSessionItem(session, {
@@ -75,7 +76,7 @@ export default function SessionCalendar({
   return (
     <TimelineCalendar
       ariaLabel="Sessions calendar"
-      dateRange={dateRange ?? undefined}
+      dateRange={dateRange}
       position={position}
       onPositionChange={setPosition}
       onPeriodsBuilt={calendar.onPeriodsBuilt}

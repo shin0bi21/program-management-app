@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { getErrorMessage } from '../../../../../http/errors';
 import { DataBuffer, type DataBufferOptions } from './DataBuffer';
+import type { DateRange } from '../../../../utils/dateRange';
 import type { CalendarPeriod, CalendarRecord, RowRecords } from '../../types';
 
 type BufferLoadKey = 'initial' | 'left' | 'right' | 'reset';
@@ -8,8 +9,8 @@ type BufferLoadKey = 'initial' | 'left' | 'right' | 'reset';
 interface UseDataBufferOptions<TRecord extends CalendarRecord>
   extends Pick<DataBufferOptions<TRecord>, 'load' | 'getRowId' | 'getRange'> {
   errorMessage?: string;
-  enabled?: boolean;
-  rangeKey?: string;
+  ready?: boolean;
+  dateRange: DateRange | undefined;
   resetKey?: string;
 }
 
@@ -24,9 +25,11 @@ interface UseDataBufferOptions<TRecord extends CalendarRecord>
  * @param options.getRowId - Resource row that shows a record, such as its assigned staff ID.
  * @param options.getRange - Ordered first and last days a record occupies, both included.
  * @param options.errorMessage - Fallback when a failure supplies no message.
- * @param options.enabled - Gates requests until true; initialize is undefined until then, so the calendar reports the days it shows at that point.
- * @param options.rangeKey - Identifies the calendar's date bounds; changing it waits for fresh periods.
- * @param options.resetKey - Changing this value within the same rangeKey clears data and reloads the window.
+ * @param options.ready - Whether the inputs to load have settled; the calendar shows as loading until then.
+ * @param options.dateRange - The calendar's date bounds; changing them waits for fresh periods. Without them
+ * nothing is requested, so a ready calendar is not loading.
+ * Until ready with dates, initialize is undefined, so the calendar reports the days it shows at that point.
+ * @param options.resetKey - Changing this value within the same date bounds clears data and reloads the window.
  * The buffer keeps at most 250 days, so the rendered range plus its 84 extra days must fit.
  * @returns Immutable records by row,
  * the first outstanding failure message (or null), and loading/retry/update/delete callbacks.
@@ -37,10 +40,13 @@ export function useDataBuffer<TRecord extends CalendarRecord>({
   getRowId,
   getRange,
   errorMessage = 'Unable to load calendar data',
-  enabled = true,
-  rangeKey,
+  ready = true,
+  dateRange,
   resetKey,
 }: UseDataBufferOptions<TRecord>) {
+  const enabled = ready && Boolean(dateRange);
+  const rangeKey = dateRange ? `${dateRange.start}:${dateRange.end}` : '';
+
   // 1. State and refs.
   const [records, setRecords] = useState<RowRecords<TRecord>>({});
   const [error, setError] = useState<string | null>(null);
@@ -262,7 +268,7 @@ export function useDataBuffer<TRecord extends CalendarRecord>({
 
   return {
     records,
-    loading,
+    loading: !ready || (Boolean(dateRange) && loading),
     error,
     initialize: enabled ? initialize : undefined,
     onPeriodsBuilt,

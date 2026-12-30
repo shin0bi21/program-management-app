@@ -14,27 +14,28 @@ interface TestRecord {
 
 type BufferOptions = Parameters<typeof useDataBuffer<TestRecord>>[0];
 
-const placement: Pick<BufferOptions, 'getRowId' | 'getRange'> = {
+const placement: Pick<BufferOptions, 'getRowId' | 'getRange' | 'dateRange'> = {
+  dateRange: { start: '2026-01-01', end: '2027-12-31' },
   getRowId: record => record.rowId,
   getRange: record => ({ start: record.date, end: record.date }),
 };
 
 describe('useDataBuffer', () => {
   // 1. Gating, lifecycle, and cleanup.
-  it('accepts initial periods only once enabled', async () => {
+  it('accepts initial periods only once ready', async () => {
     const load = vi.fn<BufferOptions['load']>().mockResolvedValue([makeRecord('task-1')]);
     const boundedPeriods = buildInitialDayPeriods('2026-08-09', 1);
     const { result, rerender } = renderHook(
-      ({ enabled, resetKey }) => useDataBuffer<TestRecord>({ ...placement, load, enabled, resetKey }),
-      { initialProps: { enabled: false, resetKey: 'pending' } },
+      ({ ready, resetKey }) => useDataBuffer<TestRecord>({ ...placement, load, ready, resetKey }),
+      { initialProps: { ready: false, resetKey: 'pending' } },
     );
 
     expect(result.current.initialize).toBeUndefined();
-    rerender({ enabled: false, resetKey: 'pending-2' });
+    rerender({ ready: false, resetKey: 'pending-2' });
     expect(result.current.loading).toBe(true);
     expect(load).not.toHaveBeenCalled();
 
-    rerender({ enabled: true, resetKey: 'ready' });
+    rerender({ ready: true, resetKey: 'ready' });
     expect(load).not.toHaveBeenCalled();
 
     act(() => result.current.initialize!(boundedPeriods));
@@ -42,6 +43,25 @@ describe('useDataBuffer', () => {
     expect(result.current.loading).toBe(false);
     expect(load).toHaveBeenCalledOnce();
     expect(load.mock.calls[0][0].start).toBe('2026-06-28');
+  });
+
+  it('stops loading once ready without dates, then loads when dates arrive', async () => {
+    const load = vi.fn<BufferOptions['load']>().mockResolvedValue([makeRecord('task-1')]);
+    const { result, rerender } = renderHook(
+      ({ ready, dateRange }) => useDataBuffer<TestRecord>({ ...placement, load, ready, dateRange }),
+      { initialProps: { ready: false, dateRange: undefined as BufferOptions['dateRange'] } },
+    );
+    expect(result.current.loading).toBe(true);
+
+    rerender({ ready: true, dateRange: undefined });
+    expect(result.current.loading).toBe(false);
+    expect(result.current.initialize).toBeUndefined();
+
+    rerender({ ready: true, dateRange: placement.dateRange });
+    expect(result.current.loading).toBe(true);
+    act(() => result.current.initialize!(buildInitialDayPeriods('2026-08-09', 1)));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(load).toHaveBeenCalledOnce();
   });
 
   it('restarts an interrupted initialization during StrictMode effect replay', async () => {
@@ -97,21 +117,21 @@ describe('useDataBuffer', () => {
     expect(result.current.records.staff).toEqual([makeRecord('new')]);
   });
 
-  it('clears stale periods and waits for fresh initialize when rangeKey changes', async () => {
+  it('clears stale periods and waits for fresh initialize when the date range changes', async () => {
     const firstLoad = vi.fn<BufferOptions['load']>().mockResolvedValue([makeRecord('cycle-1')]);
     const secondLoad = vi.fn<BufferOptions['load']>().mockResolvedValue([makeRecord('cycle-2', { date: '2027-01-10' })]);
     const cycle1Periods = buildInitialDayPeriods('2026-08-09', 1);
     const cycle2Periods = buildInitialDayPeriods('2027-01-10', 1);
     const { result, rerender } = renderHook(
-      ({ load, rangeKey }) => useDataBuffer<TestRecord>({ ...placement, load, rangeKey, resetKey: 'same' }),
-      { initialProps: { load: firstLoad, rangeKey: '2026-07-01:2026-09-01' } },
+      ({ load, dateRange }) => useDataBuffer<TestRecord>({ ...placement, load, dateRange, resetKey: 'same' }),
+      { initialProps: { load: firstLoad, dateRange: { start: '2026-07-01', end: '2026-09-01' } } },
     );
 
     act(() => result.current.initialize!(cycle1Periods));
     await waitFor(() => expect(result.current.records.staff).toEqual([makeRecord('cycle-1')]));
     expect(result.current.loading).toBe(false);
 
-    rerender({ load: secondLoad, rangeKey: '2027-01-01:2027-03-01' });
+    rerender({ load: secondLoad, dateRange: { start: '2027-01-01', end: '2027-03-01' } });
 
     expect(result.current.loading).toBe(true);
     expect(result.current.records).toEqual({});

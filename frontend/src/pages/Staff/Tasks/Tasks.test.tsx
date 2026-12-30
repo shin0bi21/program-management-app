@@ -104,14 +104,15 @@ describe('Tasks', () => {
     expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
   });
 
-  it.each(['empty', 'failed'])('keeps the table available and blocks the calendar when cycles are %s', async state => {
+  it.each(['empty', 'failed'])('keeps both views available when cycles are %s', async state => {
     localStorage.setItem(`device-preferences:v1:${staffMember.id}:view:task-preferences`, JSON.stringify({ view: 'calendar' }));
     if (state === 'empty') vi.mocked(getCycleReferences).mockResolvedValue([]);
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle request failed'));
     renderTasks();
 
-    expect(await screen.findByText(state === 'empty' ? 'No cycles available.' : 'Unable to load cycles.')).toBeInTheDocument();
-    expect(screen.queryByTestId('task-calendar')).not.toBeInTheDocument();
+    await waitFor(() => expect(children.calendar?.ready).toBe(true));
+    expect(children.calendar?.dateRange).toBeUndefined();
+    expect(screen.getByRole('alert')).toHaveTextContent('Unable to load cycles.');
     act(() => pagePreferences().setView!('table'));
     expect(await screen.findByTestId('task-table')).toBeInTheDocument();
   });

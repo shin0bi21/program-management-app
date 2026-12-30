@@ -45,12 +45,6 @@
   border-radius: var(--radius-md);
 }
 
-.page-container > .page-body > .empty-state {
-  padding: 28px;
-  color: var(--color-body);
-  text-align: center;
-}
-
 @media (min-width: 769px) {
   .page-container {
     display: flex;

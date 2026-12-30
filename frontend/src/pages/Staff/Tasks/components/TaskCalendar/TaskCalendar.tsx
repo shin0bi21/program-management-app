@@ -20,7 +20,7 @@ interface TaskCalendarProps {
   ready?: boolean;
   staff: StaffReference[];
   filters: TaskFilters;
-  dateRange?: DateRange | null;
+  dateRange?: DateRange;
   canWrite: boolean;
   actions: Pick<ReturnType<typeof useTaskActions>, 'add' | 'edit' | 'delete' | 'setStatus' | 'setTaskRange'>;
   selection: Pick<ReturnType<typeof useTaskSelection>, 'selectedStaffId' | 'selectedTaskId' | 'selectTask' | 'selectStaff'>;
@@ -47,10 +47,11 @@ export default function TaskCalendar({
   const calendar = useTaskCalendarData(filters, calendarCacheRef, ready, dateRange);
 
   const visibleStaff = useMemo(() => {
+    if (!dateRange) return [];
     if (!staffIds.length) return staff;
 
     return staff.filter(staffMember => staffIds.includes(staffMember.id));
-  }, [staffIds, staff]);
+  }, [dateRange, staffIds, staff]);
 
   const getItem = useCallback((task: Task) => {
     const writable = canWrite && task.writable;
@@ -98,7 +99,7 @@ export default function TaskCalendar({
   return (
     <TimelineCalendar
       ariaLabel="Task calendar"
-      dateRange={dateRange ?? undefined}
+      dateRange={dateRange}
       position={position}
       onPositionChange={setPosition}
       onPeriodsBuilt={calendar.onPeriodsBuilt}

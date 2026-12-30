@@ -46,7 +46,8 @@ export default function Hours() {
 
   const pageMessages: MessageValue[] = [
     hasReferenceDataError ? 'Could not load Hours reference data.' : null,
-    cycleData.error ? {
+    // The calendar needs cycles, so finding none is reported like a failed load.
+    cycleData.error || cycleData.data?.length === 0 ? {
       message: 'Could not load program cycles.',
       details: 'Cycle filters and cycle-based totals may be unavailable.',
     } : null,
@@ -84,24 +85,19 @@ export default function Hours() {
       ready={preferences.ready}
     />
   );
-  const calendar = (() => {
-    if (preferences.ready && cycleData.error) return null;
-    if (preferences.ready && !preferences.dateRange) return <p className="empty-state">No cycles available.</p>;
-
-    return (
-      <HoursCalendar
-        ready={preferences.ready}
-        staff={staffRows}
-        cycles={cycleData.data ?? []}
-        filters={preferences.appliedFilters}
-        dateRange={preferences.dateRange}
-        canWrite={canWrite}
-        calendarCacheRef={actions.calendarCacheRef}
-        actions={actions}
-        selection={selection}
-      />
-    );
-  })();
+  const calendar = (
+    <HoursCalendar
+      ready={preferences.ready}
+      staff={staffRows}
+      cycles={cycleData.data ?? []}
+      filters={preferences.appliedFilters}
+      dateRange={preferences.dateRange}
+      canWrite={canWrite}
+      calendarCacheRef={actions.calendarCacheRef}
+      actions={actions}
+      selection={selection}
+    />
+  );
 
   const addHoursAction = canWrite ? (
     <Button aria-label="Add hours" onClick={() => actions.add({})}>+ Add</Button>
