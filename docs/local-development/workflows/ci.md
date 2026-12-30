@@ -25,7 +25,7 @@ CI looks at which files you changed and runs only the checks they affect:
 | Backend database, setup, or dependencies | The full backend suite |
 | Frontend code | Frontend tests related to your files, plus the build |
 | A `contracts/` file | Backend tests plus the full frontend suite and build |
-| Compose, nginx, or deploy files | A [deploy rehearsal](#the-deploy-rehearsal), production image builds, and Compose validation |
+| Compose, nginx, or deploy files | Deploy script tests, production image builds, and Compose validation |
 | Anything CI doesn't recognize | Everything |
 
 `scripts/ci/select-tests.ts` makes these choices. Skipped checks still show as
@@ -61,19 +61,8 @@ Once the required checks pass, merge the pull request into `develop`.
 
 Releases are a separate pull request from `develop` to `main`, merged with a
 regular merge commit. It runs only the production image builds and Compose
-validation, plus the deploy rehearsal when deploy files changed, because every
-change in it already passed on `develop`. Merging into `main` deploys to
-production.
-
-### The Deploy Rehearsal
-
-`Deploy Rehearsal` runs the real deploy script in a sandbox, a temporary machine
-with its own containers and database, so a broken deploy is caught before it
-reaches the server. It deploys the current `main`, deploys your change over it,
-then checks that the site loads and data is kept.
-
-It starts with an empty database, so it can't catch a migration that fails only on
-production's data. It also doesn't use the server's own settings or certificate.
+validation, because every change in it already passed on `develop`. Merging into
+`main` deploys to production.
 
 ## Other Workflows
 
