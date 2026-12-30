@@ -23,6 +23,7 @@ import './TimelineCalendar.css';
  * @param props.onRowSelect - Reports the selected resource and whether a row header or item selected it.
  * @param props.onItemMove - Saves an item's new date range and destination resource.
  * @param props.onItemResize - Saves an item's changed start or end date.
+ * @param props.error - Load failure reported with errorTitle and Retry; the calendar and its loaded items stay visible.
  * @param props.loading - Covers the calendar with one centered loading overlay while initial data loads.
  * @example With staff rows and task items, a May 1–3 task spans three day columns in its assignee's row.
  */
@@ -76,16 +77,13 @@ export default function TimelineCalendar<TRow extends CalendarRecord, TRecord ex
   const gridColumns = `${ROW_HEADER_WIDTH}px ${leadingPeriodWidth}px repeat(${periods.length}, ${PERIOD_WIDTH}px) ${trailingPeriodWidth}px`;
   const { today, refreshDate } = useToday();
 
-  if (error) {
-    return <MessageOverlay inline messages={[{
-      message: errorTitle,
-      details: error,
-      action: onRetry ? { label: 'Retry', onClick: onRetry } : undefined,
-    }]} />;
-  }
-
   return (
     <div className="timeline-calendar" aria-busy={loading || undefined}>
+      <MessageOverlay messages={[error && {
+        message: errorTitle,
+        details: error,
+        action: onRetry ? { label: 'Retry', onClick: onRetry } : undefined,
+      }]} />
       {loading && (
         <div className="timeline-calendar-loading" role="status" aria-label="Loading calendar">
           <LoadingSpinner label="Loading…" />

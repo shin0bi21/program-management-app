@@ -1,5 +1,6 @@
 import { useAuth } from '../../../auth/session';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
+import MessageOverlay from '../../../common/components/MessageOverlay/MessageOverlay';
 import Button from '../../../common/components/Button/Button';
 import ConfirmModal from '../../../common/components/ConfirmModal/ConfirmModal';
 
@@ -50,7 +51,6 @@ export default function Images() {
       images={homepage.images}
       loading={homepage.loading}
       error={homepage.error}
-      onRetry={homepage.refresh}
       onEdit={openEditor}
       onDelete={requestDelete}
       onReorder={homepage.reorderImages}
@@ -64,12 +64,14 @@ export default function Images() {
     <Button disabled={homepage.reordering} onClick={() => openEditor()}>+ Add</Button>
   );
 
-  return <PageContainer
+  return <>
+    <MessageOverlay messages={pageMessages} />
+    <PageContainer
       title="Images"
       fillViewport
       ariaLabel="Homepage image management"
-      messages={pageMessages}
       table={body}
       actions={addImageAction}
-  />;
+    />
+  </>;
 }

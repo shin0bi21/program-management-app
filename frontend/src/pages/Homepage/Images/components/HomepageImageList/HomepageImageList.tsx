@@ -3,7 +3,6 @@ import { faGripVertical } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 import ActionsMenu from '../../../../../common/components/ActionsMenu/ActionsMenu';
-import MessageOverlay from '../../../../../common/components/MessageOverlay/MessageOverlay';
 
 import type { HomepageImage } from '../../../../../../../backend/src/features/homepage/common/contracts/homepage.schemas';
 
@@ -13,7 +12,6 @@ interface HomepageImageListProps {
   images: HomepageImage[];
   loading: boolean;
   error: string | null;
-  onRetry: () => void;
   onEdit: (image: HomepageImage) => void;
   onDelete: (image: HomepageImage) => void;
   onReorder: (sourceImageId: string, targetImageId: string) => void | Promise<void>;
@@ -23,6 +21,7 @@ interface HomepageImageListProps {
 
 /**
  * Lists saved homepage images in display order; writers can drag rows to reorder and open edit or delete actions.
+ * @param props.error - Failure the page reports; an empty list then makes no claim that there are no images.
  * @param props.onReorder - Moves the dragged image into the drop target's position.
  * @param props.mutationsPending - Disables dragging and row actions while an order save is in flight.
  * @example <HomepageImageList images={images} loading={false} error={null} canWrite onReorder={reorderImages} … />
@@ -31,7 +30,6 @@ export default function HomepageImageList({
   images,
   loading,
   error,
-  onRetry,
   onEdit,
   onDelete,
   onReorder,
@@ -49,15 +47,8 @@ export default function HomepageImageList({
   let content;
   if (loading) {
     content = <p className="homepage-management-empty">Loading images…</p>;
-  } else if (error) {
-    content = (
-      <MessageOverlay inline messages={[{
-        message: 'Homepage images unavailable',
-        action: { label: 'Retry', onClick: onRetry },
-      }]} />
-    );
   } else if (!images.length) {
-    content = <p className="homepage-management-empty">No homepage images</p>;
+    content = error ? null : <p className="homepage-management-empty">No homepage images</p>;
   } else {
     content = (
       <>

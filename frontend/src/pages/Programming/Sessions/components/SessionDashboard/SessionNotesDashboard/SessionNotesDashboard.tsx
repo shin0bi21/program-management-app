@@ -66,7 +66,7 @@ export default function SessionNotesDashboard({
   let content: ReactNode;
   if (session) {
     if (query.error) {
-      content = <MessageOverlay inline messages={[{
+      content = <MessageOverlay messages={[{
         message: 'Session notes unavailable',
         action: { label: 'Retry', onClick: query.refetch },
       }]} />;

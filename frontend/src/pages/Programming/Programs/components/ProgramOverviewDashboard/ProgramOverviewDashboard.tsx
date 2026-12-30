@@ -81,13 +81,13 @@ export default function ProgramOverviewDashboard({
   }
   let message: ReactNode;
   if (error) {
-    message = <MessageOverlay inline messages={[{
+    message = <MessageOverlay messages={[{
       message: 'Program enrollments unavailable',
       details: error,
       action: { label: 'Retry', onClick: query.refresh },
     }]} />;
   } else if (reportError) {
-    message = <MessageOverlay inline messages={[{
+    message = <MessageOverlay messages={[{
       message: 'Attendance report unavailable',
       details: reportError,
       action: { label: 'Retry', onClick: attendanceQuery.refetch },

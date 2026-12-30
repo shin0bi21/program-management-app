@@ -1,6 +1,6 @@
 import Button from '../../../common/components/Button/Button';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
-import type { MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
+import MessageOverlay, { type MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
 import HoursCalendar from './components/HoursCalendar/HoursCalendar';
 import HoursPayPeriodDashboard from './components/HoursDashboard/HoursPayPeriodDashboard/HoursPayPeriodDashboard';
 import HoursCycleDashboard from './components/HoursDashboard/HoursCycleDashboard/HoursCycleDashboard';
@@ -107,15 +107,17 @@ export default function Hours() {
     <Button aria-label="Add hours" onClick={() => actions.add({})}>+ Add</Button>
   ) : undefined;
 
-  return <PageContainer
-    ariaLabel="Hours Page"
-    title="Hours"
-    messages={pageMessages}
-    preferences={preferences}
-    search={{ label: 'Search hours', placeholder: 'Search hours' }}
-    dashboardContainer={dashboardContainer}
-    table={table}
-    calendar={calendar}
-    actions={addHoursAction}
-  />;
+  return <>
+    <MessageOverlay messages={pageMessages} />
+    <PageContainer
+      ariaLabel="Hours Page"
+      title="Hours"
+      preferences={preferences}
+      search={{ label: 'Search hours', placeholder: 'Search hours' }}
+      dashboardContainer={dashboardContainer}
+      table={table}
+      calendar={calendar}
+      actions={addHoursAction}
+    />
+  </>;
 }

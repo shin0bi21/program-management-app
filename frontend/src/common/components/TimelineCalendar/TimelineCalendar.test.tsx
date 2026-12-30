@@ -201,18 +201,17 @@ describe('TimelineCalendar', () => {
     expect(onPositionChange).toHaveBeenLastCalledWith({ date: '2026-08-22', offset: 0 });
   });
 
-  it('shows the load failure and retries from the calendar', () => {
+  it('reports a load failure with retry while the calendar stays visible', () => {
     const onRetry = vi.fn<NonNullable<CalendarProps['onRetry']>>();
     const { rerender } = renderCalendar({ error: 'Load failed', errorTitle: 'Hours calendar unavailable', onRetry });
 
     expect(screen.getByText('Hours calendar unavailable')).toBeInTheDocument();
     expect(screen.getByText('Load failed')).toBeInTheDocument();
-    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+    expect(screen.getByRole('grid', { name: 'Timeline calendar' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(onRetry).toHaveBeenCalledOnce();
 
     rerender(buildCalendar({ errorTitle: 'Hours calendar unavailable', onRetry }));
-    expect(screen.getByRole('grid', { name: 'Timeline calendar' })).toBeInTheDocument();
     expect(screen.queryByText('Hours calendar unavailable')).not.toBeInTheDocument();
   });
 

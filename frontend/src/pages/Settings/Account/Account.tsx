@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { getErrorMessage } from '../../../http/errors';
 import { apiUrl } from '../../../http/transport';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
+import MessageOverlay from '../../../common/components/MessageOverlay/MessageOverlay';
 import useAccountData from './hooks/data/useAccountData';
 import { deleteAccountPhoto, getAccountPhoto, uploadAccountPhoto } from './api/accountPhoto.api';
 import useAccountReferences from '../../Admin/Users/hooks/data/useAccountReferences';
@@ -74,9 +75,9 @@ export default function Account() {
     message: getErrorMessage(programData.error, 'Could not load programs'),
     action: { label: 'Retry', onClick: () => { void programData.refetch(); } },
   } : null;
-  const photoMessage = photoError ? { message: photoError } : null;
 
-  return <PageContainer title="My Account" ariaLabel="My Account" messages={[programError, photoMessage]}>
+  return <PageContainer title="My Account" ariaLabel="My Account">
+    <MessageOverlay messages={[programError, photoError]} />
     <div className="account-card">
       <div className="account-field account-photo-row">
         <span className="account-label">Photo</span>

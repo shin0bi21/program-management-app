@@ -28,14 +28,12 @@ describe('PageContainer', () => {
       title: 'Records',
       ariaLabel: 'Record overview',
       actions: <button onClick={onAdd}>Add record</button>,
-      messages: ['Reference options unavailable'],
       dashboardContainer: <Dashboard />,
       table: <TableView />,
       calendar: <CalendarView />,
     };
     const { rerender } = render(<PageContainer {...props} preferences={{ ...preferences, ready: false, view: 'table' }} />);
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Reference options unavailable');
     const dashboardContainer = screen.getByRole('complementary');
     expect(dashboardContainer).toHaveTextContent('Summary');
     expect(dashboardContainer.nextElementSibling).toHaveClass('page-body');

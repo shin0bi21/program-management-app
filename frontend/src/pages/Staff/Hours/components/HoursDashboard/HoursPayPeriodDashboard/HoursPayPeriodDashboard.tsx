@@ -42,7 +42,7 @@ export default function HoursPayPeriodDashboard({
 
   let content: ReactNode;
   if (queryError) {
-    content = <MessageOverlay inline messages={[{
+    content = <MessageOverlay messages={[{
       message: 'Pay-period hours unavailable',
       details: error ?? undefined,
       action: { label: 'Retry', onClick: query.refetch },

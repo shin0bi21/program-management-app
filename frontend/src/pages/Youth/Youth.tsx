@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useAuth } from '../../auth/session';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import Button from '../../common/components/Button/Button';
-import { type MessageValue } from '../../common/components/MessageOverlay/MessageOverlay';
+import MessageOverlay, { type MessageValue } from '../../common/components/MessageOverlay/MessageOverlay';
 import useProfileNotes from './components/ProfileNotes/useProfileNotes';
 import ContactDashboard from '../../common/features/ContactDashboard/ContactDashboard';
 import YouthAttendanceDashboard from './components/YouthDashboard/YouthAttendanceDashboard/YouthAttendanceDashboard';
@@ -111,14 +111,16 @@ export default function Youth() {
 
   const addYouthAction = canWrite ? <Button onClick={actions.addYouth}>+ Add</Button> : undefined;
 
-  return <PageContainer
-    title="Profiles"
-    ariaLabel="Youth profiles"
-    messages={pageMessages}
-    preferences={preferences}
-    search={{ label: 'Search youth', placeholder: 'Search youth, school, or program' }}
-    dashboardContainer={dashboardContainer}
-    table={body}
-    actions={addYouthAction}
-  />;
+  return <>
+    <MessageOverlay messages={pageMessages} />
+    <PageContainer
+      title="Profiles"
+      ariaLabel="Youth profiles"
+      preferences={preferences}
+      search={{ label: 'Search youth', placeholder: 'Search youth, school, or program' }}
+      dashboardContainer={dashboardContainer}
+      table={body}
+      actions={addYouthAction}
+    />
+  </>;
 }
