@@ -21,7 +21,7 @@ const sessionTypes: SessionReferenceData['sessionTypes'] = [
 
 describe('SessionModal', () => {
   beforeEach(() => {
-    vi.mocked(getSessionReferenceData).mockResolvedValue({ programs: [], sessionTypes });
+    vi.mocked(getSessionReferenceData).mockResolvedValue({ programs: [], sessionTypes, statuses: [] });
   });
 
   it('shows loading and recovers when the session options fail to load', async () => {
