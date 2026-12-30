@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useAuth } from '../../../auth/session';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
+import MessageOverlay from '../../../common/components/MessageOverlay/MessageOverlay';
 import Button from '../../../common/components/Button/Button';
 import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
 import type { Program } from '../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
@@ -49,20 +50,25 @@ export default function Programs() {
     />
   );
 
-  return <PageContainer
-    title="Programs"
-    ariaLabel="Programs and overview"
-    dashboardContainer={dashboardContainer}
-    messages={[assignments.error && { message: assignments.error, action: { label: 'Retry', onClick: assignments.refresh } }]}
-    table={<ProgramTable
-      assignments={assignments}
-      canWrite={canWritePrograms}
-      actions={actions}
-      queryKey={PROGRAM_TABLE_QUERY_KEY}
-      preferences={tablePreferences}
-      selectedProgramId={selectedProgram?.id}
-      onProgramSelect={setSelectedProgram}
-    />}
-    actions={canWritePrograms ? <Button onClick={actions.addProgram}>+ Add Program</Button> : undefined}
-  />;
+  return <>
+    <MessageOverlay messages={[assignments.error && {
+      message: assignments.error,
+      action: { label: 'Retry', onClick: assignments.refresh },
+    }]} />
+    <PageContainer
+      title="Programs"
+      ariaLabel="Programs and overview"
+      dashboardContainer={dashboardContainer}
+      table={<ProgramTable
+        assignments={assignments}
+        canWrite={canWritePrograms}
+        actions={actions}
+        queryKey={PROGRAM_TABLE_QUERY_KEY}
+        preferences={tablePreferences}
+        selectedProgramId={selectedProgram?.id}
+        onProgramSelect={setSelectedProgram}
+      />}
+      actions={canWritePrograms ? <Button onClick={actions.addProgram}>+ Add Program</Button> : undefined}
+    />
+  </>;
 }

@@ -1,5 +1,5 @@
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
-import type { MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
+import MessageOverlay, { type MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
 import Button from '../../../common/components/Button/Button';
 import TaskCalendar from './components/TaskCalendar/TaskCalendar';
 import TaskOverviewDashboard from './components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard';
@@ -51,7 +51,8 @@ export default function Tasks() {
     actions.actionError,
     preferences.error,
     hasReferenceDataError ? 'Could not load Tasks reference data.' : null,
-    cycleData.error ? {
+    // The calendar needs cycles, so finding none is reported like a failed load.
+    cycleData.error || cycleData.data?.length === 0 ? {
       message: 'Unable to load cycles.',
       details: 'Cycle date bounds could not be loaded.',
     } : null,
@@ -81,35 +82,32 @@ export default function Tasks() {
     />
   );
 
-  const calendar = (() => {
-    if (preferences.ready && cycleData.error) return null;
-    if (preferences.ready && !preferences.dateRange) return <p className="empty-state">No cycles available.</p>;
-
-    return (
-      <TaskCalendar
-        ready={preferences.ready}
-        staff={staffRows}
-        filters={preferences.appliedFilters}
-        dateRange={preferences.dateRange}
-        canWrite={canWrite}
-        actions={actions}
-        selection={selection}
-        calendarCacheRef={actions.calendarCacheRef}
-      />
-    );
-  })();
+  const calendar = (
+    <TaskCalendar
+      ready={preferences.ready}
+      staff={staffRows}
+      filters={preferences.appliedFilters}
+      dateRange={preferences.dateRange}
+      canWrite={canWrite}
+      actions={actions}
+      selection={selection}
+      calendarCacheRef={actions.calendarCacheRef}
+    />
+  );
 
   const addTaskAction = canWrite ? <Button onClick={() => actions.add({})}>+ Add</Button> : undefined;
 
-  return <PageContainer
-    title="Tasks"
-    ariaLabel="Task overview and assignments"
-    messages={pageMessages}
-    preferences={preferences}
-    search={{ label: 'Search tasks', placeholder: 'Search tasks' }}
-    dashboardContainer={dashboardContainer}
-    table={table}
-    calendar={calendar}
-    actions={addTaskAction}
-  />;
+  return <>
+    <MessageOverlay messages={pageMessages} />
+    <PageContainer
+      title="Tasks"
+      ariaLabel="Task overview and assignments"
+      preferences={preferences}
+      search={{ label: 'Search tasks', placeholder: 'Search tasks' }}
+      dashboardContainer={dashboardContainer}
+      table={table}
+      calendar={calendar}
+      actions={addTaskAction}
+    />
+  </>;
 }

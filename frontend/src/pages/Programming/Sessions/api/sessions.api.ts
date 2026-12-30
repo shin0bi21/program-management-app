@@ -1,6 +1,6 @@
-import type { CreateSessionInput, Session, SessionFilters, SessionReferenceData, SetSessionInput } from '../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { Session, SessionFilters, SessionReferenceData, SetSessionInput } from '../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import type { SessionNote, SessionNoteReferenceData, SetSessionNoteInput } from '../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
-import type { SessionRosterMember, SetSessionAttendanceInput, SetSessionAttendanceResult } from '../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
+import type { SessionRosterMember, SetSessionAttendanceInput } from '../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import { apiClient, type RequestOptions } from '../../../../http/client';
 
 /**
@@ -14,13 +14,11 @@ export function getSessionReferenceData(opts?: RequestOptions): Promise<SessionR
 
 /**
  * Creates or updates a session; its program is fixed once created.
- * @param data - Creation fields with a program ID, or every editable field on edit.
+ * @param data - Complete session fields.
  * @param id - Saved session ID to update; omit it to create a session.
  * @example await setSession(data, sessionId) // replaces the session's saved fields
  */
-export function setSession(data: CreateSessionInput): Promise<Session>;
-export function setSession(data: SetSessionInput, id: Session['id']): Promise<Session>;
-export function setSession(data: CreateSessionInput | SetSessionInput, id?: Session['id']): Promise<Session> {
+export function setSession(data: SetSessionInput, id?: Session['id']): Promise<Session> {
   if (id) return apiClient.put<Session>(`/sessions/${id}`, data);
 
   return apiClient.post<Session>('/sessions', data);
@@ -46,7 +44,7 @@ export function getSessionRoster(sessionId: string, opts?: RequestOptions): Prom
 }
 
 /**
- * Saves attendance records for a session and returns updated roster and rollups.
+ * Replaces the attendance records saved for a session.
  * @param sessionId - Session whose attendance is being saved.
  * @param records - Complete attendance selections to persist.
  * @example setSessionAttendance('session-1', records)
@@ -54,8 +52,8 @@ export function getSessionRoster(sessionId: string, opts?: RequestOptions): Prom
 export function setSessionAttendance(
   sessionId: string,
   records: SetSessionAttendanceInput['records'],
-): Promise<SetSessionAttendanceResult> {
-  return apiClient.put<SetSessionAttendanceResult>(`/sessions/${sessionId}/attendance`, { records });
+): Promise<void> {
+  return apiClient.put<void>(`/sessions/${sessionId}/attendance`, { records });
 }
 
 /**

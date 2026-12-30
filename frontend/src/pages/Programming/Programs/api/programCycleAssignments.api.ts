@@ -1,4 +1,4 @@
-import type { SetProgramEnrollmentsInput, ProgramEnrollmentYouth, SetProgramEnrollmentsResult } from '../../../../../../backend/src/features/programming/programs/enrollments/contracts/programEnrollments.schemas';
+import type { SetProgramEnrollmentsInput, ProgramEnrollmentYouth } from '../../../../../../backend/src/features/programming/programs/enrollments/contracts/programEnrollments.schemas';
 import type { ProgramCycleAssignment, ProgramCycleKey } from '../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import { apiClient, type RequestOptions } from '../../../../http/client';
 import type { Program } from '../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
@@ -42,8 +42,8 @@ export function getProgramCycleAssignments(
 export function setProgramEnrollments(
   assignment: ProgramCycleKey,
   data: SetProgramEnrollmentsInput,
-): Promise<SetProgramEnrollmentsResult> {
-  return apiClient.put<SetProgramEnrollmentsResult>(
+): Promise<void> {
+  return apiClient.put<void>(
     `/programs/${assignment.programId}/cycles/${assignment.cycleId}/enrollments`,
     data,
   );

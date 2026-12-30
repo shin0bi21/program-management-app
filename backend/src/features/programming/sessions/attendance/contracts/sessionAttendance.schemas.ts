@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import { attendanceStatusSchema } from '../../../../../common/contracts/validation/programming.ts';
-import { youthProfileSchema } from '../../../../youth/common/contracts/youth.schemas.ts';
-import { programCycleAssignmentSchema } from '../../../programs/common/contracts/programCycle.schemas.ts';
-import { sessionLinkedYouthSchema, sessionSchema } from '../../common/contracts/session.schemas.ts';
+import { sessionLinkedYouthSchema } from '../../common/contracts/session.schemas.ts';
 
 /** A youth on a session's roster with their saved attendance, if any. */
 const sessionRosterMemberSchema = sessionLinkedYouthSchema.extend({
@@ -27,17 +25,7 @@ export const saveAttendanceSchema = {
       { message: 'Attendance records must contain unique youth' },
     ),
   }),
-  // Youth and cycle rows are left out when the user cannot read them.
-  response: {
-    200: z.object({
-      roster: z.array(sessionRosterMemberSchema),
-      session: sessionSchema,
-      updatedYouth: z.array(youthProfileSchema).optional(),
-      updatedProgramCycle: programCycleAssignmentSchema.optional(),
-    }),
-  },
 };
 
 export type SessionRosterMember = z.infer<typeof sessionRosterMemberSchema>;
 export type SetSessionAttendanceInput = z.infer<typeof saveAttendanceSchema.body>;
-export type SetSessionAttendanceResult = z.infer<typeof saveAttendanceSchema.response[200]>;

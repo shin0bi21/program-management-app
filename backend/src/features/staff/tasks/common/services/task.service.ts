@@ -1,5 +1,5 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
-import { ConflictError, type ConstraintErrors } from '../../../../../common/errors.ts';
+import { ConflictError, ForbiddenError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { assertProgramChoice } from '../../../../../common/policies/program.policies.ts';
 import { assertStaffChoice, staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
@@ -18,6 +18,7 @@ import {
 
 const TASK_TABLE = 'tasks';
 const TASK_NOT_FOUND = 'Task not found';
+const TASK_FORBIDDEN = 'You can only change your own tasks';
 const TASK_CONSTRAINTS: ConstraintErrors = {
   fk_tasks_program_category: 'This category is not enabled for the selected program.',
 };
@@ -126,7 +127,7 @@ export function buildTaskFilters(filterValues: TaskFilters) {
  * Creates an open task, or updates a task while keeping its status, and returns the saved record.
  * @param input - Complete task fields.
  * @param user - User whose write access, and access to a newly chosen program or staff member, are checked.
- * @param id - Existing task to update; omit to create. Unknown or inaccessible IDs are 404.
+ * @param id - Existing task to update; omit to create. Unknown or unreadable IDs are 404, and read-only tasks are 403.
  * @example await setTask(input, user, taskId) // replaces the task's saved fields
  */
 export function setTask(input: SetTaskInput, user: SessionUser, id?: string): Promise<Task> {
@@ -165,7 +166,7 @@ export function setTaskStatus(id: string, status: TaskStatus, user: SessionUser)
 }
 
 /**
- * Deletes a task the user may write; unknown or unwritable tasks are 404.
+ * Deletes a task the user may write; unknown or unreadable tasks are 404, and read-only tasks are 403.
  * @param id - Task to delete.
  * @param user - User whose write access is checked.
  * @example deleteTask(taskId, user)
@@ -178,18 +179,12 @@ export async function deleteTask(id: string, user: SessionUser) {
 }
 
 /**
- * Locks and reads one task within the user's write scope; missing or unwritable rows are 404.
+ * Locks and reads one task the user may write; missing or unreadable rows are 404, and read-only rows are 403.
  * @example const task = await lockTask(trx, taskId, user)
  */
-function lockTask(trx: TransactionSql, taskId: string, user: SessionUser) {
-  return lockRow(
-    trx,
-    TASK_TABLE,
-    taskId,
-    () => getTaskRows(user, trx`
-      task.id = ${taskId}
-      AND ${staffWriteScope(user, 'write:tasks', trx`task.staff_id`)}
-    `, trx),
-    TASK_NOT_FOUND,
-  );
+async function lockTask(trx: TransactionSql, taskId: string, user: SessionUser) {
+  const task = await lockRow(trx, TASK_TABLE, taskId, () => getTaskRows(user, trx`task.id = ${taskId}`, trx), TASK_NOT_FOUND);
+  if (!task.writable) throw new ForbiddenError(TASK_FORBIDDEN);
+
+  return task;
 }

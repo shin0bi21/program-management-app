@@ -57,7 +57,7 @@ export default function LeadNotesDashboard({
   if (!lead) {
     content = <p className="empty">Select a lead to view follow-up notes.</p>;
   } else if (notes.error) {
-    content = <MessageOverlay inline messages={[{
+    content = <MessageOverlay messages={[{
       message: 'Follow-up notes unavailable',
       action: { label: 'Retry', onClick: notes.retry },
     }]} />;

@@ -4,12 +4,16 @@ import { useQuery } from '@tanstack/react-query';
 
 import { getAge } from '../../../../../common/utils/time';
 import { getProgramCycleAssignments } from '../../../../Programming/Programs/api/programCycleAssignments.api';
+import type { Lead } from '../../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import { getErrorMessage } from '../../../../../http/errors';
 
-import type { SignUpLeadModalProps } from '../SignUpLeadModal';
-
 const noProgramCycles: ProgramCycleAssignment[] = [];
+
+export interface UseSignUpLeadModalOptions {
+  queryKey: readonly unknown[];
+  lead: Lead;
+}
 
 interface SignUpLeadFormValues {
   /** `${programId}:${cycleId}` of the chosen enrollment, or '' to sign up without enrolling. */
@@ -17,7 +21,7 @@ interface SignUpLeadFormValues {
 }
 
 /** Loads program cycles and resolves the selected enrollment from the mounted form. */
-export default function useSignUpLeadModal({ queryKey, lead }: Pick<SignUpLeadModalProps, 'queryKey' | 'lead'>) {
+export default function useSignUpLeadModal({ queryKey, lead }: UseSignUpLeadModalOptions) {
   const form = useForm<SignUpLeadFormValues>({
     defaultValues: {
       programCycleKey: '',

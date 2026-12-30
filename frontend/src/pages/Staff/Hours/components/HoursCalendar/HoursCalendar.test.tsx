@@ -78,6 +78,7 @@ describe('HoursCalendar', () => {
     expect(props.rows).toEqual([staffMember]);
     expect(props.selectedRowId).toBe('staff-1');
     expect(props.getItem(sessionHours, staffMember).draggable).toBe(true);
+    expect(props.getItem({ ...sessionHours, writable: false }, staffMember).draggable).toBe(false);
     expect(props.canActivateRowCells?.(staffMember)).toBe(true);
     expect(props.canActivateRowCells?.(coworker)).toBe(false);
     props.onCellActivate?.({
@@ -105,11 +106,8 @@ describe('HoursCalendar', () => {
     expect(calendarState.props?.dateRange).toEqual({ start: '2026-08-01', end: '2026-08-31' });
     expect(calendarState.props?.errorTitle).toBe('Hours calendar unavailable');
     expect(getHoursCalendarData).toHaveBeenCalledWith({
-      filters: {
-        staffIds: ['staff-1'], categories: ['session'], programIds: ['program-1'],
-        cycleIds: ['cycle-1'], search: 'workshop',
-      },
-      dateRange: { start: '2026-08-01', end: '2026-08-31' },
+      staffIds: ['staff-1'], categories: ['session'], programIds: ['program-1'],
+      cycleIds: ['cycle-1'], search: 'workshop',
     }, {
       start: expect.any(String),
       end: expect.any(String),

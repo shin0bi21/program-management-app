@@ -2,7 +2,6 @@ import { apiClient, type RequestOptions } from '../../../../http/client';
 import type {
   Attendance,
   AttendanceQuery,
-  AttendanceReport,
 } from '../../../../../../backend/src/common/contracts/attendance.schemas';
 
 /**
@@ -27,15 +26,4 @@ export function getAttendance(
   if (filters.sessionId) params.set('sessionId', filters.sessionId);
   const query = params.size > 0 ? `?${params.toString()}` : '';
   return apiClient.get<Attendance>(`${path}${query}`, options);
-}
-
-/**
- * Renders a PDF from attendance already loaded by its dashboard.
- * @param data - Complete cycle attendance with the selected youth or all participants.
- * @param options - Request options, including cancellation when the viewer closes.
- * @example getAttendanceReportPdf(data, { signal }) // PDF without another attendance read
- */
-export function getAttendanceReportPdf(data: AttendanceReport, options?: RequestOptions): Promise<Blob> {
-  const { programId, cycleId } = data.programCycle;
-  return apiClient.postDownload(`/programs/${programId}/cycles/${cycleId}/reports/youth.pdf`, data, options);
 }

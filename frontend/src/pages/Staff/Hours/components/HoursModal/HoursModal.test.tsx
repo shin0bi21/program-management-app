@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
-import HoursModal, { type HoursModalData } from './HoursModal';
+import HoursModal, { type HoursModalProps } from './HoursModal';
 
 vi.mock('../../../../../auth/session', () => ({ useAuth: () => ({ user: { id: zoe.id } }) }));
 
@@ -74,9 +74,9 @@ describe('HoursModal', () => {
   });
 
   it('lets staff edit the work date on a Session-category entry', async () => {
-    const item = makeHoursItem({ staffId: zoe.id, programId: programs[0].id, date: '2026-08-18', category: 'session' });
-    const onSave = vi.fn<HoursModalData['onSave']>().mockResolvedValue(undefined);
-    openHoursModal({ item, onSave });
+    const entry = makeHoursItem({ staffId: zoe.id, programId: programs[0].id, date: '2026-08-18', category: 'session' });
+    const onSave = vi.fn<HoursModalProps['onSave']>().mockResolvedValue(undefined);
+    openHoursModal({ entry, onSave });
 
     expect(screen.getByRole('heading', { name: 'Edit Logged Hours' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Staff member' })).toBeEnabled();
@@ -84,16 +84,16 @@ describe('HoursModal', () => {
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-08-19' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({
-      staffId: item.staffId, programId: item.programId, category: 'session', date: '2026-08-19', hours: item.hours, note: item.note,
-    }, item));
+      staffId: entry.staffId, programId: entry.programId, category: 'session', date: '2026-08-19', hours: entry.hours, note: entry.note,
+    }, entry));
   });
 });
 
 /** Opens the Hours modal with the supplied draft context or entry. */
-function openHoursModal(overrides: Partial<HoursModalData> = {}) {
-  const data: HoursModalData = {
+function openHoursModal(overrides: Partial<HoursModalProps> = {}) {
+  const data: HoursModalProps = {
     context: {},
-    onSave: vi.fn<HoursModalData['onSave']>().mockResolvedValue(undefined),
+    onSave: vi.fn<HoursModalProps['onSave']>().mockResolvedValue(undefined),
     ...overrides,
   };
   renderOpenModal(HoursModal, data);

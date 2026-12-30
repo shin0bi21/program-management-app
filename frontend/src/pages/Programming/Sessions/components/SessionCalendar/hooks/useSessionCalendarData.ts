@@ -4,12 +4,12 @@ import type { Session, SessionFilters } from '../../../../../../../../backend/sr
 import type { CycleReference } from '../../../../../../../../backend/src/common/referenceData/cycles/contracts/cycleReferenceData.schemas';
 import type { DateRange } from '../../../../../../common/utils/dateRange';
 import type useSessionActions from '../../../hooks/actions/useSessionActions';
-import { getSessionsCalendarData } from '../api/sessionCalendar.api';
+import { getSessionCalendarData } from '../api/sessionCalendar.api';
 
 /**
  * Loads complete sessions into the calendar range buffer and binds mutation cache callbacks.
  * @param filters - Applied page filters, also used to exclude saves outside selected cycles.
- * @param dateRange - Date bounds derived from cycles.
+ * @param dateRange - Cycle-derived date bounds gating initial loading and buffer resets.
  * @param cycles - Cycle dates used to place saved sessions in the filtered calendar.
  * @param calendarCacheRef - Actions-owned ref populated while this calendar is mounted.
  * @param ready - Whether page preferences and reference lookups have settled (defaults to true).
@@ -18,24 +18,22 @@ import { getSessionsCalendarData } from '../api/sessionCalendar.api';
  */
 export default function useSessionCalendarData(
   filters: SessionFilters,
-  dateRange: DateRange | null | undefined,
+  dateRange: DateRange | undefined,
   cycles: readonly CycleReference[],
   calendarCacheRef: ReturnType<typeof useSessionActions>['calendarCacheRef'],
   ready = true,
   revision = 0,
 ) {
-  const loadRange = useCallback(async (range: DateRange, signal: AbortSignal) => {
-    if (!dateRange) return [];
-
-    return getSessionsCalendarData({ filters, dateRange }, range, { signal });
-  }, [filters, dateRange]);
+  const loadRange = useCallback((range: DateRange, signal: AbortSignal) => (
+    getSessionCalendarData(filters, range, { signal })
+  ), [filters]);
 
   const calendar = useDataBuffer({
     load: loadRange,
     getRowId: session => session.programId,
     getRange: getSessionRange,
-    enabled: ready && Boolean(dateRange),
-    rangeKey: dateRange ? `${dateRange.start}:${dateRange.end}` : '',
+    ready,
+    dateRange,
     resetKey: JSON.stringify([filters, revision]),
     errorMessage: 'Unable to load sessions calendar data',
   });

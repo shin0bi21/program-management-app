@@ -8,10 +8,9 @@ import {
   type SortingState,
 } from '@tanstack/react-table';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import type useInfiniteListQuery from '../../../query/hooks/useInfiniteListQuery';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
-import MessageOverlay from '../MessageOverlay/MessageOverlay';
+import MessageOverlay, { type MessageValue } from '../MessageOverlay/MessageOverlay';
 import TableBody from './components/TableBody/TableBody';
 import TableHeader from './components/TableHeader/TableHeader';
 import TableToolbar from './components/TableToolbar/TableToolbar';
@@ -42,7 +41,7 @@ interface TableProps<T extends { id: string }> {
   // Rows, loading, and failure
   /**
    * The cursor list from useInfiniteListQuery. Table shows its rows, loading states, and next
-   * page, and reports its errors and out-of-order notice to the page messages.
+   * page, and reports its errors and out-of-order notice.
    */
   query: ReturnType<typeof useInfiniteListQuery<T>>;
   /** Search or filters are applied, so an empty list says no records match them. */
@@ -70,7 +69,7 @@ interface TableProps<T extends { id: string }> {
 
 /**
  * Displays a cursor list using TanStack Table directly for sorting, visibility, and column sizing.
- * Reports load failures and refresh warnings in the surrounding PageContainer's message area.
+ * Reports its own load failures and refresh warnings.
  * Sorting requests go to the state's owner; this component does not fetch or sort records.
  * @param props.label - Plural record name; "Hours" names the table, "Hours unavailable", and "No hours found".
  * @param props.columns - Flat columns with unique IDs and string headers.
@@ -91,22 +90,16 @@ export default function Table<T extends { id: string }>({
   const data = query.rows;
   const updating = query.refreshing || query.loadingNextPage;
 
-  // Viewport and page message area
+  // Viewport
   const wrapperRef = useRef<HTMLDivElement>(null);
   const previousPageIndexRef = useRef(query.pageIndex);
   const [viewportWidth, setViewportWidth] = useState(0);
-  const [messageArea, setMessageArea] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     if (previousPageIndexRef.current === query.pageIndex) return;
     previousPageIndexRef.current = query.pageIndex;
     if (wrapperRef.current) wrapperRef.current.scrollTop = 0;
   }, [query.pageIndex]);
-
-  useLayoutEffect(() => {
-    const page = wrapperRef.current?.closest('main');
-    setMessageArea(page?.querySelector<HTMLElement>(':scope > [data-page-messages]') ?? null);
-  }, []);
 
   useLayoutEffect(() => {
     const wrapper = wrapperRef.current;
@@ -153,7 +146,7 @@ export default function Table<T extends { id: string }>({
   const unavailable = Boolean(query.error && data.length === 0);
   const records = label.toLowerCase();
   const emptyMessage = filtered ? `No ${records} match these filters` : `No ${records} found`;
-  const messages = <MessageOverlay inline messages={[
+  const messages: MessageValue[] = [
     query.error && {
       message: unavailable ? `${label} unavailable` : query.error,
       details: unavailable ? query.error : undefined,
@@ -173,10 +166,11 @@ export default function Table<T extends { id: string }>({
         disabled: query.refreshNotice.refreshing,
       },
     },
-  ]} />;
+  ];
 
   return (
     <div className="table-container">
+      <MessageOverlay messages={messages} />
       <TableToolbar
         columns={state ? table.getAllLeafColumns() : undefined}
         hasPreviousPage={query.hasPreviousPage}
@@ -189,7 +183,6 @@ export default function Table<T extends { id: string }>({
         ref={wrapperRef}
         className={`table-wrapper${resize.guide ? ' resizing' : ''}`}
       >
-        {messageArea && createPortal(messages, messageArea)}
         <table
           className={`table${query.loading ? ' loading' : ''}`}
           aria-label={label}

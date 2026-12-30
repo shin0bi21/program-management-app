@@ -5,18 +5,15 @@ import { buildHoursFilters, getHoursRows } from '../../common/services/hours.ser
 import type { HoursCalendarQuery } from '../contracts/hoursCalendar.schemas.ts';
 
 /**
- * Lists hours matching the calendar filters.
+ * Lists hours logged in the requested calendar range that match the filters.
  * @param user - User whose staff scope limits the results.
- * @param query - Validated calendar filters.
+ * @param query - Validated date range and hours filters.
  * @example getHoursCalendarData(user, query) // matching entries
  */
-export async function getHoursCalendarData(user: SessionUser, query: HoursCalendarQuery) {
-  // 1. Load hours matching the calendar filters.
+export function getHoursCalendarData(user: SessionUser, query: HoursCalendarQuery) {
   return sql<Hours[]>`
     ${getHoursRows(user, sql`
-      ${query.start && query.end
-        ? sql`entry.date BETWEEN ${query.start}::date AND ${query.end}::date`
-        : sql`TRUE`}
+      entry.date BETWEEN ${query.start}::date AND ${query.end}::date
       AND ${buildHoursFilters(query)}
     `)}
     ORDER BY entry.date, staff.first_name, staff.last_name, entry.created_at, entry.id

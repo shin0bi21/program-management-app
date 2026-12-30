@@ -68,23 +68,21 @@ describe('Manage enrollments submission', () => {
     const [first, second, third] = youthIds;
     if (!first || !second || !third) throw new Error('Expected three seeded youth');
     const [retainedBefore] = await sql`SELECT * FROM program_enrollments WHERE youth_id = ${first}`;
-    const response = await save([first, third]);
-    expect(response.statusCode).toBe(200);
-    expect(response.json().programCycle).toMatchObject({ programId, cycleId, enrolledCount: 2 });
-    expect(response.json().updatedYouth.map((profile: { id: string }) => profile.id).sort()).toEqual([second, third].sort());
+    expect((await save([first, third])).statusCode).toBe(204);
 
     const [retainedAfter] = await sql`SELECT * FROM program_enrollments WHERE youth_id = ${first}`;
     expect(retainedAfter).toEqual(retainedBefore);
     const [withdrawn] = await sql`SELECT withdrawn_on = CURRENT_DATE AS withdrawn FROM program_enrollments WHERE youth_id = ${second}`;
     expect(withdrawn?.withdrawn).toBe(true);
+    expect(await sql`SELECT id FROM program_enrollments WHERE youth_id = ${third} AND withdrawn_on IS NULL`).toHaveLength(1);
   });
 
   it('withdraws an empty selection and can re-enroll a previously withdrawn member', async () => {
     const [first] = youthIds;
     if (!first) throw new Error('Expected seeded youth');
-    expect((await save([])).statusCode).toBe(200);
+    expect((await save([])).statusCode).toBe(204);
     expect(await sql`SELECT id FROM program_enrollments WHERE program_id = ${programId} AND withdrawn_on IS NULL`).toHaveLength(0);
-    expect((await save([first])).statusCode).toBe(200);
+    expect((await save([first])).statusCode).toBe(204);
     expect(await sql`SELECT id FROM program_enrollments WHERE program_id = ${programId} AND withdrawn_on IS NULL`).toHaveLength(1);
   });
 
@@ -95,21 +93,19 @@ describe('Manage enrollments submission', () => {
     const response = await save([first, third]);
     expect(response.statusCode).toBe(409);
     // Retained members are allowed even after aging out; saving them does not rewrite their dates.
-    expect((await save(youthIds.slice(0, 2))).statusCode).toBe(200);
+    expect((await save(youthIds.slice(0, 2))).statusCode).toBe(204);
   });
 
   it('requires write permission independently from read access', async () => {
     const reader = await createTestSession(adminId, ['read:enrollments', 'read:youth_profiles']);
     expect((await save([], reader)).statusCode).toBe(403);
     const writer = await createTestSession(adminId, ['write:enrollments']);
-    const response = await save(youthIds.slice(0, 2), writer);
-    expect(response.statusCode).toBe(200);
-    expect(response.json().updatedYouth).toEqual([]);
+    expect((await save(youthIds.slice(0, 2), writer)).statusCode).toBe(204);
   });
 
   it('allows assigned staff and rejects unrelated staff', async () => {
-    expect((await save(youthIds.slice(0, 2), await createTestSession(staffId))).statusCode).toBe(200);
-    expect((await save([], await createTestSession(unassignedId))).statusCode).toBe(403);
+    expect((await save(youthIds.slice(0, 2), await createTestSession(staffId))).statusCode).toBe(204);
+    expect((await save([], await createTestSession(unassignedId))).statusCode).toBe(404);
   });
 
   it('validates duplicate and malformed IDs and rejects open attendance programs', async () => {

@@ -19,9 +19,9 @@ interface HoursTableProps extends UseHoursTableOptions {
  * @example <HoursTable filters={filters} {...tableProps} />
  */
 export default function HoursTable({
-  queryKey, canWrite, staff, actions, filters, preferences, selection, ready = true,
+  queryKey, canWrite, actions, filters, preferences, selection, ready = true,
 }: HoursTableProps) {
-  const columns = useHoursTable({ canWrite, staff, actions });
+  const columns = useHoursTable({ canWrite, actions });
   const query = useHoursTableData(queryKey, filters, preferences.sorting, ready);
   const hasFilters = Boolean(filters.search)
     || filters.cycleIds.length > 0

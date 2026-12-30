@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useAuth } from '../../auth/session';
 import Button from '../../common/components/Button/Button';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
+import MessageOverlay from '../../common/components/MessageOverlay/MessageOverlay';
 import ContactDashboard from '../../common/features/ContactDashboard/ContactDashboard';
 import IntakeInformationDashboard from './components/LeadDashboard/IntakeInformationDashboard/IntakeInformationDashboard';
 import LeadNotesDashboard from './components/LeadDashboard/LeadNotesDashboard/LeadNotesDashboard';
@@ -97,14 +98,16 @@ export default function Leads({ origin }: LeadsProps) {
     ? <Button onClick={actions.add}>+ Add</Button>
     : undefined;
 
-  return <PageContainer
+  return <>
+    <MessageOverlay messages={pageMessages} />
+    <PageContainer
       title={viewTitle}
       ariaLabel={viewTitle}
-      messages={pageMessages}
       preferences={preferences}
       search={{ label: 'Search leads', placeholder: 'Search youth or school' }}
       dashboardContainer={dashboardContainer}
       table={body}
       actions={addLeadAction}
-  />;
+    />
+  </>;
 }

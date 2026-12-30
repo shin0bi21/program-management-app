@@ -1,12 +1,11 @@
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
-import useHomepageImageModal from './hooks/useHomepageImageModal';
+import useHomepageImageModal, { type UseHomepageImageModalOptions } from './hooks/useHomepageImageModal';
 
 import type { HomepageImage } from '../../../../../../../backend/src/features/homepage/common/contracts/homepage.schemas';
 import type { SaveHomepageImageInput } from '../../api/manageHomepage.api';
 
-export interface HomepageImageModalProps {
-  image?: HomepageImage;
+export interface HomepageImageModalProps extends UseHomepageImageModalOptions {
   onSave: (input: SaveHomepageImageInput, imageId?: HomepageImage['id']) => Promise<void>;
 }
 
@@ -15,14 +14,14 @@ export default function HomepageImageModal(data: HomepageImageModalProps) {
   return <Modal
     data={data}
     title="Manage Images"
-    content={ImageForm}
+    content={HomepageImageForm}
     onSave={input => data.onSave(input, data.image?.id)}
     successMessage={() => data.image ? 'Updated successfully.' : 'Added successfully.'}
   />;
 }
 
 /** Validates the mounted image draft before submitting it. */
-function ImageForm(props: ModalContentProps<HomepageImageModalProps, SaveHomepageImageInput>) {
+function HomepageImageForm(props: ModalContentProps<HomepageImageModalProps, SaveHomepageImageInput>) {
   const form = useHomepageImageModal(props.data);
 
   return <form id={props.formId} ref={props.formRef} onSubmit={form.handleSubmit(props.onSave)}>

@@ -1,15 +1,10 @@
 import FormField from '../../../../../../../common/components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../../../../../../common/components/Modal/Modal';
 import SessionYouthChecklist from '../../../SessionNotes/SessionNoteModal/SessionYouthChecklist';
-import useSessionAttachmentModal from './hooks/useSessionAttachmentModal';
-import type { Session } from '../../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import type { SessionAttachment } from '../../../../../../../../../backend/src/features/programming/sessions/attachments/contracts/sessionAttachments.schemas';
+import useSessionAttachmentModal, { type UseSessionAttachmentModalOptions } from './hooks/useSessionAttachmentModal';
 import type { SaveSessionAttachmentInput } from '../api/sessionAttachments.api';
 
-export interface SessionAttachmentModalProps {
-  queryKey: readonly unknown[];
-  session: Session;
-  attachment?: SessionAttachment | null;
+export interface SessionAttachmentModalProps extends UseSessionAttachmentModalOptions {
   onSave: (input: SaveSessionAttachmentInput) => Promise<void>;
 }
 
@@ -18,14 +13,14 @@ export default function SessionAttachmentModal(data: SessionAttachmentModalProps
   return <Modal
     data={data}
     title={data.attachment ? 'Edit Attachment' : 'Add Attachment'}
-    content={AttachmentForm}
+    content={SessionAttachmentForm}
     onSave={input => data.onSave(input)}
     successMessage={() => data.attachment ? 'Updated successfully.' : 'Added successfully.'}
   />;
 }
 
 /** Validates the mounted attachment draft and its optional youth links. */
-function AttachmentForm(props: ModalContentProps<SessionAttachmentModalProps, SaveSessionAttachmentInput>) {
+function SessionAttachmentForm(props: ModalContentProps<SessionAttachmentModalProps, SaveSessionAttachmentInput>) {
   const form = useSessionAttachmentModal(props.data);
 
   return <form id={props.formId} ref={props.formRef} onSubmit={form.handleSubmit(props.onSave)}>

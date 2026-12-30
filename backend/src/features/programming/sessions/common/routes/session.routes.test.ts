@@ -51,7 +51,7 @@ describe('Session saves', () => {
 
   /** Creates a session through the API. @example await createSession() */
   async function createSession() {
-    const created = await app.inject({ method: 'POST', url: '/api/sessions', cookies: { session: adminToken }, payload: { programId, sessionType: 'Regular', title: 'Workshop', date, startTime: '17:00', endTime: '18:00' } });
+    const created = await app.inject({ method: 'POST', url: '/api/sessions', cookies: { session: adminToken }, payload: { programId, sessionType: 'Regular', title: 'Workshop', date, startTime: '17:00', endTime: '18:00', description: null } });
     expect(created.statusCode).toBe(201);
     sessionId = created.json().id;
     return created.json();
@@ -59,7 +59,7 @@ describe('Session saves', () => {
 
   it('creates with POST, updates with PUT, and rejects incomplete, unknown, or body-addressed edits', async () => {
     const created = await createSession();
-    const editPayload = { sessionType: 'Regular', title: 'Edited workshop', date, startTime: '17:00', endTime: '18:00', description: null };
+    const editPayload = { programId, sessionType: 'Regular', title: 'Edited workshop', date, startTime: '17:00', endTime: '18:00', description: null };
 
     const edited = await app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}`, cookies: { session: adminToken }, payload: editPayload });
     expect(edited.statusCode).toBe(200);
@@ -122,11 +122,11 @@ describe('Session saves', () => {
     const save = (records: { youthId: string; status: 'present'; notes?: string }[]) => app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}/attendance`, cookies: { session: adminToken }, payload: { records } });
     const stored = () => sql`SELECT youth_id, status, notes FROM attendance_records WHERE session_id = ${sessionId}`;
 
-    expect((await save([{ youthId, status: 'present' }])).statusCode).toBe(200);
+    expect((await save([{ youthId, status: 'present' }])).statusCode).toBe(204);
     expect(await stored()).toEqual([{ youthId, status: 'present', notes: null }]);
-    expect((await save([{ youthId, status: 'present', notes: 'Stayed late' }])).statusCode).toBe(200);
+    expect((await save([{ youthId, status: 'present', notes: 'Stayed late' }])).statusCode).toBe(204);
     expect(await stored()).toEqual([{ youthId, status: 'present', notes: 'Stayed late' }]);
-    expect((await save([])).statusCode).toBe(200);
+    expect((await save([])).statusCode).toBe(204);
     expect(await stored()).toEqual([]);
   });
 

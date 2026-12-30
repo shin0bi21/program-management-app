@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setProgram, setProgramCycles } from '../../api/programs.api';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
-import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import useProgramsActions from './useProgramsActions';
 
 vi.mock('../../api/programs.api', () => ({
@@ -33,14 +32,12 @@ const programInput = {
 describe('useProgramsActions', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('updates the selected program and refreshes its affected references', async () => {
+  it('updates the selected program after an edit', async () => {
     const client = createTestQueryClient();
     const tableKey = ['programs', 'table'];
-    const derivedKeys = [referenceDataKeys.programs(), referenceDataKeys.programs('assigned'), referenceDataKeys.sessionScheduling];
-    derivedKeys.forEach(key => client.setQueryData(key, []));
     const onProgramSynced = vi.fn<Parameters<typeof useProgramsActions>[0]['onProgramSynced']>();
     const saved = { ...program, title: 'Zulu' };
-    vi.mocked(setProgram).mockResolvedValue({ program: saved, updatedProgramCycles: [], updatedYouth: [] });
+    vi.mocked(setProgram).mockResolvedValue(saved);
     const { result } = renderHook(() => useProgramsActions({
       programTableQueryKey: tableKey, onProgramSynced,
     }), { wrapper: createQueryClientWrapper(client) });
@@ -49,17 +46,16 @@ describe('useProgramsActions', () => {
 
     expect(setProgram).toHaveBeenCalledWith(programInput, program.id);
     expect(onProgramSynced).toHaveBeenCalledWith(saved);
-    derivedKeys.forEach(key => expect(client.getQueryState(key)?.isInvalidated).toBe(true));
   });
 
-  it('invalidates only program table and derived queries after creation', async () => {
+  it('reloads only the program table after creation', async () => {
     const client = createTestQueryClient();
     const tableKey = ['programs', 'table'];
     const rows = { pages: [{ rows: [], nextCursor: null }], pageParams: [null] };
     client.setQueryData(tableKey, rows);
     client.setQueryData(['programs', 'unrelated'], []);
     const onProgramSynced = vi.fn<Parameters<typeof useProgramsActions>[0]['onProgramSynced']>();
-    vi.mocked(setProgram).mockResolvedValue({ program, updatedProgramCycles: [], updatedYouth: [] });
+    vi.mocked(setProgram).mockResolvedValue(program);
     const { result } = renderHook(() => useProgramsActions({
       programTableQueryKey: tableKey, onProgramSynced,
     }), { wrapper: createQueryClientWrapper(client) });
@@ -73,10 +69,10 @@ describe('useProgramsActions', () => {
     expect(onProgramSynced).not.toHaveBeenCalled();
   });
 
-  it('replaces assigned cycles for the open program and invalidates assignments', async () => {
+  it('replaces assigned cycles for the open program and reloads its cycles, enrollments and attendance', async () => {
     const client = createTestQueryClient();
     const invalidate = vi.spyOn(client, 'invalidateQueries');
-    vi.mocked(setProgramCycles).mockResolvedValue({ updatedProgramCycles: [], removedProgramCycles: [], updatedYouth: [] });
+    vi.mocked(setProgramCycles).mockResolvedValue(undefined);
     const { result } = renderHook(() => useProgramsActions({
       programTableQueryKey: ['programs', 'table'], onProgramSynced: vi.fn(),
     }), { wrapper: createQueryClientWrapper(client) });
@@ -84,6 +80,8 @@ describe('useProgramsActions', () => {
     await act(() => result.current.saveProgramCycles(program, ['cycle-2']));
 
     expect(setProgramCycles).toHaveBeenCalledWith(program.id, ['cycle-2']);
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'cycle-assignments'] });
+    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
+      ['programs', 'cycle-assignments'], ['programs', 'enrollments'], ['programs', 'cycle-attendance'],
+    ]);
   });
 });

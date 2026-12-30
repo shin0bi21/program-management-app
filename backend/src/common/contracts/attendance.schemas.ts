@@ -19,7 +19,7 @@ export const attendanceQuerySchema = z.object({
   sessionId: z.string().uuid('Invalid session ID').optional(),
 }).strict();
 
-/** One youth's saved mark and linked notes for a session; the PDF report parses its date and orders by start time. */
+/** One youth's saved mark and linked notes for a session. */
 const sessionAttendanceSchema = sessionSchema.pick({ id: true, sessionType: true, title: true, cancelledAt: true }).extend({
   date: calendarDateSchema(),
   startTime: clockTimeSchema,
@@ -57,11 +57,6 @@ export const programCycleAttendanceSchema = {
   response: { 200: attendanceSchema },
 };
 
-export const attendanceReportSchema = {
-  params: programCycleParams,
-  body: attendanceGroupSchema.extend({ programCycle: attendanceProgramCycleSchema }),
-};
-
 export const youthAttendanceSchema = {
   querystring: attendanceQuerySchema.extend({ youthIds: attendanceYouthIdsSchema }),
   response: { 200: attendanceSchema },
@@ -83,22 +78,12 @@ export const setAttendanceSchema = {
       { message: 'Attendance records must contain unique sessions' },
     ),
   }),
-  response: {
-    200: z.object({
-      attendance: attendanceSchema,
-      updatedYouth: youthProfileSchema.optional(),
-      updatedSessions: z.array(sessionSchema).optional(),
-      updatedProgramCycle: programCycleAssignmentSchema.optional(),
-    }),
-  },
 };
 
 export type AttendanceQuery = z.infer<typeof attendanceQuerySchema>;
 export type Attendance = z.infer<typeof attendanceSchema>;
 export type AttendanceGroup = z.infer<typeof attendanceGroupSchema>;
 export type AttendanceProgramCycle = z.infer<typeof attendanceProgramCycleSchema>;
-export type AttendanceReport = z.infer<typeof attendanceReportSchema.body>;
 export type AttendanceYouth = z.infer<typeof attendanceYouthSchema>;
 export type SessionAttendance = z.infer<typeof sessionAttendanceSchema>;
 export type SetYouthAttendanceInput = z.infer<typeof setAttendanceSchema.body>;
-export type SetYouthAttendanceResult = z.infer<typeof setAttendanceSchema.response[200]>;

@@ -20,7 +20,7 @@ export default function ModalBody({ attempt, content, locked, status, error, suc
   }[status];
 
   return <div className="content">
-    {status !== 'idle' && message && <MessageOverlay key={attempt} messages={[{ severity: status, message }]} />}
+    {status !== 'idle' && message && <MessageOverlay inline key={attempt} messages={[{ severity: status, message }]} />}
     <div className="modal-body">
       <fieldset className="modal-fields" disabled={locked} aria-busy={status === 'pending'}>{content}</fieldset>
     </div>

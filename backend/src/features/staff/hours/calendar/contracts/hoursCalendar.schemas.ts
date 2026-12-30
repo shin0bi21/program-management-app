@@ -1,9 +1,12 @@
 import { z } from 'zod';
-import { withCalendarRange } from '../../../../../common/contracts/validation/dateRange.ts';
-import { hoursDateFiltersSchema, hoursSchema } from '../../common/contracts/hours.schemas.ts';
+import { calendarDateSchema, withCalendarRange } from '../../../../../common/contracts/validation/dateRange.ts';
+import { hoursFiltersSchema, hoursSchema } from '../../common/contracts/hours.schemas.ts';
 
 export const hoursCalendarQuerySchema = {
-  querystring: withCalendarRange(hoursDateFiltersSchema),
+  querystring: withCalendarRange(hoursFiltersSchema.extend({
+    start: calendarDateSchema('Start date'),
+    end: calendarDateSchema('End date'),
+  })),
   response: { 200: z.array(hoursSchema) },
 };
 

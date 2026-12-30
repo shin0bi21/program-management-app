@@ -1,9 +1,8 @@
 import { sql, type QuerySql } from '../../../../../common/db/client.ts';
-import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../../common/errors.ts';
+import { ConflictError, NotFoundError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
-import { getYouthRows } from '../../../../youth/common/services/youth.service.ts';
-import { getProgramCycleRowsByKeys, lockAssignmentProgram } from '../../common/services/programCycles.service.ts';
+import { lockAssignmentProgram } from '../../common/services/programCycles.service.ts';
 import type { ProgramEnrollmentYouth, SetProgramEnrollmentsInput } from '../contracts/programEnrollments.schemas.ts';
 
 const ENROLLMENT_CONSTRAINTS: ConstraintErrors = {
@@ -113,8 +112,8 @@ export async function getProgramEnrollmentYouth(programId: string, cycleId: stri
  * @example Keeping an existing youth selected preserves their original enrollment date.
  */
 export async function setProgramEnrollments(programId: string, cycleId: string, data: SetProgramEnrollmentsInput, user: SessionUser) {
-  // 1. Keep program rules and cycle dates stable.
-  return transaction(user.userId, async trx => {
+  await transaction(user.userId, async trx => {
+    // 1. Keep program rules and cycle dates stable.
     await lockAssignmentProgram(trx, programId, user);
     await trx`SELECT id FROM program_cycles WHERE id = ${cycleId} FOR NO KEY UPDATE`;
 
@@ -168,15 +167,5 @@ export async function setProgramEnrollments(programId: string, cycleId: string, 
           enrolled_on = EXCLUDED.enrolled_on
       `;
     }
-
-    // 4. Return the saved cycle row and the changed youth the user may read.
-    const [programCycle] = await getProgramCycleRowsByKeys(trx, user, [{ programId, cycleId }]);
-    if (!programCycle) throw new InternalServerError('Saved program cycle record is unavailable');
-    const changedIds = [...removedIds, ...addedIds];
-    return {
-      programCycle,
-      updatedYouth: user.permissions.includes('read:youth_profiles')
-        ? await getYouthRows(trx`youth.id = ANY(${trx.array(changedIds)}::uuid[])`, trx) : [],
-    };
   }, ENROLLMENT_CONSTRAINTS);
 }

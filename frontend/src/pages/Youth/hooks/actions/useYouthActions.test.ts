@@ -1,11 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeYouthProfile } from '../../../../tests/factories/youth';
-import { makeProgramSession } from '../../../../tests/factories/session';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import { setYouth, setYouthContacts } from '../../api/youth.api';
 import { setAttendance } from '../../components/YouthAttendanceModal/api/youthAttendance.api';
-import type { UseYouthModalOptions } from '../../components/YouthModal/hooks/useYouthModal';
+import type { YouthModalProps } from '../../components/YouthModal/YouthModal';
 import { useYouthActions } from './useYouthActions';
 
 const openModal = vi.hoisted(() => vi.fn());
@@ -25,7 +24,7 @@ describe('useYouthActions', () => {
     const invalidate = vi.spyOn(rendered.queryClient, 'invalidateQueries').mockResolvedValue();
 
     act(() => rendered.result.current.addYouth());
-    const modal = openModal.mock.lastCall?.[1] as Extract<UseYouthModalOptions, { mode?: 'full' }>;
+    const modal = openModal.mock.lastCall?.[1] as Extract<YouthModalProps, { mode?: 'full' }>;
     await act(() => modal.onSave(input));
 
     expect(setYouth).toHaveBeenCalledWith(input, undefined);
@@ -43,10 +42,10 @@ describe('useYouthActions', () => {
     const invalidate = vi.spyOn(rendered.queryClient, 'invalidateQueries').mockResolvedValue();
 
     act(() => rendered.result.current.editYouth(youth));
-    const modal = openModal.mock.lastCall?.[1] as Extract<UseYouthModalOptions, { mode?: 'full' }>;
+    const modal = openModal.mock.lastCall?.[1] as Extract<YouthModalProps, { mode?: 'full' }>;
     await act(() => modal.onSave(input));
     act(() => rendered.result.current.editContact(youth));
-    const contactsModal = openModal.mock.lastCall?.[1] as Extract<UseYouthModalOptions, { mode: 'contact' }>;
+    const contactsModal = openModal.mock.lastCall?.[1] as Extract<YouthModalProps, { mode: 'contact' }>;
     await act(() => contactsModal.onSave(contacts));
 
     expect(setYouth).toHaveBeenCalledWith(input, youth.id);
@@ -56,24 +55,19 @@ describe('useYouthActions', () => {
     expect(invalidate).not.toHaveBeenCalled();
   });
 
-  it('saves attendance and refreshes affected session rosters and summaries', async () => {
+  it('saves attendance and reloads only that youth attendance', async () => {
     const youth = makeYouthProfile();
-    const session = makeProgramSession();
-    vi.mocked(setAttendance).mockResolvedValue({ attendance: { groups: [] }, updatedYouth: youth, updatedSessions: [session] });
+    vi.mocked(setAttendance).mockResolvedValue(undefined);
     const programCycle = { programId: 'program-1', cycleId: 'cycle-1' };
-    const records = [{ sessionId: session.id, status: 'present' as const, notes: null }];
+    const records = [{ sessionId: 'session-1', status: 'present' as const, notes: null }];
     const rendered = renderActions();
     const invalidate = vi.spyOn(rendered.queryClient, 'invalidateQueries').mockResolvedValue();
 
     await act(() => rendered.result.current.saveAttendance(youth.id, programCycle, records));
 
     expect(setAttendance).toHaveBeenCalledWith(youth.id, programCycle, records);
-    expect(rendered.onYouthSynced).toHaveBeenCalledWith(youth);
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['youth', 'table'] });
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', session.id, 'roster'] });
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['programs', 'cycle-assignments'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['youth', 'attendance', youth.id] });
+    expect(rendered.onYouthSynced).not.toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalledExactlyOnceWith({ queryKey: ['youth', 'attendance', youth.id] });
   });
 });
 

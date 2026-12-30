@@ -4,7 +4,6 @@ import { authenticate, requirePermission } from '../../../../../common/http/auth
 import { programAccessRouteGuard } from '../../../../../common/policies/program.policies.ts';
 import { getAttendance } from '../../../../youth/attendance/services/youthAttendance.service.ts';
 import programEnrollmentsRoutes from '../../enrollments/routes/programEnrollments.routes.ts';
-import programReportsRoutes from '../../reports/routes/programReports.routes.ts';
 import programTableRoutes from '../../table/routes/programTable.routes.ts';
 import { programParamsSchema, setProgramCyclesSchema, setProgramSchema } from '../contracts/program.schemas.ts';
 import { programCycleQuerySchema } from '../contracts/programCycle.schemas.ts';
@@ -22,7 +21,6 @@ const programRoutes: FastifyPluginAsyncZod = async app => {
 
   app.register(programTableRoutes);
   app.register(programEnrollmentsRoutes);
-  app.register(programReportsRoutes);
 
   app.get('/cycle-assignments', { preValidation: read, schema: programCycleQuerySchema }, request => (
     getProgramCycles(request.user, request.query)
@@ -33,9 +31,10 @@ const programRoutes: FastifyPluginAsyncZod = async app => {
   app.put('/:programId', { preValidation: write, schema: { ...programParamsSchema, ...setProgramSchema } }, request => (
     setProgram(request.body, request.user, request.params.programId)
   ));
-  app.put('/:programId/cycles', { preValidation: write, schema: setProgramCyclesSchema }, request => (
-    setProgramCycles(request.params.programId, request.body.cycleIds, request.user)
-  ));
+  app.put('/:programId/cycles', { preValidation: write, schema: setProgramCyclesSchema }, async (request, reply) => {
+    await setProgramCycles(request.params.programId, request.body.cycleIds, request.user);
+    return reply.code(204).send();
+  });
   app.get('/:programId/cycles/:cycleId/attendance', { preValidation: readAttendance, preHandler: programAccessRouteGuard, schema: programCycleAttendanceSchema }, request => (
     getAttendance(request.user, { ...request.query, ...request.params })
   ));

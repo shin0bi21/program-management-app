@@ -16,7 +16,7 @@ import {
 } from '../contracts/account.schemas.ts';
 import { sendStaffInvite, sendYouthInvite, sendInviteEmailChanged, sendEmailChangedOldAddress, sendEmailChangedNewAddress } from '../../../../../common/utils/emailService.ts';
 import { ConflictError, NotFoundError, InternalServerError, type ConstraintErrors } from '../../../../../common/errors.ts';
-import { accountRoleScope, assertAccountRoleAccess } from '../policies/account.policies.ts';
+import { accountRoleScope, assertAccountRoleChoice } from '../policies/account.policies.ts';
 import { requireEnv } from '../../../../../common/utils/env.ts';
 
 const ACCOUNT_TABLE = 'users';
@@ -48,10 +48,10 @@ export async function setAccount(data: SetAccountInput, user: SessionUser, id?: 
   let inviteToken: string | undefined;
 
   const saved = await transaction(user.userId, async trx => {
-    if (id) previous = await lockAccount(trx, id);
+    if (id) previous = await lockAccount(trx, id, user);
 
-    // 1. Check that the user may manage the requested role, and that the saved account is an employee.
-    assertAccountRoleAccess(user, role);
+    // 1. Check that the user may choose the requested role, and that the saved account is an employee.
+    assertAccountRoleChoice(user, role);
     if (previous && !staffRoleSchema.safeParse(previous.role).success) throw new NotFoundError('Staff user not found');
 
     // 2. Resolve the requested role.
@@ -162,9 +162,8 @@ export async function inviteYouthAccount(userId: string, email: string, currentU
 
 /**
  * Sets an account's login access to the requested status.
- * Access is checked against the locked account's stored role; pending invitations are rejected with 409,
- * and requesting the saved status changes nothing.
- * @param id - Required account whose status changes; unknown IDs are 404.
+ * Pending invitations are rejected with 409, and requesting the saved status changes nothing.
+ * @param id - Required account whose status changes; unknown IDs and accounts the user can't manage are 404.
  * @param status - Login access to apply.
  * @param user - Signed-in user whose authority is checked and who is recorded on the change.
  * @returns The complete account row with its committed status.
@@ -172,10 +171,9 @@ export async function inviteYouthAccount(userId: string, email: string, currentU
  */
 export async function setAccountStatus(id: string, status: SetAccountStatusInput['status'], user: SessionUser) {
   return transaction(user.userId, async trx => {
-    const previous = await lockAccount(trx, id);
+    const previous = await lockAccount(trx, id, user);
 
-    // 1. Check that the user may manage the account, and reject pending invitations; they must be revoked instead.
-    assertAccountRoleAccess(user, previous.role);
+    // 1. Reject pending invitations; they must be revoked instead.
     if (previous.status === 'invited') {
       throw new ConflictError('Cannot change the status of a pending invite — use revoke invite instead');
     }
@@ -193,18 +191,17 @@ export async function setAccountStatus(id: string, status: SetAccountStatusInput
 
 /**
  * Revokes a pending invitation and invalidates its reset links.
- * Access is checked against the locked account's stored role. Youth profiles survive credential deletion;
+ * Youth profiles survive credential deletion;
  * employee users are deleted with their dependent records.
- * @param id - Required invited account; unknown IDs are 404 and activated accounts are 409.
+ * @param id - Required invited account; unknown IDs and accounts the user can't manage are 404, and activated accounts are 409.
  * @param user - Signed-in user whose authority is checked and who is recorded on the deletion.
  * @example revokeAccountInvite(invitedYouthId, staffUser) // removes credentials and preserves the youth profile
  */
 export async function revokeAccountInvite(id: string, user: SessionUser) {
   await transaction(user.userId, async trx => {
-    const previous = await lockAccount(trx, id);
+    const previous = await lockAccount(trx, id, user);
 
-    // 1. Check that the user may manage the account, and reject accounts that have already activated.
-    assertAccountRoleAccess(user, previous.role);
+    // 1. Reject accounts that have already activated.
     if (previous.status !== 'invited') {
       throw new ConflictError('This user has already activated their account — use deactivate instead');
     }
@@ -230,11 +227,17 @@ export async function revokeAccountInvite(id: string, user: SessionUser) {
 }
 
 /**
- * Locks and reads one account; missing rows are 404.
- * @example const account = await lockAccount(trx, id)
+ * Locks and reads one account the user can manage; any other account is 404.
+ * @example const account = await lockAccount(trx, id, user)
  */
-function lockAccount(trx: TransactionSql, id: string) {
-  return lockRow(trx, ACCOUNT_TABLE, id, () => getAccountRows(trx`u.id = ${id}`, trx), ACCOUNT_NOT_FOUND);
+function lockAccount(trx: TransactionSql, id: string, user: SessionUser) {
+  return lockRow(
+    trx,
+    ACCOUNT_TABLE,
+    id,
+    () => getAccountRows(trx`u.id = ${id} AND ${accountRoleScope(user, trx`ur.name`)}`, trx),
+    ACCOUNT_NOT_FOUND,
+  );
 }
 
 /**

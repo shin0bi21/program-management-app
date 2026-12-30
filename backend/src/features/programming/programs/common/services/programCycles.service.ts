@@ -1,15 +1,9 @@
-import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
-import { NotFoundError, rethrowConstraintError, type ConstraintErrors } from '../../../../../common/errors.ts';
+import { sql, type TransactionSql } from '../../../../../common/db/client.ts';
+import { NotFoundError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
-import type { YouthProfile } from '../../../../youth/common/contracts/youth.schemas.ts';
-import { getYouthRows } from '../../../../youth/common/services/youth.service.ts';
-import type {
-  ProgramCycleAssignment,
-  ProgramCycleKey,
-  ProgramCycleQuery,
-} from '../contracts/programCycle.schemas.ts';
+import type { ProgramCycleAssignment, ProgramCycleQuery } from '../contracts/programCycle.schemas.ts';
 
 const ASSIGNMENT_CONSTRAINTS: ConstraintErrors = {
   fk_program_enrollments_assignment: 'Cycle assignment cannot be removed because it has enrollments',
@@ -69,11 +63,10 @@ const programCycleRowFrom = sql`
 /**
  * Builds rows for table and calendar items.
  * @param appliedFilters - SQL filters supplied by the service.
- * @param query - Database client; pass trx inside a transaction.
- * @example getProgramCycleRows(appliedFilters, trx)
+ * @example getProgramCycleRows(appliedFilters)
  */
-export function getProgramCycleRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) {
-  return query<ProgramCycleAssignment[]>`
+function getProgramCycleRows(appliedFilters = sql`TRUE`) {
+  return sql<ProgramCycleAssignment[]>`
     SELECT ${programCycleRowColumns}
     ${programCycleRowFrom}
     WHERE p.type = 'youth' AND (${appliedFilters})
@@ -109,66 +102,7 @@ export function getProgramCycles(user: SessionUser, filterValues: ProgramCycleQu
 }
 
 /**
- * Matches the selected program-cycle pairs.
- * @param keys - Program and cycle IDs to match.
- * @example programCycleKeysPredicate([]) // matches no rows
- */
-function programCycleKeysPredicate(keys: readonly ProgramCycleKey[]) {
-  if (!keys.length) return sql`FALSE`;
-
-  return sql`(pc.program_id, pc.cycle_id) IN (
-    SELECT *
-    FROM UNNEST(${sql.array(keys.map(key => key.programId))}::uuid[], ${sql.array(keys.map(key => key.cycleId))}::uuid[])
-  )`;
-}
-
-/**
- * Loads accessible rows for selected program-cycle pairs.
- * @param database - Database client for the read.
- * @param user - User requesting the rows.
- * @param keys - Program and cycle IDs to load.
- * @example getProgramCycleRowsByKeys(trx, user, keys)
- */
-export function getProgramCycleRowsByKeys(database: QuerySql, user: SessionUser, keys: readonly ProgramCycleKey[]) {
-  if (!keys.length) return Promise.resolve([] as ProgramCycleAssignment[]);
-
-  return database<ProgramCycleAssignment[]>`
-    ${getProgramCycleRows(database`
-      ${programCycleKeysPredicate(keys)}
-      AND ${programAccessScope(user, database`pc.program_id`)}
-    `, database)}
-    ORDER BY pc.program_id, pc.cycle_id
-  `;
-}
-
-/**
- * Finds youth linked to the selected program-cycle pairs.
- * @param database - Database client for the read.
- * @param keys - Program and cycle IDs to match.
- * @example getProgramCycleYouthIds(trx, keys)
- */
-export async function getProgramCycleYouthIds(database: QuerySql, keys: readonly ProgramCycleKey[]) {
-  if (!keys.length) return [];
-
-  const rows = await database<{ id: string }[]>`
-    SELECT youth_id AS id
-    FROM program_enrollments pc
-    WHERE ${programCycleKeysPredicate(keys)}
-    UNION
-    SELECT attendance.youth_id AS id
-    FROM attendance_records attendance
-    INNER JOIN program_sessions session ON session.id = attendance.session_id
-    INNER JOIN program_cycle_assignments pc ON pc.program_id = session.program_id
-    INNER JOIN program_cycles cycle ON cycle.id = pc.cycle_id
-    WHERE ${programCycleKeysPredicate(keys)}
-      AND session.date BETWEEN cycle.starts_on AND cycle.ends_on
-    ORDER BY id
-  `;
-  return rows.map(row => row.id);
-}
-
-/**
- * Replaces a program's cycle assignments and returns affected rows.
+ * Replaces a program's cycle assignments.
  * Removing an assignment with enrollments returns 409.
  * @param programId - Program whose assignments change.
  * @param cycleIds - Complete set of selected cycle IDs.
@@ -176,53 +110,27 @@ export async function getProgramCycleYouthIds(database: QuerySql, keys: readonly
  * @example setProgramCycles(programId, [], user) // remove unused assignments
  */
 export async function setProgramCycles(programId: string, cycleIds: string[], user: SessionUser) {
-  // 1. Check access and lock the program.
-  return transaction(user.userId, async trx => {
+  await transaction(user.userId, async trx => {
+    // 1. Check access and lock the program.
     await lockAssignmentProgram(trx, programId, user);
 
-    // 2. Find the assignments being removed.
-    const current = await trx<ProgramCycleKey[]>`
-      SELECT program_id, cycle_id
+    // 2. Save the program assignments; foreign keys reject unknown cycles and assignments still in use.
+    await trx`
+      DELETE
       FROM program_cycle_assignments
       WHERE program_id = ${programId}
-      ORDER BY cycle_id
-      FOR UPDATE
+        AND NOT (cycle_id = ANY(${trx.array(cycleIds)}::uuid[]))
     `;
-    const removed = current.filter(row => !cycleIds.includes(row.cycleId));
-
-    // 3. Save the program assignments; foreign keys reject unknown cycles and assignments still in use.
-    for (const row of removed) {
+    if (cycleIds.length) {
       await trx`
-        DELETE
-        FROM program_cycle_assignments
-        WHERE program_id = ${programId} AND cycle_id = ${row.cycleId}
+        INSERT INTO program_cycle_assignments ${trx(cycleIds.map(cycleId => ({
+          programId,
+          cycleId,
+        })))}
+        ON CONFLICT (program_id, cycle_id) DO NOTHING
       `;
     }
-    const created = cycleIds.length ? await trx<ProgramCycleKey[]>`
-      INSERT INTO program_cycle_assignments ${trx(cycleIds.map(cycleId => ({
-        programId,
-        cycleId,
-      })))}
-      ON CONFLICT (program_id, cycle_id) DO NOTHING
-      RETURNING program_id, cycle_id
-    ` : [];
-    const retained = current.filter(row => cycleIds.includes(row.cycleId));
-    const keys = [...retained, ...created];
-
-    // 4. Return the affected rows.
-    let updatedYouth: YouthProfile[] = [];
-    if (user.permissions.includes('read:youth_profiles')) {
-      const youthIds = await getProgramCycleYouthIds(trx, keys);
-      updatedYouth = await getYouthRows(trx`youth.id = ANY(${trx.array(youthIds)}::uuid[])`, trx);
-    }
-
-    return {
-      updatedProgramCycles: user.permissions.includes('read:programs')
-        ? await getProgramCycleRowsByKeys(trx, user, keys) : [],
-      removedProgramCycles: removed,
-      updatedYouth,
-    };
-  }).catch(error => rethrowConstraintError(error, ASSIGNMENT_CONSTRAINTS));
+  }, ASSIGNMENT_CONSTRAINTS);
 }
 
 /**

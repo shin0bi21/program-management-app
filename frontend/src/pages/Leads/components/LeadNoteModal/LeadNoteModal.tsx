@@ -2,10 +2,9 @@ import type { LeadNote } from '../../../../../../backend/src/features/outreach/l
 import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';
 import NoteForm from '../../../../common/features/Notes/NoteForm/NoteForm';
 
-import useLeadNoteModal from './hooks/useLeadNoteModal';
+import useLeadNoteModal, { type UseLeadNoteModalOptions } from './hooks/useLeadNoteModal';
 
-interface LeadNoteModalProps {
-  note?: LeadNote;
+interface LeadNoteModalProps extends UseLeadNoteModalOptions {
   onSave: (details: LeadNote['details']) => Promise<void>;
 }
 

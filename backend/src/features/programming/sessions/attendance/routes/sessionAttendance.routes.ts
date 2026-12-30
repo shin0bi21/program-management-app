@@ -15,7 +15,10 @@ const sessionAttendanceRoutes: FastifyPluginAsyncZod = async app => {
     preValidation: [authenticate, requirePermission('write:attendance'), app.limits.general],
     preHandler: sessionAccessRouteGuard,
     schema: saveAttendanceSchema,
-  }, request => setSessionAttendance(request.params.sessionId, request.body, request.user));
+  }, async (request, reply) => {
+    await setSessionAttendance(request.params.sessionId, request.body, request.user);
+    return reply.code(204).send();
+  });
 };
 
 export default sessionAttendanceRoutes;

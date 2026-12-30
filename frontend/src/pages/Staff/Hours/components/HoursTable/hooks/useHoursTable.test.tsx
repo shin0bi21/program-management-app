@@ -2,11 +2,9 @@ import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeHoursItem } from '../../../../../../tests/factories/hours';
-import { makeStaffReference } from '../../../../../../tests/factories/staff';
 import { renderTableCell } from '../../../../../../tests/tableTestUtils';
 import useHoursTable from './useHoursTable';
 
-const writable = makeStaffReference();
 const row = makeHoursItem({ id: 'entry-1' });
 const defaultActions = {
   edit: vi.fn(),
@@ -17,19 +15,17 @@ describe('useHoursTable', () => {
   it('omits row actions for read-only users', () => {
     const { result } = renderHook(() => useHoursTable({
       canWrite: false,
-      staff: [],
       actions: defaultActions,
     }));
 
     expect(result.current.some(column => column.id === 'actions')).toBe(false);
   });
 
-  it('builds row actions only for writable staff', () => {
+  it('builds row actions for writable entries', () => {
     const onEdit = vi.fn<Parameters<typeof useHoursTable>[0]['actions']['edit']>();
     const onDelete = vi.fn<Parameters<typeof useHoursTable>[0]['actions']['delete']>();
     const { result } = renderHook(() => useHoursTable({
       canWrite: true,
-      staff: [writable],
       actions: { edit: onEdit, delete: onDelete },
     }));
     const actionsColumn = result.current.find(column => column.id === 'actions')!;
@@ -44,15 +40,14 @@ describe('useHoursTable', () => {
     expect(onDelete).toHaveBeenCalledWith(row);
   });
 
-  it('hides row actions for a read-only staff member in a writable table', () => {
+  it('hides row actions for a read-only entry in a writable table', () => {
     const { result } = renderHook(() => useHoursTable({
       canWrite: true,
-      staff: [{ ...writable, writable: false }],
       actions: defaultActions,
     }));
 
     const actionsColumn = result.current.find(column => column.id === 'actions')!;
-    render(<>{renderTableCell(actionsColumn, row)}</>);
+    render(<>{renderTableCell(actionsColumn, { ...row, writable: false })}</>);
 
     expect(screen.queryByRole('button', { name: 'Actions for Meeting on 2026-08-19' })).not.toBeInTheDocument();
   });

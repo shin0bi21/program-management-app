@@ -35,7 +35,7 @@ export function planBackendCapability(
 }
 
 /**
- * Populates `<capability>/{contracts,routes}` and a service stub; write the service and its tests from the reference.
+ * Populates `<capability>/{contracts,routes,services}`; the contract's feature-specific schemas and the service are stubs.
  * @example addCapabilityFiles(workspace, spec, 'table', plan)
  */
 export function addCapabilityFiles(
@@ -72,33 +72,37 @@ export function addCapabilityFiles(
     );
 
     plan.set(schemasPath, workspace.sourceFile(schemasPath, `
+      // Build it like ${liveReference(workspace, `${REFERENCE_FEATURE}/table/contracts/taskTable.schemas.ts`)}.
       import { z } from 'zod';
       import { cursorListFields, cursorPageSchema } from '${queryParamsImport}';
-      import { ${domain}FiltersSchema, ${domain}Schema } from '../../common/contracts/${domain}.schemas.ts';
-
-      export const ${domain}SortKeySchema = z.enum(['title']);
 
       export const ${domain}TableQuerySchema = {
-        querystring: ${domain}FiltersSchema.extend(cursorListFields(${domain}SortKeySchema.options, 'title', 'asc')),
-        response: { 200: cursorPageSchema(${domain}Schema) },
+        querystring: z.object(cursorListFields(...${stem}Sort())),
+        response: { 200: cursorPageSchema(${stem}RowSchema()) },
       };
 
-      export type ${Domain}SortKey = z.infer<typeof ${domain}SortKeySchema>;
       export type ${Domain}TableQuery = z.infer<typeof ${domain}TableQuerySchema.querystring>;
+      export type ${Domain}TableRow = z.infer<ReturnType<typeof ${stem}RowSchema>>;
+
+      /** Replace with the table's sort keys, default key, and default direction. */
+      function ${stem}Sort(): Parameters<typeof cursorListFields> {
+        throw new Error('${stem}Sort is not built yet.');
+      }
+
+      ${schemaStub(`${stem}RowSchema`, 'one table row')}
     `));
 
     plan.set(servicePath, workspace.sourceFile(servicePath, `
       import type { SessionUser } from '${authTypesFromServices}';
       import type { CursorPage } from '${queryParamsFromServices}';
-      import type { ${Domain} } from '../../common/contracts/${domain}.schemas.ts';
-      import type { ${Domain}TableQuery } from '../contracts/${stem}.schemas.ts';
+      import type { ${Domain}TableQuery, ${Domain}TableRow } from '../contracts/${stem}.schemas.ts';
 
       /**
        * Lists matching ${Domain} rows in the requested cursor order.
        * Build it like ${liveReference(workspace, `${REFERENCE_FEATURE}/table/services/taskTable.service.ts`)}.
        * @example await get${Domain}TableData(user, query)
        */
-      export async function get${Domain}TableData(_user: SessionUser, _filterValues: ${Domain}TableQuery): Promise<CursorPage<${Domain}>> {
+      export async function get${Domain}TableData(_user: SessionUser, _filterValues: ${Domain}TableQuery): Promise<CursorPage<${Domain}TableRow>> {
         throw new Error('get${Domain}TableData is not built yet.');
       }
     `));
@@ -127,32 +131,34 @@ export function addCapabilityFiles(
     );
 
     plan.set(schemasPath, workspace.sourceFile(schemasPath, `
+      // Build it like ${liveReference(workspace, `${REFERENCE_FEATURE}/calendar/contracts/taskCalendar.schemas.ts`)}.
       import { z } from 'zod';
       import { calendarDateSchema, withCalendarRange } from '${dateRangeImport}';
-      import { ${domain}FiltersSchema, ${domain}Schema } from '../../common/contracts/${domain}.schemas.ts';
 
       export const ${domain}CalendarQuerySchema = {
-        querystring: withCalendarRange(${domain}FiltersSchema.extend({
+        querystring: withCalendarRange(z.object({
           start: calendarDateSchema('Start date'),
           end: calendarDateSchema('End date'),
         })),
-        response: { 200: z.array(${domain}Schema) },
+        response: { 200: z.array(${stem}RecordSchema()) },
       };
 
       export type ${Domain}CalendarQuery = z.infer<typeof ${domain}CalendarQuerySchema.querystring>;
+      export type ${Domain}CalendarRecord = z.infer<ReturnType<typeof ${stem}RecordSchema>>;
+
+      ${schemaStub(`${stem}RecordSchema`, 'one calendar record')}
     `));
 
     plan.set(servicePath, workspace.sourceFile(servicePath, `
       import type { SessionUser } from '${authTypesFromServices}';
-      import type { ${Domain} } from '../../common/contracts/${domain}.schemas.ts';
-      import type { ${Domain}CalendarQuery } from '../contracts/${stem}.schemas.ts';
+      import type { ${Domain}CalendarQuery, ${Domain}CalendarRecord } from '../contracts/${stem}.schemas.ts';
 
       /**
        * Loads ${Domain} records intersecting the requested calendar range.
        * Build it like ${liveReference(workspace, `${REFERENCE_FEATURE}/calendar/services/taskCalendar.service.ts`)}.
        * @example await get${Domain}CalendarData(user, query)
        */
-      export async function get${Domain}CalendarData(_user: SessionUser, _filterValues: ${Domain}CalendarQuery): Promise<${Domain}[]> {
+      export async function get${Domain}CalendarData(_user: SessionUser, _filterValues: ${Domain}CalendarQuery): Promise<${Domain}CalendarRecord[]> {
         throw new Error('get${Domain}CalendarData is not built yet.');
       }
     `));
@@ -176,17 +182,16 @@ export function addCapabilityFiles(
   } else {
     const endpoint = `/${toKebabCase(capability)}`;
     plan.set(schemasPath, workspace.sourceFile(schemasPath, `
-      import { z } from 'zod';
-
-      export const ${stem}Schema = z.object({
-        total: z.number(),
-      });
+      // Build it like ${liveReference(workspace, `${REFERENCE_FEATURE}/dashboard/contracts/taskDashboard.schemas.ts`)}.
+      import type { z } from 'zod';
 
       export const ${stem}QuerySchema = {
-        response: { 200: ${stem}Schema },
+        response: { 200: ${stem}Schema() },
       };
 
-      export type ${Domain}${Cap} = z.infer<typeof ${stem}Schema>;
+      export type ${Domain}${Cap} = z.infer<ReturnType<typeof ${stem}Schema>>;
+
+      ${schemaStub(`${stem}Schema`, `the ${capability} response`)}
     `));
 
     plan.set(servicePath, workspace.sourceFile(servicePath, `
@@ -220,4 +225,15 @@ export function addCapabilityFiles(
       export default ${stem}Routes;
     `));
   }
+}
+
+/**
+ * Renders an unfinished schema function, so a contract's shape stays with its author.
+ * @example schemaStub('budgetTableRowSchema', 'one table row')
+ */
+function schemaStub(name: string, subject: string): string {
+  return `/** Replace with the schema for ${subject}. */
+    function ${name}(): z.ZodType {
+      throw new Error('${name} is not built yet.');
+    }`;
 }

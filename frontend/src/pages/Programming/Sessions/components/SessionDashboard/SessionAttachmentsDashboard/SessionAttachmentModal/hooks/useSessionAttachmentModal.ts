@@ -2,14 +2,20 @@ import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 
-import { setSessionAttachmentSchema, type SetSessionAttachmentInput } from '../../../../../../../../../../backend/src/features/programming/sessions/attachments/contracts/sessionAttachments.schemas';
+import { setSessionAttachmentSchema, type SessionAttachment, type SetSessionAttachmentInput } from '../../../../../../../../../../backend/src/features/programming/sessions/attachments/contracts/sessionAttachments.schemas';
+import type { Session } from '../../../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import { getErrorMessage } from '../../../../../../../../http/errors';
 import type { SaveSessionAttachmentInput } from '../../api/sessionAttachments.api';
 import useSessionRoster from '../../../../../hooks/data/useSessionRoster';
-import type { SessionAttachmentModalProps } from '../SessionAttachmentModal';
+
+export interface UseSessionAttachmentModalOptions {
+  queryKey: readonly unknown[];
+  session: Session;
+  attachment?: SessionAttachment | null;
+}
 
 /** Initializes attachment fields and loads optional roster choices. */
-export default function useSessionAttachmentModal({ queryKey, session, attachment }: Omit<SessionAttachmentModalProps, 'onSave'>) {
+export default function useSessionAttachmentModal({ queryKey, session, attachment }: UseSessionAttachmentModalOptions) {
   const form = useForm<z.input<typeof setSessionAttachmentSchema.body> & { file?: FileList }, unknown, SetSessionAttachmentInput>({
     resolver: zodResolver(setSessionAttachmentSchema.body),
     defaultValues: {

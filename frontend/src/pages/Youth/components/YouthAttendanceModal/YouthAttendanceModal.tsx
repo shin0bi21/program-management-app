@@ -1,4 +1,3 @@
-import type { AttendanceProgramCycle, AttendanceYouth } from '../../../../../../backend/src/common/contracts/attendance.schemas';
 import { faToggleOff, faToggleOn } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Button from '../../../../common/components/Button/Button';
@@ -9,16 +8,15 @@ import useYouthAttendanceData from '../YouthDashboard/YouthAttendanceDashboard/h
 import type { setAttendance } from './api/youthAttendance.api';
 import type { YouthProfile } from '../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 import SessionAttendanceItem from './components/SessionAttendanceItem';
-import useYouthAttendanceModal from './hooks/useYouthAttendanceModal';
+import useYouthAttendanceModal, { type UseYouthAttendanceModalOptions } from './hooks/useYouthAttendanceModal';
 import useYouthSessionNotes from './hooks/useYouthSessionNotes';
 import './YouthAttendanceModal.css';
 
 type AttendanceInput = Parameters<typeof setAttendance>;
 
-export interface YouthAttendanceModalProps {
+export interface YouthAttendanceModalProps extends Pick<UseYouthAttendanceModalOptions, 'programCycle'> {
   queryKey: readonly unknown[];
   youth: YouthProfile;
-  programCycle: AttendanceProgramCycle;
   canManageSessionNotes: boolean;
   onSave: (...args: AttendanceInput) => Promise<void>;
 }
@@ -55,7 +53,7 @@ function YouthAttendanceContent(props: ModalContentProps<YouthAttendanceModalPro
 }
 
 interface YouthAttendanceFormProps extends ModalContentProps<YouthAttendanceModalProps, AttendanceInput> {
-  data: YouthAttendanceModalProps & { participant: AttendanceYouth };
+  data: YouthAttendanceModalProps & UseYouthAttendanceModalOptions;
   refresh: () => Promise<unknown>;
   ready: boolean;
 }

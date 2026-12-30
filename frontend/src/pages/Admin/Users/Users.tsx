@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useAuth } from '../../../auth/session';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
+import MessageOverlay from '../../../common/components/MessageOverlay/MessageOverlay';
 import Button from '../../../common/components/Button/Button';
 import ActionsMenu from '../../../common/components/ActionsMenu/ActionsMenu';
 import UserTable from './components/UserTable/UserTable';
@@ -61,10 +62,11 @@ export default function Users() {
     addAction = <Button onClick={actions.add}>+ Add</Button>;
   }
 
-  return <PageContainer
+  return <>
+    <MessageOverlay messages={pageMessages} />
+    <PageContainer
       title="Users"
       ariaLabel="Account records"
-      messages={pageMessages}
       preferences={preferences}
       search={{
         label: 'Search accounts',
@@ -72,5 +74,6 @@ export default function Users() {
       }}
       table={body}
       actions={addAction}
-  />;
+    />
+  </>;
 }

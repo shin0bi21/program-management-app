@@ -1,6 +1,6 @@
 import Button from '../../../common/components/Button/Button';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
-import type { MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
+import MessageOverlay, { type MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
 import HoursCalendar from './components/HoursCalendar/HoursCalendar';
 import HoursPayPeriodDashboard from './components/HoursDashboard/HoursPayPeriodDashboard/HoursPayPeriodDashboard';
 import HoursCycleDashboard from './components/HoursDashboard/HoursCycleDashboard/HoursCycleDashboard';
@@ -46,7 +46,8 @@ export default function Hours() {
 
   const pageMessages: MessageValue[] = [
     hasReferenceDataError ? 'Could not load Hours reference data.' : null,
-    cycleData.error ? {
+    // The calendar needs cycles, so finding none is reported like a failed load.
+    cycleData.error || cycleData.data?.length === 0 ? {
       message: 'Could not load program cycles.',
       details: 'Cycle filters and cycle-based totals may be unavailable.',
     } : null,
@@ -76,7 +77,6 @@ export default function Hours() {
     <HoursTable
       queryKey={HOURS_TABLE_QUERY_KEY}
       canWrite={canWrite}
-      staff={staffData.data}
       actions={actions}
       filters={preferences.appliedFilters}
       preferences={preferences.table}
@@ -84,38 +84,35 @@ export default function Hours() {
       ready={preferences.ready}
     />
   );
-  const calendar = (() => {
-    if (preferences.ready && cycleData.error) return null;
-    if (preferences.ready && !preferences.dateRange) return <p className="empty-state">No cycles available.</p>;
-
-    return (
-      <HoursCalendar
-        ready={preferences.ready}
-        staff={staffRows}
-        cycles={cycleData.data ?? []}
-        filters={preferences.appliedFilters}
-        dateRange={preferences.dateRange}
-        canWrite={canWrite}
-        calendarCacheRef={actions.calendarCacheRef}
-        actions={actions}
-        selection={selection}
-      />
-    );
-  })();
+  const calendar = (
+    <HoursCalendar
+      ready={preferences.ready}
+      staff={staffRows}
+      cycles={cycleData.data ?? []}
+      filters={preferences.appliedFilters}
+      dateRange={preferences.dateRange}
+      canWrite={canWrite}
+      calendarCacheRef={actions.calendarCacheRef}
+      actions={actions}
+      selection={selection}
+    />
+  );
 
   const addHoursAction = canWrite ? (
     <Button aria-label="Add hours" onClick={() => actions.add({})}>+ Add</Button>
   ) : undefined;
 
-  return <PageContainer
-    ariaLabel="Hours Page"
-    title="Hours"
-    messages={pageMessages}
-    preferences={preferences}
-    search={{ label: 'Search hours', placeholder: 'Search hours' }}
-    dashboardContainer={dashboardContainer}
-    table={table}
-    calendar={calendar}
-    actions={addHoursAction}
-  />;
+  return <>
+    <MessageOverlay messages={pageMessages} />
+    <PageContainer
+      ariaLabel="Hours Page"
+      title="Hours"
+      preferences={preferences}
+      search={{ label: 'Search hours', placeholder: 'Search hours' }}
+      dashboardContainer={dashboardContainer}
+      table={table}
+      calendar={calendar}
+      actions={addHoursAction}
+    />
+  </>;
 }

@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import { clockTimeSchema } from '../../../../../common/contracts/validation/dateRange.ts';
 import { programCategorySchema } from '../../../../../common/referenceData/programs/contracts/programCategoryReferenceData.schemas.ts';
-import { youthProfileSchema } from '../../../../youth/common/contracts/youth.schemas.ts';
-import { programCycleAssignmentSchema, programCycleKeySchema } from './programCycle.schemas.ts';
 
 export const programWeekdaySchema = z.enum(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']);
 
@@ -23,17 +21,6 @@ export const programSchema = z.object({
   defaultStartTime: z.string().nullable(),
   defaultEndTime: z.string().nullable(),
   categoryIds: z.array(programCategorySchema),
-});
-
-/** Assignment rows and youth updated by a program save. */
-const programCycleUpdatesSchema = z.object({
-  updatedProgramCycles: z.array(programCycleAssignmentSchema),
-  updatedYouth: z.array(youthProfileSchema),
-});
-
-/** Assignment rows and youth a program cycle change affected, for the page to reconcile. */
-const programCycleChangesSchema = programCycleUpdatesSchema.extend({
-  removedProgramCycles: z.array(programCycleKeySchema),
 });
 
 const programBodySchema = z.object({
@@ -84,10 +71,7 @@ export const programParamsSchema = {
 
 export const setProgramSchema = {
   body: programBodySchema,
-  response: {
-    200: programCycleUpdatesSchema.extend({ program: programSchema }),
-    201: programCycleUpdatesSchema.extend({ program: programSchema }),
-  },
+  response: { 200: programSchema, 201: programSchema },
 };
 
 export const setProgramCyclesSchema = {
@@ -98,12 +82,8 @@ export const setProgramCyclesSchema = {
       'Cycle IDs must be unique',
     ),
   }).strict(),
-  response: { 200: programCycleChangesSchema },
 };
 
 export type Program = z.infer<typeof programSchema>;
-export type ProgramCycleChanges = z.infer<typeof programCycleChangesSchema>;
-export type ProgramCycleUpdates = z.infer<typeof programCycleUpdatesSchema>;
 export type ProgramWeekday = z.infer<typeof programWeekdaySchema>;
 export type SetProgramInput = z.infer<typeof setProgramSchema.body>;
-export type SetProgramResult = z.infer<typeof setProgramSchema.response[200]>;

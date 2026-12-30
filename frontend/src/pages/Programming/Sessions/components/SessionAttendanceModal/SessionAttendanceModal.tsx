@@ -4,17 +4,14 @@ import { formatShortDate } from '../../../../../common/utils/date';
 import Checklist from '../../../../../common/components/Checklist/Checklist';
 import FormDescription from '../../../../../common/components/FormField/FormDescription';
 import SessionAttendanceRoster from './SessionAttendanceRoster';
-import useSessionAttendanceModal from './hooks/useSessionAttendanceModal';
+import useSessionAttendanceModal, { type UseSessionAttendanceModalOptions } from './hooks/useSessionAttendanceModal';
 
-import type { Session } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import type { SessionRosterMember, SetSessionAttendanceInput } from '../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
+import type { SetSessionAttendanceInput } from '../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import Button from '../../../../../common/components/Button/Button';
 
 type AttendanceRecords = SetSessionAttendanceInput['records'];
 
-export interface SessionAttendanceModalProps {
-  session: Session;
-  roster: SessionRosterMember[];
+export interface SessionAttendanceModalProps extends UseSessionAttendanceModalOptions {
   onSave: (records: AttendanceRecords) => Promise<void>;
 }
 
@@ -24,14 +21,14 @@ export default function SessionAttendanceModal(data: SessionAttendanceModalProps
     data={data}
     title="Attendance"
     maxWidth="720px"
-    content={AttendanceForm}
+    content={SessionAttendanceForm}
     onSave={records => data.onSave(records)}
     successMessage={({ session }) => `Attendance successfully saved for ${session.title || `${session.program} session`}.`}
   />;
 }
 
 /** Renders and validates check-ins or enrolled roster statuses. */
-function AttendanceForm(props: ModalContentProps<SessionAttendanceModalProps, AttendanceRecords>) {
+function SessionAttendanceForm(props: ModalContentProps<SessionAttendanceModalProps, AttendanceRecords>) {
   const form = useSessionAttendanceModal(props.data);
 
   return <form id={props.formId} ref={form.youthLoading || form.youthError ? undefined : props.formRef}
@@ -55,7 +52,6 @@ function AttendanceForm(props: ModalContentProps<SessionAttendanceModalProps, At
         </>}
         emptyMessage="No youth profiles available."
         search
-        dynamicItems
       />
     ) : (
       <SessionAttendanceRoster

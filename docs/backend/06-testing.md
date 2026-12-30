@@ -26,12 +26,7 @@ Name the test after the file it tests, in the same folder:
 
 ## Step 2: Write the Cases
 
-Write the cases for each file you created, then continue to
-[Step 3](#step-3-run-the-tests):
-
-- [Service Tests](#service-tests)
-- [Route Tests](#route-tests)
-- [Access Tests](#access-tests)
+Write the cases for each file you created, in this order.
 
 ### Service Tests
 

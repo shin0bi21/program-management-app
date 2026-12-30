@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 
 for (const width of [390, 1280]) {
-  test(`inline warning actions stay usable at ${width}px`, async ({ page, mount }) => {
+  test(`warning actions stay usable at ${width}px`, async ({ page, mount }) => {
     await page.setViewportSize({ width, height: 720 });
-    const component = await mount('MessageOverlay/PageMessagesStory');
-    const message = component.getByRole('status');
+    await mount('MessageOverlay/LayerMessage');
+    const message = page.getByRole('status');
     await expect(message).toContainText('This table’s data is out of order.');
 
     const bounds = await message.boundingBox();
@@ -15,7 +15,7 @@ for (const width of [390, 1280]) {
     const refresh = message.getByRole('button', { name: 'Refresh' });
     await refresh.click();
     await expect(refresh).toBeDisabled();
-    await message.getByRole('button', { name: 'Dismiss page messages' }).click();
+    await message.getByRole('button', { name: 'Dismiss messages' }).click();
     await expect(message).toHaveCount(0);
   });
 }

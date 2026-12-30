@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildInitialDayPeriods } from '../../../../../common/components/TimelineCalendar/utils/periods';
 import type { TimelineCalendarProps } from '../../../../../common/components/TimelineCalendar/types';
-import { getTasksCalendarData } from './api/taskCalendar.api';
+import { getTaskCalendarData } from './api/taskCalendar.api';
 import type { StaffReference } from '../../../../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { makeTask } from '../../../../../tests/factories/task';
@@ -24,7 +24,7 @@ vi.mock('../../../../../common/components/TimelineCalendar/TimelineCalendar', ()
     return <div aria-label="Task calendar">{props.rows.map(staffMember => <span key={staffMember.id}>{`${staffMember.firstName} ${staffMember.lastName}`}</span>)}</div>;
   },
 }));
-vi.mock('./api/taskCalendar.api', () => ({ getTasksCalendarData: vi.fn() }));
+vi.mock('./api/taskCalendar.api', () => ({ getTaskCalendarData: vi.fn() }));
 
 const staffMember = makeStaffReference();
 const coworker = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan' });
@@ -34,7 +34,7 @@ describe('TaskCalendar', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     calendarState.props = null;
-    vi.mocked(getTasksCalendarData).mockResolvedValue([task]);
+    vi.mocked(getTaskCalendarData).mockResolvedValue([task]);
   });
 
   it('loads buffered task data and applies the staff member filter', async () => {
@@ -42,7 +42,7 @@ describe('TaskCalendar', () => {
     const periods = buildInitialDayPeriods('2026-08-10', 3);
     act(() => calendarState.props?.onInitialPeriods?.(periods));
 
-    await waitFor(() => expect(getTasksCalendarData).toHaveBeenCalledWith(
+    await waitFor(() => expect(getTaskCalendarData).toHaveBeenCalledWith(
       { cycleIds: [], search: '', staffIds: ['staff-1'], programIds: [], categories: [], statuses: [] },
       { start: expect.any(String), end: expect.any(String) },
       { signal: expect.any(AbortSignal) },

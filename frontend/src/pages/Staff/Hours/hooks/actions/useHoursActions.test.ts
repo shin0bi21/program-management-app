@@ -12,7 +12,7 @@ import {
   createTestQueryClient,
 } from '../../../../../tests/queryClientTestUtils';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
-import HoursModal, { type HoursModalData } from '../../components/HoursModal/HoursModal';
+import HoursModal, { type HoursModalProps } from '../../components/HoursModal/HoursModal';
 import useHoursActions from './useHoursActions';
 
 const openModal = vi.hoisted(() => vi.fn());
@@ -50,7 +50,7 @@ describe('useHoursActions', () => {
     act(() => rendered.result.current.add({}));
     expect(openModal).toHaveBeenLastCalledWith(HoursModal, expect.objectContaining({ context: {} }));
 
-    await act(async () => (openModal.mock.lastCall?.[1] as HoursModalData).onSave(input));
+    await act(async () => (openModal.mock.lastCall?.[1] as HoursModalProps).onSave(input));
     expect(setHours).toHaveBeenLastCalledWith(input, undefined);
     expect(rendered.calendar.upsert).toHaveBeenLastCalledWith(entry);
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
@@ -59,9 +59,9 @@ describe('useHoursActions', () => {
     invalidate.mockClear();
 
     act(() => rendered.result.current.edit(entry));
-    expect(openModal).toHaveBeenLastCalledWith(HoursModal, expect.objectContaining({ item: entry }));
+    expect(openModal).toHaveBeenLastCalledWith(HoursModal, expect.objectContaining({ entry }));
 
-    const edit = openModal.mock.lastCall?.[1] as HoursModalData;
+    const edit = openModal.mock.lastCall?.[1] as HoursModalProps;
     await act(async () => edit.onSave({
       staffId: entry.staffId,
       programId: entry.programId,
@@ -69,7 +69,7 @@ describe('useHoursActions', () => {
       date: entry.date,
       hours: 3,
       note: 'Updated planning',
-    }, edit.item));
+    }, edit.entry));
 
     expect(setHours).toHaveBeenLastCalledWith({
       staffId: entry.staffId,
@@ -153,7 +153,7 @@ describe('useHoursActions', () => {
     };
 
     act(() => rendered.result.current.edit(item));
-    const edit = openModal.mock.lastCall?.[1] as HoursModalData;
+    const edit = openModal.mock.lastCall?.[1] as HoursModalProps;
     await act(async () => {
       await expect(edit.onSave(input, item)).rejects.toThrow('save failed');
     });

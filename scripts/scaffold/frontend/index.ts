@@ -1,13 +1,11 @@
 #!/usr/bin/env node
-// Creates stub frontend pages, page hooks, widgets, components, and features that point at live reference files.
+// Creates stub frontend pages, page hooks, and widgets that point at live reference files.
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { frontendStructureViolation } from '../../architecture/frontend.ts';
 import { CliUsageError, publishPlan, type ScaffoldPlan } from '../shared/workspace.ts';
-import { componentPlan } from './components/component.ts';
 import { isWidgetKind, widgetPlan } from './components/widget.ts';
 import { createContext, type ScaffoldContext } from './context.ts';
-import { featurePlan } from './feature.ts';
 import { pageHooksPlan, pagePlan } from './page.ts';
 
 interface ParsedOptions {
@@ -41,8 +39,6 @@ function usage(): string {
   npm run scaffold:frontend -- calendar <owner-path> <NameCalendar> [--backend <feature-path>] [--dry-run]
   npm run scaffold:frontend -- modal <owner-path> <NameModal> [--backend <feature-path>] [--dry-run]
   npm run scaffold:frontend -- dashboard <owner-path> <NameDashboard> [--dry-run]
-  npm run scaffold:frontend -- component <owner-path> <ComponentName> [--with hooks,css] [--dry-run]
-  npm run scaffold:frontend -- feature <FeatureName> [--with components,hooks] [--dry-run]
   npm run scaffold:frontend -- -h | --help
 
 Every preset creates new stub files in their canonical folders without editing existing files. Each stub's JSDoc
@@ -55,9 +51,7 @@ Examples:
   npm run scaffold:frontend -- table frontend/src/pages/Admin/Budgets/components BudgetTable --dry-run
   npm run scaffold:frontend -- calendar frontend/src/pages/Admin/Budgets/components BudgetCalendar --dry-run
   npm run scaffold:frontend -- modal frontend/src/pages/Admin/Budgets/components BudgetModal --dry-run
-  npm run scaffold:frontend -- dashboard frontend/src/pages/Admin/Budgets/components BudgetOverviewDashboard --dry-run
-  npm run scaffold:frontend -- component frontend/src/common/components StatusBadge --with hooks,css --dry-run
-  npm run scaffold:frontend -- feature BudgetAlerts --with components,hooks --dry-run`;
+  npm run scaffold:frontend -- dashboard frontend/src/pages/Admin/Budgets/components BudgetOverviewDashboard --dry-run`;
 }
 
 /**
@@ -106,11 +100,8 @@ function buildPlan(context: ScaffoldContext, options: ParsedOptions): { dryRun: 
   const { dryRun, backend, withLayers, positional } = options;
   const [kind, ...args] = positional;
 
-  if (kind !== 'page' && kind !== 'component' && kind !== 'feature' && withLayers.length > 0) {
-    throw new CliUsageError(`--with is supported only for page, component, and feature presets.\n\n${usage()}`);
-  }
-  if ((kind === 'component' || kind === 'feature') && backend !== undefined) {
-    throw new CliUsageError(`--backend is not used by the ${kind} preset.\n\n${usage()}`);
+  if (kind !== 'page' && withLayers.length > 0) {
+    throw new CliUsageError(`--with is supported only for the page preset.\n\n${usage()}`);
   }
 
   if (kind === 'page' && (args.length === 1 || args.length === 2)) {
@@ -122,12 +113,6 @@ function buildPlan(context: ScaffoldContext, options: ParsedOptions): { dryRun: 
   }
   if (kind && isWidgetKind(kind) && args.length === 2) {
     return { dryRun, plan: widgetPlan(context, kind, args[0]!, args[1]!, backend) };
-  }
-  if (kind === 'component' && args.length === 2) {
-    return { dryRun, plan: componentPlan(context, args[0]!, args[1]!, withLayers) };
-  }
-  if (kind === 'feature' && args.length === 1) {
-    return { dryRun, plan: featurePlan(context, args[0]!, withLayers) };
   }
   throw new CliUsageError(usage());
 }

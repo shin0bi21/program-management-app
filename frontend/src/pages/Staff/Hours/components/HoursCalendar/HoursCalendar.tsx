@@ -22,7 +22,7 @@ interface HoursCalendarProps {
   staff: StaffReference[];
   cycles: readonly CycleReference[];
   filters: HoursFilters;
-  dateRange?: DateRange | null;
+  dateRange?: DateRange;
   canWrite: boolean;
   calendarCacheRef: ReturnType<typeof useHoursActions>['calendarCacheRef'];
   actions: Pick<ReturnType<typeof useHoursActions>, 'add' | 'edit' | 'move' | 'delete'>;
@@ -50,13 +50,14 @@ export default function HoursCalendar({
   const calendar = useHoursCalendarData(filters, dateRange, cycles, calendarCacheRef, ready);
 
   const visibleStaff = useMemo(() => {
+    if (!dateRange) return [];
     if (!staffIds.length) return staff;
 
     return staff.filter(staffMember => staffIds.includes(staffMember.id));
-  }, [staffIds, staff]);
+  }, [dateRange, staffIds, staff]);
 
-  const getItem = useCallback((entry: Hours, row: StaffReference) => {
-    const canModifyEntry = canWrite && row.writable;
+  const getItem = useCallback((entry: Hours) => {
+    const canModifyEntry = canWrite && entry.writable;
 
     return {
       ...buildHoursItem(entry, {
@@ -86,7 +87,7 @@ export default function HoursCalendar({
   return (
     <TimelineCalendar<StaffReference, Hours>
       ariaLabel="Staff hours calendar"
-      dateRange={dateRange ?? undefined}
+      dateRange={dateRange}
       position={position}
       onPositionChange={setPosition}
       onPeriodsBuilt={calendar.onPeriodsBuilt}

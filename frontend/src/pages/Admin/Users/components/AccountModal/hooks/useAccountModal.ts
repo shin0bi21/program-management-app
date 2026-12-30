@@ -1,7 +1,7 @@
 import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { setAccountSchema, staffRoleSchema, type SetAccountInput, type Account } from '../../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
+import { setAccountSchema, staffRoleSchema, type Account } from '../../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 import { getErrorMessage } from '../../../../../../http/errors';
 import { useProgramReferences } from '../../../../../../common/features/referenceData/hooks/useReferenceData';
 import useAccountReferences from '../../../hooks/data/useAccountReferences';
@@ -9,16 +9,15 @@ import useAccountReferences from '../../../hooks/data/useAccountReferences';
 const STAFF_ROLE_IDS = new Set<string>(staffRoleSchema.options);
 
 export interface UseAccountModalOptions {
-  onSave: (data: SetAccountInput) => Promise<void>;
   account?: Account;
 }
 
 /**
  * Initializes one mounted account invitation or edit form, loads assignable youth and internal programs,
  * and hands the validated account to the owner's save.
- * @param options - Optional saved non-youth account and save callback.
+ * @param options - Saved non-youth account when editing.
  * @returns Draft values, field bindings, program choices, validation messages, and validated submission.
- * @example useAccountModal({ account, onSave }) // edits the supplied staff account
+ * @example useAccountModal({ account }) // edits the supplied staff account
  */
 export default function useAccountModal({ account }: UseAccountModalOptions) {
   const form = useForm({

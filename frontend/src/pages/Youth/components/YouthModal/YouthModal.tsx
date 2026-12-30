@@ -12,8 +12,13 @@ import { getDate } from '../../../../common/utils/date';
 
 type YouthInput = SetYouthInput | SetYouthContactsInput;
 
+/** Each mode's save persists and reconciles the page, rejecting when the save fails. */
+export type YouthModalProps =
+  | Extract<UseYouthModalOptions, { mode?: 'full' }> & { onSave: (input: SetYouthInput) => Promise<void> }
+  | Extract<UseYouthModalOptions, { mode: 'contact' }> & { onSave: (contacts: SetYouthContactsInput['contacts']) => Promise<void> };
+
 /** Supplies the profile, primary-contact, or invitation form for the requested action. */
-export default function YouthModal(data: UseYouthModalOptions) {
+export default function YouthModal(data: YouthModalProps) {
   const contactOnly = data.mode === 'contact';
   let title = 'Add Youth Profile';
   if (data.mode !== 'contact' && data.inviteYouth) title = 'Invite Youth';
@@ -33,7 +38,7 @@ export default function YouthModal(data: UseYouthModalOptions) {
 }
 
 /** Validates the mounted draft and opens school management from the school selector. */
-function YouthForm(props: ModalContentProps<UseYouthModalOptions, YouthInput>) {
+function YouthForm(props: ModalContentProps<YouthModalProps, YouthInput>) {
   const { data, formId, formRef, onSave } = props;
   const contactOnly = data.mode === 'contact';
   const inviteYouth = data.mode !== 'contact' && data.inviteYouth === true;

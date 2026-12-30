@@ -158,22 +158,22 @@ test.describe('Table', () => {
     await expect(component.getByText('Person 1', { exact: true })).toBeVisible();
   });
 
-  test('retains the current page through failed next-page attempts until Retry recovers', async ({ mount }) => {
+  test('retains the current page through failed next-page attempts until Retry recovers', async ({ mount, page }) => {
     const component = await mount('Table/NextPageFailure');
     await expect(component.getByText('Person 1', { exact: true })).toBeAttached();
     await component.getByRole('button', { name: 'Next page' }).click();
 
-    await expect(component.getByText('More rows unavailable')).toBeVisible();
+    await expect(page.getByText('More rows unavailable')).toBeVisible();
     await expect(component.getByTestId('pagination-attempts')).toHaveText('1');
     await expect(component.getByText('Person 1', { exact: true })).toBeAttached();
     await expect(component.getByRole('button', { name: 'Next page' })).toBeDisabled();
-    await component.getByRole('button', { name: 'Retry' }).click();
+    await page.getByRole('button', { name: 'Retry' }).click();
     await expect(component.getByTestId('pagination-attempts')).toHaveText('2');
-    await expect(component.getByRole('button', { name: 'Retry' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
 
-    await component.getByRole('button', { name: 'Retry' }).click();
+    await page.getByRole('button', { name: 'Retry' }).click();
     await expect(component.getByText('Person 31', { exact: true })).toBeAttached();
-    await expect(component.getByText('More rows unavailable')).toHaveCount(0);
+    await expect(page.getByText('More rows unavailable')).toHaveCount(0);
     await expect(component.getByTestId('pagination-attempts')).toHaveText('3');
   });
 

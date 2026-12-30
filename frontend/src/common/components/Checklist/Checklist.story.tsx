@@ -47,6 +47,6 @@ export function SearchableDynamic({ variant = 'form', containerHeight }: {
   const [selected, setSelected] = useState<string[]>([]);
 
   return <div style={{ padding: 24, maxWidth: 400, height: containerHeight, display: 'grid' }}>
-    <Checklist options={longOptions} savedOptions={undefined} selectedIds={selected} ariaLabel="People" variant={variant} dynamicItems search onChange={setSelected} />
+    <Checklist options={longOptions} savedOptions={undefined} selectedIds={selected} ariaLabel="People" variant={variant} search onChange={setSelected} />
   </div>;
 }

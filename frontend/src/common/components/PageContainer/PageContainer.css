@@ -8,17 +8,6 @@
   background: var(--color-white);
 }
 
-.page-messages {
-  position: absolute;
-  z-index: 20;
-  top: var(--space-4);
-  left: 50%;
-  display: grid;
-  width: min(560px, calc(100% - 2rem));
-  gap: var(--space-2);
-  transform: translateX(-50%);
-}
-
 .dashboard-container {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -54,12 +43,6 @@
 .page-body > .timeline-calendar > .body {
   border: var(--border-line);
   border-radius: var(--radius-md);
-}
-
-.page-container > .page-body > .empty-state {
-  padding: 28px;
-  color: var(--color-body);
-  text-align: center;
 }
 
 @media (min-width: 769px) {

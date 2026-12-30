@@ -2,7 +2,6 @@ import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import type { CycleReference } from '../../../../../../../backend/src/common/referenceData/cycles/contracts/cycleReferenceData.schemas';
-import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
 import { replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 import { setProgram, setProgramCycles } from '../../api/programs.api';
@@ -12,7 +11,7 @@ import ProgramCyclesModal from '../../components/ProgramCyclesModal/ProgramCycle
 import ManageEnrollmentsModal from '../../components/ManageEnrollmentsModal/ManageEnrollmentsModal';
 import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import { setProgramEnrollments } from '../../api/programCycleAssignments.api';
-import { syncProgramCycleAssignmentChanges } from './programCycleAssignmentCache';
+import { PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY } from '../data/useProgramCycleAssignments';
 
 interface UseProgramsActionsOptions {
   programTableQueryKey: readonly unknown[];
@@ -31,27 +30,29 @@ export default function useProgramsActions({
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
 
+  // Cycle rows, enrollments and attendance shown on this page; other pages reload when opened.
+  const refreshProgramCycles = useCallback(() => Promise.all([
+    queryClient.invalidateQueries({ queryKey: PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY }),
+    queryClient.invalidateQueries({ queryKey: ['programs', 'enrollments'] }),
+    queryClient.invalidateQueries({ queryKey: ['programs', 'cycle-attendance'] }),
+  ]), [queryClient]);
+
   const saveProgram = useCallback(async (data: SetProgramInput, program?: Program) => {
-    const result = await setProgram(data, program?.id);
+    const saved = await setProgram(data, program?.id);
 
     if (program) {
-      replaceInfiniteListRow(queryClient, programTableQueryKey, result.program);
-      onProgramSynced(result.program);
-      void queryClient.invalidateQueries({ queryKey: referenceDataKeys.programCategories(program.id) });
-      syncProgramCycleAssignmentChanges(queryClient, result);
+      replaceInfiniteListRow(queryClient, programTableQueryKey, saved);
+      onProgramSynced(saved);
+      void refreshProgramCycles();
     } else {
       void queryClient.invalidateQueries({ queryKey: programTableQueryKey });
     }
-
-    void queryClient.invalidateQueries({ queryKey: referenceDataKeys.programs() });
-    void queryClient.invalidateQueries({ queryKey: referenceDataKeys.programs('assigned') });
-    void queryClient.invalidateQueries({ queryKey: referenceDataKeys.sessionScheduling });
-  }, [onProgramSynced, programTableQueryKey, queryClient]);
+  }, [onProgramSynced, programTableQueryKey, queryClient, refreshProgramCycles]);
 
   const saveProgramCycles = useCallback(async (program: Program, cycleIds: CycleReference['id'][]) => {
-    const saved = await setProgramCycles(program.id, cycleIds);
-    syncProgramCycleAssignmentChanges(queryClient, saved, { refreshAssignments: true });
-  }, [queryClient]);
+    await setProgramCycles(program.id, cycleIds);
+    await refreshProgramCycles();
+  }, [refreshProgramCycles]);
 
   const addProgram = useCallback(() => {
     openModal(ProgramModal, { onSave: saveProgram });
@@ -67,14 +68,11 @@ export default function useProgramsActions({
     openModal(ManageEnrollmentsModal, {
       assignment,
       onSave: async (target, youthIds) => {
-        const saved = await setProgramEnrollments(target, { youthIds });
-        syncProgramCycleAssignmentChanges(queryClient, {
-          updatedProgramCycles: [saved.programCycle],
-          updatedYouth: saved.updatedYouth,
-        });
+        await setProgramEnrollments(target, { youthIds });
+        await refreshProgramCycles();
       },
     });
-  }, [openModal, queryClient]);
+  }, [openModal, refreshProgramCycles]);
 
   return {
     addProgram,

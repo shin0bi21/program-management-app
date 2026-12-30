@@ -3,12 +3,8 @@ import type { ConstraintErrors } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import { transaction, setRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
-import type { YouthProfile } from '../../../../youth/common/contracts/youth.schemas.ts';
-import { getYouthRows } from '../../../../youth/common/services/youth.service.ts';
 import type { ProgramTableRow } from '../../table/contracts/programTable.schemas.ts';
 import type { Program, SetProgramInput } from '../contracts/program.schemas.ts';
-import type { ProgramCycleKey } from '../contracts/programCycle.schemas.ts';
-import { getProgramCycleRowsByKeys, getProgramCycleYouthIds } from './programCycles.service.ts';
 
 const PROGRAM_TABLE = 'programs';
 const PROGRAM_NOT_FOUND = 'Program not found';
@@ -69,14 +65,13 @@ export function getPrograms(user: SessionUser) {
  * Creates or replaces a youth program; duplicate titles, in any letter case, are 409.
  * The caller must authorize the write.
  * @param data - Validated program settings; the title is trimmed before storage.
- * @param user - User recorded on the save; their read permissions gate the related rows.
+ * @param user - User recorded on the save.
  * @param id - Existing program to replace; omit to create. Unknown IDs are 404.
- * @returns The saved program with its cycle and youth rows, for the page to refresh.
+ * @returns The saved program.
  * @example await setProgram({ ...validatedSettings, title: ' Leadership ' }, user) // program.title is 'Leadership'.
  */
 export async function setProgram(data: SetProgramInput, user: SessionUser, id?: string) {
-  // 1. Save the program.
-  const program = await transaction(user.userId, async trx => {
+  return transaction(user.userId, async trx => {
     let previous: Program | undefined;
     if (id) previous = await lockProgram(trx, id);
 
@@ -123,27 +118,6 @@ export async function setProgram(data: SetProgramInput, user: SessionUser, id?: 
       PROGRAM_TABLE,
     );
   }, PROGRAM_CONSTRAINTS);
-
-  // 2. Return the program with its cycle and youth rows on edit; new programs have none yet.
-  if (!id) {
-    return { program, updatedProgramCycles: [], updatedYouth: [] };
-  }
-
-  const keys = await sql<ProgramCycleKey[]>`
-    SELECT program_id, cycle_id
-    FROM program_cycle_assignments
-    WHERE program_id = ${program.id}
-    ORDER BY cycle_id
-  `;
-  const updatedProgramCycles = user.permissions.includes('read:programs')
-    ? await getProgramCycleRowsByKeys(sql, user, keys) : [];
-  let updatedYouth: YouthProfile[] = [];
-  if (user.permissions.includes('read:youth_profiles')) {
-    const youthIds = await getProgramCycleYouthIds(sql, keys);
-    updatedYouth = await getYouthRows(sql`youth.id = ANY(${sql.array(youthIds)}::uuid[])`);
-  }
-
-  return { program, updatedProgramCycles, updatedYouth };
 }
 
 /**

@@ -60,9 +60,9 @@ describe('Leads', () => {
     };
     preferenceApi.getPreference.mockResolvedValue(null);
     preferenceApi.setPreference.mockImplementation((_key, value) => Promise.resolve(value));
-    vi.mocked(signUpLead).mockResolvedValue({ lead: {
+    vi.mocked(signUpLead).mockResolvedValue({
       ...lead, convertedYouthId: 'youth-1', status: 'signed_up',
-    } });
+    });
     vi.mocked(setLeadStatus).mockReset();
     vi.mocked(setLead).mockReset();
     vi.mocked(deleteLead).mockResolvedValue(undefined);
@@ -143,12 +143,12 @@ describe('Leads', () => {
   });
 
   it('keeps the selected dashboard synchronized after sign-up', async () => {
-    vi.mocked(signUpLead).mockResolvedValue({ lead: {
+    vi.mocked(signUpLead).mockResolvedValue({
       ...lead,
       status: 'signed_up',
       convertedYouthId: 'youth-1',
       contactPhoneNumber: '416-555-0177',
-    } });
+    });
     renderPage();
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
     fireEvent.click(screen.getByRole('button', { name: 'More actions for Avery Outreach' }));

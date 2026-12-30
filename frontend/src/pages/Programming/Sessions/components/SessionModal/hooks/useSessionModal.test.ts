@@ -19,7 +19,7 @@ const programs: Parameters<typeof useSessionModal>[0]['programs'] = [
 describe('useSessionModal', () => {
   it.each([undefined, '2026-11-04'])('uses schedule defaults and keeps date edits when switching programs (calendar date %s)', async date => {
     const { result } = renderHook(() => useSessionModal({
-      target: { mode: 'add', context: { programId: artProgramId, date } },
+      context: { programId: artProgramId, date },
       programs,
     }), { wrapper: createQueryClientWrapper(createTestQueryClient()) });
     expect(result.current.draft).toMatchObject({ programId: artProgramId, date: date ?? '2026-11-03', startTime: '17:30', endTime: '19:30' });
@@ -38,7 +38,7 @@ describe('useSessionModal', () => {
   it('keeps the saved program when editing', async () => {
     const session = makeProgramSession({ programId: artProgramId, title: 'Music', description: 'Practice session' });
     const onSave = vi.fn<SubmitSession>();
-    const { result } = renderHook(() => useSessionModal({ target: { mode: 'edit', session }, programs }), {
+    const { result } = renderHook(() => useSessionModal({ session, programs }), {
       wrapper: createQueryClientWrapper(createTestQueryClient()),
     });
 

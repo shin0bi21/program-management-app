@@ -5,14 +5,11 @@ import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmM
 import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
 import YouthModal from '../../../../Youth/components/YouthModal/YouthModal';
 import AccountModal from '../../components/AccountModal/AccountModal';
-import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 import { revokeAccountInvite, setAccount, setAccountStatus } from '../../api/accounts.api';
 import { setYouth } from '../../../../Youth/api/youth.api';
 import type { SetAccountInput, SetAccountStatusInput, Account } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 import type { SetYouthInput } from '../../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
-
-const YOUTH_QUERY_KEY = ['youth', 'table'] as const;
 
 interface UseAccountActionsOptions {
   accountTableQueryKey: readonly unknown[];
@@ -30,12 +27,6 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
   const saveAccount = useCallback(async (data: SetAccountInput, account?: Account) => {
     const savedAccount = account ? await setAccount(data, account.id) : await setAccount(data);
 
-    // Identity and assignments affect both resource labels and authorized reference scope.
-    void queryClient.invalidateQueries({ queryKey: referenceDataKeys.staff('tasks') });
-    void queryClient.invalidateQueries({ queryKey: referenceDataKeys.staff('hours') });
-    void queryClient.invalidateQueries({ queryKey: referenceDataKeys.programs('assigned') });
-    void queryClient.invalidateQueries({ queryKey: referenceDataKeys.sessionScheduling });
-
     if (account) {
       replaceInfiniteListRow(queryClient, accountTableQueryKey, savedAccount);
       return;
@@ -44,11 +35,9 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
     void queryClient.invalidateQueries({ queryKey: accountTableQueryKey });
   }, [accountTableQueryKey, queryClient]);
 
-  // Youth invitations affect both the account list and youth-profile data.
   const saveYouthInvitation = useCallback(async (input: SetYouthInput) => {
     await setYouth(input);
     void queryClient.invalidateQueries({ queryKey: accountTableQueryKey });
-    void queryClient.invalidateQueries({ queryKey: YOUTH_QUERY_KEY });
   }, [accountTableQueryKey, queryClient]);
 
   const add = useCallback(() => openModal(AccountModal, { onSave: saveAccount }), [openModal, saveAccount]);
@@ -80,8 +69,6 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
       onConfirm: async () => {
         const savedAccount = await setAccountStatus(account.id, status);
         replaceInfiniteListRow(queryClient, accountTableQueryKey, savedAccount);
-        void queryClient.invalidateQueries({ queryKey: referenceDataKeys.staff('tasks') });
-        void queryClient.invalidateQueries({ queryKey: referenceDataKeys.staff('hours') });
       },
     });
   }, [accountTableQueryKey, openModal, queryClient]);

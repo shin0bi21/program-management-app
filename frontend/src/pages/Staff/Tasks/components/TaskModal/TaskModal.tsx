@@ -5,15 +5,15 @@ import type { SetTaskInput, Task } from '../../../../../../../backend/src/featur
 import { useProgramCategoryReferences, useProgramReferences, useStaffReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import useTaskModal, { type UseTaskModalOptions } from './hooks/useTaskModal';
 
-export interface TaskModalData extends UseTaskModalOptions {
+export interface TaskModalProps extends UseTaskModalOptions {
   onSave: (input: SetTaskInput, task?: Task) => Promise<void>;
 }
 
 /** Mounts the shared task editor for calendar and table actions. */
-export default function TaskModal(data: TaskModalData) {
+export default function TaskModal(data: TaskModalProps) {
   return <Modal
     data={data}
-    title={(data: TaskModalData) => data.task ? 'Edit Task' : 'Add Task'}
+    title={(data: TaskModalProps) => data.task ? 'Edit Task' : 'Add Task'}
     maxWidth="620px"
     content={TaskForm}
     onSave={(input, data) => data.onSave(input, data.task)}
@@ -21,7 +21,7 @@ export default function TaskModal(data: TaskModalData) {
 }
 
 /** Displays and validates the fields for the current task opening. */
-function TaskForm(props: ModalContentProps<TaskModalData, SetTaskInput>) {
+function TaskForm(props: ModalContentProps<TaskModalProps, SetTaskInput>) {
   const form = useTaskModal(props.data);
   const staffData = useStaffReferences('tasks');
   const programData = useProgramReferences({ scope: 'assigned', includeInternal: true });

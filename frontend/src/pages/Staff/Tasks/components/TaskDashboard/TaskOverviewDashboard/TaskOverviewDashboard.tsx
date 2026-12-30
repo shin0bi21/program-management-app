@@ -87,7 +87,7 @@ export default function TaskOverviewDashboard({
       >See Breakdown</Button>}
     >
       {!staffId && <p className="empty">Select a staff member to view their tasks.</p>}
-      {errorTitle && <MessageOverlay inline messages={[{
+      {errorTitle && <MessageOverlay messages={[{
         message: errorTitle,
         details: taskError ?? undefined,
         action: { label: 'Retry', onClick: taskError ? retryTasks : taskData.refetch },

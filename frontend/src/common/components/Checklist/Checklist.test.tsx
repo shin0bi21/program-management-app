@@ -66,7 +66,7 @@ it('adds a search result beyond the initial batch and keeps choices hidden by se
   const user = userEvent.setup();
   const onChange = vi.fn<ComponentProps<typeof Checklist>['onChange']>();
   const rows = Array.from({ length: 60 }, (_, index) => ({ id: String(index), label: `Person ${index + 1}` }));
-  render(<Checklist options={rows} selectedIds={['0']} onChange={onChange} ariaLabel="People" dynamicItems search />);
+  render(<Checklist options={rows} selectedIds={['0']} onChange={onChange} ariaLabel="People" search />);
   expect(screen.getAllByRole('checkbox')).toHaveLength(25);
 
   await user.type(screen.getByRole('textbox', { name: 'Search People' }), 'Person 60');
