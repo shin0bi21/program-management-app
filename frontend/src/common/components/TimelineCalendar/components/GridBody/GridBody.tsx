@@ -31,7 +31,7 @@ interface GridBodyProps<TRow extends CalendarRecord, TRecord extends CalendarRec
   > {
   first: number;
   last: number;
-  viewportRef: RefObject<HTMLDivElement>;
+  viewportRef: RefObject<HTMLDivElement | null>;
   periods: readonly CalendarPeriod[];
   allPeriods: readonly CalendarPeriod[];
   gridColumns: string;

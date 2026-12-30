@@ -52,7 +52,7 @@ export function useDataBuffer<TRecord extends CalendarRecord>({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const bufferRef = useRef<DataBuffer<TRecord>>();
+  const bufferRef = useRef<DataBuffer<TRecord> | undefined>(undefined);
   const activeRef = useRef(true);
   const enabledRef = useRef(enabled);
   const previousRangeKeyRef = useRef(rangeKey);

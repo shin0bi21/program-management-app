@@ -18,7 +18,7 @@ type ResizeEdge = ItemResizeContext<CalendarRecord, CalendarRecord>['edge'];
 interface UseGridItemResizeOptions<TRow extends CalendarRecord, TRecord extends CalendarRecord>
   extends Pick<TimelineCalendarProps<TRow, TRecord>, 'onItemResize'> {
   allPeriods: readonly CalendarPeriod[];
-  viewportRef: RefObject<HTMLElement>;
+  viewportRef: RefObject<HTMLElement | null>;
   pointer: Pick<ReturnType<typeof usePointerSession>, 'startPointerSession' | 'suppressNextClick'>;
 }
 

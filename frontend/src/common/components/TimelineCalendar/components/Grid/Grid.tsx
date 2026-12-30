@@ -2,7 +2,7 @@ import type { ReactNode, RefObject } from 'react';
 import { useRowVirtualization } from '../../hooks/useRowVirtualization/useRowVirtualization';
 
 interface GridProps {
-  viewportRef: RefObject<HTMLDivElement>;
+  viewportRef: RefObject<HTMLDivElement | null>;
   ariaLabel: string;
   rowCount: number;
   header: ReactNode;
