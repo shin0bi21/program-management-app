@@ -11,6 +11,7 @@ import TeamSection from './components/TeamSection/TeamSection';
 
 import { useHomepageImages } from './hooks/useHomepageImages';
 import { useHomepagePrograms } from './hooks/useHomepagePrograms';
+import { useHomepageTeam } from './hooks/useHomepageTeam';
 import { useSectionRouting } from './hooks/useSectionRouting';
 import { TOP_BAR_HEIGHT } from './utils/homepageSections';
 
@@ -19,13 +20,14 @@ import './PublicHomepage.css';
 const themeStyle = { '--home-top-bar-height': `${TOP_BAR_HEIGHT}px` } as CSSProperties;
 
 /**
- * Composes the public homepage and its managed images and programming sections.
+ * Composes the public homepage and its managed images, programming, and team sections.
  * @example <PublicHomepage />
  */
 export default function PublicHomepage() {
   const imageQuery = useHomepageImages();
   const programQuery = useHomepagePrograms();
-  useSectionRouting({ disabled: imageQuery.loading || programQuery.loading });
+  const teamQuery = useHomepageTeam();
+  useSectionRouting({ disabled: imageQuery.loading || programQuery.loading || teamQuery.loading });
 
   // Page body.
   const body = (
@@ -44,7 +46,12 @@ export default function PublicHomepage() {
       />
       <SignupSection />
       <HistorySection />
-      <TeamSection />
+      <TeamSection
+        members={teamQuery.members}
+        loading={teamQuery.loading}
+        error={teamQuery.error}
+        onRetry={() => void teamQuery.refresh()}
+      />
       <PartnersSection />
       <FooterSection />
     </>

@@ -8,6 +8,7 @@ const homepageState = vi.hoisted(() => ({
   imagesLoading: false,
   imagesError: null as string | null,
   programsLoading: false,
+  teamLoading: false,
 }));
 const mockUseSectionRouting = vi.hoisted(() => vi.fn());
 
@@ -42,6 +43,15 @@ vi.mock('./hooks/useHomepagePrograms', () => ({
   }),
 }));
 
+vi.mock('./hooks/useHomepageTeam', () => ({
+  useHomepageTeam: () => ({
+    members: [],
+    loading: homepageState.teamLoading,
+    error: null,
+    refresh: vi.fn(),
+  }),
+}));
+
 vi.mock('./hooks/useSectionRouting', () => ({
   useSectionRouting: mockUseSectionRouting,
 }));
@@ -51,6 +61,7 @@ describe('PublicHomepage', () => {
     homepageState.imagesLoading = false;
     homepageState.imagesError = null;
     homepageState.programsLoading = false;
+    homepageState.teamLoading = false;
     mockUseSectionRouting.mockClear();
   });
 
@@ -75,6 +86,14 @@ describe('PublicHomepage', () => {
 
     expect(mockUseSectionRouting).toHaveBeenLastCalledWith({ disabled: false });
     expect(screen.getByAltText('Youth trip')).toBeInTheDocument();
+  });
+
+  it('defers section routing until the team section has loaded', () => {
+    homepageState.teamLoading = true;
+    render(<MemoryRouter initialEntries={['/team']}><PublicHomepage /></MemoryRouter>);
+
+    expect(mockUseSectionRouting).toHaveBeenLastCalledWith({ disabled: true });
+    expect(screen.getByRole('status')).toHaveTextContent('Loading team…');
   });
 
   // Rendered states.
