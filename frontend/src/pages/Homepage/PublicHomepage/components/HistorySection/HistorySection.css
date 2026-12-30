@@ -1,11 +1,11 @@
-.timeline {
+.history-timeline {
   position: relative;
   display: grid;
   grid-template-columns: 1fr;
   padding-left: 48px;
 }
 
-.timeline::before {
+.history-timeline::before {
   content: '';
   position: absolute;
   left: 15px;
@@ -16,7 +16,7 @@
   background: var(--ink-20);
 }
 
-.timeline-item {
+.history-item {
   position: relative;
   display: grid;
   grid-template-columns: 100px minmax(0, 1fr);
@@ -26,7 +26,7 @@
   border-bottom: var(--border-line);
 }
 
-.timeline-item::before {
+.history-item::before {
   content: '';
   position: absolute;
   left: -40px;
@@ -40,50 +40,50 @@
   box-shadow: 0 0 0 2px var(--color-accent);
 }
 
-.timeline-item:last-child {
+.history-item:last-child {
   border-bottom: 0;
 }
 
-.timeline-year {
+.history-year {
   color: var(--color-accent);
   font-size: var(--text-2xl);
   font-weight: 800;
   line-height: 1;
 }
 
-.timeline-body {
+.history-body {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.timeline-headline {
+.history-headline {
   color: var(--color-ink);
   font-size: var(--text-lg);
   font-weight: 800;
   line-height: 1.15;
 }
 
-.timeline-detail {
+.history-detail {
   color: var(--color-body);
 }
 
 @media (max-width: 1000px) {
-  .timeline {
+  .history-timeline {
     padding-left: 38px;
   }
 
-  .timeline::before {
+  .history-timeline::before {
     left: 12px;
   }
 
-  .timeline-item {
+  .history-item {
     grid-template-columns: 1fr;
     align-items: start;
     gap: 10px;
   }
 
-  .timeline-item::before {
+  .history-item::before {
     left: -33px;
     top: 33px;
     transform: none;

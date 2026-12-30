@@ -24,10 +24,10 @@ export default function ProgrammingSection({
   onRetry,
 }: ProgrammingSectionProps) {
   return (
-    <section id="programming" className="offerings-section" aria-labelledby="offerings-title">
+    <section id="programming" className="programming-section" aria-labelledby="programming-title">
       <div className="section-inner">
         <div className="section-heading">
-          <h2 id="offerings-title" className="section-title">
+          <h2 id="programming-title" className="section-title">
             Programming
           </h2>
         </div>

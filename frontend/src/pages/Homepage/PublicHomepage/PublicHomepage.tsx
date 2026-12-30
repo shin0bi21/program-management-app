@@ -7,7 +7,7 @@ import PartnersSection from './components/PartnersSection/PartnersSection';
 import ProgrammingSection from './components/ProgrammingSection/ProgrammingSection';
 import PublicTopBar from './components/PublicTopBar/PublicTopBar';
 import SignupSection from './components/SignupSection/SignupSection';
-import TeamSection from './components/TeamSection/TeamSection';
+import StaffSection from './components/StaffSection/StaffSection';
 
 import { useHomepageImages } from './hooks/useHomepageImages';
 import { useHomepagePrograms } from './hooks/useHomepagePrograms';
@@ -20,7 +20,7 @@ import './PublicHomepage.css';
 const themeStyle = { '--home-top-bar-height': `${TOP_BAR_HEIGHT}px` } as CSSProperties;
 
 /**
- * Composes the public homepage and its managed images, programming, and team sections.
+ * Composes the public homepage and its managed images, programming, and staff sections.
  * @example <PublicHomepage />
  */
 export default function PublicHomepage() {
@@ -46,7 +46,7 @@ export default function PublicHomepage() {
       />
       <SignupSection />
       <HistorySection />
-      <TeamSection
+      <StaffSection
         members={teamQuery.members}
         loading={teamQuery.loading}
         error={teamQuery.error}

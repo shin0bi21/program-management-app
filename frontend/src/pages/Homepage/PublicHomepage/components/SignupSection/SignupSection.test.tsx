@@ -19,11 +19,11 @@ describe('SignupSection', () => {
   it('shows success feedback before mounting a fresh signup form', async () => {
     render(<SignupSection />)
 
-    fireEvent.change(document.getElementById('cohort-youthFirstName')!, { target: { value: 'Jordan' } })
-    fireEvent.change(document.getElementById('cohort-youthLastName')!, { target: { value: 'Test' } })
-    fireEvent.change(document.getElementById('cohort-dateOfBirth')!, { target: { value: `${new Date().getFullYear() - 14}-01-01` } })
-    fireEvent.change(document.getElementById('cohort-school')!, { target: { value: 'Westview' } })
-    fireEvent.change(document.getElementById('cohort-contactPhoneNumber')!, { target: { value: '519-555-0199' } })
+    fireEvent.change(document.getElementById('signup-youthFirstName')!, { target: { value: 'Jordan' } })
+    fireEvent.change(document.getElementById('signup-youthLastName')!, { target: { value: 'Test' } })
+    fireEvent.change(document.getElementById('signup-dateOfBirth')!, { target: { value: `${new Date().getFullYear() - 14}-01-01` } })
+    fireEvent.change(document.getElementById('signup-school')!, { target: { value: 'Westview' } })
+    fireEvent.change(document.getElementById('signup-contactPhoneNumber')!, { target: { value: '519-555-0199' } })
     fireEvent.click(screen.getByRole('combobox', { name: 'Who is filling out this form?' }))
     fireEvent.click(screen.getByRole('option', { name: 'Parent' }))
     fireEvent.click(screen.getByRole('combobox', { name: 'Relationship' }))
@@ -36,9 +36,9 @@ describe('SignupSection', () => {
     expect(submitPublicLead).toHaveBeenCalledOnce()
 
     expect(screen.getByText(/thank you for your submission/i)).toBeInTheDocument()
-    expect(document.getElementById('cohort-youthFirstName')).toBeNull()
+    expect(document.getElementById('signup-youthFirstName')).toBeNull()
     act(() => vi.advanceTimersByTime(2500))
-    expect(document.getElementById('cohort-youthFirstName')).toHaveValue('')
+    expect(document.getElementById('signup-youthFirstName')).toHaveValue('')
     expect(screen.queryByText(/thank you for your submission/i)).not.toBeInTheDocument()
   })
 })
