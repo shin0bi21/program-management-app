@@ -10,7 +10,6 @@ import type ConfirmModal from '../../../../../common/components/ConfirmModal/Con
 import type { UseAccountModalOptions } from '../../components/AccountModal/hooks/useAccountModal';
 import type { UseYouthModalOptions } from '../../../../Youth/components/YouthModal/hooks/useYouthModal';
 import useAccountActions from './useAccountActions';
-import { referenceDataKeys } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 
 const openModal = vi.hoisted(() => vi.fn());
 vi.mock('../../../../../common/components/Modal/hooks/useOpenModal', () => ({ default: () => openModal }));
@@ -54,7 +53,7 @@ describe('useAccountActions', () => {
     expect(revokeAccountInvite).toHaveBeenCalledWith(account.id);
   });
 
-  it('confirms status changes and refreshes active staff references', async () => {
+  it('confirms deactivation without reloading the table', async () => {
     const savedAccount = { ...account, status: 'inactive' as const };
     vi.mocked(setAccountStatus).mockResolvedValue(savedAccount);
     const { result, queryClient } = renderActions();
@@ -70,9 +69,7 @@ describe('useAccountActions', () => {
     await act(() => action.onConfirm());
 
     expect(setAccountStatus).toHaveBeenCalledWith(account.id, 'inactive');
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: tableQueryKey });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.staff('tasks') });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.staff('hours') });
+    expect(invalidate).not.toHaveBeenCalled();
   });
 
   it('confirms activation and sends the active status', async () => {
@@ -111,7 +108,7 @@ describe('useAccountActions', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: tableQueryKey });
   });
 
-  it('saves a youth invitation and invalidates account and youth tables', async () => {
+  it('saves a youth invitation and reloads the account table', async () => {
     const { result, queryClient } = renderActions();
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue(undefined);
     const input = {
@@ -125,10 +122,9 @@ describe('useAccountActions', () => {
 
     expect(setYouth).toHaveBeenCalledWith(input);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: tableQueryKey });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['youth', 'table'] });
   });
 
-  it('refreshes resource identity and assignment scope after editing an account', async () => {
+  it('saves an edited account without reloading the table', async () => {
     vi.mocked(setAccount).mockResolvedValue(account);
     const { result, queryClient } = renderActions();
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries').mockResolvedValue(undefined);
@@ -145,11 +141,7 @@ describe('useAccountActions', () => {
     await act(() => modal.onSave(input));
 
     expect(setAccount).toHaveBeenCalledWith(input, account.id);
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.staff('tasks') });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.staff('hours') });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.programs('assigned') });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: referenceDataKeys.sessionScheduling });
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: tableQueryKey });
+    expect(invalidate).not.toHaveBeenCalled();
   });
 });
 

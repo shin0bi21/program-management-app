@@ -4,7 +4,6 @@ import type {
   EditableLeadStatus,
   Lead,
   SetLeadInput,
-  SignUpLeadResult,
 } from '../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 
 /**
@@ -45,8 +44,8 @@ export function deleteLead(id: Lead['id']): Promise<void> {
 export function signUpLead(
   id: Lead['id'],
   programCycle: ProgramCycleKey | null,
-): Promise<SignUpLeadResult> {
-  return apiClient.post<SignUpLeadResult>(`/leads/${id}/sign-up`, {
+): Promise<Lead> {
+  return apiClient.post<Lead>(`/leads/${id}/sign-up`, {
     programId: programCycle?.programId ?? null,
     cycleId: programCycle?.cycleId ?? null,
   });

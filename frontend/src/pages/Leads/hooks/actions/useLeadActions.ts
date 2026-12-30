@@ -14,11 +14,6 @@ import {
 } from '../../api/leads.api';
 import type { EditableLeadStatus, SetLeadInput, Lead } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import type { ProgramCycleKey } from '../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
-import {
-  updateProgramCycleAssignments,
-} from '../../../Programming/Programs/hooks/actions/programCycleAssignmentCache';
-
-const YOUTH_TABLE_QUERY_KEY = ['youth', 'table'] as const;
 
 const LEAD_SIGNUP_COHORTS_QUERY_KEY = ['lead-signup-programCycles'] as const;
 
@@ -63,13 +58,8 @@ export default function useLeadActions({
   }), [openModal, saveLead]);
 
   const saveSignUp = useCallback(async (lead: Lead, enrollment: ProgramCycleKey | null) => {
-    const saved = await signUpLead(lead.id, enrollment);
-    syncLead(saved.lead);
-    if (saved.updatedProgramCycle) {
-      updateProgramCycleAssignments(queryClient, [saved.updatedProgramCycle]);
-    }
-    await queryClient.invalidateQueries({ queryKey: YOUTH_TABLE_QUERY_KEY });
-  }, [queryClient, syncLead]);
+    syncLead(await signUpLead(lead.id, enrollment));
+  }, [syncLead]);
 
   const openSignUp = useCallback((lead: Lead) => openModal(SignUpLeadModal, {
     lead,

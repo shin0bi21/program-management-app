@@ -1,15 +1,12 @@
 import { sql, type QuerySql } from '../../../../../common/db/client.ts';
-import { ConflictError, InternalServerError, NotFoundError } from '../../../../../common/errors.ts';
+import { ConflictError, NotFoundError } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
-import { getYouthRows } from '../../../../youth/common/services/youth.service.ts';
-import { getProgramCycleRowsByKeys } from '../../../programs/common/services/programCycles.service.ts';
-import { buildSessionFilters, getSessionRows } from '../../common/services/session.service.ts';
 import type { SessionRosterMember, SetSessionAttendanceInput } from '../contracts/sessionAttendance.schemas.ts';
 
 /**
- * Saves a session roster and returns affected records.
+ * Replaces a session's saved attendance.
  * @param sessionId - Session to lock and update.
  * @param data - Validated replacement attendance.
  * @param user - User whose session access is checked.
@@ -20,7 +17,7 @@ export async function setSessionAttendance(
   data: SetSessionAttendanceInput,
   user: SessionUser,
 ) {
-  return transaction(user.userId, async trx => {
+  await transaction(user.userId, async trx => {
     // 1. Lock the session.
     const [lockedSession] = await trx<{ enrollmentRequired: boolean }[]>`
       SELECT program.enrollment_required
@@ -34,13 +31,6 @@ export async function setSessionAttendance(
 
     // 2. Check the submitted roster and remove omitted attendance.
     const submittedIds = data.records.map(record => record.youthId);
-    const previousAttendance = await trx<{ youthId: string }[]>`
-      SELECT youth_id
-      FROM attendance_records
-      WHERE session_id = ${sessionId}
-    `;
-    const affectedYouthIds = [...new Set([...submittedIds, ...previousAttendance.map(record => record.youthId)])];
-
     if (!lockedSession.enrollmentRequired) {
       if (data.records.some(record => record.status !== 'present')) {
         throw new ConflictError('Open sessions only record whether a youth attended');
@@ -87,18 +77,6 @@ export async function setSessionAttendance(
           notes = EXCLUDED.notes
       `;
     }
-
-    // 4. Return the saved roster and affected rows.
-    const [session] = await buildSessionFilters(getSessionRows(user, trx), { ids: [sessionId] }, trx);
-    if (!session) throw new InternalServerError('Saved attendance session is unavailable');
-    const roster = await getSessionRoster(sessionId, trx, lockedSession.enrollmentRequired);
-    const updatedYouth = user.permissions.includes('read:youth_profiles')
-      ? await getYouthRows(trx`youth.id = ANY(${trx.array(affectedYouthIds)}::uuid[])`, trx)
-      : undefined;
-    const updatedProgramCycle = user.permissions.includes('read:programs') && session.cycleId
-      ? (await getProgramCycleRowsByKeys(trx, user, [{ programId: session.programId, cycleId: session.cycleId }]))[0]
-      : undefined;
-    return { roster, session, updatedYouth, updatedProgramCycle };
   });
 }
 

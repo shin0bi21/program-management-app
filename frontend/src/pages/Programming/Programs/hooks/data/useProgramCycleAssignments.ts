@@ -4,8 +4,8 @@ import { getProgramCycleAssignments } from '../../api/programCycleAssignments.ap
 import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import { getErrorMessage } from '../../../../../http/errors';
-import { PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY } from '../actions/programCycleAssignmentCache';
 
+export const PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY = ['programs', 'cycle-assignments'] as const;
 const noAssignments: ProgramCycleAssignment[] = [];
 
 /**

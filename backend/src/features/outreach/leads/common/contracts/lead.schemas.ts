@@ -3,7 +3,6 @@ import { commaSeparated } from '../../../../../common/contracts/validation/query
 import { dateOfBirthSchema } from '../../../../../common/contracts/validation/dateOfBirth.ts';
 import { contactRelationshipSchema, phoneNumberSchema } from '../../../../../common/contracts/validation/contact.ts';
 import { youthProfileNoteCategorySchema } from '../../../../youth/notes/contracts/youthProfileNotes.schemas.ts';
-import { programCycleAssignmentSchema } from '../../../../programming/programs/common/contracts/programCycle.schemas.ts';
 
 export const leadStatusSchema = z.enum([
   'new',
@@ -81,9 +80,7 @@ export const signUpLeadSchema = {
     message: 'Select both a program and a cycle',
     path: ['cycleId'],
   }),
-  response: {
-    201: z.object({ lead: leadSchema, updatedProgramCycle: programCycleAssignmentSchema.optional() }),
-  },
+  response: { 201: leadSchema },
 };
 
 export const leadParamsSchema = {
@@ -107,4 +104,3 @@ export type SetLeadStatusInput = z.infer<typeof setLeadStatusSchema.body>;
 export type SignUpLeadInput = z.infer<typeof signUpLeadSchema.body>;
 export type Lead = z.infer<typeof leadSchema>;
 export type LeadFilters = z.infer<typeof leadFiltersSchema>;
-export type SignUpLeadResult = z.infer<typeof signUpLeadSchema.response[201]>;

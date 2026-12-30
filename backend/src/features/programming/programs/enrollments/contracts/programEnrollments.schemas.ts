@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { youthProfileSchema } from '../../../../youth/common/contracts/youth.schemas.ts';
-import { programCycleAssignmentSchema, programCycleKeySchema, programCycleParams } from '../../common/contracts/programCycle.schemas.ts';
+import { programCycleKeySchema, programCycleParams } from '../../common/contracts/programCycle.schemas.ts';
 
 /** A youth who can be, or already is, enrolled in one program cycle. */
 const programEnrollmentYouthSchema = youthProfileSchema.pick({
@@ -26,14 +26,7 @@ export const setProgramEnrollmentsSchema = {
       values => new Set(values).size === values.length, 'Youth selections must be unique',
     ),
   }).strict(),
-  response: {
-    200: z.object({
-      programCycle: programCycleAssignmentSchema,
-      updatedYouth: z.array(youthProfileSchema),
-    }),
-  },
 };
 
 export type ProgramEnrollmentYouth = z.infer<typeof programEnrollmentYouthSchema>;
 export type SetProgramEnrollmentsInput = z.infer<typeof setProgramEnrollmentsSchema.body>;
-export type SetProgramEnrollmentsResult = z.infer<typeof setProgramEnrollmentsSchema.response[200]>;

@@ -46,7 +46,6 @@ const program: Program = {
 const cycle = {
   id: 'cycle-1', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2027-01-31', status: 'upcoming' as const,
 };
-const assignmentChanges = { updatedProgramCycles: [], updatedYouth: [] };
 
 describe('Programs', () => {
   beforeEach(() => {
@@ -109,7 +108,7 @@ describe('Programs', () => {
 
   it('updates the selected program overview after editing', async () => {
     const saved = { ...program, title: 'Updated Skills' };
-    vi.mocked(setProgram).mockResolvedValue({ program: saved, ...assignmentChanges });
+    vi.mocked(setProgram).mockResolvedValue(saved);
     renderPage();
     await screen.findByTestId('program-table');
     act(() => children.table!.onProgramSelect!(program));
@@ -124,7 +123,7 @@ describe('Programs', () => {
   });
 
   it('refreshes the program list after creation', async () => {
-    vi.mocked(setProgram).mockResolvedValue({ program: { ...program, id: 'program-2' }, ...assignmentChanges });
+    vi.mocked(setProgram).mockResolvedValue({ ...program, id: 'program-2' });
     const { queryClient } = renderPage();
     await screen.findByTestId('program-table');
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');

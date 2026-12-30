@@ -113,6 +113,10 @@ Passing the previous values lets a record keep its saved program and staff
 member. The form does its half by passing the saved value to `savedOption` on
 `FloatingSelect`, or `savedOptions` on a form `Checklist`.
 
+A save returns only its own record. Don't add other features' rows to the
+response; the page reloads any related data it shows. A save that only replaces
+links or marks, such as enrollments or attendance, returns nothing.
+
 ## Step 5: Change One Part of a Record
 
 When one field has its own rules, such as a status that can only move forward,

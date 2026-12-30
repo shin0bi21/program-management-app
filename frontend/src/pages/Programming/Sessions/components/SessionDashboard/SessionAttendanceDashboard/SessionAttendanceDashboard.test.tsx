@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { act, fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeProgramSession } from '../../../../../../tests/factories/session';
@@ -70,15 +70,5 @@ describe('SessionAttendanceDashboard', () => {
     expect(screen.queryByText('No attendance.')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('No attendance.')).toBeInTheDocument();
-  });
-
-  it('updates from the same roster cache populated by attendance saves', async () => {
-    const { queryClient } = render(<SessionAttendanceDashboard queryKey={['sessions']} session={session} canWrite onManage={vi.fn()} />);
-    expect(await screen.findByText('4/6')).toBeInTheDocument();
-
-    act(() => queryClient.setQueryData(['sessions', session.id, 'roster'], [roster[0]]));
-
-    expect(await screen.findByText('1/1')).toBeInTheDocument();
-    expect(getSessionRoster).toHaveBeenCalledOnce();
   });
 });

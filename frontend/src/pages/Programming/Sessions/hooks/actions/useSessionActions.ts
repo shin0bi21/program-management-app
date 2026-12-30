@@ -11,10 +11,8 @@ import {
   setSession,
   setSessionAttendance,
 } from '../../api/sessions.api';
-import type { SetSessionAttendanceResult, SessionRosterMember } from '../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
+import type { SessionRosterMember } from '../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import type { CreateSessionInput, Session, SetSessionInput } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
-import { updateProgramCycleAssignments } from '../../../Programs/hooks/actions/programCycleAssignmentCache';
 import { formatShortDate } from '../../../../../common/utils/date';
 import { getErrorMessage } from '../../../../../http/errors';
 
@@ -45,32 +43,15 @@ export default function useSessionActions({
   const calendarCacheRef = useRef<{ upsert: (session: Session) => void; remove: (session: Session) => void } | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const syncSession = useCallback((
-    session: Session,
-    { refreshCycleAssignments }: { refreshCycleAssignments: boolean },
-  ) => {
+  const syncUpdatedSession = useCallback((session: Session, previousDate: string) => {
     replaceInfiniteListRow(queryClient, sessionTableQueryKey, session);
     calendarCacheRef.current?.upsert(session);
     onSessionSynced(session);
-    if (refreshCycleAssignments) {
-      void queryClient.invalidateQueries({ queryKey: ['programs', 'cycle-assignments'] });
-    }
-    void queryClient.invalidateQueries({ queryKey: ['programs', 'cycle-attendance'] });
-    void queryClient.invalidateQueries({ queryKey: ['youth', 'attendance'] });
-  }, [onSessionSynced, queryClient, sessionTableQueryKey]);
-
-  const syncAssignments = useCallback((assignments: readonly ProgramCycleAssignment[] = []) => {
-    updateProgramCycleAssignments(queryClient, assignments);
-  }, [queryClient]);
-
-  const syncUpdatedSession = useCallback((session: Session, previousDate: string) => {
-    const dateChanged = session.date !== previousDate;
-    syncSession(session, { refreshCycleAssignments: dateChanged });
-    if (dateChanged) {
+    if (session.date !== previousDate) {
       void queryClient.invalidateQueries({ queryKey: sessionTableQueryKey });
       void queryClient.invalidateQueries({ queryKey: [...sessionQueryKey, session.id, 'roster'] });
     }
-  }, [queryClient, sessionQueryKey, sessionTableQueryKey, syncSession]);
+  }, [onSessionSynced, queryClient, sessionQueryKey, sessionTableQueryKey]);
 
   const refreshCreatedSessions = useCallback(async () => {
     // Creation cannot establish membership in every filtered collection or buffered range.
@@ -100,23 +81,16 @@ export default function useSessionActions({
   }, [openModal, syncUpdatedSession]);
 
   // Attendance modal workflow.
-  const syncAttendance = useCallback((result: SetSessionAttendanceResult) => {
-    syncSession(result.session, { refreshCycleAssignments: false });
-    queryClient.setQueryData([...sessionQueryKey, result.session.id, 'roster'], result.roster);
-    for (const youth of result.updatedYouth ?? []) {
-      replaceInfiniteListRow(queryClient, ['youth', 'table'], youth);
-    }
-    if (result.updatedProgramCycle) {
-      syncAssignments([result.updatedProgramCycle]);
-    }
-  }, [queryClient, sessionQueryKey, syncAssignments, syncSession]);
-
   const openAttendance = useCallback((session: Session, roster: SessionRosterMember[]) => {
     openModal(SessionAttendanceModal, {
       session, roster,
-      onSave: async records => syncAttendance(await setSessionAttendance(session.id, records)),
+      onSave: async records => {
+        await setSessionAttendance(session.id, records);
+        // Wait for the saved marks, so reopening the editor cannot start from the old ones.
+        await queryClient.invalidateQueries({ queryKey: [...sessionQueryKey, session.id, 'roster'] });
+      },
     });
-  }, [openModal, syncAttendance]);
+  }, [openModal, queryClient, sessionQueryKey]);
 
   // Calendar move workflow.
   const move = useCallback(async (session: Session, date: string) => {

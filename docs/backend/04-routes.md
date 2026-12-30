@@ -24,7 +24,7 @@ Match each service function to a route:
 | `GET /` | `get<Domain>TableData(user, query)` | 200 and one page of the table |
 | `POST /` | `set<Domain>(body, user)` | 201 and the new record |
 | `PUT /:id` | `set<Domain>(body, user, id)` | 200 and the record; replaces every field |
-| `PUT /:id/<part>` | `set<Domain><Part>` | 200; replaces a whole list, such as `/youth/:id/contacts` |
+| `PUT /:id/<part>` | `set<Domain><Part>` | 200 and the record, such as `/youth/:id/contacts`; 204 when it only replaces links or marks, such as attendance |
 | `PATCH /:id/<change>` | `set<Domain><Change>` | 200; one change with its own rules, such as `/:id/status` |
 | `DELETE /:id` | `delete<Domain>` | 204 and no body |
 

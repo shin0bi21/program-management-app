@@ -6,11 +6,9 @@ import {
   setYouthContacts,
 } from '../../api/youth.api';
 import { setAttendance } from '../../components/YouthAttendanceModal/api/youthAttendance.api';
-import type { SetYouthAttendanceResult } from '../../../../../../backend/src/common/contracts/attendance.schemas';
 import useOpenModal from '../../../../common/components/Modal/hooks/useOpenModal';
 import YouthModal from '../../components/YouthModal/YouthModal';
 import { replaceInfiniteListRow } from '../../../../query/infiniteListCache';
-import { updateProgramCycleAssignments } from '../../../Programming/Programs/hooks/actions/programCycleAssignmentCache';
 
 interface UseYouthActionsOptions {
   youthQueryKey: readonly unknown[];
@@ -34,19 +32,6 @@ export function useYouthActions({ youthQueryKey, youthTableQueryKey, onYouthSync
     replaceInfiniteListRow(queryClient, youthTableQueryKey, savedYouth);
     onYouthSynced(savedYouth);
   }, [queryClient, youthTableQueryKey, onYouthSynced]);
-
-  const syncAttendance = useCallback((youthId: YouthProfile['id'], saved: SetYouthAttendanceResult) => {
-    if (saved.updatedYouth) syncSavedYouth(saved.updatedYouth);
-    void queryClient.invalidateQueries({ queryKey: [...youthQueryKey, 'attendance', youthId] });
-    for (const session of saved.updatedSessions ?? []) {
-      replaceInfiniteListRow(queryClient, ['sessions', 'table'], session);
-      void queryClient.invalidateQueries({ queryKey: ['sessions', session.id, 'roster'] });
-    }
-    if (saved.updatedProgramCycle) {
-      updateProgramCycleAssignments(queryClient, [saved.updatedProgramCycle]);
-    }
-    void queryClient.invalidateQueries({ queryKey: ['programs', 'cycle-attendance'] });
-  }, [queryClient, syncSavedYouth, youthQueryKey]);
 
   // Youth profile and primary-contact workflows.
   const saveYouth = useCallback(async (input: SetYouthInput, youth?: YouthProfile) => {
@@ -75,8 +60,10 @@ export function useYouthActions({ youthQueryKey, youthTableQueryKey, onYouthSync
   // Attendance workflow.
   const saveAttendance = useCallback(async (...args: Parameters<typeof setAttendance>) => {
     const [youthId] = args;
-    syncAttendance(youthId, await setAttendance(...args));
-  }, [syncAttendance]);
+    await setAttendance(...args);
+    // Wait for the saved marks, so reopening the editor cannot start from the old ones.
+    await queryClient.invalidateQueries({ queryKey: [...youthQueryKey, 'attendance', youthId] });
+  }, [queryClient, youthQueryKey]);
 
   return {
     addYouth,

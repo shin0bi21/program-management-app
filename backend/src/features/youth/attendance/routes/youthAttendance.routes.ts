@@ -14,9 +14,11 @@ const youthAttendanceRoutes: FastifyPluginAsyncZod = async app => {
     preValidation: [authenticate, requirePermission('write:attendance'), app.limits.general],
     preHandler: programAccessRouteGuard,
     schema: setAttendanceSchema,
-  }, request => (
-    setAttendance(request.params.id, request.params.programId, request.params.cycleId, request.body, request.user)
-  ));
+  }, async (request, reply) => {
+    const { id, programId, cycleId } = request.params;
+    await setAttendance(id, programId, cycleId, request.body, request.user);
+    return reply.code(204).send();
+  });
 };
 
 export default youthAttendanceRoutes;

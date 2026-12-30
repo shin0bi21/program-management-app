@@ -82,8 +82,8 @@ describe('Programs table list', () => {
 
     const response = await list();
     expect(response.statusCode).toBe(200);
-    expect(response.json().rows.find((row: ProgramTableRow) => row.id === program.id)).toEqual(updated.json().program);
-    expect(updated.json().program).toEqual(expect.objectContaining({
+    expect(response.json().rows.find((row: ProgramTableRow) => row.id === program.id)).toEqual(updated.json());
+    expect(updated.json()).toEqual(expect.objectContaining({
       type: 'youth', description: 'Edited table row', enrollmentRequired: false, minAge: 12, maxAge: 16,
       defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
     }));

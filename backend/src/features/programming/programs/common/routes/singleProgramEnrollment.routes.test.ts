@@ -81,7 +81,7 @@ describe('Single enrolled program per youth', () => {
   const enroll = (pair: ProgramCycleKey, selectedYouthIds = [fixtureYouth(0)]) => app.inject({ method: 'PUT', url: `/api/programs/${pair.programId}/cycles/${pair.cycleId}/enrollments`, cookies: { session: token }, payload: { youthIds: selectedYouthIds } });
 
   it('rejects a conflicting batch and keeps its retained membership available for withdrawal', async () => {
-    expect((await enroll(fixturePair(0))).statusCode).toBe(200);
+    expect((await enroll(fixturePair(0))).statusCode).toBe(204);
 
     const available = await app.inject({ method: 'GET', url: `/api/programs/${fixturePair(1).programId}/cycles/${fixturePair(1).cycleId}/enrollments`, cookies: { session: token } });
     expect(available.statusCode).toBe(200);
@@ -93,8 +93,8 @@ describe('Single enrolled program per youth', () => {
 
     const retained = await app.inject({ method: 'GET', url: `/api/programs/${fixturePair(0).programId}/cycles/${fixturePair(0).cycleId}/enrollments`, cookies: { session: token } });
     expect(retained.json().map((row: ProgramEnrollmentYouth) => row.id)).toContain(fixtureYouth(0));
-    expect((await enroll(fixturePair(0), [])).statusCode).toBe(200);
-    expect((await enroll(fixturePair(1))).statusCode).toBe(200);
+    expect((await enroll(fixturePair(0), [])).statusCode).toBe(204);
+    expect((await enroll(fixturePair(1))).statusCode).toBe(204);
     expect((await enroll(fixturePair(0))).statusCode).toBe(409);
   });
 
@@ -105,9 +105,9 @@ describe('Single enrolled program per youth', () => {
     const secondCycle = await seedTestProgramCycle({ programId: fixturePair(0).programId, ...dates });
     pairs.push(secondCycle);
 
-    expect((await enroll(fixturePair(0))).statusCode).toBe(200);
-    expect((await enroll(fixturePair(0))).statusCode).toBe(200);
-    expect((await enroll(secondCycle)).statusCode).toBe(200);
+    expect((await enroll(fixturePair(0))).statusCode).toBe(204);
+    expect((await enroll(fixturePair(0))).statusCode).toBe(204);
+    expect((await enroll(secondCycle)).statusCode).toBe(204);
   });
 
   it('preserves nonoverlapping history and treats withdrawal day as exclusive', async () => {
@@ -143,7 +143,7 @@ describe('Single enrolled program per youth', () => {
 
   it('excludes open attendance history and rejects changing its mode into conflicting enrollment', async () => {
     await sql`UPDATE programs SET enrollment_required = FALSE WHERE id = ${fixturePair(1).programId}`;
-    expect((await enroll(fixturePair(0))).statusCode).toBe(200);
+    expect((await enroll(fixturePair(0))).statusCode).toBe(204);
     await sql`INSERT INTO program_enrollments (program_id, cycle_id, youth_id)
       VALUES (${fixturePair(1).programId}, ${fixturePair(1).cycleId}, ${fixtureYouth(0)})`;
 
@@ -155,7 +155,7 @@ describe('Single enrolled program per youth', () => {
   it('permits only one concurrent cross-program enrollment request', async () => {
     const responses = await Promise.all(pairs.map(pair => enroll(pair)));
 
-    expect(responses.map(response => response.statusCode).sort()).toEqual([200, 409]);
+    expect(responses.map(response => response.statusCode).sort()).toEqual([204, 409]);
     expect(await sql`SELECT id FROM program_enrollments WHERE youth_id = ${fixtureYouth(0)}`).toHaveLength(1);
   });
 
@@ -174,7 +174,7 @@ describe('Single enrolled program per youth', () => {
   it('prevents bypassing the derived period and preserves parent values', async () => {
     const [programBefore] = await sql`SELECT title, enrollment_required FROM programs WHERE id = ${fixturePair(0).programId}`;
     const [cycleBefore] = await sql`SELECT title, starts_on, ends_on FROM program_cycles WHERE id = ${fixturePair(0).cycleId}`;
-    expect((await enroll(fixturePair(0))).statusCode).toBe(200);
+    expect((await enroll(fixturePair(0))).statusCode).toBe(204);
     await sql`UPDATE program_enrollments SET effective_period = 'empty'::daterange WHERE youth_id = ${fixtureYouth(0)}`;
 
     expect((await enroll(fixturePair(1))).statusCode).toBe(409);
