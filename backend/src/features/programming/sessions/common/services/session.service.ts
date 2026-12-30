@@ -262,7 +262,8 @@ export function setSession(input: SetSessionInput, user: SessionUser, id?: strin
     if (id) {
       const previous = await lockSession(trx, id, user);
       if (input.programId !== previous.programId) throw new ConflictError('A session cannot be moved to another program');
-    } else {
+    }
+    if (!id) {
       await assertProgramChoice(user, input.programId, undefined, trx);
       await lockAssignmentProgram(trx, input.programId, user);
     }
