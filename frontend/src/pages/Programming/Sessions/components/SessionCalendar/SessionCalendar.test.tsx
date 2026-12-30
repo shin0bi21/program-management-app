@@ -9,7 +9,7 @@ import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import type { CycleReference } from '../../../../../../../backend/src/common/referenceData/cycles/contracts/cycleReferenceData.schemas';
 import type { Session, SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import { getSessionsCalendarData } from './api/sessionCalendar.api';
+import { getSessionCalendarData } from './api/sessionCalendar.api';
 import SessionCalendar from './SessionCalendar';
 
 type CalendarProps = TimelineCalendarProps<Program, Session>;
@@ -20,7 +20,7 @@ vi.mock('../../../../../common/components/TimelineCalendar/TimelineCalendar', ()
     return <div aria-label="Sessions calendar" />;
   },
 }));
-vi.mock('./api/sessionCalendar.api', () => ({ getSessionsCalendarData: vi.fn() }));
+vi.mock('./api/sessionCalendar.api', () => ({ getSessionCalendarData: vi.fn() }));
 
 const programs: Program[] = [
   { id: 'program-1', title: 'Future Ready', enrollmentRequired: true, minAge: null, maxAge: null, defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', description: null, categoryIds: ['session', 'planning_prep'], type: 'youth' },
@@ -43,7 +43,7 @@ describe('SessionCalendar', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     calendarState.props = null;
-    vi.mocked(getSessionsCalendarData).mockResolvedValue([session]);
+    vi.mocked(getSessionCalendarData).mockResolvedValue([session]);
   });
 
   it('loads applied filters with bounds and groups saved-date placements by program', async () => {
@@ -53,14 +53,14 @@ describe('SessionCalendar', () => {
     };
     const dateRange = { start: '2026-08-01', end: '2026-08-31' };
     const otherSession = makeProgramSession({ id: 'session-2', programId: 'program-2' });
-    vi.mocked(getSessionsCalendarData).mockResolvedValue([session, otherSession]);
+    vi.mocked(getSessionCalendarData).mockResolvedValue([session, otherSession]);
     renderCalendar(filters, { dateRange });
     act(() => calendarState.props!.onInitialPeriods!([period]));
 
     expect(calendarState.props?.dateRange).toEqual(dateRange);
     expect(calendarState.props?.errorTitle).toBe('Sessions calendar unavailable');
-    await waitFor(() => expect(getSessionsCalendarData).toHaveBeenCalledWith(
-      { filters, dateRange },
+    await waitFor(() => expect(getSessionCalendarData).toHaveBeenCalledWith(
+      filters,
       { start: expect.any(String), end: expect.any(String) },
       { signal: expect.any(AbortSignal) },
     ));
@@ -102,7 +102,7 @@ describe('SessionCalendar', () => {
 
   it('allows cancelled sessions to move within the same program', async () => {
     const cancelled = makeProgramSession({ status: 'cancelled', statusLabel: 'Cancelled', cancelledAt: '2026-08-08T00:00:00Z' });
-    vi.mocked(getSessionsCalendarData).mockResolvedValue([cancelled]);
+    vi.mocked(getSessionCalendarData).mockResolvedValue([cancelled]);
     const rendered = renderCalendar();
     act(() => calendarState.props!.onInitialPeriods!([period]));
     await waitFor(() => expect(calendarState.props!.records['program-1']).toEqual([cancelled]));

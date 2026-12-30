@@ -5,8 +5,12 @@ import Modal, { type ModalContentProps } from '../../../../../common/components/
 import type { SetAccountInput } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 import useAccountModal, { type UseAccountModalOptions } from './hooks/useAccountModal';
 
+export interface AccountModalProps extends UseAccountModalOptions {
+  onSave: (input: SetAccountInput) => Promise<void>;
+}
+
 /** Supplies the staff-account fields and action for an invitation or edit. */
-export default function AccountModal(data: UseAccountModalOptions) {
+export default function AccountModal(data: AccountModalProps) {
   return <Modal
     data={data}
     title={data.account ? 'Edit Account' : 'Invite Staff Account'}
@@ -17,7 +21,7 @@ export default function AccountModal(data: UseAccountModalOptions) {
 }
 
 /** Validates the mounted account draft with its program selections. */
-function AccountForm(props: ModalContentProps<UseAccountModalOptions, SetAccountInput>) {
+function AccountForm(props: ModalContentProps<AccountModalProps, SetAccountInput>) {
   const form = useAccountModal(props.data);
   const { account } = props.data;
 

@@ -6,7 +6,7 @@ import type { setAttendance } from '../api/youthAttendance.api';
 
 type AttendanceDraft = { statuses: Record<string, AttendanceStatus | ''> };
 
-interface UseYouthAttendanceModalOptions {
+export interface UseYouthAttendanceModalOptions {
   programCycle: AttendanceProgramCycle;
   participant: AttendanceYouth;
 }

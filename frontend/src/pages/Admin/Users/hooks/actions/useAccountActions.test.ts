@@ -7,8 +7,8 @@ import { createQueryClientWrapper, createTestQueryClient } from '../../../../../
 import { revokeAccountInvite, setAccount, setAccountStatus } from '../../api/accounts.api';
 import { setYouth } from '../../../../Youth/api/youth.api';
 import type ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
-import type { UseAccountModalOptions } from '../../components/AccountModal/hooks/useAccountModal';
-import type { UseYouthModalOptions } from '../../../../Youth/components/YouthModal/hooks/useYouthModal';
+import type { AccountModalProps } from '../../components/AccountModal/AccountModal';
+import type { YouthModalProps } from '../../../../Youth/components/YouthModal/YouthModal';
 import useAccountActions from './useAccountActions';
 
 const openModal = vi.hoisted(() => vi.fn());
@@ -101,7 +101,7 @@ describe('useAccountActions', () => {
     };
 
     act(() => result.current.add());
-    const modal = openModal.mock.lastCall?.[1] as UseAccountModalOptions;
+    const modal = openModal.mock.lastCall?.[1] as AccountModalProps;
     await act(() => modal.onSave(input));
 
     expect(setAccount).toHaveBeenCalledWith(input);
@@ -116,7 +116,7 @@ describe('useAccountActions', () => {
     };
 
     act(() => result.current.inviteYouth());
-    const modal = openModal.mock.lastCall?.[1] as Extract<UseYouthModalOptions, { mode?: 'full' }>;
+    const modal = openModal.mock.lastCall?.[1] as Extract<YouthModalProps, { mode?: 'full' }>;
     expect(modal.inviteYouth).toBe(true);
     await act(() => modal.onSave(input));
 
@@ -137,7 +137,7 @@ describe('useAccountActions', () => {
     };
 
     act(() => result.current.edit(account));
-    const modal = openModal.mock.lastCall?.[1] as UseAccountModalOptions;
+    const modal = openModal.mock.lastCall?.[1] as AccountModalProps;
     await act(() => modal.onSave(input));
 
     expect(setAccount).toHaveBeenCalledWith(input, account.id);

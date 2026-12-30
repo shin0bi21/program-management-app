@@ -4,7 +4,7 @@ import { makeYouthProfile } from '../../../../tests/factories/youth';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 import { setYouth, setYouthContacts } from '../../api/youth.api';
 import { setAttendance } from '../../components/YouthAttendanceModal/api/youthAttendance.api';
-import type { UseYouthModalOptions } from '../../components/YouthModal/hooks/useYouthModal';
+import type { YouthModalProps } from '../../components/YouthModal/YouthModal';
 import { useYouthActions } from './useYouthActions';
 
 const openModal = vi.hoisted(() => vi.fn());
@@ -24,7 +24,7 @@ describe('useYouthActions', () => {
     const invalidate = vi.spyOn(rendered.queryClient, 'invalidateQueries').mockResolvedValue();
 
     act(() => rendered.result.current.addYouth());
-    const modal = openModal.mock.lastCall?.[1] as Extract<UseYouthModalOptions, { mode?: 'full' }>;
+    const modal = openModal.mock.lastCall?.[1] as Extract<YouthModalProps, { mode?: 'full' }>;
     await act(() => modal.onSave(input));
 
     expect(setYouth).toHaveBeenCalledWith(input, undefined);
@@ -42,10 +42,10 @@ describe('useYouthActions', () => {
     const invalidate = vi.spyOn(rendered.queryClient, 'invalidateQueries').mockResolvedValue();
 
     act(() => rendered.result.current.editYouth(youth));
-    const modal = openModal.mock.lastCall?.[1] as Extract<UseYouthModalOptions, { mode?: 'full' }>;
+    const modal = openModal.mock.lastCall?.[1] as Extract<YouthModalProps, { mode?: 'full' }>;
     await act(() => modal.onSave(input));
     act(() => rendered.result.current.editContact(youth));
-    const contactsModal = openModal.mock.lastCall?.[1] as Extract<UseYouthModalOptions, { mode: 'contact' }>;
+    const contactsModal = openModal.mock.lastCall?.[1] as Extract<YouthModalProps, { mode: 'contact' }>;
     await act(() => contactsModal.onSave(contacts));
 
     expect(setYouth).toHaveBeenCalledWith(input, youth.id);

@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { useDataBuffer } from '../../../../../../common/components/TimelineCalendar/hooks/useDataBuffer/useDataBuffer';
 import type { DateRange } from '../../../../../../common/utils/dateRange';
-import { getTasksCalendarData } from '../api/taskCalendar.api';
+import { getTaskCalendarData } from '../api/taskCalendar.api';
 import type useTaskActions from '../../../hooks/actions/useTaskActions';
 import type { Task, TaskFilters } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
@@ -21,7 +21,7 @@ export default function useTaskCalendarData(
   dateRange?: DateRange,
 ) {
   const loadRange = useCallback((range: DateRange, signal: AbortSignal) => (
-    getTasksCalendarData(filters, range, { signal })
+    getTaskCalendarData(filters, range, { signal })
   ), [filters]);
 
   const calendar = useDataBuffer({

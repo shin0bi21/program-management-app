@@ -1,12 +1,15 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { setHomepageImageSchema, type SetHomepageImageInput } from '../../../../../../../../backend/src/features/homepage/common/contracts/homepage.schemas';
-import type { HomepageImageModalProps } from '../HomepageImageModal';
+import { setHomepageImageSchema, type HomepageImage, type SetHomepageImageInput } from '../../../../../../../../backend/src/features/homepage/common/contracts/homepage.schemas';
 import type { SaveHomepageImageInput } from '../../../api/manageHomepage.api';
 
+export interface UseHomepageImageModalOptions {
+  image?: HomepageImage;
+}
+
 /** Initializes the image draft and validates its caption and selected file. */
-export default function useHomepageImageModal({ image }: Pick<HomepageImageModalProps, 'image'>) {
+export default function useHomepageImageModal({ image }: UseHomepageImageModalOptions) {
   const form = useForm<SetHomepageImageInput & { image?: FileList }, unknown, SetHomepageImageInput>({
     resolver: zodResolver(setHomepageImageSchema.body),
     defaultValues: { caption: image?.caption ?? '' },

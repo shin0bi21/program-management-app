@@ -7,13 +7,12 @@ import { getErrorMessage } from '../../../../../http/errors';
 import { useSchoolReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 
 /**
- * Editor mode and the opening owner's save action. Full mode saves the profile with its
- * addresses and contacts (including the login email when inviting); contact mode saves only contacts.
- * Each save persists and reconciles the page, rejecting when the save fails.
+ * Editor mode for one opening. Full mode edits the profile with its addresses and contacts
+ * (including the login email when inviting); contact mode edits only contacts.
  */
 export type UseYouthModalOptions = { youthData?: YouthProfile } & (
-  | { mode?: 'full'; inviteYouth?: boolean; onSave: (input: SetYouthInput) => Promise<void> }
-  | { mode: 'contact'; onSave: (contacts: SetYouthContactsInput['contacts']) => Promise<void> }
+  | { mode?: 'full'; inviteYouth?: boolean }
+  | { mode: 'contact' }
 );
 
 const resolveProfile = zodResolver(setYouthSchema.body);
@@ -22,7 +21,7 @@ const resolveContacts = zodResolver(setYouthContactsSchema.body);
 /**
  * Manages the Youth form and submits either the whole profile or just its contacts through the opening owner.
  * @param options.youthData - Saved profile to edit; omit it to create a new profile.
- * @param options - Editor mode, optional invitation, and the matching save action.
+ * @param options - Editor mode and optional invitation.
  * @returns Draft values, field bindings, school choices, validation messages, and validated submission.
  * @example useYouthModal({}) // blank profile form
  */

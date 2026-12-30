@@ -41,11 +41,6 @@ export const hoursFiltersSchema = z.object({
   search: z.string().trim().max(120).optional().default(''),
 });
 
-export const hoursDateFiltersSchema = hoursFiltersSchema.extend({
-  start: dateSchema.optional(),
-  end: dateSchema.optional(),
-});
-
 const hoursFields = z.strictObject({
   staffId: z.string().min(1, 'Select a staff member').uuid('Invalid staff ID'),
   hours: z.number().positive('Hours must be greater than zero').max(24, 'Hours cannot exceed 24'),

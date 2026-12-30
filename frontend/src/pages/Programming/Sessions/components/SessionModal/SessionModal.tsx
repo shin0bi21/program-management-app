@@ -4,15 +4,11 @@ import FormField from '../../../../../common/components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import MessageOverlay from '../../../../../common/components/MessageOverlay/MessageOverlay';
 import { useSessionSchedulingReferences } from '../../hooks/data/useSessionReferenceData';
-import useSessionModal from './hooks/useSessionModal';
-
-export type SessionModalTarget =
-  | { mode: 'add'; context: Partial<Pick<Session, 'programId' | 'date'>> }
-  | { mode: 'edit'; session: Session };
+import useSessionModal, { type UseSessionModalOptions } from './hooks/useSessionModal';
 
 export type SessionModalProps =
-  | { target: { mode: 'add'; context: Partial<Pick<Session, 'programId' | 'date'>> }; onSave: (input: CreateSessionInput) => Promise<void> }
-  | { target: { mode: 'edit'; session: Session }; onSave: (input: SetSessionInput, id: Session['id']) => Promise<void> };
+  | { target: Extract<UseSessionModalOptions['target'], { mode: 'add' }>; onSave: (input: CreateSessionInput) => Promise<void> }
+  | { target: Extract<UseSessionModalOptions['target'], { mode: 'edit' }>; onSave: (input: SetSessionInput, id: Session['id']) => Promise<void> };
 
 /** Narrows SessionModalProps to the edit branch so TypeScript correlates `target` and `onSave`. */
 function isEditSessionModal(
@@ -57,7 +53,7 @@ function SessionContent(props: ModalContentProps<SessionModalProps, CreateSessio
 }
 
 /** Displays the initialized session draft with its loaded choices. */
-function SessionForm(props: ModalContentProps<Pick<SessionModalProps, 'target'> & SessionReferenceData, CreateSessionInput>) {
+function SessionForm(props: ModalContentProps<UseSessionModalOptions & SessionReferenceData, CreateSessionInput>) {
   const form = useSessionModal(props.data);
   const { programs, sessionTypes, target } = props.data;
   const isEdit = target.mode === 'edit';

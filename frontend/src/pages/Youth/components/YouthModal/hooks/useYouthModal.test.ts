@@ -27,7 +27,7 @@ describe('useYouthModal', () => {
       addresses: [{ id: addressId, address: '123 Main Street' }],
     });
     const onSave = vi.fn().mockResolvedValue(undefined);
-    const { result } = renderHook(() => useYouthModal({ youthData: profile, onSave }), { wrapper: wrapper() });
+    const { result } = renderHook(() => useYouthModal({ youthData: profile }), { wrapper: wrapper() });
 
     await act(() => result.current.handleSubmit(input => onSave(input))());
 
@@ -47,7 +47,7 @@ describe('useYouthModal', () => {
       contacts: [{ id: contactId, phoneNumber: '4165550100', type: 'parent' }],
     });
     const onSave = vi.fn().mockResolvedValue(undefined);
-    const { result } = renderHook(() => useYouthModal({ youthData: legacy, mode: 'contact', onSave }), { wrapper: wrapper() });
+    const { result } = renderHook(() => useYouthModal({ youthData: legacy, mode: 'contact' }), { wrapper: wrapper() });
 
     await act(() => result.current.handleSubmit(input => onSave(input))());
 
@@ -57,7 +57,7 @@ describe('useYouthModal', () => {
   it('stops before saving when a saved contact loses its phone number', async () => {
     const profile = makeYouthProfile({ contacts: [{ id: contactId, phoneNumber: '', type: 'parent' }] });
     const onSave = vi.fn();
-    const { result } = renderHook(() => useYouthModal({ youthData: profile, onSave }), { wrapper: wrapper() });
+    const { result } = renderHook(() => useYouthModal({ youthData: profile }), { wrapper: wrapper() });
 
     await act(() => result.current.handleSubmit(input => onSave(input))());
 

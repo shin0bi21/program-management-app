@@ -1,10 +1,9 @@
-import type { SetYouthProfileNoteInput, YouthProfileNote } from '../../../../../../../backend/src/features/youth/notes/contracts/youthProfileNotes.schemas';
+import type { SetYouthProfileNoteInput } from '../../../../../../../backend/src/features/youth/notes/contracts/youthProfileNotes.schemas';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import NoteForm from '../../../../../common/features/Notes/NoteForm/NoteForm';
-import useProfileNoteModal from './hooks/useProfileNoteModal';
+import useProfileNoteModal, { type UseProfileNoteModalOptions } from './hooks/useProfileNoteModal';
 
-export interface ProfileNoteModalProps {
-  note?: YouthProfileNote;
+export interface ProfileNoteModalProps extends UseProfileNoteModalOptions {
   onSave: (input: SetYouthProfileNoteInput) => Promise<void>;
 }
 

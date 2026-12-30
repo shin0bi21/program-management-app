@@ -1,11 +1,12 @@
 import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { createSessionSchema, type CreateSessionInput, type SessionReferenceData } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import type { SessionModalTarget } from '../SessionModal';
+import { createSessionSchema, type CreateSessionInput, type Session, type SessionReferenceData } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 
 export interface UseSessionModalOptions {
-  target: SessionModalTarget;
+  target:
+    | { mode: 'add'; context: Partial<Pick<Session, 'programId' | 'date'>> }
+    | { mode: 'edit'; session: Session };
   programs: SessionReferenceData['programs'];
 }
 
@@ -62,7 +63,7 @@ export default function useSessionModal({
  * @param programs - Available programs supplying default schedule times.
  * @example createSessionDraft({ mode: 'edit', session }, programs)
  */
-function createSessionDraft(target: SessionModalTarget, programs: UseSessionModalOptions['programs']) {
+function createSessionDraft(target: UseSessionModalOptions['target'], programs: UseSessionModalOptions['programs']) {
   const session = target.mode === 'edit' ? target.session : undefined;
   const programId = target.mode === 'add' ? target.context.programId : undefined;
   const date = target.mode === 'add' ? target.context.date : undefined;
