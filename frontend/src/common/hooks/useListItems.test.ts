@@ -82,3 +82,14 @@ it('reveals forward batches of 25 without an anchor and respects searchEnabled',
   act(() => result.current.setSearch(''));
   expect(result.current.items).toHaveLength(25);
 });
+
+it('shows options added to a short list while it is open', () => {
+  const { result, rerender } = renderHook(
+    props => useListItems(props),
+    { initialProps: { options: options.slice(0, 8) } },
+  );
+  expect(result.current.items).toHaveLength(8);
+
+  rerender({ options: options.slice(0, 9) });
+  expect(result.current.items).toEqual(options.slice(0, 9));
+});
