@@ -69,30 +69,31 @@ describe('useFloatingMenu', () => {
     expect(disconnect).toHaveBeenCalledOnce();
   });
 
-  it('opens from explicit rectangles and points and toggles the current menu closed', () => {
+  it('opens from an explicit rectangle and toggles or closes the current menu', () => {
     const trigger = document.createElement('button');
     document.body.append(trigger);
-    const { result } = renderHook(() => useFloatingMenu(
-      { current: trigger },
-      { side: 'bottom', align: 'start' },
-      { offset: 8, widthEstimate: 120, heightEstimate: 80 },
-    ));
-
-    act(() => result.current.openAtRect(rect({
+    const anchorRect = rect({
       top: 100,
       bottom: 120,
       left: 100,
       right: 140,
       width: 40,
       height: 20,
-    })));
+    });
+    const { result } = renderHook(() => useFloatingMenu(
+      { current: trigger },
+      { side: 'bottom', align: 'start' },
+      { offset: 8, widthEstimate: 120, heightEstimate: 80 },
+    ));
+
+    act(() => result.current.openAtRect(anchorRect));
     expect(result.current.position).toEqual({ top: 128, left: 100 });
 
     act(() => result.current.toggle());
     expect(result.current.isOpen).toBe(false);
 
-    act(() => result.current.openAtPoint(300, 200));
-    expect(result.current.position).toEqual({ top: 208, left: 300 });
+    act(() => result.current.openAtRect(anchorRect));
+    expect(result.current.isOpen).toBe(true);
 
     act(() => result.current.close());
     expect(result.current.position).toBeNull();

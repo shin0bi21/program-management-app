@@ -2,7 +2,6 @@ import { useState, useRef, useEffect, useLayoutEffect, useCallback, type RefObje
 import {
   calculateFloatingPosition,
   calculateFloatingPositionFromRect,
-  calculateFloatingPositionFromPoint,
   type Placement,
   type FloatingPosition,
   type PlacementOptions,
@@ -39,20 +38,18 @@ export function useFloatingMenu(
   placementRef.current = placement;
   optionsRef.current = options;
 
-  // isOpen as a ref so toggle never captures a stale snapshot
+  // Keep isOpen in a ref so toggle never captures a stale snapshot.
   const isOpenRef = useRef(false);
   const anchorRectRef = useRef<DOMRect | null>(null);
-  const anchorPointRef = useRef<{ x: number; y: number } | null>(null);
   const isOpen = position !== null;
   isOpenRef.current = isOpen;
 
   /**
-   * Hides the popup and clears its temporary point/rectangle anchor.
-   * @example Closing a context menu lets the next normal open use the trigger again.
+   * Hides the popup and clears its temporary rectangle anchor.
+   * @example Closing an item menu lets the next normal open use the trigger again.
    */
   const close = useCallback(() => {
     anchorRectRef.current = null;
-    anchorPointRef.current = null;
     setPosition(null);
   }, []);
   useViewportDismissal(
@@ -69,7 +66,6 @@ export function useFloatingMenu(
     if (!triggerRef.current) return;
 
     anchorRectRef.current = null;
-    anchorPointRef.current = null;
     setPosition(
       calculateFloatingPosition(triggerRef.current, placementRef.current, optionsRef.current),
     );
@@ -82,20 +78,7 @@ export function useFloatingMenu(
    */
   const openAtRect = useCallback((rect: DOMRect) => {
     anchorRectRef.current = rect;
-    anchorPointRef.current = null;
     setPosition(calculateFloatingPositionFromRect(rect, placementRef.current, optionsRef.current));
-  }, []);
-
-  /**
-   * Opens beside a viewport point, applying the current placement and offset.
-   * @param x - Horizontal distance from the viewport's left edge in CSS pixels.
-   * @param y - Vertical distance from the viewport's top edge in CSS pixels.
-   * @example openAtPoint(event.clientX, event.clientY) anchors a context menu at the pointer.
-   */
-  const openAtPoint = useCallback((x: number, y: number) => {
-    anchorRectRef.current = null;
-    anchorPointRef.current = { x, y };
-    setPosition(calculateFloatingPositionFromPoint(x, y, placementRef.current, optionsRef.current));
   }, []);
 
   /**
@@ -122,23 +105,9 @@ export function useFloatingMenu(
       widthEstimate: menuRect.width || optionsRef.current.widthEstimate,
       heightEstimate: menuRect.height || optionsRef.current.heightEstimate,
     };
-    let measuredPosition: FloatingPosition;
-    if (anchorRectRef.current) {
-      measuredPosition = calculateFloatingPositionFromRect(
-        anchorRectRef.current,
-        placementRef.current,
-        measuredOptions,
-      );
-    } else if (anchorPointRef.current) {
-      measuredPosition = calculateFloatingPositionFromPoint(
-        anchorPointRef.current.x,
-        anchorPointRef.current.y,
-        placementRef.current,
-        measuredOptions,
-      );
-    } else {
-      measuredPosition = calculateFloatingPosition(trigger, placementRef.current, measuredOptions);
-    }
+    const measuredPosition = anchorRectRef.current
+      ? calculateFloatingPositionFromRect(anchorRectRef.current, placementRef.current, measuredOptions)
+      : calculateFloatingPosition(trigger, placementRef.current, measuredOptions);
 
     setPosition(current => {
       // A queued resize observation must not reopen a menu after dismissal.
@@ -193,7 +162,7 @@ export function useFloatingMenu(
     return () => observer.disconnect();
   }, [isOpen, reposition, triggerRef]);
 
-  // Focus management: first item on open; return focus to trigger on close
+  // Focus the first enabled item on open and return focus to the trigger on close.
   useLayoutEffect(() => {
     if (!isOpen) return;
 
@@ -203,5 +172,5 @@ export function useFloatingMenu(
     return () => trigger?.focus();
   }, [isOpen, triggerRef]);
 
-  return { isOpen, open, openAtRect, openAtPoint, close, toggle, position, menuRef };
+  return { isOpen, open, openAtRect, close, toggle, position, menuRef };
 }

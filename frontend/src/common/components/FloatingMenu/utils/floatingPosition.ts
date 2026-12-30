@@ -41,23 +41,20 @@ function resolveSide(
   widthEstimate: number,
   offset: number,
 ) {
+  const spaceAbove = rect.top - offset;
+  const spaceBelow = window.innerHeight - rect.bottom - offset;
+  const spaceLeft = rect.left - offset;
+  const spaceRight = window.innerWidth - rect.right - offset;
+
   switch (preferred) {
     case 'bottom':
-      return window.innerHeight - rect.bottom - offset < heightEstimate && rect.top - offset >= heightEstimate
-        ? 'top'
-        : 'bottom';
+      return spaceBelow < heightEstimate && spaceAbove >= heightEstimate ? 'top' : 'bottom';
     case 'top':
-      return rect.top - offset < heightEstimate && window.innerHeight - rect.bottom - offset >= heightEstimate
-        ? 'bottom'
-        : 'top';
+      return spaceAbove < heightEstimate && spaceBelow >= heightEstimate ? 'bottom' : 'top';
     case 'right':
-      return window.innerWidth - rect.right - offset < widthEstimate && rect.left - offset >= widthEstimate
-        ? 'left'
-        : 'right';
+      return spaceRight < widthEstimate && spaceLeft >= widthEstimate ? 'left' : 'right';
     case 'left':
-      return rect.left - offset < widthEstimate && window.innerWidth - rect.right - offset >= widthEstimate
-        ? 'right'
-        : 'left';
+      return spaceLeft < widthEstimate && spaceRight >= widthEstimate ? 'right' : 'left';
   }
 }
 
@@ -81,17 +78,13 @@ function resolveAlignment(
   const isVerticalSide = side === 'top' || side === 'bottom';
 
   if (isVerticalSide) {
-    // alignment affects left/right position of the menu
     if (preferred === 'start') {
-      // left-aligned: check if menu fits to the right of rect.left
       return rect.left + widthEstimate <= window.innerWidth ? 'start' : 'end';
     }
     if (preferred === 'end') {
-      // right-aligned: check if menu fits to the left of rect.right
       return rect.right - widthEstimate >= 0 ? 'end' : 'start';
     }
   } else {
-    // alignment affects top/bottom position of the menu
     if (preferred === 'start') {
       return rect.top + heightEstimate <= window.innerHeight ? 'start' : 'end';
     }
@@ -100,7 +93,7 @@ function resolveAlignment(
     }
   }
 
-  return preferred; // 'center' — handled in computePosition with clamping
+  return preferred;
 }
 
 /**
@@ -202,22 +195,4 @@ export function calculateFloatingPositionFromRect(
   const resolvedAlign = resolveAlignment(align, resolvedSide, rect, heightEstimate, widthEstimate);
 
   return computePosition(resolvedSide, resolvedAlign, rect, offset, widthEstimate, heightEstimate);
-}
-
-/**
- * Positions a floating menu at a pointer location, such as a context-menu click.
- * @param x - Horizontal viewport coordinate in pixels.
- * @param y - Vertical viewport coordinate in pixels.
- * @param placement - Preferred side and alignment; defaults to below, start-aligned.
- * @param options - Gap and size estimates in pixels.
- * @example calculateFloatingPositionFromPoint(100, 200) // { top: 204, left: 100 }
- */
-export function calculateFloatingPositionFromPoint(
-  x: number,
-  y: number,
-  placement: Placement = { side: 'bottom', align: 'start' },
-  options: PlacementOptions = {},
-) {
-  const point = new DOMRect(x, y, 0, 0);
-  return calculateFloatingPositionFromRect(point, placement, options);
 }
