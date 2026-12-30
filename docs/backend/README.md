@@ -6,7 +6,6 @@ services to PostgreSQL.
 
 ```text
 HTTP request → hooks (auth, permission, limiter) → schema → route guards → handler → service → PostgreSQL
-                                                                                  ↘ report renderer → PDF
 ```
 
 Routes depend on policies and services; services never depend on routes.
