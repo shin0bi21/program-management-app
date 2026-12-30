@@ -65,3 +65,8 @@ run specific files.
 Each test covers what its own file is responsible for. A shared component's test
 proves the shared behavior once, and page tests don't repeat it. A test that
 spans several features only checks how they connect.
+
+Test loaded data through the screen that shows it: mock the API function and let
+the real hook run, so the test covers the request, loading, failure, and retry
+together. A hook that only loads data doesn't need its own test. Give a hook its
+own test when it adds logic, such as saving, paging, or preferences.
