@@ -37,7 +37,7 @@ export function useListItems<T extends { id: string; label: string }>({
   const matches = query ? options.filter(option => option.label.toLowerCase().includes(query)) : options;
   const anchorIndex = anchorId ? matches.findIndex(option => option.id === anchorId) : -1;
   const [windowRange, setWindowRange] = useState<ListWindow>(() => (
-    computeInitialWindow(anchorIndex)
+    computeInitialWindow(matches.length, anchorIndex)
   ));
 
   const start = Math.max(0, Math.min(windowRange.start, matches.length));
@@ -46,7 +46,7 @@ export function useListItems<T extends { id: string; label: string }>({
 
   useLayoutEffect(() => {
     const nextAnchor = query ? -1 : anchorIndex;
-    setWindowRange(computeInitialWindow(nextAnchor));
+    setWindowRange(computeInitialWindow(matches.length, nextAnchor));
     if (nextAnchor < 0 && containerRef.current) containerRef.current.scrollTop = 0;
     // Reset only when the search query changes, not on unrelated option array identities.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -55,7 +55,7 @@ export function useListItems<T extends { id: string; label: string }>({
   // Seed the window once async options arrive after an empty initial render.
   useLayoutEffect(() => {
     if (wasEmptyRef.current && matches.length > 0) {
-      setWindowRange(computeInitialWindow(query ? -1 : anchorIndex));
+      setWindowRange(computeInitialWindow(matches.length, query ? -1 : anchorIndex));
     }
     wasEmptyRef.current = matches.length === 0;
   }, [anchorIndex, matches.length, query]);
@@ -100,7 +100,7 @@ export function useListItems<T extends { id: string; label: string }>({
 
   const resetToAnchor = useCallback((nextAnchorId?: string) => {
     const nextIndex = nextAnchorId ? options.findIndex(option => option.id === nextAnchorId) : -1;
-    setWindowRange(computeInitialWindow(nextIndex));
+    setWindowRange(computeInitialWindow(options.length, nextIndex));
   }, [options]);
 
   const handleScroll = useCallback(() => {
@@ -129,15 +129,14 @@ export function useListItems<T extends { id: string; label: string }>({
 /**
  * Computes an initial window with 25 items before and after `anchorIndex`,
  * or the first 25 items when no anchor is supplied.
- * The end may pass the last option, so options added to a short list later still show.
+ * @param total - Total number of filtered options.
  * @param anchorIndex - Index of the anchored option in matches, or negative when unanchored.
- * @example computeInitialWindow(50) // { start: 25, end: 76 }
+ * @example computeInitialWindow(100, 50) // { start: 25, end: 76 }
  */
-function computeInitialWindow(anchorIndex: number): ListWindow {
-  if (anchorIndex < 0) return { start: 0, end: LIST_BATCH_SIZE };
+function computeInitialWindow(total: number, anchorIndex: number): ListWindow {
+  if (anchorIndex < 0) return { start: 0, end: Math.min(LIST_BATCH_SIZE, total) };
 
-  return {
-    start: Math.max(0, anchorIndex - LIST_BATCH_SIZE),
-    end: anchorIndex + LIST_BATCH_SIZE + 1,
-  };
+  const start = Math.max(0, anchorIndex - LIST_BATCH_SIZE);
+  const end = Math.min(total, anchorIndex + LIST_BATCH_SIZE + 1);
+  return { start, end };
 }
