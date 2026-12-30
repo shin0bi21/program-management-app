@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import crypto from 'crypto';
-import { NotFoundError } from '../../../../../common/errors.ts';
+import { ConflictError, NotFoundError } from '../../../../../common/errors.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
 import {
   deleteTestProgramCycle,
@@ -73,7 +73,7 @@ describe('setSession', () => {
     await deleteTestUser(user.userId);
   });
 
-  it('uses the schedule defaults offered by reference data when date and times are omitted', async () => {
+  it('offers the next default session date in reference data', async () => {
     const [defaultDate] = await sql<{ date: string }[]>`
       SELECT CURRENT_DATE + distance AS date
       FROM generate_series(0, 7) AS distances(distance)
@@ -84,94 +84,64 @@ describe('setSession', () => {
     `;
     if (!defaultDate) throw new Error('Failed to compute default session date');
     const { programs } = await getSessionReferenceData(user);
-    const session = await setSession({ programId, sessionType: 'Regular', title: 'Scheduled workshop' }, user);
 
     expect(programs.find(program => program.id === programId)).toMatchObject({ nextSessionDate: defaultDate.date });
-    expect(session).toMatchObject({
-      programId, cycleId, date: defaultDate.date, startTime: '17:30', endTime: '19:30',
-    });
-    await expect(setSession({
-      programId, sessionType: 'Regular', title: 'Invalid schedule', startTime: '20:00',
-    }, user)).rejects.toThrow('End time must be after start time');
-  });
-
-  it('requires an explicit schedule when a youth program has no defaults', async () => {
-    await sql`
-      UPDATE programs
-      SET default_day_of_week = NULL, default_start_time = NULL, default_end_time = NULL
-      WHERE id = ${programId}
-    `;
-    try {
-      const input = { programId, sessionType: 'Regular' as const, title: 'Workshop', date: dates.start };
-      await expect(setSession(input, user)).rejects.toThrow('Enter a session date, start time, and end time');
-      await expect(setSession({ ...input, startTime: '10:00', endTime: '12:00' }, user))
-        .resolves.toMatchObject({ programId, date: dates.start, startTime: '10:00', endTime: '12:00' });
-    } finally {
-      await sql`
-        UPDATE programs
-        SET default_day_of_week = 'tuesday', default_start_time = '17:30', default_end_time = '19:30'
-        WHERE id = ${programId}
-      `;
-    }
   });
 
   it('replaces session details and clears a null description', async () => {
-    const created = await setSession({
-      programId, sessionType: 'Regular', title: 'Original', date: dates.start, description: 'Keep this description',
-    }, user);
-    const edited = await setSession({
-      sessionType: created.sessionType, title: 'Updated', date: created.date,
-      startTime: created.startTime, endTime: created.endTime, description: created.description,
-    }, user, created.id);
+    const original = { ...workshopInput(programId, dates.start), description: 'Keep this description' };
+    const created = await setSession(original, user);
+    expect(created).toMatchObject(original);
 
-    expect(edited).toMatchObject({
-      sessionType: created.sessionType, title: 'Updated', date: created.date,
-      startTime: created.startTime, endTime: created.endTime, description: 'Keep this description',
-    });
+    const updated = { ...original, title: 'Updated' };
+    await expect(setSession(updated, user, created.id)).resolves.toMatchObject(updated);
 
-    const cleared = await setSession({
-      sessionType: created.sessionType, title: 'Updated', date: created.date,
-      startTime: created.startTime, endTime: created.endTime, description: null,
-    }, user, created.id);
+    const cleared = await setSession({ ...updated, description: null }, user, created.id);
     expect(cleared.description).toBeNull();
   });
 
+  it('rejects moving a saved session to another program', async () => {
+    const { id } = await setSession(workshopInput(programId, dates.start), user);
+
+    await expect(setSession(workshopInput(crypto.randomUUID(), dates.start), user, id)).rejects.toBeInstanceOf(ConflictError);
+    expect(await sql`SELECT program_id FROM program_sessions WHERE id = ${id}`).toEqual([{ programId }]);
+  });
+
   it('creates sessions outside cycles and uses the same destination date for edits and moves', async () => {
-    const input = { programId, sessionType: 'Regular', title: 'Workshop' } as const;
-    const { id } = await setSession({ ...input, date: dates.outside }, user);
-    await expect(setSession({ ...input, date: dates.outside }, user))
+    const { id } = await setSession(workshopInput(programId, dates.outside), user);
+    await expect(setSession(workshopInput(programId, dates.outside), user))
       .rejects.toThrow('A session with this title, date, and start time in this program already exists');
 
-    await expect(setSession(workshopInput(dates.nextCycle), user, id))
+    await expect(setSession(workshopInput(programId, dates.nextCycle), user, id))
       .resolves.toMatchObject({ date: dates.nextCycle, cycleId: nextCycleId });
-    await expect(setSession(workshopInput(dates.outside), user, id))
+    await expect(setSession(workshopInput(programId, dates.outside), user, id))
       .resolves.toMatchObject({ date: dates.outside, cycleId: null });
   });
 
   it('reschedules sessions across dates and preserves cancellation', async () => {
-    const { id } = await setSession({ programId, sessionType: 'Regular', title: 'Workshop', date: dates.start }, user);
-    await expect(setSession(workshopInput(dates.today), user, id)).resolves.toMatchObject({ date: dates.today });
-    await expect(setSession(workshopInput(dates.edit), user, id)).resolves.toMatchObject({ date: dates.edit });
+    const { id } = await setSession(workshopInput(programId, dates.start), user);
+    await expect(setSession(workshopInput(programId, dates.today), user, id)).resolves.toMatchObject({ date: dates.today });
+    await expect(setSession(workshopInput(programId, dates.edit), user, id)).resolves.toMatchObject({ date: dates.edit });
 
     await sql`UPDATE program_sessions SET cancelled_at = NOW() WHERE id = ${id}`;
-    await expect(setSession(workshopInput(dates.past), user, id)).resolves.toMatchObject({
+    await expect(setSession(workshopInput(programId, dates.past), user, id)).resolves.toMatchObject({
       id, date: dates.past, status: 'cancelled', cancelledAt: expect.any(String),
     });
   });
 
   it('preserves recorded activity when a session moves to a different cycle', async () => {
-    const { id } = await setSession({ programId, sessionType: 'Regular', title: 'Workshop', date: dates.start }, user);
+    const { id } = await setSession(workshopInput(programId, dates.start), user);
     await sql`
       INSERT INTO session_notes (session_id, category, details)
       VALUES (${id}, 'general', 'Planning note')
     `;
 
-    await expect(setSession(workshopInput(dates.nextCycle), user, id)).resolves.toMatchObject({ cycleId: nextCycleId, date: dates.nextCycle });
+    await expect(setSession(workshopInput(programId, dates.nextCycle), user, id)).resolves.toMatchObject({ cycleId: nextCycleId, date: dates.nextCycle });
     expect(await sql`SELECT details FROM session_notes WHERE session_id = ${id}`).toEqual([{ details: 'Planning note' }]);
   });
 
   it('keeps logged Session hours when the session is moved and deleted', async () => {
-    const { id } = await setSession({ programId, sessionType: 'Regular', title: 'Workshop', date: dates.start }, user);
+    const { id } = await setSession(workshopInput(programId, dates.start), user);
     await sql`
       INSERT INTO program_has_categories (program_id, category_id)
       VALUES (${programId}, 'session')
@@ -182,7 +152,7 @@ describe('setSession', () => {
       VALUES (${user.userId}, ${programId}, 'session', ${dates.start}, 1.5, 'Delivery')
     `;
 
-    await setSession(workshopInput(dates.outside), user, id);
+    await setSession(workshopInput(programId, dates.outside), user, id);
     await deleteSession(id, user);
 
     const entries = await sql`
@@ -196,12 +166,12 @@ describe('setSession', () => {
   });
 
   it('requires an existing record for a save or delete with a session ID', async () => {
-    await expect(setSession(workshopInput(dates.edit), user, crypto.randomUUID())).rejects.toBeInstanceOf(NotFoundError);
+    await expect(setSession(workshopInput(programId, dates.edit), user, crypto.randomUUID())).rejects.toBeInstanceOf(NotFoundError);
     await expect(deleteSession(crypto.randomUUID(), user)).rejects.toBeInstanceOf(NotFoundError);
   });
 
   it('enforces whole-minute ordering at the database boundary', async () => {
-    const { id } = await setSession({ programId, sessionType: 'Regular', title: 'Workshop', date: dates.start }, user);
+    const { id } = await setSession(workshopInput(programId, dates.start), user);
 
     await expect(sql`UPDATE program_sessions SET end_time = start_time WHERE id = ${id}`)
       .rejects.toMatchObject({ code: '23514' });
@@ -344,10 +314,11 @@ function sessionRows() {
 }
 
 /**
- * Supplies the complete saved fields of a workshop created with the program's default times.
+ * Supplies the complete fields of a workshop session.
+ * @param programId - Program holding the session.
  * @param date - Date to save.
- * @example await setSession(workshopInput(dates.edit), user, id) // moves the workshop
+ * @example await setSession(workshopInput(programId, dates.edit), user, id) // moves the workshop
  */
-function workshopInput(date: string): SetSessionInput {
-  return { sessionType: 'Regular', title: 'Workshop', date, startTime: '17:30', endTime: '19:30', description: null };
+function workshopInput(programId: string, date: string): SetSessionInput {
+  return { programId, sessionType: 'Regular', title: 'Workshop', date, startTime: '17:30', endTime: '19:30', description: null };
 }

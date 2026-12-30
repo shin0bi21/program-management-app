@@ -1,10 +1,9 @@
-import type { Lead, SetLeadInput } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+import type { SetLeadInput } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';
 import OutreachFormFields from '../../../../common/features/OutreachForm/OutreachFormFields';
-import useLeadModal from './hooks/useLeadModal';
+import useLeadModal, { type UseLeadModalOptions } from './hooks/useLeadModal';
 
-export interface LeadModalProps {
-  lead?: Lead;
+export interface LeadModalProps extends UseLeadModalOptions {
   onSave: (input: SetLeadInput) => Promise<void>;
 }
 

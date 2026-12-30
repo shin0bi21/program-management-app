@@ -3,15 +3,12 @@ import FloatingSelect from '../../../../common/components/FloatingSelect/Floatin
 import Button from '../../../../common/components/Button/Button';
 import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';
 
-import type { Lead } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import type { ProgramCycleAssignment, ProgramCycleKey } from '../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
-import useSignUpLeadModal from './hooks/useSignUpLeadModal';
+import useSignUpLeadModal, { type UseSignUpLeadModalOptions } from './hooks/useSignUpLeadModal';
 
 import './SignUpLeadModal.css';
 
-export interface SignUpLeadModalProps {
-  queryKey: readonly unknown[];
-  lead: Lead;
+export interface SignUpLeadModalProps extends UseSignUpLeadModalOptions {
   onSave: (enrollment: ProgramCycleKey | null) => Promise<void>;
 }
 

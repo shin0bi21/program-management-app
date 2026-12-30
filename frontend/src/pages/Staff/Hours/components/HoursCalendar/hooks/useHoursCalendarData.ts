@@ -10,7 +10,7 @@ import type { CycleReference } from '../../../../../../../../backend/src/common/
  * Loads complete Hours rows into the calendar range buffer.
  * Registers mutation callbacks for the mounted view and removes them on teardown.
  * @param filters - Applied page filters, also used to scope mutation placement.
- * @param dateRange - Date bounds derived from cycles.
+ * @param dateRange - Cycle-derived date bounds gating initial loading and buffer resets.
  * @param cycles - Cycle dates used to place saved entries in the filtered calendar.
  * @param calendarCacheRef - Actions-owned ref populated while this calendar is mounted.
  * @param ready - Whether page preferences and reference lookups have settled (defaults to true).
@@ -23,11 +23,9 @@ export default function useHoursCalendarData(
   calendarCacheRef: ReturnType<typeof useHoursActions>['calendarCacheRef'],
   ready = true,
 ) {
-  const loadRange = useCallback(async (range: DateRange, signal: AbortSignal) => {
-    if (!dateRange) return [];
-
-    return getHoursCalendarData({ filters, dateRange }, range, { signal });
-  }, [filters, dateRange]);
+  const loadRange = useCallback((range: DateRange, signal: AbortSignal) => (
+    getHoursCalendarData(filters, range, { signal })
+  ), [filters]);
 
   const calendar = useDataBuffer({
     load: loadRange,

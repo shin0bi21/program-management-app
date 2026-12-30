@@ -8,7 +8,7 @@ import { getErrorMessage } from '../../../../../http/errors';
 import { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
 import useProgramCyclesModal, { type UseProgramCyclesModalOptions } from './hooks/useProgramCyclesModal';
 
-export interface ProgramCyclesModalData {
+export interface ProgramCyclesModalProps {
   program: Program;
   onSave: (program: Program, cycleIds: CycleReference['id'][]) => Promise<void>;
 }
@@ -18,17 +18,17 @@ interface CycleSelection {
 }
 
 /** Supplies the assignment editor with the selected program. */
-export default function ProgramCyclesModal(data: ProgramCyclesModalData) {
+export default function ProgramCyclesModal(data: ProgramCyclesModalProps) {
   return <Modal
     data={data}
-    title={({ program }: ProgramCyclesModalData) => `Assigned Cycles — ${program.title}`}
+    title={({ program }: ProgramCyclesModalProps) => `Assigned Cycles — ${program.title}`}
     content={ProgramCyclesContent}
     onSave={({ cycleIds }, { program, onSave }) => onSave(program, cycleIds)}
   />;
 }
 
 /** Loads the assigned rows and selectable cycles for an open editor. */
-function ProgramCyclesContent({ data, formId, formRef, onSave }: ModalContentProps<ProgramCyclesModalData, CycleSelection>) {
+function ProgramCyclesContent({ data, formId, formRef, onSave }: ModalContentProps<ProgramCyclesModalProps, CycleSelection>) {
   const assignments = useProgramCycleAssignments(undefined, true);
   const cycles = useCycleReferences();
 
@@ -44,7 +44,7 @@ function ProgramCyclesContent({ data, formId, formRef, onSave }: ModalContentPro
 /** Initializes the cycle selection from the loaded assignment rows. */
 function ProgramCyclesForm(props: UseProgramCyclesModalOptions & {
   cycles: ReturnType<typeof useCycleReferences>;
-} & Pick<ModalContentProps<ProgramCyclesModalData, CycleSelection>, 'formId' | 'formRef' | 'onSave'>) {
+} & Pick<ModalContentProps<ProgramCyclesModalProps, CycleSelection>, 'formId' | 'formRef' | 'onSave'>) {
   const form = useProgramCyclesModal(props);
   const { data = [], isLoading, error, refetch } = props.cycles;
   const savedCycles = props.assignments.filter(assignment => assignment.programId === props.program.id);

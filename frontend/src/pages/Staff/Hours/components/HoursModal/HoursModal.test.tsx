@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
-import HoursModal, { type HoursModalData } from './HoursModal';
+import HoursModal, { type HoursModalProps } from './HoursModal';
 
 vi.mock('../../../../../auth/session', () => ({ useAuth: () => ({ user: { id: zoe.id } }) }));
 
@@ -75,7 +75,7 @@ describe('HoursModal', () => {
 
   it('lets staff edit the work date on a Session-category entry', async () => {
     const entry = makeHoursItem({ staffId: zoe.id, programId: programs[0].id, date: '2026-08-18', category: 'session' });
-    const onSave = vi.fn<HoursModalData['onSave']>().mockResolvedValue(undefined);
+    const onSave = vi.fn<HoursModalProps['onSave']>().mockResolvedValue(undefined);
     openHoursModal({ entry, onSave });
 
     expect(screen.getByRole('heading', { name: 'Edit Logged Hours' })).toBeInTheDocument();
@@ -90,10 +90,10 @@ describe('HoursModal', () => {
 });
 
 /** Opens the Hours modal with the supplied draft context or entry. */
-function openHoursModal(overrides: Partial<HoursModalData> = {}) {
-  const data: HoursModalData = {
+function openHoursModal(overrides: Partial<HoursModalProps> = {}) {
+  const data: HoursModalProps = {
     context: {},
-    onSave: vi.fn<HoursModalData['onSave']>().mockResolvedValue(undefined),
+    onSave: vi.fn<HoursModalProps['onSave']>().mockResolvedValue(undefined),
     ...overrides,
   };
   renderOpenModal(HoursModal, data);

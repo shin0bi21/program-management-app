@@ -12,7 +12,7 @@ import {
   setSessionAttendance,
 } from '../../api/sessions.api';
 import type { SessionRosterMember } from '../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
-import type { CreateSessionInput, Session, SetSessionInput } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { Session, SetSessionInput } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import { formatShortDate } from '../../../../../common/utils/date';
 import { getErrorMessage } from '../../../../../http/errors';
 
@@ -60,25 +60,19 @@ export default function useSessionActions({
   }, [queryClient, sessionTableQueryKey]);
 
   // Add and edit modal workflow.
+  const saveSession = useCallback(async (input: SetSessionInput, session?: Session) => {
+    const saved = await setSession(input, session?.id);
+    if (session) syncUpdatedSession(saved, session.date);
+    else await refreshCreatedSessions();
+  }, [refreshCreatedSessions, syncUpdatedSession]);
+
   const add = useCallback((context: Partial<Pick<Session, 'programId' | 'date'>> = {}) => {
-    openModal(SessionModal, {
-      target: { mode: 'add', context },
-      onSave: async (input: CreateSessionInput) => {
-        await setSession(input);
-        await refreshCreatedSessions();
-      },
-    });
-  }, [openModal, refreshCreatedSessions]);
+    openModal(SessionModal, { context, onSave: saveSession });
+  }, [openModal, saveSession]);
 
   const edit = useCallback((session: Session) => {
-    openModal(SessionModal, {
-      target: { mode: 'edit', session },
-      onSave: async (input: SetSessionInput, id: Session['id']) => {
-        const saved = await setSession(input, id);
-        syncUpdatedSession(saved, session.date);
-      },
-    });
-  }, [openModal, syncUpdatedSession]);
+    openModal(SessionModal, { session, onSave: saveSession });
+  }, [openModal, saveSession]);
 
   // Attendance modal workflow.
   const openAttendance = useCallback((session: Session, roster: SessionRosterMember[]) => {
@@ -98,6 +92,7 @@ export default function useSessionActions({
 
     try {
       const saved = await setSession({
+        programId: session.programId,
         sessionType: session.sessionType,
         title: session.title,
         date,

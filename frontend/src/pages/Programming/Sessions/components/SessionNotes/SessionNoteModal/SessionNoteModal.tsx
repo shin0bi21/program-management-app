@@ -1,15 +1,10 @@
 import NoteForm from '../../../../../../common/features/Notes/NoteForm/NoteForm';
 import Modal, { type ModalContentProps } from '../../../../../../common/components/Modal/Modal';
-import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import type { SessionNote, SetSessionNoteInput } from '../../../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
-import useSessionNoteModal from './hooks/useSessionNoteModal';
+import type { SetSessionNoteInput } from '../../../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
+import useSessionNoteModal, { type UseSessionNoteModalOptions } from './hooks/useSessionNoteModal';
 import SessionYouthChecklist from './SessionYouthChecklist';
 
-export interface SessionNoteModalProps {
-  session: Pick<Session, 'id' | 'enrollmentRequired'>;
-  note?: SessionNote | null;
-  youthId?: string;
-  hideYouthSelection?: boolean;
+export interface SessionNoteModalProps extends UseSessionNoteModalOptions {
   onSave: (input: SetSessionNoteInput) => Promise<void>;
 }
 

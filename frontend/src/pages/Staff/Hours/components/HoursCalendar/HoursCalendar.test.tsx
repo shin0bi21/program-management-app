@@ -106,11 +106,8 @@ describe('HoursCalendar', () => {
     expect(calendarState.props?.dateRange).toEqual({ start: '2026-08-01', end: '2026-08-31' });
     expect(calendarState.props?.errorTitle).toBe('Hours calendar unavailable');
     expect(getHoursCalendarData).toHaveBeenCalledWith({
-      filters: {
-        staffIds: ['staff-1'], categories: ['session'], programIds: ['program-1'],
-        cycleIds: ['cycle-1'], search: 'workshop',
-      },
-      dateRange: { start: '2026-08-01', end: '2026-08-31' },
+      staffIds: ['staff-1'], categories: ['session'], programIds: ['program-1'],
+      cycleIds: ['cycle-1'], search: 'workshop',
     }, {
       start: expect.any(String),
       end: expect.any(String),

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeProgramEnrollmentYouth } from '../../../../../tests/factories/programEnrollments';
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
-import ManageEnrollmentsModal, { type ManageEnrollmentsModalData } from './ManageEnrollmentsModal';
+import ManageEnrollmentsModal, { type ManageEnrollmentsModalProps } from './ManageEnrollmentsModal';
 
 const api = vi.hoisted(() => ({ getProgramEnrollmentYouth: vi.fn() }));
 vi.mock('../../api/programCycleAssignments.api', () => ({ getProgramEnrollmentYouth: api.getProgramEnrollmentYouth }));
@@ -31,7 +31,7 @@ describe('ManageEnrollmentsModal', () => {
 
   it('edits checkbox payloads locally and saves the complete selection', async () => {
     const user = userEvent.setup();
-    const onSave = vi.fn<ManageEnrollmentsModalData['onSave']>().mockResolvedValue(undefined);
+    const onSave = vi.fn<ManageEnrollmentsModalProps['onSave']>().mockResolvedValue(undefined);
     renderEnrollments(onSave);
 
     expect(screen.getByRole('heading', { name: 'Soft Skills - Summer 2026 Enrollments' })).toBeInTheDocument();
@@ -52,7 +52,7 @@ describe('ManageEnrollmentsModal', () => {
 
   it('filters eligible youth live while preserving already selected membership', async () => {
     const user = userEvent.setup();
-    const onSave = vi.fn<ManageEnrollmentsModalData['onSave']>().mockResolvedValue(undefined);
+    const onSave = vi.fn<ManageEnrollmentsModalProps['onSave']>().mockResolvedValue(undefined);
     renderEnrollments(onSave);
 
     await screen.findByRole('checkbox', { name: /Already Enrolled/ });
@@ -76,6 +76,6 @@ describe('ManageEnrollmentsModal', () => {
   });
 });
 
-function renderEnrollments(onSave: ManageEnrollmentsModalData['onSave'] = vi.fn()) {
+function renderEnrollments(onSave: ManageEnrollmentsModalProps['onSave'] = vi.fn()) {
   renderOpenModal(ManageEnrollmentsModal, { assignment, onSave });
 }

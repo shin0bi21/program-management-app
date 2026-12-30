@@ -45,13 +45,17 @@ export const sessionReferenceDataSchema = {
   },
 };
 
-const sessionFields = z.strictObject({
+const setSessionBody = z.strictObject({
+  programId: z.string().min(1, 'Select a program').uuid('Invalid program ID'),
   sessionType: sessionTypeSchema,
   title: z.string().trim().min(1, 'Title is required').max(160),
   date: dateSchema,
   startTime: clockTimeSchema,
   endTime: clockTimeSchema,
   description: z.string().trim().max(5000).nullable(),
+}).refine(session => session.endTime > session.startTime, {
+  message: 'End time must be after start time',
+  path: ['endTime'],
 });
 
 const sessionId = z.string().uuid('Invalid session ID');
@@ -59,22 +63,9 @@ export const sessionParamsSchema = {
   params: z.object({ sessionId }),
 };
 
-const sessionTimeOrder = {
-  check: (data: { startTime?: string; endTime?: string }) => !data.startTime || !data.endTime || data.endTime > data.startTime,
-  issue: { message: 'End time must be after start time', path: ['endTime'] },
-};
-
-const createSessionBody = sessionFields.partial({ date: true, startTime: true, endTime: true, description: true })
-  .extend({ programId: z.string().min(1, 'Select a program').uuid('Invalid program ID') })
-  .refine(sessionTimeOrder.check, sessionTimeOrder.issue);
-
-const setSessionBody = sessionFields.refine(sessionTimeOrder.check, sessionTimeOrder.issue);
-
-export const createSessionSchema = { body: createSessionBody, response: { 201: sessionSchema } };
 export const setSessionSchema = {
-  ...sessionParamsSchema,
   body: setSessionBody,
-  response: { 200: sessionSchema },
+  response: { 200: sessionSchema, 201: sessionSchema },
 };
 
 export const sessionFiltersSchema = z.object({
@@ -88,7 +79,6 @@ export const sessionFiltersSchema = z.object({
 export type Session = z.infer<typeof sessionSchema>;
 export type SessionFilters = z.infer<typeof sessionFiltersSchema>;
 export type SessionReferenceData = z.infer<typeof sessionReferenceDataSchema.response[200]>;
-export type CreateSessionInput = z.infer<typeof createSessionBody>;
 export type SetSessionInput = z.infer<typeof setSessionBody>;
 
 export const SESSION_TYPE_OPTIONS = [

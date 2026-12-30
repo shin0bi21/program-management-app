@@ -2,9 +2,14 @@ import { useController, useForm } from 'react-hook-form';
 
 import { useYouthReferences } from '../../../../../../common/features/referenceData/hooks/useReferenceData';
 import type { AttendanceStatus } from '../../../../../../../../backend/src/common/contracts/validation/programming';
-import type { SetSessionAttendanceInput } from '../../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
-import type { SessionAttendanceModalProps } from '../SessionAttendanceModal';
+import type { SessionRosterMember, SetSessionAttendanceInput } from '../../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
+import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import { getErrorMessage } from '../../../../../../http/errors';
+
+export interface UseSessionAttendanceModalOptions {
+  session: Session;
+  roster: SessionRosterMember[];
+}
 
 interface SessionAttendanceDraft {
   youthIds: string[];
@@ -12,7 +17,7 @@ interface SessionAttendanceDraft {
 }
 
 /** Builds attendance records from the loaded roster and the mounted draft. */
-export default function useSessionAttendanceModal({ session, roster }: Pick<SessionAttendanceModalProps, 'session' | 'roster'>) {
+export default function useSessionAttendanceModal({ session, roster }: UseSessionAttendanceModalOptions) {
   const form = useForm<SessionAttendanceDraft>({
     defaultValues: {
       youthIds: roster.map(member => member.youthId),

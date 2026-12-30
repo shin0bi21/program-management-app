@@ -1,24 +1,22 @@
 import type { Session, SessionFilters } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import { intersectDateRanges, type DateRange } from '../../../../../../common/utils/dateRange';
+import type { DateRange } from '../../../../../../common/utils/dateRange';
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
 import { applySessionFilters } from '../../../api/sessions.api';
 
 /**
- * Loads sessions within the visible calendar buffer clipped to the applied cycle date bounds.
- * @param input - Applied page filters and date bounds derived from cycles.
- * @param range - Inclusive calendar buffer dates; disjoint ranges skip the request.
- * @param opts - Request cancellation options.
- * @example getSessionsCalendarData({ filters, dateRange }, range, { signal })
+ * Loads complete sessions within an inclusive calendar range and applied filters.
+ * @param filters - Applied page controls shared with the table.
+ * @param range - Inclusive YYYY-MM-DD viewport bounds; the backend intersects selected cycles.
+ * @param opts - Request cancellation options supplied by the calendar buffer.
+ * @example getSessionCalendarData(filters, { start: '2026-08-10', end: '2026-08-12' }, { signal })
  */
-export function getSessionsCalendarData(
-  { filters, dateRange }: { filters: SessionFilters; dateRange: DateRange },
+export function getSessionCalendarData(
+  filters: SessionFilters,
   range: DateRange,
   opts?: RequestOptions,
 ): Promise<Session[]> {
-  const requestedRange = intersectDateRanges(range, dateRange);
-  if (!requestedRange) return Promise.resolve([]);
-
-  const params = new URLSearchParams({ ...requestedRange });
+  const params = new URLSearchParams({ ...range });
   applySessionFilters(params, filters);
+
   return apiClient.get<Session[]>(`/sessions/calendar?${params}`, opts);
 }

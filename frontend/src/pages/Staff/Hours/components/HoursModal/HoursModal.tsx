@@ -6,15 +6,15 @@ import { useProgramCategoryReferences, useProgramReferences, useStaffReferences 
 import useHoursModal, { type UseHoursModalOptions } from './hooks/useHoursModal';
 import './HoursModal.css';
 
-export interface HoursModalData extends UseHoursModalOptions {
+export interface HoursModalProps extends UseHoursModalOptions {
   onSave: (input: SetHoursInput, entry?: Hours) => Promise<void>;
 }
 
 /** Mounts the Hours editor for add and edit actions. */
-export default function HoursModal(data: HoursModalData) {
+export default function HoursModal(data: HoursModalProps) {
   return <Modal
     data={data}
-    title={(data: HoursModalData) => data.entry ? 'Edit Logged Hours' : 'Log Hours'}
+    title={(data: HoursModalProps) => data.entry ? 'Edit Logged Hours' : 'Log Hours'}
     maxWidth="620px"
     content={HoursForm}
     onSave={(input, data) => data.onSave(input, data.entry)}
@@ -22,7 +22,7 @@ export default function HoursModal(data: HoursModalData) {
 }
 
 /** Displays the draft and loads the staff, program, and Hours options used by its fields. */
-function HoursForm(props: ModalContentProps<HoursModalData, SetHoursInput>) {
+function HoursForm(props: ModalContentProps<HoursModalProps, SetHoursInput>) {
   const form = useHoursModal(props.data);
   const staffData = useStaffReferences('hours');
   const programData = useProgramReferences({ scope: 'assigned', includeInternal: true });

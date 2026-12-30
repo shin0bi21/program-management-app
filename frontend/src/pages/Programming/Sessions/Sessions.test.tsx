@@ -222,14 +222,11 @@ describe('Sessions', () => {
     act(() => children.calendar!.selection.selectProgram(program));
     fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
     expect(screen.getByRole('dialog', { name: 'Session editor' })).toBeInTheDocument();
-    expect(children.editor?.target).toEqual({ mode: 'add', context: { programId: program.id } });
+    expect(children.editor?.context).toEqual({ programId: program.id });
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     act(() => children.calendar!.actions.add({ programId: program.id, date: '2026-07-29' }));
-    expect(children.editor?.target).toEqual({
-      mode: 'add',
-      context: { programId: program.id, date: '2026-07-29' },
-    });
+    expect(children.editor?.context).toEqual({ programId: program.id, date: '2026-07-29' });
   });
 });
 

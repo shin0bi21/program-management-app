@@ -7,7 +7,7 @@ import { deleteTask, setTask, setTaskStatus } from '../../api/tasks.api';
 import { makeTask } from '../../../../../tests/factories/task';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
-import type { TaskModalData } from '../../components/TaskModal/TaskModal';
+import type { TaskModalProps } from '../../components/TaskModal/TaskModal';
 import useTaskActions from './useTaskActions';
 import type { Task } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
@@ -118,7 +118,7 @@ describe('useTaskActions', () => {
 
     act(() => rendered.result.current.add({}));
     await act(async () => {
-      const opening = openModal.mock.lastCall?.[1] as TaskModalData;
+      const opening = openModal.mock.lastCall?.[1] as TaskModalProps;
       await opening.onSave(input, opening.task);
     });
 
@@ -129,7 +129,7 @@ describe('useTaskActions', () => {
     invalidate.mockClear();
     act(() => rendered.result.current.edit(task));
     await act(async () => {
-      const opening = openModal.mock.lastCall?.[1] as TaskModalData;
+      const opening = openModal.mock.lastCall?.[1] as TaskModalProps;
       await opening.onSave(input, opening.task);
     });
 

@@ -22,9 +22,9 @@ vi.mock('../../hooks/data/useSessionReferenceData', () => ({
 
 describe('SessionModal', () => {
   it('submits edits with the saved date and minute-based clock times', async () => {
-    const onSave = vi.fn<Extract<SessionModalProps, { target: { mode: 'edit' } }>['onSave']>().mockResolvedValue(undefined);
+    const onSave = vi.fn<SessionModalProps['onSave']>().mockResolvedValue(undefined);
     const user = userEvent.setup();
-    renderOpenModal(SessionModal, { target: { mode: 'edit', session }, onSave });
+    renderOpenModal(SessionModal, { session, onSave });
 
     expect(screen.getByRole('combobox', { name: 'Type' })).toHaveValue('Regular');
     await user.click(screen.getByRole('combobox', { name: 'Type' }));
@@ -37,8 +37,8 @@ describe('SessionModal', () => {
 
     await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
     expect(onSave).toHaveBeenCalledWith({
-      sessionType: 'Guest Speaker', title: 'Career Stories', description: null,
+      programId: session.programId, sessionType: 'Guest Speaker', title: 'Career Stories', description: null,
       date: '2026-12-22', startTime: '17:00', endTime: '19:30',
-    }, session.id);
+    }, session);
   });
 });

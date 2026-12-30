@@ -5,9 +5,8 @@ import Modal, { type ModalContentProps } from '../../../../../common/components/
 import useManageEnrollmentsModal, { type UseManageEnrollmentsModalOptions } from './hooks/useManageEnrollmentsModal';
 import { useProgramEnrollments } from './hooks/useProgramEnrollments';
 
-export interface ManageEnrollmentsModalData {
-  assignment: UseManageEnrollmentsModalOptions['assignment'];
-  onSave: (assignment: UseManageEnrollmentsModalOptions['assignment'], youthIds: string[]) => Promise<void>;
+export interface ManageEnrollmentsModalProps extends Pick<UseManageEnrollmentsModalOptions, 'assignment'> {
+  onSave: (assignment: ManageEnrollmentsModalProps['assignment'], youthIds: string[]) => Promise<void>;
 }
 
 interface EnrollmentSelection {
@@ -15,17 +14,17 @@ interface EnrollmentSelection {
 }
 
 /** Supplies the enrollment form and the save action for an assignment. */
-export default function ManageEnrollmentsModal(data: ManageEnrollmentsModalData) {
+export default function ManageEnrollmentsModal(data: ManageEnrollmentsModalProps) {
   return <Modal
     data={data}
-    title={({ assignment }: ManageEnrollmentsModalData) => `${assignment.program} - ${assignment.cycle} Enrollments`}
-    content={EnrollmentsContent}
+    title={({ assignment }: ManageEnrollmentsModalProps) => `${assignment.program} - ${assignment.cycle} Enrollments`}
+    content={ManageEnrollmentsContent}
     onSave={({ youthIds }, { assignment, onSave }) => onSave(assignment, youthIds)}
   />;
 }
 
 /** Mounts the draft after the enrollments have loaded. */
-function EnrollmentsContent({ data, formId, formRef, onSave }: ModalContentProps<ManageEnrollmentsModalData, EnrollmentSelection>) {
+function ManageEnrollmentsContent({ data, formId, formRef, onSave }: ModalContentProps<ManageEnrollmentsModalProps, EnrollmentSelection>) {
   const enrollments = useProgramEnrollments(data.assignment);
 
   if (!enrollments.ready) {
@@ -34,12 +33,12 @@ function EnrollmentsContent({ data, formId, formRef, onSave }: ModalContentProps
       : <p className="empty-state">Loading youth…</p>;
   }
 
-  return <EnrollmentsForm assignment={data.assignment} enrollments={enrollments} formId={formId} formRef={formRef} onSave={onSave} />;
+  return <ManageEnrollmentsForm assignment={data.assignment} enrollments={enrollments} formId={formId} formRef={formRef} onSave={onSave} />;
 }
 
-function EnrollmentsForm(props: UseManageEnrollmentsModalOptions & {
+function ManageEnrollmentsForm(props: UseManageEnrollmentsModalOptions & {
   enrollments: ReturnType<typeof useProgramEnrollments>;
-} & Pick<ModalContentProps<ManageEnrollmentsModalData, EnrollmentSelection>, 'formId' | 'formRef' | 'onSave'>) {
+} & Pick<ModalContentProps<ManageEnrollmentsModalProps, EnrollmentSelection>, 'formId' | 'formRef' | 'onSave'>) {
   const form = useManageEnrollmentsModal(props);
   const options = useMemo(
     () => props.enrollments.youth.map(profile => ({

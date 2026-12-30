@@ -6,13 +6,13 @@ import { sessionCalendarQuerySchema } from '../../../features/programming/sessio
 import { calendarDateSchema, withCalendarRange } from './dateRange.ts';
 
 const rangeSchema = withCalendarRange(z.object({
-  start: calendarDateSchema().optional(),
-  end: calendarDateSchema().optional(),
+  start: calendarDateSchema(),
+  end: calendarDateSchema(),
 }));
 
 describe('Calendar date ranges', () => {
   it.each([
-    [{}, true],
+    [{}, false],
     [{ start: '2026-01-01' }, false],
     [{ end: '2026-01-01' }, false],
     [{ start: '2026-01-01', end: '2026-01-01' }, true],
@@ -26,15 +26,14 @@ describe('Calendar date ranges', () => {
 });
 
 describe('Calendar query range contracts', () => {
-  it('accepts omitted and multi-year bounds and rejects incomplete or reversed bounds for hours calendar', () => {
-    expect(hoursCalendarQuerySchema.querystring.safeParse({}).success).toBe(true);
-    expect(hoursCalendarQuerySchema.querystring.safeParse({ start: '2025-01-01', end: '2027-01-01' }).success).toBe(true);
-    expect(hoursCalendarQuerySchema.querystring.safeParse({ start: '2026-01-01' }).success).toBe(false);
-    expect(hoursCalendarQuerySchema.querystring.safeParse({ start: '2026-02-01', end: '2026-01-01' }).success).toBe(false);
-  });
-
-  it.each([taskCalendarQuerySchema, sessionCalendarQuerySchema])('requires both bounds for the task and session calendars', schema => {
+  it.each([
+    ['task', taskCalendarQuerySchema],
+    ['hours', hoursCalendarQuerySchema],
+    ['session', sessionCalendarQuerySchema],
+  ])('requires both ordered bounds for the %s calendar', (_name, schema) => {
     expect(schema.querystring.safeParse({}).success).toBe(false);
+    expect(schema.querystring.safeParse({ start: '2026-01-01' }).success).toBe(false);
+    expect(schema.querystring.safeParse({ start: '2026-02-01', end: '2026-01-01' }).success).toBe(false);
     expect(schema.querystring.safeParse({ start: '2025-01-01', end: '2027-01-01' }).success).toBe(true);
   });
 });
