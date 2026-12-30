@@ -1,6 +1,6 @@
 // This suite owns the shared pointer threshold, exclusivity, capture, completion, and cleanup lifecycle.
 import { act, renderHook } from '@testing-library/react';
-import { createElement, StrictMode } from 'react';
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePointerSession, type StartPointerSession } from './usePointerSession';
 
@@ -44,7 +44,7 @@ describe('usePointerSession', () => {
     const onEnd = vi.fn<PointerSessionOptions['onEnd']>();
     const onCancel = vi.fn<PointerSessionOptions['onCancel']>();
     const { result, rerender } = renderHook(() => usePointerSession(), {
-      wrapper: ({ children }) => createElement(StrictMode, null, children),
+      wrapper: StrictMode,
     });
 
     act(() => expect(result.current.startPointerSession({
