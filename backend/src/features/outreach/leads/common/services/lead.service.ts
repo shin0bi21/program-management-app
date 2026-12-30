@@ -1,7 +1,6 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
-import { getProgramCycleRowsByKeys } from '../../../../programming/programs/common/services/programCycles.service.ts';
 import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import type { Lead, LeadFilters, SetLeadInput, SetLeadStatusInput, SignUpLeadInput } from '../contracts/lead.schemas.ts';
 import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
@@ -105,9 +104,9 @@ export async function setLeadStatus(id: string, status: SetLeadStatusInput['stat
  * Signs up a lead: creates its youth profile and, optionally, a program enrollment in one transaction.
  * @param id - Lead ID, locked until sign-up completes; missing leads are 404 and invalid states are 409.
  * @param data - Validated birthdate override, optional program/cycle, and note category.
- * @param user - Staff user recorded on the writes and used for permission-gated assignment response data.
- * @returns The signed-up lead and, when readable, its updated program-cycle row.
- * @example await signUpLead(id, data, user) // { lead, updatedProgramCycle? }
+ * @param user - Staff user recorded on the writes.
+ * @returns The signed-up lead.
+ * @example await signUpLead(id, data, user) // status is 'signed_up'
  */
 export async function signUpLead(id: string, data: SignUpLeadInput, user: SessionUser) {
   return transaction(user.userId, async trx => {
@@ -236,13 +235,8 @@ export async function signUpLead(id: string, data: SignUpLeadInput, user: Sessio
       WHERE id = ${id}
     `;
 
-    // 11. Return the lead with the cycle row its enrollment changed.
-    const [leadRecord] = await getLeadRows(trx`lead.id = ${id}`, trx);
-    if (!leadRecord) throw new InternalServerError('Signed-up lead record is unavailable');
-    const [updatedProgramCycle] = data.programId && data.cycleId && user.permissions.includes('read:programs')
-      ? await getProgramCycleRowsByKeys(trx, user, [{ programId: data.programId, cycleId: data.cycleId }])
-      : [];
-    return { lead: leadRecord, ...(updatedProgramCycle ? { updatedProgramCycle } : {}) };
+    // 11. Return the signed-up lead.
+    return validateRow(await getLeadRows(trx`lead.id = ${id}`, trx), LEAD_TABLE);
   });
 }
 

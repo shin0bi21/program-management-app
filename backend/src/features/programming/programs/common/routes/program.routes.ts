@@ -33,9 +33,10 @@ const programRoutes: FastifyPluginAsyncZod = async app => {
   app.put('/:programId', { preValidation: write, schema: { ...programParamsSchema, ...setProgramSchema } }, request => (
     setProgram(request.body, request.user, request.params.programId)
   ));
-  app.put('/:programId/cycles', { preValidation: write, schema: setProgramCyclesSchema }, request => (
-    setProgramCycles(request.params.programId, request.body.cycleIds, request.user)
-  ));
+  app.put('/:programId/cycles', { preValidation: write, schema: setProgramCyclesSchema }, async (request, reply) => {
+    await setProgramCycles(request.params.programId, request.body.cycleIds, request.user);
+    return reply.code(204).send();
+  });
   app.get('/:programId/cycles/:cycleId/attendance', { preValidation: readAttendance, preHandler: programAccessRouteGuard, schema: programCycleAttendanceSchema }, request => (
     getAttendance(request.user, { ...request.query, ...request.params })
   ));

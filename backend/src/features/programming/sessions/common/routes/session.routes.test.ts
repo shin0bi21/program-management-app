@@ -122,11 +122,11 @@ describe('Session saves', () => {
     const save = (records: { youthId: string; status: 'present'; notes?: string }[]) => app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}/attendance`, cookies: { session: adminToken }, payload: { records } });
     const stored = () => sql`SELECT youth_id, status, notes FROM attendance_records WHERE session_id = ${sessionId}`;
 
-    expect((await save([{ youthId, status: 'present' }])).statusCode).toBe(200);
+    expect((await save([{ youthId, status: 'present' }])).statusCode).toBe(204);
     expect(await stored()).toEqual([{ youthId, status: 'present', notes: null }]);
-    expect((await save([{ youthId, status: 'present', notes: 'Stayed late' }])).statusCode).toBe(200);
+    expect((await save([{ youthId, status: 'present', notes: 'Stayed late' }])).statusCode).toBe(204);
     expect(await stored()).toEqual([{ youthId, status: 'present', notes: 'Stayed late' }]);
-    expect((await save([])).statusCode).toBe(200);
+    expect((await save([])).statusCode).toBe(204);
     expect(await stored()).toEqual([]);
   });
 

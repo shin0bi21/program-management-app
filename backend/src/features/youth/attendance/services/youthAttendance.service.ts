@@ -1,8 +1,5 @@
 import { lockAssignmentProgram } from '../../../programming/programs/common/services/programCycles.service.ts';
-import { getYouthRows } from '../../common/services/youth.service.ts';
-import { buildSessionFilters, getSessionRows } from '../../../programming/sessions/common/services/session.service.ts';
-import { getProgramCycleRowsByKeys } from '../../../programming/programs/common/services/programCycles.service.ts';
-import { sql, type QuerySql } from '../../../../common/db/client.ts';
+import { sql } from '../../../../common/db/client.ts';
 import { transaction } from '../../../../common/services/dataService.ts';
 import { ConflictError, NotFoundError } from '../../../../common/errors.ts';
 import { programAccessScope } from '../../../../common/policies/program.policies.ts';
@@ -12,38 +9,31 @@ import type {
   AttendanceGroup,
   AttendanceQuery,
   SetYouthAttendanceInput,
-  SetYouthAttendanceResult,
 } from '../../../../common/contracts/attendance.schemas.ts';
 import { referenceLabel } from '../../../../common/services/referenceOptions.ts';
 import { SESSION_NOTE_CATEGORY_OPTIONS } from '../../../programming/sessions/notes/contracts/sessionNotes.schemas.ts';
-import type { Session } from '../../../programming/sessions/common/contracts/session.schemas.ts';
 
 /**
  * Loads saved attendance grouped by program and the selected or assigned cycle dates.
  * @param user - Signed-in account whose program assignments limit discovery.
  * @param filterValues - Requested youth IDs and optional session/program/cycle IDs; an empty youth list matches no records.
- * @param query - Database client; pass trx to read authoritative saved attendance before commit.
  * @returns Saved session attendance and linked notes; no records is { groups: [] }.
  * @example getAttendance(user, { youthIds: [youthId], cycleId }) // the caller supplies the selected cycle ID
  */
-export async function getAttendance(
-  user: SessionUser,
-  filterValues: AttendanceQuery = {},
-  query: QuerySql = sql,
-): Promise<Attendance> {
+export async function getAttendance(user: SessionUser, filterValues: AttendanceQuery = {}): Promise<Attendance> {
   const { youthIds, sessionId, programId, cycleId } = filterValues;
 
   // 1. Read saved attendance with its session, program, cycle and youth details.
-  const filters = [programAccessScope(user, query`session.program_id`)];
-  if (youthIds) filters.push(query`attendance.youth_id = ANY(${query.array(youthIds)}::uuid[])`);
-  if (sessionId) filters.push(query`session.id = ${sessionId}`);
-  if (programId) filters.push(query`session.program_id = ${programId}`);
-  if (cycleId) filters.push(query`cycle.id IS NOT NULL`);
-  let appliedFilters = query`TRUE`;
-  for (const filter of filters) appliedFilters = query`${appliedFilters} AND ${filter}`;
+  const filters = [programAccessScope(user, sql`session.program_id`)];
+  if (youthIds) filters.push(sql`attendance.youth_id = ANY(${sql.array(youthIds)}::uuid[])`);
+  if (sessionId) filters.push(sql`session.id = ${sessionId}`);
+  if (programId) filters.push(sql`session.program_id = ${programId}`);
+  if (cycleId) filters.push(sql`cycle.id IS NOT NULL`);
+  let appliedFilters = sql`TRUE`;
+  for (const filter of filters) appliedFilters = sql`${appliedFilters} AND ${filter}`;
 
-  const sessionNoteCategoryLabel = referenceLabel(SESSION_NOTE_CATEGORY_OPTIONS, query`note.category`);
-  const groups = await query<AttendanceGroup[]>`
+  const sessionNoteCategoryLabel = referenceLabel(SESSION_NOTE_CATEGORY_OPTIONS, sql`note.category`);
+  const groups = await sql<AttendanceGroup[]>`
     WITH records AS (
       SELECT
         attendance.youth_id, attendance.status, attendance.notes,
@@ -60,7 +50,7 @@ export async function getAttendance(
         SELECT id
         FROM program_cycles
         WHERE session.date BETWEEN starts_on AND ends_on
-          ${cycleId ? query`AND id = ${cycleId}` : query`AND EXISTS (
+          ${cycleId ? sql`AND id = ${cycleId}` : sql`AND EXISTS (
             SELECT 1
             FROM program_cycle_assignments assignment
             WHERE assignment.program_id = session.program_id AND assignment.cycle_id = program_cycles.id
@@ -147,8 +137,8 @@ export async function setAttendance(
   cycleId: string,
   data: SetYouthAttendanceInput,
   user: SessionUser,
-): Promise<SetYouthAttendanceResult> {
-  return transaction(user.userId, async trx => {
+): Promise<void> {
+  await transaction(user.userId, async trx => {
     // 1. Lock the program assignment.
     await lockAssignmentProgram(trx, programId, user);
     const [programCycle] = await trx<{
@@ -224,22 +214,5 @@ export async function setAttendance(
           notes = EXCLUDED.notes
       `;
     }
-
-    // 4. Return the affected rows the user may read.
-    const updatedYouth = user.permissions.includes('read:youth_profiles')
-      ? (await getYouthRows(trx`youth.id = ${youthId}`, trx))[0]
-      : undefined;
-    const updatedSessions = user.permissions.includes('read:sessions')
-      ? await trx<Session[]>`
-          SELECT session.*
-          FROM (${buildSessionFilters(getSessionRows(user, trx), { ids: [...sessionIds] }, trx)}) session
-          ORDER BY session.id
-        `
-      : undefined;
-    const updatedProgramCycle = user.permissions.includes('read:programs')
-      ? (await getProgramCycleRowsByKeys(trx, user, [{ programId, cycleId }]))[0]
-      : undefined;
-    const attendance = await getAttendance(user, { youthIds: [youthId], programId, cycleId }, trx);
-    return { attendance, updatedYouth, updatedSessions, updatedProgramCycle };
   });
 }

@@ -331,13 +331,11 @@ describe('Grouped attendance', () => {
       await deleteTestProgramCycle(openProgramId, openCycleId);
     });
 
-    it('requires only attendance write access and leaves out rows the user cannot read', async () => {
+    it('requires only attendance write access', async () => {
       const save = async (permissions: string[]) => app.inject({ method: 'PUT', url: `/api/youth/${youthId}/programs/${enrolledProgramId}/cycles/${cycleId}/attendance`, cookies: { session: await createTestSession(adminId, permissions) }, payload: { records: [{ sessionId: firstSessionId, status: 'present' }] } });
       expect((await save(['read:attendance', 'read:youth_profiles', 'read:sessions'])).statusCode).toBe(403);
 
-      const saved = await save(['write:attendance']);
-      expect(saved.statusCode).toBe(200);
-      expect(saved.json()).toEqual({ attendance: expect.any(Object) });
+      expect((await save(['write:attendance'])).statusCode).toBe(204);
     });
 
     it('replaces one youth attendance without changing another youth', async () => {
@@ -353,19 +351,11 @@ describe('Grouped attendance', () => {
           { sessionId: secondSessionId, status: null },
         ] } });
 
-      expect(response.statusCode).toBe(200);
-      expect(response.json().attendance.groups[0].youth[0].sessions).toEqual(expect.arrayContaining([
+      expect(response.statusCode).toBe(204);
+      const readback = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: adminToken }, query: { youthIds: youthId, programId: enrolledProgramId, cycleId } });
+      expect(readback.json().groups[0].youth[0].sessions).toEqual(expect.arrayContaining([
         expect.objectContaining({ id: firstSessionId, status: 'late', notes: 'Arrived after kickoff' }),
       ]));
-      const listedYouth = await app.inject({ method: 'GET', url: '/api/youth', cookies: { session: adminToken }, query: { programIds: enrolledProgramId, cycleIds: cycleId } });
-      expect(response.json().updatedYouth).toEqual(listedYouth.json().rows.find((youth: { id: string }) => youth.id === youthId));
-      const listedSessions = await app.inject({ method: 'GET', url: '/api/sessions', cookies: { session: adminToken } });
-      expect(response.json().updatedSessions).toEqual(expect.arrayContaining([
-        listedSessions.json().rows.find((session: { id: string }) => session.id === firstSessionId),
-      ]));
-      expect(response.json().updatedProgramCycle).toEqual(expect.objectContaining({ programId: enrolledProgramId, cycleId }));
-      const readback = await app.inject({ method: 'GET', url: '/api/youth/attendance', cookies: { session: adminToken }, query: { youthIds: youthId, programId: enrolledProgramId, cycleId } });
-      expect(response.json().attendance).toEqual(readback.json());
       const [after] = await sql<{ id: string }[]>`
         SELECT id FROM attendance_records WHERE session_id = ${firstSessionId} AND youth_id = ${youthId}
       `;
@@ -393,11 +383,9 @@ describe('Grouped attendance', () => {
       expect(rejected.statusCode).toBe(409);
 
       const saved = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}/programs/${openProgramId}/cycles/${openCycleId}/attendance`, cookies: { session: adminToken }, payload: { records: [{ sessionId: openSessionId, status: 'present' }] } });
-      expect(saved.statusCode).toBe(200);
-      expect(saved.json().attendance.groups[0].youth[0].sessions[0]).toEqual(expect.objectContaining({
-        id: openSessionId,
-        status: 'present',
-      }));
+      expect(saved.statusCode).toBe(204);
+      expect(await sql`SELECT status FROM attendance_records WHERE session_id = ${openSessionId} AND youth_id = ${youthId}`)
+        .toEqual([{ status: 'present' }]);
     });
   });
 });

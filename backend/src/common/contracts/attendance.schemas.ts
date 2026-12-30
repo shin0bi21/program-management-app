@@ -83,14 +83,6 @@ export const setAttendanceSchema = {
       { message: 'Attendance records must contain unique sessions' },
     ),
   }),
-  response: {
-    200: z.object({
-      attendance: attendanceSchema,
-      updatedYouth: youthProfileSchema.optional(),
-      updatedSessions: z.array(sessionSchema).optional(),
-      updatedProgramCycle: programCycleAssignmentSchema.optional(),
-    }),
-  },
 };
 
 export type AttendanceQuery = z.infer<typeof attendanceQuerySchema>;
@@ -101,4 +93,3 @@ export type AttendanceReport = z.infer<typeof attendanceReportSchema.body>;
 export type AttendanceYouth = z.infer<typeof attendanceYouthSchema>;
 export type SessionAttendance = z.infer<typeof sessionAttendanceSchema>;
 export type SetYouthAttendanceInput = z.infer<typeof setAttendanceSchema.body>;
-export type SetYouthAttendanceResult = z.infer<typeof setAttendanceSchema.response[200]>;

@@ -26,7 +26,7 @@ vi.mock('../../api/sessions.api', () => ({
 describe('useSessionActions', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('reconciles a move into another cycle across loaded views and summaries', async () => {
+  it('updates the table, calendar, selection and roster after a move to another date', async () => {
     const session = makeProgramSession();
     const saved = {
       ...session, title: 'Changed after the client read', cycle: 'Winter', cycleId: 'cycle-2',
@@ -44,7 +44,6 @@ describe('useSessionActions', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
     expect(calendar.upsert).toHaveBeenCalledWith(saved);
     expect(onSessionSynced).toHaveBeenCalledWith(saved);
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'cycle-assignments'] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['sessions', saved.id, 'roster'] });
     expect(result.current.calendarRevision).toBe(0);
   });
@@ -75,11 +74,11 @@ describe('useSessionActions', () => {
     expect(result.current.calendarRevision).toBe(0);
   });
 
-  it('saves attendance records, updates the roster cache, for the opened session', async () => {
-    const { result, client, invalidate } = renderActions();
+  it('saves attendance and reloads only the opened session roster', async () => {
+    const { result, invalidate } = renderActions();
     const session = makeProgramSession({ title: 'Saved attendance session' });
     const roster = [{ youthId: 'youth-1', firstName: 'Maya', lastName: 'Lee', status: 'present' as const, notes: null }];
-    api.setSessionAttendance.mockResolvedValue({ session, roster });
+    api.setSessionAttendance.mockResolvedValue(undefined);
 
     act(() => result.current.openAttendance(session, roster));
     const editor = openModal.mock.lastCall?.[1] as SessionAttendanceModalProps;
@@ -90,9 +89,7 @@ describe('useSessionActions', () => {
     });
 
     expect(api.setSessionAttendance).toHaveBeenCalledWith(session.id, [{ youthId: 'youth-1', status: 'present', notes: null }]);
-    expect(client.getQueryData(['sessions', session.id, 'roster'])).toBe(roster);
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['sessions', 'table'] });
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['youth', 'table'] });
+    expect(invalidate).toHaveBeenCalledExactlyOnceWith({ queryKey: ['sessions', session.id, 'roster'] });
     expect(result.current.calendarRevision).toBe(0);
   });
 

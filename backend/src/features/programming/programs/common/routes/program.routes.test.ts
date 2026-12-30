@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../../../../app.ts';
-import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestUser, sql } from '../../../../../common/test/db.ts';
+import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db.ts';
 import { createTestSession } from '../../../../../common/test/fixtures/authFixtures.ts';
 
 const app = buildApp();
@@ -59,7 +59,7 @@ describe('Programs API', () => {
       } });
 
     expect(res.statusCode).toBe(201);
-    expect(res.json().program).toEqual(expect.objectContaining({
+    expect(res.json()).toEqual(expect.objectContaining({
       id: expect.any(String),
       title: createdName,
       enrollmentRequired: false,
@@ -70,10 +70,7 @@ describe('Programs API', () => {
       defaultEndTime: '19:30',
       categoryIds: ['session', 'planning_prep'],
     }));
-    expect(res.json()).toEqual({
-      program: res.json().program, updatedProgramCycles: [], updatedYouth: [],
-    });
-    createdProgramId = res.json().program.id;
+    createdProgramId = res.json().id;
   });
 
   it('returns 404 for an unknown program ID', async () => {
@@ -93,7 +90,7 @@ describe('Programs API', () => {
       } });
 
     expect(res.statusCode).toBe(200);
-    expect(res.json().program).toEqual(expect.objectContaining({
+    expect(res.json()).toEqual(expect.objectContaining({
       id: editableProgramId,
       description: 'Updated program description',
       enrollmentRequired: true,
@@ -101,44 +98,6 @@ describe('Programs API', () => {
       maxAge: 19,
       categoryIds: ['session', 'planning_prep', 'meeting'],
     }));
-  });
-
-  it('returns canonical retained program cycles and youth memberships after a program edit without expanding read capabilities', async () => {
-    const [program] = await sql<{ id: string }[]>`INSERT INTO programs (title) VALUES (${`Program envelope ${Date.now()}`}) RETURNING id`;
-    const [dates] = await sql<{ startsOn: string; endsOn: string }[]>`
-      SELECT (CURRENT_DATE - 30)::text AS starts_on,
-        (CURRENT_DATE + 30)::text AS ends_on
-    `;
-    if (!program || !dates) throw new Error('Failed to seed program envelope');
-    const { cycleId } = await seedTestProgramCycle({ programId: program.id, ...dates });
-    const youth = await seedTestUser({ role: 'youth', firstName: 'Envelope', lastName: 'Youth' });
-    await sql`INSERT INTO youth_profiles (user_id) VALUES (${youth.userId})`;
-    await sql`INSERT INTO program_enrollments (program_id, cycle_id, youth_id) VALUES (${program.id}, ${cycleId}, ${youth.userId})`;
-    const title = `Renamed program ${Date.now()}`;
-
-    try {
-      const saved = await app.inject({ method: 'PUT', url: `/api/programs/${program.id}`, cookies: { session: adminToken }, payload: { title, enrollmentRequired: true, minAge: 13, maxAge: 18, categoryIds: ['session', 'planning_prep'] } });
-      expect(saved.statusCode).toBe(200);
-      const programCycles = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', cookies: { session: adminToken }, query: { programId: program.id } });
-      const youthRows = await app.inject({ method: 'GET', url: '/api/youth', cookies: { session: adminToken }, query: { search: 'Envelope Youth' } });
-      expect(programCycles.statusCode).toBe(200);
-      expect(youthRows.statusCode).toBe(200);
-      expect(saved.json().updatedProgramCycles).toEqual(programCycles.json());
-      expect(saved.json().updatedProgramCycles[0]).toMatchObject({ programId: program.id, program: title, minAge: 13, maxAge: 18 });
-      expect(saved.json().updatedYouth).toEqual(youthRows.json().rows);
-      expect(saved.json().updatedYouth[0].activeProgram).toEqual(expect.objectContaining({ programId: program.id, program: title }));
-
-      const writer = await createTestSession(adminUserId, ['write:programs']);
-      const restricted = await app.inject({ method: 'PUT', url: `/api/programs/${program.id}`, cookies: { session: writer }, payload: { title, enrollmentRequired: true, minAge: 13, maxAge: 18, categoryIds: ['session', 'planning_prep'] } });
-      expect(restricted.statusCode).toBe(200);
-      expect(restricted.json().updatedProgramCycles).toEqual([]);
-      expect(restricted.json().updatedYouth).toEqual([]);
-    } finally {
-      await sql`DELETE FROM program_enrollments WHERE youth_id = ${youth.userId}`;
-      await deleteTestUser(youth.userId);
-      await deleteTestProgramCycle(program.id, cycleId);
-      await sql`DELETE FROM programs WHERE id = ${program.id}`;
-    }
   });
 
   it('requires read:programs to list programs', async () => {
@@ -160,12 +119,12 @@ describe('Programs API', () => {
     expect(response.statusCode).toBe(201);
 
     try {
-      expect(response.json().program.enrollmentRequired).toBe(true);
+      expect(response.json().enrollmentRequired).toBe(true);
 
-      const [stored] = await sql`SELECT enrollment_required FROM programs WHERE id = ${response.json().program.id}`;
+      const [stored] = await sql`SELECT enrollment_required FROM programs WHERE id = ${response.json().id}`;
       expect(stored?.enrollmentRequired).toBe(true);
     } finally {
-      await sql`DELETE FROM programs WHERE id = ${response.json().program.id}`;
+      await sql`DELETE FROM programs WHERE id = ${response.json().id}`;
     }
   });
 

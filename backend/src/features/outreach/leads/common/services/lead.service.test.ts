@@ -4,7 +4,6 @@ import { deleteTestProgramCycle, deleteTestUser, seedTestProgramCycle, seedTestU
 import { ConflictError, NotFoundError } from '../../../../../common/errors.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
 import type { SetLeadInput } from '../contracts/lead.schemas.ts';
-import { getProgramCycleRows } from '../../../../programming/programs/common/services/programCycles.service.ts';
 import { deleteLeadNote, setLeadNote } from '../../notes/services/leadNote.service.ts';
 import { setExternalLead, deleteLead, setLead, setLeadStatus, signUpLead } from './lead.service.ts';
 import { birthDateForAge } from '../../../../../common/test/fixtures/dateFixtures.ts';
@@ -169,19 +168,14 @@ describe('leadService', () => {
       cycleId: eligibleCycleId,
       noteCategory: 'preference',
     }, staffUser);
-    const youthId = result.lead.convertedYouthId!;
+    const youthId = result.convertedYouthId!;
     createdYouthIds.push(youthId);
 
-    expect(result.lead).toEqual(expect.objectContaining({
+    expect(result).toEqual(expect.objectContaining({
       id: created.id,
       status: 'signed_up',
       convertedYouthId: youthId,
     }));
-    const [expectedCycle] = await getProgramCycleRows(
-      sql`pc.program_id = ${eligibleProgramId} AND pc.cycle_id = ${eligibleCycleId}`,
-    );
-    expect(result.updatedProgramCycle).toEqual(expectedCycle);
-    expect(result.updatedProgramCycle?.enrolledCount).toBe(1);
 
     const [profile] = await sql<{ firstName: string; dateOfBirth: string }[]>`
       SELECT yp.date_of_birth, u.first_name
@@ -224,7 +218,7 @@ describe('leadService', () => {
       ...corrections,
       id: created.id,
       status: 'signed_up',
-      statusUpdatedAt: result.lead.statusUpdatedAt,
+      statusUpdatedAt: result.statusUpdatedAt,
       convertedYouthId: youthId,
     });
 
@@ -237,38 +231,18 @@ describe('leadService', () => {
     expect(unchangedYouth).toEqual({ firstName: baseInput.youthFirstName, dateOfBirth: baseInput.dateOfBirth });
   });
 
-  it('omits updatedProgramCycle when the user lacks read:programs during signup', async () => {
-    const created = await setLead({ ...baseInput, youthFirstName: 'ProjectionPermission' }, staffUser);
-    createdLeadIds.push(created.id);
-
-    const limitedUser: SessionUser = {
-      ...staffUser,
-      permissions: ['write:outreach', 'write:youth_profiles', 'write:enrollments'],
-    };
-    const result = await signUpLead(created.id, {
-      programId: eligibleProgramId,
-      cycleId: eligibleCycleId,
-      noteCategory: 'general',
-    }, limitedUser);
-    createdYouthIds.push(result.lead.convertedYouthId!);
-
-    expect(result.lead).toMatchObject({ id: created.id, status: 'signed_up' });
-    expect(result).not.toHaveProperty('updatedProgramCycle');
-  });
-
   it('signs up without enrolling in a program cycle and supports external leads and cross-program enrollment', async () => {
     const optionalLead = await setLead({ ...baseInput, youthFirstName: 'Optional' }, staffUser);
     createdLeadIds.push(optionalLead.id);
     const noEnroll = await signUpLead(optionalLead.id, { programId: null, cycleId: null, noteCategory: 'general' }, staffUser);
-    createdYouthIds.push(noEnroll.lead.convertedYouthId!);
-    expect(noEnroll).not.toHaveProperty('updatedProgramCycle');
-    expect(await sql`SELECT id FROM program_enrollments WHERE youth_id = ${noEnroll.lead.convertedYouthId!}`).toHaveLength(0);
+    createdYouthIds.push(noEnroll.convertedYouthId!);
+    expect(await sql`SELECT id FROM program_enrollments WHERE youth_id = ${noEnroll.convertedYouthId!}`).toHaveLength(0);
 
     const external = await setExternalLead({ ...baseInput, youthFirstName: 'External' }, 'guardian');
     createdLeadIds.push(external.id);
     const externalSignedUp = await signUpLead(external.id, { programId: null, cycleId: null, noteCategory: 'general' }, staffUser);
-    createdYouthIds.push(externalSignedUp.lead.convertedYouthId!);
-    expect(externalSignedUp.lead).toEqual(expect.objectContaining({
+    createdYouthIds.push(externalSignedUp.convertedYouthId!);
+    expect(externalSignedUp).toEqual(expect.objectContaining({
       id: external.id,
       recommendedProgramId: eligibleProgramId,
       status: 'signed_up',
@@ -277,10 +251,9 @@ describe('leadService', () => {
     const crossLead = await setLead({ ...baseInput, youthFirstName: 'CrossProgram' }, staffUser);
     createdLeadIds.push(crossLead.id);
     const crossResult = await signUpLead(crossLead.id, { programId: otherProgramId, cycleId: otherCycleId, noteCategory: 'general' }, staffUser);
-    createdYouthIds.push(crossResult.lead.convertedYouthId!);
-    expect(crossResult).not.toHaveProperty('updatedProgramCycle');
+    createdYouthIds.push(crossResult.convertedYouthId!);
     const [enrollment] = await sql<{ cycleId: string }[]>`
-      SELECT cycle_id FROM program_enrollments WHERE youth_id = ${crossResult.lead.convertedYouthId!}
+      SELECT cycle_id FROM program_enrollments WHERE youth_id = ${crossResult.convertedYouthId!}
     `;
     expect(enrollment?.cycleId).toBe(otherCycleId);
   });
@@ -298,8 +271,8 @@ describe('leadService', () => {
 
     const correctedDob = birthDateForAge(25);
     const signedLegacy = await signUpLead(legacyLead.id, { dateOfBirth: correctedDob, noteCategory: 'general' }, staffUser);
-    createdYouthIds.push(signedLegacy.lead.convertedYouthId!);
-    expect(signedLegacy.lead.dateOfBirth).toBe(correctedDob);
+    createdYouthIds.push(signedLegacy.convertedYouthId!);
+    expect(signedLegacy.dateOfBirth).toBe(correctedDob);
 
     const ageLead = await setLead(baseInput, staffUser);
     createdLeadIds.push(ageLead.id);

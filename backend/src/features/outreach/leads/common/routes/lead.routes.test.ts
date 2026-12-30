@@ -103,8 +103,8 @@ describe('Lead routes HTTP boundary', () => {
 
     const signedUp = await app.inject({ method: 'POST', url: `/api/leads/${created.json().id}/sign-up`, cookies: { session: staffToken }, payload: { programId: null, cycleId: null } });
     expect(signedUp.statusCode).toBe(201);
-    createdYouthIds.push(signedUp.json().lead.convertedYouthId);
-    expect(signedUp.json().lead.status).toBe('signed_up');
+    createdYouthIds.push(signedUp.json().convertedYouthId);
+    expect(signedUp.json().status).toBe('signed_up');
 
     const removable = await app.inject({ method: 'POST', url: '/api/leads', cookies: { session: staffToken }, payload: { ...payload, youthFirstName: 'Removable' } });
     const deletedLead = await app.inject({ method: 'DELETE', url: `/api/leads/${removable.json().id}`, cookies: { session: staffToken } });

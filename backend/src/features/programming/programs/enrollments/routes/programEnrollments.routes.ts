@@ -15,7 +15,10 @@ const programEnrollmentsRoutes: FastifyPluginAsyncZod = async app => {
     preValidation: [authenticate, requirePermission('write:enrollments'), app.limits.general],
     preHandler: programAccessRouteGuard,
     schema: setProgramEnrollmentsSchema,
-  }, request => setProgramEnrollments(request.params.programId, request.params.cycleId, request.body, request.user));
+  }, async (request, reply) => {
+    await setProgramEnrollments(request.params.programId, request.params.cycleId, request.body, request.user);
+    return reply.code(204).send();
+  });
 };
 
 export default programEnrollmentsRoutes;
