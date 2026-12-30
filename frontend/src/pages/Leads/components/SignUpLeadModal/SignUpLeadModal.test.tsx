@@ -2,8 +2,8 @@ import type { ComponentProps } from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getProgramCycleAssignments } from '../../../Programming/Programs/api/programCycleAssignments.api';
-import type { Lead } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import SignUpLeadModal from './SignUpLeadModal';
+import { makeLead } from '../../../../tests/factories/lead';
 import { renderOpenModal } from '../../../../tests/queryClientTestUtils';
 
 const LEAD_SIGNUP_COHORTS_QUERY_KEY = ['lead-signup-programCycles'] as const;
@@ -12,26 +12,7 @@ vi.mock('../../../Programming/Programs/api/programCycleAssignments.api', () => (
   getProgramCycleAssignments: vi.fn(),
 }));
 
-const lead: Lead = {
-  id: 'lead-1',
-  origin: 'internal',
-  submittedByRole: 'staff',
-  convertedYouthId: null,
-  youthFirstName: 'Avery',
-  youthLastName: 'Outreach',
-  age: 14,
-  dateOfBirth: `${new Date().getFullYear() - 14}-01-01`,
-  school: 'Test School',
-  recommendedProgramId: 'program-1',
-  recommendedProgram: 'Future Ready',
-  contactPhoneNumber: '416-555-0142',
-  contactRelationship: 'guardian',
-  discoverySource: 'online',
-  notes: null,
-  status: 'new',
-  statusUpdatedAt: '2026-07-24T12:00:00.000Z',
-  createdAt: '2026-07-24T12:00:00.000Z',
-};
+const lead = makeLead();
 
 const programCycle = {
   programId: 'program-1',

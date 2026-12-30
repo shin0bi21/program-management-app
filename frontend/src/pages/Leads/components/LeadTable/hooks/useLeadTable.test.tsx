@@ -1,18 +1,11 @@
 import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { makeLead } from '../../../../../tests/factories/lead';
 import { renderTableCell } from '../../../../../tests/tableTestUtils';
-import type { Lead } from '../../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import useLeadTable from './useLeadTable';
 
-const lead: Lead = {
-  id: 'lead-1', origin: 'external', submittedByRole: 'parent', convertedYouthId: null,
-  youthFirstName: 'Avery', youthLastName: 'Outreach', age: 14, dateOfBirth: `${new Date().getFullYear() - 14}-01-01`, school: 'Test School',
-  recommendedProgramId: 'program-1', recommendedProgram: 'Future Ready',
-  contactPhoneNumber: '416-555-0142', contactRelationship: 'guardian',
-  discoverySource: 'community_outreach', notes: null, status: 'new',
-  statusUpdatedAt: '2026-08-01T12:00:00.000Z', createdAt: '2026-08-01T12:00:00.000Z',
-};
+const lead = makeLead();
 
 describe('useLeadTable', () => {
   it('owns origin-specific data columns without actions for read-only users', () => {

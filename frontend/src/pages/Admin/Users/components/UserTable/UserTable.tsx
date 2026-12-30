@@ -4,18 +4,20 @@ import type { AccountSortKey } from '../../../../../../../backend/src/features/a
 import useUserTable, { type UseUserTableOptions } from './hooks/useUserTable';
 import useUserTableData from './hooks/useUserTableData';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
+import type useAccountSelection from '../../hooks/selection/useAccountSelection';
 
 interface UserTableProps extends UseUserTableOptions {
   queryKey: readonly unknown[];
   filters: AccountFilters;
+  selection: Pick<ReturnType<typeof useAccountSelection>, 'selectedAccountId' | 'selectAccount'>;
   preferences: ReturnType<typeof useTablePreferences<AccountSortKey>>;
   ready?: boolean;
 }
 
 /**
  * Displays paginated account rows with device-saved column preferences and error reporting.
- * @param props - Query scope, applied filters, permissions, row actions, and device preferences.
- * @example <UserTable queryKey={['accounts', 'table']} filters={filters} canWrite isAdmin actions={actions} preferences={tablePreferences} />
+ * @param props - Query scope, applied filters, permissions, row actions, device preferences, and row selection.
+ * @example <UserTable queryKey={['accounts', 'table']} filters={filters} canWrite isAdmin actions={actions} preferences={tablePreferences} selection={selection} />
  */
 export default function UserTable({
   queryKey,
@@ -24,6 +26,7 @@ export default function UserTable({
   isAdmin,
   actions,
   preferences,
+  selection,
   ready = true,
 }: UserTableProps) {
   const columns = useUserTable({ canWrite, isAdmin, actions });
@@ -35,6 +38,8 @@ export default function UserTable({
     columns={columns}
     query={query}
     filtered={hasFilters}
+    selectedKey={selection.selectedAccountId}
+    onRowSelect={selection.selectAccount}
     state={preferences}
   />;
 }

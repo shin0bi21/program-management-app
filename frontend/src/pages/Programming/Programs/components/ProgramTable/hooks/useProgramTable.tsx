@@ -4,15 +4,12 @@ import StatusLabel from '../../../../../../common/components/StatusLabel/StatusL
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table';
 import { ACTIONS_COLUMN } from '../../../../../../common/components/Table/table.utils';
-import type { Program } from '../../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import type { ProgramTableRow } from '../../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
+import type useProgramsActions from '../../../hooks/actions/useProgramsActions';
 import type { useProgramCycleAssignments } from '../../../hooks/data/useProgramCycleAssignments';
 
 export interface UseProgramTableOptions {
-  actions: {
-    editProgram: (program: Program) => void;
-    manageProgramCycles: (program: Program) => void;
-  };
+  actions: Pick<ReturnType<typeof useProgramsActions>, 'editProgram' | 'manageProgramCycles'>;
   canWrite: boolean;
   status: Pick<ReturnType<typeof useProgramCycleAssignments>, 'assignments' | 'loading' | 'error'>;
 }

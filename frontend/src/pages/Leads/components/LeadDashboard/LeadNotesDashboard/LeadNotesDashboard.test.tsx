@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { makeLead } from '../../../../../tests/factories/lead';
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
-import type { Lead } from '../../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import LeadNotesDashboard from './LeadNotesDashboard';
 
 const api = vi.hoisted(() => ({
@@ -14,25 +14,7 @@ vi.mock('./api/leadNotes.api', () => api);
 
 const LEADS_QUERY_KEY = ['leads'] as const;
 
-const lead: Lead = {
-  id: 'lead-1',
-  origin: 'external',
-  submittedByRole: 'guardian',
-  convertedYouthId: null,
-  youthFirstName: 'Avery',
-  youthLastName: 'Outreach',
-  age: 14, dateOfBirth: `${new Date().getFullYear() - 14}-01-01`,
-  school: 'Test School',
-  recommendedProgramId: null,
-  recommendedProgram: null,
-  contactPhoneNumber: '519-555-0100',
-  contactRelationship: 'guardian',
-  discoverySource: 'online',
-  notes: null,
-  status: 'new',
-  statusUpdatedAt: '2026-08-07T12:00:00.000Z',
-  createdAt: '2026-08-07T12:00:00.000Z',
-};
+const lead = makeLead();
 
 const existingNote = {
   id: 'note-1',

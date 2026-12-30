@@ -6,6 +6,7 @@ import useTablePreferences from '../../../../../common/features/Preferences/devi
 import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import { programSortKeySchema, type ProgramTableRow } from '../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
+import useProgramSelection from '../../hooks/selection/useProgramSelection';
 import ProgramTable from './ProgramTable';
 
 const PROGRAM_TABLE_QUERY_KEY = ['programs', 'table'] as const;
@@ -33,7 +34,7 @@ export function ProgramManagementTable() {
     sortKeys: programSortKeySchema.options,
     defaultSorting: [{ id: 'title', desc: false }],
   });
-  const [selectedProgram, setSelectedProgram] = useState<ProgramTableRow>();
+  const selection = useProgramSelection();
   const [client] = useState(() => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
     queryClient.setQueryData([...PROGRAM_TABLE_QUERY_KEY, preferences.sorting], {
@@ -53,8 +54,7 @@ export function ProgramManagementTable() {
         }}
         queryKey={PROGRAM_TABLE_QUERY_KEY}
         preferences={preferences}
-        selectedProgramId={selectedProgram?.id}
-        onProgramSelect={setSelectedProgram}
+        selection={selection}
         canWrite actions={{ editProgram: () => {}, manageProgramCycles: () => {} }}
       />}
     />

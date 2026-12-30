@@ -1,15 +1,11 @@
 import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { makeAccount } from '../../../../../../tests/factories/account';
 import { renderTableCell } from '../../../../../../tests/tableTestUtils';
-import type { Account } from '../../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 import useUserTable from './useUserTable';
 
-const account: Account = {
-  id: 'account-1', firstName: 'Alice', lastName: 'Admin', email: 'alice@example.com',
-  role: 'admin', roleLabel: 'Admin', status: 'active', statusLabel: 'Active', createdAt: '2026-01-01T00:00:00.000Z',
-  programIds: [],
-};
+const account = makeAccount();
 
 describe('useUserTable', () => {
   it('omits management actions for read-only users', () => {

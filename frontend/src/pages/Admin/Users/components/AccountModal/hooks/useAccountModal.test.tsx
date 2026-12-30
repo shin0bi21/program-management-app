@@ -2,8 +2,9 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { getProgramReferences } from '../../../../../../common/features/referenceData/api/referenceData.api';
+import { makeAccount } from '../../../../../../tests/factories/account';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../../tests/queryClientTestUtils';
-import type { Account, SetAccountInput } from '../../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
+import type { SetAccountInput } from '../../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 import { getAccountReferenceData } from '../../../api/accounts.api';
 import useAccountModal from './useAccountModal';
 
@@ -17,18 +18,10 @@ vi.mock('../../../../../../common/features/referenceData/api/referenceData.api',
 
 const softSkillsId = '00000000-0000-4000-8000-000000000001';
 const dropInId = '00000000-0000-4000-8000-000000000002';
-const account: Account = {
-  id: 'account-1',
-  firstName: 'Sam',
-  lastName: 'Staff',
-  email: 'sam@example.com',
-  role: 'staff',
-  roleLabel: 'Staff',
-  status: 'active',
-  statusLabel: 'Active',
-  createdAt: '2026-08-01T00:00:00.000Z',
-  programIds: [softSkillsId],
-};
+const account = makeAccount({
+  firstName: 'Sam', lastName: 'Staff', email: 'sam@example.com',
+  role: 'staff', roleLabel: 'Staff', programIds: [softSkillsId],
+});
 
 describe('useAccountModal', () => {
   it('loads assignable programs and saves the chosen role and programs for an edit', async () => {
