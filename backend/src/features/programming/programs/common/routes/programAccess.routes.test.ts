@@ -52,13 +52,13 @@ describe('Program authorization before missing-record responses', () => {
     ['admin', 404], ['assigned', 403], ['unassigned', 403],
   ])('returns the authorized missing-program result for %s', async (user, status) => {
     const response = await app.inject({ method: 'POST', url: '/api/sessions', cookies: { session: tokens[user]! }, payload: { programId: missingId, sessionType: 'Regular',
-        title: 'Missing program', date: '2026-06-01' } });
+        title: 'Missing program', date: '2026-06-01', startTime: '10:00', endTime: '11:00', description: null } });
 
     expect(response.statusCode).toBe(status);
   });
 
   it('rejects a session for an existing program the staff member is not assigned to', async () => {
-    const payload = { programId, sessionType: 'Regular', title: 'Unassigned program', date: '2026-06-01', startTime: '10:00', endTime: '11:00' };
+    const payload = { programId, sessionType: 'Regular', title: 'Unassigned program', date: '2026-06-01', startTime: '10:00', endTime: '11:00', description: null };
     const response = await app.inject({ method: 'POST', url: '/api/sessions', cookies: { session: tokens.unassigned! }, payload });
 
     expect(response.statusCode).toBe(403);

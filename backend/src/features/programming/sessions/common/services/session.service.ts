@@ -1,6 +1,6 @@
 import type { PendingQuery } from 'postgres';
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
-import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../../common/errors.ts';
+import { ConflictError, NotFoundError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { assertProgramChoice, programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
 import { transaction, setRow, deleteRow, validateRow } from '../../../../../common/services/dataService.ts';
@@ -12,7 +12,6 @@ import { getPrograms } from '../../../programs/common/services/program.service.t
 import {
   SESSION_STATUS_OPTIONS,
   SESSION_TYPE_OPTIONS,
-  type CreateSessionInput,
   type Session,
   type SessionFilters,
   type SessionReferenceData,
@@ -49,8 +48,6 @@ const nextSessionDate = sql`(
     ) % 7 AS days_until_default
   ) schedule
 )`;
-
-type ProgramSchedule = Pick<SessionReferenceData['programs'][number], 'defaultStartTime' | 'defaultEndTime' | 'nextSessionDate'>;
 
 interface SessionRowFilters extends Partial<SessionFilters> {
   start?: string;
@@ -253,58 +250,25 @@ export async function getSessionReferenceData(user: SessionUser) {
 }
 
 /**
- * Creates a session (filling omitted date/times from program defaults) or updates an existing session, keeping its program and cancellation.
- * @param input - Program ID and creation fields (schedule optional when the program has defaults), or every editable field on edit.
+ * Creates or updates a session and returns the saved record. Its program is fixed once created, and edits keep its cancellation.
+ * @param input - Complete session fields; an edit naming another program is 409.
  * @param user - User whose access is checked and whose ID is recorded on the write.
  * @param id - Existing session to update; omit to create.
- * @returns The saved session in the same shape as the session list.
  * @example await setSession(input, user, sessionId) // replaces the session's saved fields
  */
-export function setSession(input: CreateSessionInput, user: SessionUser): Promise<Session>;
-export function setSession(input: SetSessionInput, user: SessionUser, id: string): Promise<Session>;
-export function setSession(
-  ...args:
-    | [input: CreateSessionInput, user: SessionUser]
-    | [input: SetSessionInput, user: SessionUser, id: string]
-): Promise<Session> {
-  if (args.length === 3) {
-    const [input, user, id] = args;
-    return transaction(user.userId, async trx => {
-      await lockSession(trx, id, user);
-
-      const row = await setRow(trx, SESSION_TABLE, input, id);
-      return validateRow(
-        await buildSessionFilters(getSessionRows(user, trx), { ids: [row.id] }, trx),
-        SESSION_TABLE,
-      );
-    }, SESSION_CONSTRAINTS);
-  }
-
-  const [input, user] = args;
+export function setSession(input: SetSessionInput, user: SessionUser, id?: string): Promise<Session> {
   return transaction(user.userId, async trx => {
-    // 1. Check the chosen program, lock it, and resolve any omitted schedule defaults.
-    await assertProgramChoice(user, input.programId, undefined, trx);
-    await lockAssignmentProgram(trx, input.programId, user);
-    const schedule = await getProgramSchedule(input.programId, trx);
-    const date = input.date ?? schedule.nextSessionDate;
-    const startTime = input.startTime ?? schedule.defaultStartTime;
-    const endTime = input.endTime ?? schedule.defaultEndTime;
-    if (!date || !startTime || !endTime) {
-      throw new ConflictError('Enter a session date, start time, and end time for a program without schedule defaults');
+    // 1. Lock the saved session, or check and lock the program chosen for a new one.
+    if (id) {
+      const previous = await lockSession(trx, id, user);
+      if (input.programId !== previous.programId) throw new ConflictError('A session cannot be moved to another program');
+    } else {
+      await assertProgramChoice(user, input.programId, undefined, trx);
+      await lockAssignmentProgram(trx, input.programId, user);
     }
 
-    // 2. Validate clock order and insert the session.
-    if (endTime <= startTime) throw new ConflictError('End time must be after start time');
-
-    const row = await setRow(trx, SESSION_TABLE, {
-      programId: input.programId,
-      sessionType: input.sessionType,
-      title: input.title,
-      date,
-      startTime,
-      endTime,
-      description: input.description ?? null,
-    });
+    // 2. Save the session.
+    const row = await setRow(trx, SESSION_TABLE, input, id);
     return validateRow(
       await buildSessionFilters(getSessionRows(user, trx), { ids: [row.id] }, trx),
       SESSION_TABLE,
@@ -327,31 +291,12 @@ export async function deleteSession(id: string, user: SessionUser): Promise<void
 }
 
 /**
- * Returns program clock defaults and the next default date; missing configuration is 500.
- * @param programId - Program whose defaults and current date/time are needed.
- * @param query - Defaults to the shared client; pass trx to join an existing transaction.
- * @example await getProgramSchedule(programId, trx) // nextSessionDate is next Tuesday if today's default start has passed
- */
-async function getProgramSchedule(programId: string, query: QuerySql = sql): Promise<ProgramSchedule> {
-  const [schedule] = await query<ProgramSchedule[]>`
-    SELECT
-      to_char(program.default_start_time, 'HH24:MI') AS default_start_time,
-      to_char(program.default_end_time, 'HH24:MI') AS default_end_time,
-      ${nextSessionDate} AS next_session_date
-    FROM programs program
-    WHERE program.id = ${programId}
-  `;
-  if (!schedule) throw new InternalServerError('Required program schedule is unavailable');
-
-  return schedule;
-}
-
-/**
  * Locks the session's program, then the session, the same order every session write uses.
  * A missing session or inaccessible program fails with 404.
+ * @returns The session's saved program.
  * @example await lockSession(trx, sessionId, user)
  */
-async function lockSession(trx: TransactionSql, id: string, user: SessionUser): Promise<void> {
+async function lockSession(trx: TransactionSql, id: string, user: SessionUser) {
   const [session] = await trx<{ programId: string }[]>`
     SELECT program_id
     FROM program_sessions
@@ -362,4 +307,6 @@ async function lockSession(trx: TransactionSql, id: string, user: SessionUser): 
   await lockAssignmentProgram(trx, session.programId, user);
   const [locked] = await trx`SELECT id FROM program_sessions WHERE id = ${id} FOR UPDATE`;
   if (!locked) throw new NotFoundError(SESSION_NOT_FOUND);
+
+  return session;
 }
