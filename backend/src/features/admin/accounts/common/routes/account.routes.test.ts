@@ -40,7 +40,7 @@ describe('Accounts API', () => {
         expect(youthStatus.json().status).toBe('inactive');
 
         const employeeStatus = await app.inject({ method: 'PATCH', url: `/api/accounts/${staff.userId}/status`, cookies: { session: staffToken }, payload: { status: 'inactive' } });
-        expect(employeeStatus.statusCode).toBe(403);
+        expect(employeeStatus.statusCode).toBe(404);
 
         for (const role of ['staff', 'admin']) {
           const denied = await app.inject({ method: 'POST', url: '/api/accounts', cookies: { session: staffToken }, payload: { firstName: 'Denied', lastName: 'Employee', email: `denied-${role}-${Date.now()}@test.local`, role } });
@@ -48,7 +48,7 @@ describe('Accounts API', () => {
         }
 
         const deniedEdit = await app.inject({ method: 'PUT', url: `/api/accounts/${staff.userId}`, cookies: { session: staffToken }, payload: { firstName: 'Denied', lastName: 'Employee', email: staff.email, role: 'admin' } });
-        expect(deniedEdit.statusCode).toBe(403);
+        expect(deniedEdit.statusCode).toBe(404);
       } finally {
         await deleteTestUser(youth.userId);
         await deleteTestUser(staff.userId);
@@ -294,7 +294,7 @@ describe('Accounts API', () => {
           role: 'staff',
         } });
 
-      expect(res.statusCode).toBe(403);
+      expect(res.statusCode).toBe(404);
 
       await deleteTestUser(staffUser.userId);
     });
@@ -412,7 +412,7 @@ describe('Accounts API', () => {
 
       const res = await app.inject({ method: 'DELETE', url: `/api/accounts/${staffUser.userId}`, cookies: { session: staffToken } });
 
-      expect(res.statusCode).toBe(403);
+      expect(res.statusCode).toBe(404);
 
       await deleteTestUser(staffUser.userId);
     });
@@ -487,7 +487,7 @@ describe('Accounts API', () => {
 
       try {
         const res = await setStatus(targetUser.userId, { status: 'inactive' }, staffToken);
-        expect(res.statusCode).toBe(403);
+        expect(res.statusCode).toBe(404);
       } finally {
         await deleteTestUser(targetUser.userId);
         await deleteTestUser(staffUser.userId);

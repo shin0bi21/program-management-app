@@ -145,7 +145,7 @@ describe('Program cycle enrollment eligibility', () => {
   it('allows administrators and assigned staff while denying unassigned staff', async () => {
     expect((await loadEnrollments()).statusCode).toBe(200);
     expect((await loadEnrollments(ageLimitedCycle, staffToken)).statusCode).toBe(200);
-    expect((await loadEnrollments(ageLimitedCycle, unassignedToken)).statusCode).toBe(403);
+    expect((await loadEnrollments(ageLimitedCycle, unassignedToken)).statusCode).toBe(404);
   });
 
   it('validates identifiers and reports missing program-cycle assignments after program authorization', async () => {

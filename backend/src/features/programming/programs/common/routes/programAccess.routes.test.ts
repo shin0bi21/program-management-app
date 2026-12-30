@@ -66,22 +66,22 @@ describe('Program authorization before missing-record responses', () => {
   });
 
   it.each([
-    ['admin', 404], ['assigned', 404], ['unassigned', 403],
-  ])('uses known parent authority for a missing cycle requested by %s', async (user, status) => {
+    ['admin', 'Program cycle not found'], ['assigned', 'Program cycle not found'], ['unassigned', 'Program not found'],
+  ])('returns 404 for a missing cycle requested by %s, naming the program when it is out of reach', async (user, error) => {
     const response = await app.inject({ method: 'GET', url: `/api/programs/${programId}/cycles/${missingId}/enrollments`, cookies: { session: tokens[user]! } });
 
-    expect(response.statusCode).toBe(status);
-    if (status === 404) expect(response.json().error).toBe('Program cycle not found');
+    expect(response.statusCode).toBe(404);
+    expect(response.json().error).toBe(error);
   });
 
   it.each([
-    ['admin', 200, 404], ['assigned', 200, 403], ['unassigned', 403, 403],
-  ])('preserves session visibility and missing-parent authority for %s', async (user, existingStatus, missingStatus) => {
+    ['admin', 200], ['assigned', 200], ['unassigned', 404],
+  ])('returns 404 for a session %s cannot reach, like a missing one', async (user, existingStatus) => {
     const existing = await app.inject({ method: 'GET', url: `/api/sessions/${sessionId}/notes`, cookies: { session: tokens[user]! } });
     const missing = await app.inject({ method: 'GET', url: `/api/sessions/${missingId}/notes`, cookies: { session: tokens[user]! } });
 
     expect(existing.statusCode).toBe(existingStatus);
-    expect(missing.statusCode).toBe(missingStatus);
+    expect(missing.statusCode).toBe(404);
   });
 
   it('rejects missing route capability before revealing existing or missing targets', async () => {

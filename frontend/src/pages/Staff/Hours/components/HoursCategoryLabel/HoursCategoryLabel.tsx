@@ -4,15 +4,15 @@ import '../../utils/hoursCategoryColors.css';
 import './HoursCategoryLabel.css';
 
 interface HoursCategoryLabelProps {
-  item: Pick<Hours, 'category' | 'categoryLabel'>;
+  entry: Pick<Hours, 'category' | 'categoryLabel'>;
 }
 
 /**
  * Displays the saved work category in Hours tables and calendars.
- * @example <HoursCategoryLabel item={entry} />
+ * @example <HoursCategoryLabel entry={entry} />
  */
-export default function HoursCategoryLabel({ item }: HoursCategoryLabelProps) {
-  const { category, categoryLabel } = item;
+export default function HoursCategoryLabel({ entry }: HoursCategoryLabelProps) {
+  const { category, categoryLabel } = entry;
 
   return (
     <Label className={`hours-category-label hours-category ${category}`}>

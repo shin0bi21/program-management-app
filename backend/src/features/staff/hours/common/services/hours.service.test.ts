@@ -174,12 +174,13 @@ describe('Hours service', () => {
   describe('Write access', () => {
     it('rejects moves and deletes of another staff member\'s entry', async () => {
       const { firstStaff, secondStaff, unrelatedStaff, admin, placementDate } = fixture;
-      for (const staff of [secondStaff, unrelatedStaff]) {
+      // A coworker's entry is readable, so it is 403; an unrelated staff member's is hidden, so it is 404.
+      for (const [staff, expectedError] of [[secondStaff, ForbiddenError], [unrelatedStaff, NotFoundError]] as const) {
         const entry = await setHours(hoursInput(fixture, { staffId: staff.userId }), admin.auth);
-        await expect(setHours(hoursInput(fixture, { date: placementDate }), firstStaff.auth, entry.id)).rejects.toBeInstanceOf(NotFoundError);
-        await expect(deleteHours(entry.id, firstStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
+        await expect(setHours(hoursInput(fixture, { date: placementDate }), firstStaff.auth, entry.id)).rejects.toBeInstanceOf(expectedError);
+        await expect(deleteHours(entry.id, firstStaff.auth)).rejects.toBeInstanceOf(expectedError);
         await expect(setHours(hoursInput(fixture, { staffId: firstStaff.userId, hours: 2 }), firstStaff.auth, entry.id))
-          .rejects.toBeInstanceOf(NotFoundError);
+          .rejects.toBeInstanceOf(expectedError);
       }
     });
 
@@ -235,7 +236,7 @@ describe('Hours service', () => {
 
       expect(entry).toEqual(expect.objectContaining({
         staffId: firstStaff.userId, firstName: 'Zoe', lastName: 'Wilson', programId, program,
-        category, categoryLabel, hours: 2.5, note: 'Direct program time',
+        category, categoryLabel, hours: 2.5, note: 'Direct program time', writable: true,
       }));
       expect(await getHoursCalendarData(firstStaff.auth, emptyHoursFilters)).toEqual([entry]);
     });

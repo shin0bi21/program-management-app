@@ -59,7 +59,7 @@ describe('useHoursActions', () => {
     invalidate.mockClear();
 
     act(() => rendered.result.current.edit(entry));
-    expect(openModal).toHaveBeenLastCalledWith(HoursModal, expect.objectContaining({ item: entry }));
+    expect(openModal).toHaveBeenLastCalledWith(HoursModal, expect.objectContaining({ entry }));
 
     const edit = openModal.mock.lastCall?.[1] as HoursModalData;
     await act(async () => edit.onSave({
@@ -69,7 +69,7 @@ describe('useHoursActions', () => {
       date: entry.date,
       hours: 3,
       note: 'Updated planning',
-    }, edit.item));
+    }, edit.entry));
 
     expect(setHours).toHaveBeenLastCalledWith({
       staffId: entry.staffId,

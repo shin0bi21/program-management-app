@@ -56,8 +56,8 @@ export default function HoursCalendar({
     return staff.filter(staffMember => staffIds.includes(staffMember.id));
   }, [dateRange, staffIds, staff]);
 
-  const getItem = useCallback((entry: Hours, row: StaffReference) => {
-    const canModifyEntry = canWrite && row.writable;
+  const getItem = useCallback((entry: Hours) => {
+    const canModifyEntry = canWrite && entry.writable;
 
     return {
       ...buildHoursItem(entry, {

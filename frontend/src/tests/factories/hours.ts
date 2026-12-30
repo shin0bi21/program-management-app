@@ -20,6 +20,7 @@ export function makeHoursItem(overrides: Partial<Hours> = {}): Hours {
 
     hours: 1,
     note: 'Team meeting',
+    writable: true,
     ...overrides,
   };
 }

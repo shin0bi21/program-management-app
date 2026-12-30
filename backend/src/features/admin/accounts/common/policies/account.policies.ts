@@ -17,14 +17,14 @@ export function accountRoleScope(user: SessionUser, role: SqlFragment) {
   return sql`${role} = 'youth'`;
 }
 
-// Save policies: check the locked account's saved role or the newly chosen role, inside the save.
+// Save policies: check newly chosen values, inside the save.
 
 /**
- * Checks that the user can manage accounts with this role: administrators manage every role; staff manage youth.
- * @param accountRole - The account's saved role, or the role submitted for it.
- * @example assertAccountRoleAccess(staffUser, 'admin') // 403
+ * Checks that the user can give an account this role: administrators choose any role; staff choose only youth.
+ * @param accountRole - Role submitted for the account.
+ * @example assertAccountRoleChoice(staffUser, 'admin') // 403
  */
-export function assertAccountRoleAccess(user: SessionUser, accountRole: string) {
+export function assertAccountRoleChoice(user: SessionUser, accountRole: string) {
   if (user.role === 'admin') return;
   if (user.role === 'staff' && accountRole === 'youth') return;
 

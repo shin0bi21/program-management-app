@@ -25,7 +25,7 @@ export function transaction<T>(
 /**
  * Inserts a new row (when `id` is omitted) or updates the given columns on an existing row (when `id` is set).
  * Table names and camelCase column keys are checked against the generated database schema.
- * Call `lockRow` first on updates so unknown or unwritable IDs fail with 404.
+ * Call `lockRow` first on updates so unknown or unreadable IDs fail with 404.
  * For create-only fields on a shared create/edit path, merge them at the caller when `id` is omitted.
  * @example const { id } = await setRow(trx, 'time_entries', input)
  */
@@ -91,7 +91,7 @@ export async function deleteRow(
 }
 
 /**
- * Locks a target row (holding it until commit so concurrent writes serialize), then reads it within write scope.
+ * Locks a target row (holding it until commit so concurrent writes serialize), then reads it; a row outside the read scope is 404.
  * @example const previous = await lockRow(trx, 'time_entries', id, () => read(id), 'Logged hours not found')
  */
 export function lockRow<T extends DataTable, Row>(

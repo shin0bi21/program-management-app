@@ -74,9 +74,9 @@ describe('HoursModal', () => {
   });
 
   it('lets staff edit the work date on a Session-category entry', async () => {
-    const item = makeHoursItem({ staffId: zoe.id, programId: programs[0].id, date: '2026-08-18', category: 'session' });
+    const entry = makeHoursItem({ staffId: zoe.id, programId: programs[0].id, date: '2026-08-18', category: 'session' });
     const onSave = vi.fn<HoursModalData['onSave']>().mockResolvedValue(undefined);
-    openHoursModal({ item, onSave });
+    openHoursModal({ entry, onSave });
 
     expect(screen.getByRole('heading', { name: 'Edit Logged Hours' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Staff member' })).toBeEnabled();
@@ -84,8 +84,8 @@ describe('HoursModal', () => {
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-08-19' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({
-      staffId: item.staffId, programId: item.programId, category: 'session', date: '2026-08-19', hours: item.hours, note: item.note,
-    }, item));
+      staffId: entry.staffId, programId: entry.programId, category: 'session', date: '2026-08-19', hours: entry.hours, note: entry.note,
+    }, entry));
   });
 });
 

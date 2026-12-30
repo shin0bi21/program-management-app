@@ -15,21 +15,21 @@ interface HoursItemOptions {
  * @example buildHoursItem(entry, { onEdit: openEditor })
  */
 export default function buildHoursItem(
-  item: Hours,
+  entry: Hours,
   { onEdit, onDelete }: HoursItemOptions = {},
 ): CalendarItem {
   return {
-    id: item.id,
-    ...getHoursRange(item),
+    id: entry.id,
+    ...getHoursRange(entry),
     className: 'hours-item',
-    ariaLabel: `${item.categoryLabel}, ${formatHours(item.hours)}`,
-    leading: `${item.hours}h`,
-    summary: <HoursCategoryLabel item={item} />,
+    ariaLabel: `${entry.categoryLabel}, ${formatHours(entry.hours)}`,
+    leading: `${entry.hours}h`,
+    summary: <HoursCategoryLabel entry={entry} />,
     details: [
-      { label: 'Program', value: item.program },
-      { label: 'Category', value: item.categoryLabel },
-      { label: 'Hours', value: item.hours, sectionStart: true },
-      { label: 'Notes', value: item.note, multiline: true },
+      { label: 'Program', value: entry.program },
+      { label: 'Category', value: entry.categoryLabel },
+      { label: 'Hours', value: entry.hours, sectionStart: true },
+      { label: 'Notes', value: entry.note, multiline: true },
     ],
     onEdit,
     onDelete,

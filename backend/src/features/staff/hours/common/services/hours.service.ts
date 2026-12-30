@@ -1,5 +1,5 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
-import type { ConstraintErrors } from '../../../../../common/errors.ts';
+import { ForbiddenError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { assertProgramChoice } from '../../../../../common/policies/program.policies.ts';
 import { assertStaffChoice, staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
@@ -10,6 +10,7 @@ import type { Hours, HoursFilters, SetHoursInput } from '../contracts/hours.sche
 
 const HOURS_TABLE = 'time_entries';
 const HOURS_NOT_FOUND = 'Logged hours not found';
+const HOURS_FORBIDDEN = 'You can only change your own hours';
 const HOURS_CONSTRAINTS: ConstraintErrors = {
   fk_time_entries_program_category: 'This category is not enabled for the selected program.',
 };
@@ -31,7 +32,7 @@ const hoursSearchValue = sql`CONCAT_WS(' ',
  * @param user - User whose staff scope is always enforced.
  * @param appliedFilters - SQL filters supplied by the service.
  * @param query - Database client; pass trx inside a transaction.
- * @returns Complete rows with category labels and numeric hours; storage allows more than 0 and at most 24 hours with two decimal places.
+ * @returns Complete rows with category labels, policy-derived write access, and numeric hours; storage allows more than 0 and at most 24 hours with two decimal places.
  * @example getHoursRows(user, appliedFilters, trx)
  */
 export function getHoursRows(user: SessionUser, appliedFilters = sql`TRUE`, query: QuerySql = sql) {
@@ -53,7 +54,8 @@ export function getHoursRows(user: SessionUser, appliedFilters = sql`TRUE`, quer
 
       cycle.title AS cycle,
 
-      category.name AS category_label
+      category.name AS category_label,
+      ${staffWriteScope(user, 'write:hours', query`entry.staff_id`)} AS writable
     FROM time_entries entry
     INNER JOIN users staff ON staff.id = entry.staff_id
     INNER JOIN programs program ON program.id = entry.program_id
@@ -111,7 +113,7 @@ export function buildHoursFilters(filterValues: HoursFilters) {
 /**
  * Creates or updates an hours entry and returns the complete row.
  * @param input - Complete entry fields.
- * @param user - User whose access to the staff members and to a newly chosen program is enforced; another staff member's entry is 404.
+ * @param user - User whose access to the staff members and to a newly chosen program is enforced; an entry they can see but not change is 403.
  * @param id - Existing entry to update; omit to create.
  * @example await setHours(input, user, id) // replaces the entry's saved fields
  */
@@ -130,7 +132,7 @@ export function setHours(input: SetHoursInput, user: SessionUser, id?: string): 
 /**
  * Deletes an accessible hours entry.
  * @param id - Entry to delete.
- * @param user - User whose write access is enforced; another staff member's entry is 404.
+ * @param user - User whose write access is enforced; an entry they can see but not change is 403.
  * @example deleteHours(id, user)
  */
 export async function deleteHours(id: Hours['id'], user: SessionUser) {
@@ -141,18 +143,12 @@ export async function deleteHours(id: Hours['id'], user: SessionUser) {
 }
 
 /**
- * Locks and reads one hours entry within the user's write scope; missing or unwritable rows are 404.
+ * Locks and reads one hours entry the user may write; missing or unreadable rows are 404, and read-only rows are 403.
  * @example const entry = await lockHours(trx, id, user)
  */
-function lockHours(trx: TransactionSql, id: string, user: SessionUser) {
-  return lockRow(
-    trx,
-    HOURS_TABLE,
-    id,
-    () => getHoursRows(user, trx`
-      entry.id = ${id}
-      AND ${staffWriteScope(user, 'write:hours', trx`entry.staff_id`)}
-    `, trx),
-    HOURS_NOT_FOUND,
-  );
+async function lockHours(trx: TransactionSql, id: string, user: SessionUser) {
+  const entry = await lockRow(trx, HOURS_TABLE, id, () => getHoursRows(user, trx`entry.id = ${id}`, trx), HOURS_NOT_FOUND);
+  if (!entry.writable) throw new ForbiddenError(HOURS_FORBIDDEN);
+
+  return entry;
 }

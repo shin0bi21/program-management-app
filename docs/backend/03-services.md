@@ -1,12 +1,12 @@
 # 3. Write the Service
 
-The service is where the feature's work happens: it reads and writes the
-database, applies business rules, and keeps each save safe from conflicting
-edits.
+You know who the feature serves and which policies apply. Now write the service,
+where the work happens: it reads and writes the database, applies those policies
+and the business rules, and keeps each save safe from conflicting edits.
 
-This guide walks you through building the row query, adding each operation, and
-checking the write rules. The scaffold already created a service file with stubs
-that throw until built; each stub names the Tasks service to copy from.
+This guide builds the service in order: the row query, the list, then each write.
+Skip any operation your feature doesn't need. The scaffold already created a
+service stub that names the Tasks service to build it like.
 
 ## Step 1: Build the Row Query
 
@@ -21,102 +21,111 @@ return query<Task[]>`
     task.title,
     task.status,
 
-    ${statusLabel} AS status_label
+    ${statusLabel} AS status_label,
+    -- Write policy: decides the edit buttons, and is checked again on every save.
+    ${staffWriteScope(user, 'write:tasks', query`task.staff_id`)} AS writable
   FROM tasks task
-  WHERE ${appliedFilters}
-  ORDER BY task.due_on
+  -- Read policy: always first in the WHERE, before the filters.
+  WHERE ${staffReadScope(user, query`task.staff_id`)}
+    AND (${appliedFilters})
 `;
 ```
 
 1. **Put each clause on its own line**, as above.
 2. **List columns by table**, in the same order as the table's columns, with
    computed fields last and a blank line between tables.
-3. **Limit rows to what the user may see** with the scope helpers from
-   `common/policies/` (`programAccessScope`, `staffReadScope`).
-4. **Share it** from the feature's `common/services/` when more than one
+3. **Add your read policy** in the `WHERE`, so every list, calendar, and saved
+   record goes through it.
+4. **Add your write policy** as `writable` when users can see records they can't
+   change. The page and the save both use it, so they always agree.
+5. **Share the query** from the feature's `common/services/` when more than one
    capability (table, calendar, dashboard) uses it.
 
-## Step 2: Add the Operations
-
-Add each operation your feature needs, then continue to
-[Step 3](#step-3-check-the-write-rules):
-
-- [Read a List](#read-a-list)
-- [Save a Record](#save-a-record)
-- [Change One Part of a Record](#change-one-part-of-a-record)
-- [Delete a Record](#delete-a-record)
-
-### Read a List
+## Step 2: Read the List
 
 1. Write `build<Domain>Filters(filterValues)`. It turns the page's filter
    selections into a `filters` array, with one plain `if` per filter.
-2. Combine them as `appliedFilters` in the row query's `WHERE`.
+2. Pass the combined filters to the row query as `appliedFilters`.
 3. For a paginated table, pass the query to `cursorPagination.ts` with the sort
    keys from the contract. Calendars and dropdowns read the whole list.
 
-### Save a Record
+## Step 3: Set Up the Writes
+
+Every save, change, and delete follows these rules:
+
+1. **Run it inside `transaction()`**, from `common/services/dataService.ts`. Pass
+   the signed-in user, the account owner for self-service changes, or `null` for
+   public forms.
+2. **Share the transaction with nested calls.** Use `trx` for queries and pass it
+   to any helper you call. Helpers that only read take `query: QuerySql = sql`.
+3. **Parameterize the SQL.** Values go in `${...}` placeholders.
+4. **Let the database enforce relationships and uniqueness.** Scope the write
+   itself (`DELETE ... WHERE id = ${id} AND lead_id = ${leadId}`), and name
+   constraint messages in a `<DOMAIN>_CONSTRAINTS` map at the top of the service.
+5. **Send emails, call external APIs, and render files after the commit**,
+   outside `transaction()`.
+
+Then write the lock that updates and deletes start with. It holds the row, reads
+it with the row query, and checks the write policy. A record the user can't see is
+a 404; one they can see but not change is a 403:
+
+```ts
+async function lockTask(trx: TransactionSql, taskId: string, user: SessionUser) {
+  const task = await lockRow(trx, TASK_TABLE, taskId, () => getTaskRows(user, trx`task.id = ${taskId}`, trx), TASK_NOT_FOUND);
+  if (!task.writable) throw new ForbiddenError(TASK_FORBIDDEN);
+
+  return task;
+}
+```
+
+## Step 4: Save a Record
 
 One form saves through one function, `set<Domain>(input, user, id?)`. Without an
 `id` it creates the record; with one, it replaces the record's editable fields.
-Print the outline:
+Print the outline, which includes the lock:
 
 ```bash
 npm run --silent scaffold:backend -- mutation save <table>
 ```
 
-A save runs these steps. The outline covers all but step 3, using the helpers in
-`common/services/dataService.ts`:
-
-| Step | Helper |
-|---|---|
-| 1. Open the audited transaction | `transaction(user.userId, ..., <DOMAIN>_CONSTRAINTS)` |
-| 2. On update, lock the row and confirm the user may change it | `lockRow(trx, table, id, read, notFound)` |
-| 3. [Check new choices](02-permissions-and-policies.md#3-check-new-choices) of program or staff member | `assertProgramChoice(...)`, `assertStaffChoice(...)` |
-| 4. Insert or update | `setRow(trx, table, values, id?)` |
-| 5. Read the saved row back with the row query | `validateRow(rows, table)` |
-
-Values that are only set when creating, such as a starting status, are added
-before step 4:
+Then add your feature's own checks and values:
 
 ```ts
-const values = id ? editable : { ...editable, status: 'open' };
+return transaction(user.userId, async trx => {
+  // 1. On update, lock the row and confirm the user may change it.
+  let previous: Task | undefined;
+  if (id) previous = await lockTask(trx, id, user);
+
+  // 2. Choice policies: check a newly picked program or staff member.
+  await assertProgramChoice(user, input.programId, previous?.programId, trx);
+  await assertStaffChoice(user, input.staffId, previous?.staffId, trx);
+
+  // 3. Save, adding values that are only set when creating.
+  const values = id ? input : { ...input, status: 'open' };
+  const row = await setRow(trx, TASK_TABLE, values, id);
+
+  // 4. Return the saved record from the row query.
+  return validateRow(await getTaskRows(user, trx`task.id = ${row.id}`, trx), TASK_TABLE);
+}, TASK_CONSTRAINTS);
 ```
 
-### Change One Part of a Record
+Passing the previous values lets a record keep its saved program and staff
+member. The form does its half by passing the saved value to `savedOption` on
+`FloatingSelect`, or `savedOptions` on a form `Checklist`.
+
+## Step 5: Change One Part of a Record
 
 When one field has its own rules, such as a status that can only move forward,
 give it its own function, `set<Domain><Change>(id, input, user)`. Print the
 outline with `mutation update <table>`. It locks the row, checks the change
 against the saved value, and updates only that field.
 
-### Delete a Record
+## Step 6: Delete a Record
 
 Print the outline with `mutation delete <table>`. It locks the row, which also
-confirms the user may delete it, then deletes it inside `transaction()`.
+confirms the user may delete it, then deletes it.
 
-## Step 3: Check the Write Rules
-
-Before moving on, check every write against these rules:
-
-1. **It runs inside `transaction()`.** Pass the signed-in user, the account owner
-   for self-service changes, or `null` for public forms.
-2. **Nested calls share the transaction.** Inside `transaction()`, use `trx` for
-   queries and pass it to any helper you call. Helpers that only read take
-   `query: QuerySql = sql`.
-3. **The SQL is parameterized.** Values go in `${...}` placeholders.
-4. **The database enforces relationships and uniqueness.** Scope the write itself
-   (`DELETE ... WHERE id = ${id} AND lead_id = ${leadId}`), and name constraint
-   messages in the service's `<DOMAIN>_CONSTRAINTS` map.
-5. **Emails, external APIs, and file rendering run after the commit**, outside
-   `transaction()`.
-
-```ts
-await transaction(credential.userId, trx => trx`
-  UPDATE user_credentials SET last_login = NOW() WHERE user_id = ${credential.userId}
-`);
-```
-
-## Step 4: Arrange the File
+## Step 7: Arrange the File
 
 Order the exported functions **get → set → single-part changes → delete**, with
 private helpers below them. Inside a long function, mark each meaningful step

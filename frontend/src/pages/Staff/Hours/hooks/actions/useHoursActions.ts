@@ -19,7 +19,7 @@ interface UseHoursActionsOptions {
 /**
  * Coordinates Hours modal/confirmation workflows, mutations, and cache reconciliation.
  * @param options - Query prefixes for reconciling changed or deleted entries.
- * @example actions.move(item, date) // saves and reconciles the moved entry
+ * @example actions.move(entry, date) // saves and reconciles the moved entry
  */
 export default function useHoursActions({
   hoursQueryKey,
@@ -44,10 +44,10 @@ export default function useHoursActions({
     refreshOverview();
   }, [hoursTableQueryKey, queryClient, refreshOverview]);
 
-  const saveHours = useCallback(async (input: SetHoursInput, item?: Hours) => {
-    const saved = await setHours(input, item?.id);
+  const saveHours = useCallback(async (input: SetHoursInput, entry?: Hours) => {
+    const saved = await setHours(input, entry?.id);
     // Changing staff or date can move the entry into or out of filtered results.
-    const reloadTable = !item || saved.staffId !== item.staffId || saved.date !== item.date;
+    const reloadTable = !entry || saved.staffId !== entry.staffId || saved.date !== entry.date;
     syncHours(saved, reloadTable);
   }, [syncHours]);
 
@@ -55,44 +55,44 @@ export default function useHoursActions({
     openModal(HoursModal, { context, onSave: saveHours });
   }, [openModal, saveHours]);
 
-  const openEditHoursModal = useCallback((item: Hours) => {
-    openModal(HoursModal, { item, onSave: saveHours });
+  const openEditHoursModal = useCallback((entry: Hours) => {
+    openModal(HoursModal, { entry, onSave: saveHours });
   }, [openModal, saveHours]);
 
   // Placement workflow (drag-and-drop move).
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const moveHours = useCallback(async (item: Hours, date: Hours['date']) => {
+  const moveHours = useCallback(async (entry: Hours, date: Hours['date']) => {
     setActionError(null);
 
     try {
       await saveHours({
-        staffId: item.staffId,
-        programId: item.programId,
-        category: item.category,
+        staffId: entry.staffId,
+        programId: entry.programId,
+        category: entry.category,
         date,
-        hours: item.hours,
-        note: item.note,
-      }, item);
+        hours: entry.hours,
+        note: entry.note,
+      }, entry);
     } catch {
       setActionError('Unable to move logged hours.');
     }
   }, [saveHours]);
 
   // Delete workflow (confirmation and removal).
-  const deleteHoursAction = useCallback(async (target: Hours) => {
-    await deleteHours(target.id);
-    removeInfiniteListRow(queryClient, hoursTableQueryKey, target.id);
-    calendarCacheRef.current?.remove(target);
+  const deleteHoursAction = useCallback(async (entry: Hours) => {
+    await deleteHours(entry.id);
+    removeInfiniteListRow(queryClient, hoursTableQueryKey, entry.id);
+    calendarCacheRef.current?.remove(entry);
     refreshOverview();
   }, [hoursTableQueryKey, queryClient, refreshOverview]);
 
-  const requestDelete = useCallback((target: Hours) => {
+  const requestDelete = useCallback((entry: Hours) => {
     openModal(ConfirmModal, {
       title: 'Delete logged hours',
-      message: `Delete these ${target.categoryLabel.toLowerCase()} hours?`,
+      message: `Delete these ${entry.categoryLabel.toLowerCase()} hours?`,
       action: 'delete',
-      onConfirm: () => deleteHoursAction(target),
+      onConfirm: () => deleteHoursAction(entry),
     });
   }, [openModal, deleteHoursAction]);
 
