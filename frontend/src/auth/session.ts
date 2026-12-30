@@ -133,11 +133,12 @@ function publish(next: AuthSessionSnapshot) {
 
 /**
  * Drops private data and any open prompt once nobody is signed in.
+ * With nobody signed in, only public data can be loaded, and clearing it would cancel the homepage's requests.
  * @example endSession()
  */
 function endSession() {
   pendingPromise = null;
-  queryClient.clear();
+  if (snapshot.user) queryClient.clear();
   publish(SIGNED_OUT);
   waiters.forEach(waiter => waiter.reject(new Error('Re-authentication was cancelled.')));
 }

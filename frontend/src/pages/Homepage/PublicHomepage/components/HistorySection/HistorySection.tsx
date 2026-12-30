@@ -1,6 +1,6 @@
 import './HistorySection.css';
 
-const timelineItems = [
+const historyItems = [
   {
     year: '2022',
     headline: 'Founded as a volunteer organization',
@@ -27,18 +27,18 @@ const timelineItems = [
  */
 export default function HistorySection() {
   return (
-    <section id="about" className="timeline-section" aria-labelledby="timeline-title">
+    <section id="about" className="history-section" aria-labelledby="history-title">
       <div className="section-inner">
         <div className="section-heading">
-          <h2 id="timeline-title" className="section-title">Organizational History</h2>
+          <h2 id="history-title" className="section-title">Organizational History</h2>
         </div>
-        <div className="timeline">
-          {timelineItems.map((item) => (
-            <div key={item.year} className="timeline-item">
-              <p className="timeline-year">{item.year}</p>
-              <div className="timeline-body">
-                <p className="timeline-headline">{item.headline}</p>
-                <p className="timeline-detail">{item.detail}</p>
+        <div className="history-timeline">
+          {historyItems.map((item) => (
+            <div key={item.year} className="history-item">
+              <p className="history-year">{item.year}</p>
+              <div className="history-body">
+                <p className="history-headline">{item.headline}</p>
+                <p className="history-detail">{item.detail}</p>
               </div>
             </div>
           ))}

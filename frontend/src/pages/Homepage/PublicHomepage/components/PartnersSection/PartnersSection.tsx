@@ -14,10 +14,8 @@ export default function PartnersSection() {
   return (
     <section id="partners" className="partners-section" aria-labelledby="partners-title">
       <div className="section-inner">
-        <div className="section-heading split">
-          <div className="section-heading-main">
-            <h2 id="partners-title" className="section-title">Partners</h2>
-          </div>
+        <div className="section-heading">
+          <h2 id="partners-title" className="section-title">Partners</h2>
         </div>
         <div className="partners-logo-row" aria-label="Community partners">
           {partners.map((partner) => (

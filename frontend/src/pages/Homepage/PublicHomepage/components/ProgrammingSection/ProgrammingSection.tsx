@@ -24,15 +24,15 @@ export default function ProgrammingSection({
   onRetry,
 }: ProgrammingSectionProps) {
   return (
-    <section id="programming" className="offerings-section" aria-labelledby="offerings-title">
+    <section id="programming" className="programming-section" aria-labelledby="programming-title">
       <div className="section-inner">
         <div className="section-heading">
-          <h2 id="offerings-title" className="section-title">
+          <h2 id="programming-title" className="section-title">
             Programming
           </h2>
         </div>
         {error && (
-          <div className="programming-request-error" role="alert">
+          <div className="section-request-error" role="alert">
             <span>Programming couldn’t load.</span>
             {onRetry && (
               <Button size="sm" variant="secondary" onClick={onRetry}>
@@ -59,9 +59,9 @@ function renderProgramGrid({
   loading,
   error,
 }: Required<Omit<ProgrammingSectionProps, 'onRetry'>>) {
-  if (loading) return <p className="program-empty" role="status">Loading programs…</p>;
+  if (loading) return <p className="section-status" role="status">Loading programs…</p>;
   if (programs.length) return programs.map((program) => <ProgramCard key={program.id} program={program} />);
   if (error) return null;
 
-  return <p className="program-empty">No programs available.</p>;
+  return <p className="section-status">No programs available.</p>;
 }

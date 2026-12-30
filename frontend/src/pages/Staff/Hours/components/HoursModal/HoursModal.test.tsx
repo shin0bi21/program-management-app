@@ -1,12 +1,20 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import {
+  getProgramCategoryReferences,
+  getProgramReferences,
+  getStaffReferences,
+} from '../../../../../common/features/referenceData/api/referenceData.api';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
 import HoursModal, { type HoursModalProps } from './HoursModal';
 
 vi.mock('../../../../../auth/session', () => ({ useAuth: () => ({ user: { id: zoe.id } }) }));
+vi.mock('../../../../../common/features/referenceData/api/referenceData.api', () => ({
+  getProgramCategoryReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
+}));
 
 const zoe = makeStaffReference({ id: '00000000-0000-4000-8000-000000000001' });
 const alex = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan' });
@@ -17,34 +25,28 @@ const categories = [
   { id: 'meeting' as const, name: 'Meeting' },
 ];
 
-const useProgramCategoryReferences = vi.hoisted(() => vi.fn());
-vi.mock('../../../../../common/features/referenceData/hooks/useReferenceData', () => ({
-  useProgramCategoryReferences,
-  useStaffReferences: () => ({ data: staff }),
-  useProgramReferences: () => ({ data: programs }),
-}));
-
 describe('HoursModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useProgramCategoryReferences.mockImplementation((programId?: string) => ({
-      data: programId ? categories : undefined,
-      isLoading: false,
-    }));
+    vi.mocked(getStaffReferences).mockResolvedValue(staff);
+    vi.mocked(getProgramReferences).mockResolvedValue(programs);
+    vi.mocked(getProgramCategoryReferences).mockResolvedValue(categories);
   });
 
-  it('defaults to the signed-in staff member while keeping the choice editable', () => {
+  it('defaults to the signed-in staff member while keeping the choice editable', async () => {
     openHoursModal();
 
-    expect(screen.getByRole('combobox', { name: 'Staff member' })).toHaveValue('Zoe Wilson');
-    expect(screen.getByRole('combobox', { name: 'Staff member' })).toBeEnabled();
+    const staffPicker = screen.getByRole('combobox', { name: 'Staff member' });
+    await waitFor(() => expect(staffPicker).toHaveValue('Zoe Wilson'));
+    expect(staffPicker).toBeEnabled();
+    expect(getStaffReferences).toHaveBeenCalledWith('hours', { signal: expect.any(AbortSignal) });
   });
 
-  it('prefills calendar staff and enables Categories only after selecting a program', () => {
+  it('prefills calendar staff and enables Categories only after selecting a program', async () => {
     openHoursModal({ context: { date: '2026-08-18', staffId: zoe.id } });
 
     const staffPicker = screen.getByRole('combobox', { name: 'Staff member' });
-    expect(staffPicker).toHaveValue('Zoe Wilson');
+    await waitFor(() => expect(staffPicker).toHaveValue('Zoe Wilson'));
     fireEvent.click(staffPicker);
     expect(screen.queryByRole('option', { name: 'Robin Lee' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('option', { name: 'Alex Morgan' }));
@@ -53,24 +55,32 @@ describe('HoursModal', () => {
     const categoryPicker = screen.getByRole('combobox', { name: 'Category' });
     expect(categoryPicker).toBeDisabled();
     expect(categoryPicker).toHaveAttribute('placeholder', 'Select a program first');
+    expect(getProgramCategoryReferences).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('combobox', { name: 'Program' }));
+    const programPicker = screen.getByRole('combobox', { name: 'Program' });
+    await waitFor(() => expect(programPicker).toBeEnabled());
+    fireEvent.click(programPicker);
     fireEvent.click(screen.getByRole('option', { name: 'Soft Skills' }));
-    expect(useProgramCategoryReferences).toHaveBeenLastCalledWith(programs[0].id, { enabled: true });
-    expect(categoryPicker).toBeEnabled();
+    await waitFor(() => expect(categoryPicker).toBeEnabled());
+    expect(getProgramReferences).toHaveBeenCalledWith(
+      { scope: 'assigned', includeInternal: true },
+      { signal: expect.any(AbortSignal) },
+    );
+    expect(getProgramCategoryReferences).toHaveBeenCalledExactlyOnceWith(programs[0].id, { signal: expect.any(AbortSignal) });
 
     fireEvent.click(categoryPicker);
     expect(screen.getByRole('option', { name: 'Session' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Meeting' })).toBeInTheDocument();
   });
 
-  it('keeps calendar date and staff editable', () => {
+  it('keeps calendar date and staff editable', async () => {
     openHoursModal({ context: { date: '2026-08-18', staffId: alex.id } });
 
     expect(screen.getByLabelText('Date')).toHaveValue('2026-08-18');
     expect(screen.getByLabelText('Date')).toBeEnabled();
-    expect(screen.getByRole('combobox', { name: 'Staff member' })).toHaveValue('Alex Morgan');
-    expect(screen.getByRole('combobox', { name: 'Staff member' })).toBeEnabled();
+    const staffPicker = screen.getByRole('combobox', { name: 'Staff member' });
+    await waitFor(() => expect(staffPicker).toHaveValue('Alex Morgan'));
+    expect(staffPicker).toBeEnabled();
   });
 
   it('lets staff edit the work date on a Session-category entry', async () => {
@@ -79,7 +89,7 @@ describe('HoursModal', () => {
     openHoursModal({ entry, onSave });
 
     expect(screen.getByRole('heading', { name: 'Edit Logged Hours' })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Staff member' })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Staff member' })).toBeEnabled());
 
     fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-08-19' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));

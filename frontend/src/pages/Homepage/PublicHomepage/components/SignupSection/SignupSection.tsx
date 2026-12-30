@@ -24,19 +24,19 @@ export default function SignupSection() {
   }, [showSuccess]);
 
   return (
-    <section id="signup" className="cohort-section" aria-labelledby="cohort-section-title">
+    <section id="signup" className="signup-section" aria-labelledby="signup-title">
       <div className="section-inner">
-        <div className="cohort-section-copy">
-          <h2 id="cohort-section-title" className="section-title">Interested?</h2>
-          <p className="cohort-section-description">
+        <div className="signup-copy">
+          <h2 id="signup-title" className="section-title">Interested?</h2>
+          <p className="signup-description">
             Leave your contact information below and we will follow up with next steps.
           </p>
         </div>
-        <div className="cohort-form-shell">
+        <div className="signup-form-shell">
           {showSuccess ? (
-            <div className="cohort-success-card" role="status">
-              <p className="cohort-success-title">Thank you for your submission.</p>
-              <p className="cohort-success-copy">We will be in touch with next steps soon.</p>
+            <div className="signup-success-card" role="status">
+              <p className="signup-success-title">Thank you for your submission.</p>
+              <p className="signup-success-copy">We will be in touch with next steps soon.</p>
             </div>
           ) : <SignupForm onSuccess={() => setShowSuccess(true)} />}
         </div>
@@ -59,8 +59,8 @@ function SignupForm({ onSuccess }: SignupFormProps) {
   const isFormLocked = form.save.isPending;
 
   return (
-    <form className="cohort-inline-form" onSubmit={form.submit}>
-      <fieldset className="cohort-inline-form-fields" disabled={isFormLocked}>
+    <form className="signup-form" onSubmit={form.submit}>
+      <fieldset className="signup-form-fields" disabled={isFormLocked}>
         {!isFormLocked && form.save.error && (
           <div className="form-error" role="alert">{getErrorMessage(form.save.error, 'Unable to submit the form right now.')}</div>
         )}
@@ -70,9 +70,9 @@ function SignupForm({ onSuccess }: SignupFormProps) {
             name="submittedByRole"
             control={form.control}
             render={({ field }) => (
-              <FormField id="cohort-submittedByRole" label="Who is filling out this form? *" error={form.errors.submittedByRole?.message}>
+              <FormField id="signup-submittedByRole" label="Who is filling out this form? *" error={form.errors.submittedByRole?.message}>
                 <FloatingSelect
-                  id="cohort-submittedByRole"
+                  id="signup-submittedByRole"
                   ariaLabel="Who is filling out this form?"
                   value={field.value ?? ''}
                   options={[
@@ -88,8 +88,8 @@ function SignupForm({ onSuccess }: SignupFormProps) {
             )}
           />
         </div>
-        <OutreachFormFields idPrefix="cohort" register={form.register} control={form.control} errors={form.errors} disabled={isFormLocked} />
-        <div className="cohort-inline-form-actions">
+        <OutreachFormFields idPrefix="signup" register={form.register} control={form.control} errors={form.errors} disabled={isFormLocked} />
+        <div className="signup-form-actions">
           <Button type="submit" disabled={isFormLocked}>
             {isFormLocked ? 'Submitting...' : 'Submit'}
           </Button>

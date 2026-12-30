@@ -47,9 +47,6 @@ vi.mock('./components/HoursTable/HoursTable', () => ({
     return <div data-testid="hours-table" />;
   },
 }));
-vi.mock('./components/HoursTable/hooks/useHoursTable', () => ({
-  default: () => [],
-}));
 vi.mock('./components/HoursDashboard/HoursPayPeriodDashboard/HoursPayPeriodDashboard', () => ({
   default: (props: ComponentProps<typeof HoursPayPeriodDashboard>) => {
     children.payPeriod = props;

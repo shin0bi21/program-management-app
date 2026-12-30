@@ -1,38 +1,39 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import ResourceCard from './ResourceCard';
+import type { HomepageTeamMember } from '../../../../../../../../backend/src/features/homepage/common/contracts/public.schemas';
+import StaffCard from './StaffCard';
 
-describe('ResourceCard', () => {
+const member: HomepageTeamMember = {
+  userId: 'user-1',
+  name: 'Jamie Test',
+  role: 'Facilitator',
+  badge: null,
+  education: null,
+  school: null,
+  bio: 'Supports local youth.',
+  imageUrl: null,
+  mobileUrl: null,
+};
+
+describe('StaffCard', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('combines education and school in the staff details', () => {
-    render(<ResourceCard
-      name="Jamie Test"
-      role="Facilitator"
-      bio="Supports local youth."
-      education="Social Work"
-      school="University of Windsor"
-      imageSrc="/jamie.webp"
-      imageMobileSrc="/jamie-mobile.webp"
-    />);
+    render(<StaffCard member={{ ...member, education: 'Social Work', school: 'University of Windsor' }} />);
 
     expect(screen.getByText('Social Work, University of Windsor')).toBeInTheDocument();
   });
 
   it('uses an initial placeholder when no image is supplied', () => {
-    const { container } = render(<ResourceCard
-      name="Jamie Test"
-      role="Facilitator"
-      bio="Supports local youth."
-    />);
+    const { container } = render(<StaffCard member={member} />);
 
-    expect(container.querySelector('.resource-photo-placeholder')).toHaveTextContent('J');
+    expect(container.querySelector('.staff-photo-placeholder')).toHaveTextContent('J');
   });
 
   it('offers a Read more toggle for a clipped bio', () => {
     vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(200);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(80);
-    render(<ResourceCard name="Jamie Test" role="Facilitator" bio="Supports local youth." />);
+    render(<StaffCard member={member} />);
 
     const toggle = screen.getByRole('button', { name: 'Read more' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -42,7 +43,7 @@ describe('ResourceCard', () => {
   });
 
   it('hides the toggle when the bio fits', () => {
-    render(<ResourceCard name="Jamie Test" role="Facilitator" bio="Supports local youth." />);
+    render(<StaffCard member={member} />);
 
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });

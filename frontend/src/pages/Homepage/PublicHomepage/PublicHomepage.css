@@ -78,17 +78,6 @@
   clip-path: inset(0 -100vmax);
 }
 
-.homepage-theme .section-heading.split {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr);
-  align-items: start;
-  gap: 28px;
-}
-
-.homepage-theme .section-heading-main {
-  min-width: 0;
-}
-
 .homepage-theme .section-title {
   line-height: 1;
   display: inline-block;
@@ -100,10 +89,10 @@
 }
 
 .homepage-hero,
-.offerings-section,
-.cohort-section,
-.timeline-section,
-.resources-section,
+.programming-section,
+.signup-section,
+.history-section,
+.staff-section,
 .partners-section {
   padding-block: var(--home-section-y);
   scroll-margin-top: 64px;
@@ -111,13 +100,31 @@
   color: var(--color-ink);
 }
 
+.section-request-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+  padding: 12px 20px;
+  border-radius: var(--radius-full);
+  background: var(--color-brand-cream);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.section-status {
+  padding: 16px 24px;
+  border-radius: var(--radius-full);
+  background: var(--white-50);
+  color: var(--color-body);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
 @media (max-width: 820px) {
   .homepage-theme {
     --home-pad-x: 22px;
-  }
-
-  .homepage-theme .section-heading.split {
-    grid-template-columns: 1fr;
-    gap: 14px;
   }
 }
