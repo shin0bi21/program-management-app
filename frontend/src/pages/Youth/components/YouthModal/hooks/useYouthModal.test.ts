@@ -5,12 +5,8 @@ import { makeYouthProfile } from '../../../../../tests/factories/youth';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import useYouthModal from './useYouthModal';
 
-vi.mock('../../../../../common/features/referenceData/hooks/useReferenceData', () => ({
-  useSchoolReferences: () => ({
-    data: [],
-    isLoading: false,
-    error: null,
-  }),
+vi.mock('../../../../../common/features/referenceData/api/referenceData.api', () => ({
+  getSchoolReferences: vi.fn().mockResolvedValue([]),
 }));
 
 const schoolId = '00000000-0000-4000-8000-000000000001';

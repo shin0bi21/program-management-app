@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 import { makeYouthProfile } from '../../../../../tests/factories/youth';
 import type { AttendanceGroup } from '../../../../../../../backend/src/common/contracts/attendance.schemas';
-import useYouthAttendanceData from './hooks/useYouthAttendanceData';
+import { getAttendance } from '../../../../../common/features/Attendance/api/attendance.api';
 import ViewAttendanceModal from '../../../../../common/features/Attendance/components/ViewAttendanceModal/ViewAttendanceModal';
 import YouthAttendanceDashboard from './YouthAttendanceDashboard';
 
-vi.mock('./hooks/useYouthAttendanceData', () => ({ default: vi.fn() }));
+vi.mock('../../../../../common/features/Attendance/api/attendance.api', () => ({ getAttendance: vi.fn() }));
 vi.mock('../../../../../common/features/Attendance/components/ViewAttendanceModal/ViewAttendanceModal', () => ({
   default: vi.fn(() => null),
 }));
@@ -21,56 +21,60 @@ const attendance: AttendanceGroup = {
     cancelledAt: null, status: 'present', notes: null, sessionNotes: [],
   }] }],
 };
-const loaded = { attendance: { groups: [attendance] }, loading: false, error: null, retry: vi.fn() };
 
 const baseProps = { queryKey: ['youth'], youth: makeYouthProfile(), canManageAttendance: false, canManageSessionNotes: false, onSave: vi.fn() };
 
 describe('YouthAttendanceDashboard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(useYouthAttendanceData).mockReturnValue({ ...loaded, attendance: null });
+    vi.mocked(getAttendance).mockResolvedValue({ groups: [attendance] });
   });
 
-  it('shows an empty state when there is no participation', () => {
-    render(<YouthAttendanceDashboard {...baseProps} youthId="youth-1" />);
-    expect(screen.getByText('No attendance available.')).toBeInTheDocument();
+  it('requests the selected youth and shows an empty state when there is no participation', async () => {
+    vi.mocked(getAttendance).mockResolvedValue({ groups: [] });
+    const { rerender } = render(<YouthAttendanceDashboard {...baseProps} youthId={null} />);
+    expect(screen.getByText('Select a row to view attendance.')).toBeInTheDocument();
+    expect(getAttendance).not.toHaveBeenCalled();
+
+    rerender(<YouthAttendanceDashboard {...baseProps} youthId="youth-1" />);
+
+    expect(await screen.findByText('No attendance available.')).toBeInTheDocument();
+    expect(getAttendance).toHaveBeenCalledWith({ youthIds: ['youth-1'] }, { signal: expect.any(AbortSignal) });
   });
 
-  it('opens the selected program and cycle for management or reporting', () => {
+  it('opens the selected program and cycle for management or reporting', async () => {
     const otherGroup = { ...attendance, programCycle: { ...attendance.programCycle, programId: 'program-2', program: 'Art' } };
-    vi.mocked(useYouthAttendanceData).mockReturnValue({ ...loaded, attendance: { groups: [attendance, otherGroup] } });
+    vi.mocked(getAttendance).mockResolvedValue({ groups: [attendance, otherGroup] });
     render(<YouthAttendanceDashboard {...baseProps} youthId="youth-1" canManageAttendance />);
 
-    expect(screen.getAllByText(/Present 1.*Late 0.*Absent 0/)).toHaveLength(2);
+    expect(await screen.findAllByText(/Present 1.*Late 0.*Absent 0/)).toHaveLength(2);
     fireEvent.click(screen.getByRole('button', { name: 'Manage attendance for Soft Skills · Summer 2026' }));
     expect(screen.getByRole('dialog', { name: 'Manage Attendance' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     fireEvent.click(screen.getByRole('button', { name: 'View attendance report for Art · Summer 2026' }));
     expect(vi.mocked(ViewAttendanceModal).mock.lastCall?.[0]).toEqual({ attendance: otherGroup });
-
   });
 
   it.each([
     [true, 'shows'],
     [false, 'hides'],
-  ])('passes session-note write access to the attendance editor (%s %s Add Note)', (canManageSessionNotes) => {
-    vi.mocked(useYouthAttendanceData).mockReturnValue(loaded);
+  ])('passes session-note write access to the attendance editor (%s %s Add Note)', async (canManageSessionNotes) => {
     render(<YouthAttendanceDashboard {...baseProps} youthId="youth-1" canManageAttendance canManageSessionNotes={canManageSessionNotes} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Manage attendance for Soft Skills · Summer 2026' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Manage attendance for Soft Skills · Summer 2026' }));
 
     expect(screen.queryAllByRole('button', { name: '+ Add Note' })).toHaveLength(canManageSessionNotes ? 1 : 0);
   });
 
-  it('shows loading and provides retry for a failed attendance request', () => {
-    vi.mocked(useYouthAttendanceData).mockReturnValue({ ...loaded, attendance: null, loading: true });
-    const view = render(<YouthAttendanceDashboard {...baseProps} youthId="youth-1" />);
+  it('shows loading and recovers from a failed attendance request', async () => {
+    vi.mocked(getAttendance).mockRejectedValueOnce(new Error('Offline'));
+    render(<YouthAttendanceDashboard {...baseProps} youthId="youth-1" />);
     expect(screen.getByRole('status', { name: 'Loading attendance…' })).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Attendance unavailable');
 
-    vi.mocked(useYouthAttendanceData).mockReturnValue({ ...loaded, error: 'Could not load attendance.' });
-    view.rerender(<YouthAttendanceDashboard {...baseProps} youthId="youth-1" />);
-    expect(screen.getByRole('alert')).toHaveTextContent('Attendance unavailable');
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(loaded.retry).toHaveBeenCalledOnce();
+
+    expect(await screen.findByText(/Present 1/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

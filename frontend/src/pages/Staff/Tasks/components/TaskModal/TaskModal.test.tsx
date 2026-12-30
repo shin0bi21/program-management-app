@@ -1,9 +1,18 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import {
+  getProgramCategoryReferences,
+  getProgramReferences,
+  getStaffReferences,
+} from '../../../../../common/features/referenceData/api/referenceData.api';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
 import TaskModal from './TaskModal';
+
+vi.mock('../../../../../common/features/referenceData/api/referenceData.api', () => ({
+  getProgramCategoryReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
+}));
 
 const zoe = makeStaffReference();
 const alex = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan' });
@@ -17,23 +26,15 @@ const categories = [
   { id: 'outreach' as const, name: 'Outreach' },
 ];
 
-const useProgramCategoryReferences = vi.hoisted(() => vi.fn());
-vi.mock('../../../../../common/features/referenceData/hooks/useReferenceData', () => ({
-  useProgramCategoryReferences,
-  useStaffReferences: () => ({ data: [zoe, alex, robin] }),
-  useProgramReferences: () => ({ data: programs }),
-}));
-
 describe('TaskModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useProgramCategoryReferences.mockImplementation((programId?: string) => ({
-      data: programId ? categories : undefined,
-      isLoading: false,
-    }));
+    vi.mocked(getStaffReferences).mockResolvedValue([zoe, alex, robin]);
+    vi.mocked(getProgramReferences).mockResolvedValue(programs);
+    vi.mocked(getProgramCategoryReferences).mockResolvedValue(categories);
   });
 
-  it('keeps calendar staff and dates editable and adjusts dates that cross', () => {
+  it('keeps calendar staff and dates editable and adjusts dates that cross', async () => {
     renderOpenModal(TaskModal, {
       context: { startDate: '2026-08-10', dueDate: '2026-08-10', staffId: zoe.id },
       onSave: vi.fn(),
@@ -42,7 +43,8 @@ describe('TaskModal', () => {
     const staffPicker = screen.getByRole('combobox', { name: 'Task staff' });
     const startDate = screen.getByLabelText('Start date *');
     const dueDate = screen.getByLabelText('Due date *');
-    expect(staffPicker).toHaveValue('Zoe Wilson');
+    await waitFor(() => expect(staffPicker).toHaveValue('Zoe Wilson'));
+    expect(getStaffReferences).toHaveBeenCalledWith('tasks', { signal: expect.any(AbortSignal) });
     expect(startDate).toHaveValue('2026-08-10');
     expect(dueDate).toHaveValue('2026-08-10');
     expect(dueDate).not.toHaveAttribute('min');
@@ -64,7 +66,7 @@ describe('TaskModal', () => {
     expect(dueDate).toHaveValue('2026-08-14');
   });
 
-  it('enables categories only after selecting a program and clears selection when program changes', () => {
+  it('enables categories only after selecting a program and clears selection when program changes', async () => {
     renderOpenModal(TaskModal, {
       context: { startDate: '2026-08-10', dueDate: '2026-08-10', staffId: zoe.id },
       onSave: vi.fn(),
@@ -73,13 +75,16 @@ describe('TaskModal', () => {
     const categoryPicker = screen.getByRole('combobox', { name: 'Task category' });
     expect(categoryPicker).toBeDisabled();
     expect(categoryPicker).toHaveAttribute('placeholder', 'Select a program first');
-    expect(useProgramCategoryReferences).toHaveBeenLastCalledWith('', { enabled: false });
+    expect(getProgramCategoryReferences).not.toHaveBeenCalled();
 
-    const programPicker = screen.getByRole('combobox', { name: 'Task program' });
-    fireEvent.click(programPicker);
+    const programPicker = await openPrograms();
     fireEvent.click(screen.getByRole('option', { name: 'Soft Skills' }));
-    expect(useProgramCategoryReferences).toHaveBeenLastCalledWith(programs[0].id, { enabled: true });
-    expect(categoryPicker).toBeEnabled();
+    await waitFor(() => expect(categoryPicker).toBeEnabled());
+    expect(getProgramReferences).toHaveBeenCalledWith(
+      { scope: 'assigned', includeInternal: true },
+      { signal: expect.any(AbortSignal) },
+    );
+    expect(getProgramCategoryReferences).toHaveBeenLastCalledWith(programs[0].id, { signal: expect.any(AbortSignal) });
     expect(categoryPicker).toHaveAttribute('placeholder', 'Select a category');
 
     fireEvent.click(categoryPicker);
@@ -88,24 +93,31 @@ describe('TaskModal', () => {
 
     fireEvent.click(programPicker);
     fireEvent.click(screen.getByRole('option', { name: 'Mentorship' }));
+    await waitFor(() => expect(categoryPicker).toBeEnabled());
+    expect(getProgramCategoryReferences).toHaveBeenLastCalledWith(programs[1].id, { signal: expect.any(AbortSignal) });
     expect(categoryPicker).toHaveValue('');
   });
 
-  it('disables categories and displays an error when loading program categories fails', () => {
-    useProgramCategoryReferences.mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      error: new Error('offline'),
-    });
+  it('disables categories and displays an error when loading program categories fails', async () => {
+    vi.mocked(getProgramCategoryReferences).mockRejectedValue(new Error('offline'));
     renderOpenModal(TaskModal, {
       context: { startDate: '2026-08-10', dueDate: '2026-08-10', staffId: zoe.id },
       onSave: vi.fn(),
     });
 
-    fireEvent.click(screen.getByRole('combobox', { name: 'Task program' }));
+    await openPrograms();
     fireEvent.click(screen.getByRole('option', { name: 'Soft Skills' }));
 
+    expect(await screen.findByText('Could not load program categories.')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Task category' })).toBeDisabled();
-    expect(screen.getByText('Could not load program categories.')).toBeInTheDocument();
   });
 });
+
+/** Opens the program choices once they have loaded and returns their field. */
+async function openPrograms() {
+  const programPicker = screen.getByRole('combobox', { name: 'Task program' });
+  await waitFor(() => expect(programPicker).toBeEnabled());
+  fireEvent.click(programPicker);
+
+  return programPicker;
+}

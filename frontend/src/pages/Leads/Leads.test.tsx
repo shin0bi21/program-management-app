@@ -2,6 +2,7 @@ import { renderWithQueryClient } from '../../tests/queryClientTestUtils';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
+import { getProgramReferences } from '../../common/features/referenceData/api/referenceData.api';
 import Leads from './Leads';
 import type { LeadOrigin, Lead } from '../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import { getLeadTableData } from './components/LeadTable/api/leadTable.api';
@@ -37,10 +38,7 @@ vi.mock('../../auth/session', () => ({
 }));
 vi.mock('../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);
 
-vi.mock('../../common/features/referenceData/hooks/useReferenceData', async importOriginal => ({
-  ...await importOriginal<typeof import('../../common/features/referenceData/hooks/useReferenceData')>(),
-  useProgramReferences: () => ({ data: [{ id: 'program-1', title: 'Future Ready' }], isLoading: false, error: null }),
-}));
+vi.mock('../../common/features/referenceData/api/referenceData.api', () => ({ getProgramReferences: vi.fn() }));
 
 vi.mock('../Programming/Programs/api/programCycleAssignments.api', () => ({
   getProgramCycleAssignments: vi.fn().mockResolvedValue([]),
@@ -66,6 +64,7 @@ describe('Leads', () => {
     vi.mocked(setLeadStatus).mockReset();
     vi.mocked(setLead).mockReset();
     vi.mocked(deleteLead).mockResolvedValue(undefined);
+    vi.mocked(getProgramReferences).mockResolvedValue([{ id: 'program-1', title: 'Future Ready' }]);
     vi.mocked(getLeadTableData).mockReset();
     vi.mocked(getLeadNotes).mockResolvedValue([]);
     vi.mocked(getLeadTableData).mockResolvedValue({ rows: [lead], nextCursor: null });
