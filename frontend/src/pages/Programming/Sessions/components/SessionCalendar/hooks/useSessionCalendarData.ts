@@ -18,7 +18,7 @@ import { getSessionsCalendarData } from '../api/sessionCalendar.api';
  */
 export default function useSessionCalendarData(
   filters: SessionFilters,
-  dateRange: DateRange | null | undefined,
+  dateRange: DateRange | undefined,
   cycles: readonly CycleReference[],
   calendarCacheRef: ReturnType<typeof useSessionActions>['calendarCacheRef'],
   ready = true,
@@ -34,8 +34,8 @@ export default function useSessionCalendarData(
     load: loadRange,
     getRowId: session => session.programId,
     getRange: getSessionRange,
-    enabled: ready && Boolean(dateRange),
-    rangeKey: dateRange ? `${dateRange.start}:${dateRange.end}` : '',
+    ready,
+    dateRange,
     resetKey: JSON.stringify([filters, revision]),
     errorMessage: 'Unable to load sessions calendar data',
   });

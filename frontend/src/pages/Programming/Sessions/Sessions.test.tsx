@@ -141,19 +141,20 @@ describe('Sessions', () => {
     expect(children.calendar?.dateRange).toEqual({ start: '2026-07-01', end: '2026-12-01' });
   });
 
-  it.each(['empty', 'failed'] as const)('keeps the table available when cycle metadata is %s', async state => {
+  it.each(['empty', 'failed'] as const)('keeps both views available when cycle metadata is %s', async state => {
     localStorage.setItem('device-preferences:v1:user-1:view:session-preferences', JSON.stringify({ view: 'calendar' }));
     if (state === 'empty') vi.mocked(getCycleReferences).mockResolvedValue([]);
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycle service unavailable'));
     renderPage();
 
-    expect(await screen.findByText(state === 'empty' ? 'No cycles available.' : 'Unable to load cycles.')).toBeInTheDocument();
-    expect(screen.queryByTestId('sessions-calendar')).not.toBeInTheDocument();
+    await waitFor(() => expect(children.calendar?.ready).toBe(true));
+    expect(children.calendar?.dateRange).toBeUndefined();
+    expect(screen.getByRole('alert')).toHaveTextContent('Unable to load cycles.');
     act(() => pagePreferences().setView!('table'));
     expect(await screen.findByTestId('sessions-table')).toBeInTheDocument();
   });
 
-  it('blocks the calendar after cycle refresh fails even with cached dates', async () => {
+  it('keeps the calendar on its loaded dates after a cycle refresh fails', async () => {
     localStorage.setItem('device-preferences:v1:user-1:view:session-preferences', JSON.stringify({ view: 'calendar' }));
     const { queryClient } = renderPage();
     await screen.findByTestId('sessions-calendar');
@@ -161,9 +162,8 @@ describe('Sessions', () => {
 
     await act(async () => queryClient.refetchQueries({ queryKey: referenceDataKeys.cycles }));
 
-    expect(queryClient.getQueryData(referenceDataKeys.cycles)).not.toEqual([]);
     expect(await screen.findByText('Unable to load cycles.')).toBeInTheDocument();
-    expect(screen.queryByTestId('sessions-calendar')).not.toBeInTheDocument();
+    expect(children.calendar?.dateRange).toEqual({ start: '2026-07-01', end: '2026-12-01' });
   });
 
   // Controls and views.

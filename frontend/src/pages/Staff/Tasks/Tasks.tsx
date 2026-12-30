@@ -51,7 +51,8 @@ export default function Tasks() {
     actions.actionError,
     preferences.error,
     hasReferenceDataError ? 'Could not load Tasks reference data.' : null,
-    cycleData.error ? {
+    // The calendar needs cycles, so finding none is reported like a failed load.
+    cycleData.error || cycleData.data?.length === 0 ? {
       message: 'Unable to load cycles.',
       details: 'Cycle date bounds could not be loaded.',
     } : null,
@@ -81,23 +82,18 @@ export default function Tasks() {
     />
   );
 
-  const calendar = (() => {
-    if (preferences.ready && cycleData.error) return null;
-    if (preferences.ready && !preferences.dateRange) return <p className="empty-state">No cycles available.</p>;
-
-    return (
-      <TaskCalendar
-        ready={preferences.ready}
-        staff={staffRows}
-        filters={preferences.appliedFilters}
-        dateRange={preferences.dateRange}
-        canWrite={canWrite}
-        actions={actions}
-        selection={selection}
-        calendarCacheRef={actions.calendarCacheRef}
-      />
-    );
-  })();
+  const calendar = (
+    <TaskCalendar
+      ready={preferences.ready}
+      staff={staffRows}
+      filters={preferences.appliedFilters}
+      dateRange={preferences.dateRange}
+      canWrite={canWrite}
+      actions={actions}
+      selection={selection}
+      calendarCacheRef={actions.calendarCacheRef}
+    />
+  );
 
   const addTaskAction = canWrite ? <Button onClick={() => actions.add({})}>+ Add</Button> : undefined;
 

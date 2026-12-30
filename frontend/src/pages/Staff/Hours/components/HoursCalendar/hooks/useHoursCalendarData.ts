@@ -18,7 +18,7 @@ import type { CycleReference } from '../../../../../../../../backend/src/common/
  */
 export default function useHoursCalendarData(
   filters: HoursFilters,
-  dateRange: DateRange | null | undefined,
+  dateRange: DateRange | undefined,
   cycles: readonly CycleReference[],
   calendarCacheRef: ReturnType<typeof useHoursActions>['calendarCacheRef'],
   ready = true,
@@ -33,8 +33,8 @@ export default function useHoursCalendarData(
     load: loadRange,
     getRowId: entry => entry.staffId,
     getRange: getHoursRange,
-    enabled: ready && Boolean(dateRange),
-    rangeKey: dateRange ? `${dateRange.start}:${dateRange.end}` : '',
+    ready,
+    dateRange,
     resetKey: JSON.stringify(filters),
     errorMessage: 'Unable to load hours data',
   });

@@ -48,7 +48,8 @@ export default function Sessions() {
     preferences.error,
     actions.actionError,
     sessionData.error ? 'Could not load Sessions reference data.' : null,
-    cycleData.error ? {
+    // The calendar needs cycles, so finding none is reported like a failed load.
+    cycleData.error || cycleData.data?.length === 0 ? {
       message: 'Unable to load cycles.',
       details: 'Cycle date bounds could not be loaded.',
     } : null,
@@ -88,25 +89,20 @@ export default function Sessions() {
       ready={preferences.ready}
     />
   );
-  const calendar = (() => {
-    if (preferences.ready && cycleData.error) return null;
-    if (preferences.ready && !preferences.dateRange) return <p className="empty-state">No cycles available.</p>;
-
-    return (
-      <SessionCalendar
-        ready={preferences.ready}
-        revision={actions.calendarRevision}
-        programs={programs}
-        cycles={cycleData.data ?? []}
-        filters={preferences.appliedFilters}
-        dateRange={preferences.dateRange}
-        canWrite={canWriteSessions}
-        actions={actions}
-        selection={selection}
-        calendarCacheRef={actions.calendarCacheRef}
-      />
-    );
-  })();
+  const calendar = (
+    <SessionCalendar
+      ready={preferences.ready}
+      revision={actions.calendarRevision}
+      programs={programs}
+      cycles={cycleData.data ?? []}
+      filters={preferences.appliedFilters}
+      dateRange={preferences.dateRange}
+      canWrite={canWriteSessions}
+      actions={actions}
+      selection={selection}
+      calendarCacheRef={actions.calendarCacheRef}
+    />
+  );
 
   const addSessionAction = canWriteSessions ? (
     <Button onClick={() => actions.add({ programId: selection.selectedProgram?.id })}>+ Add</Button>

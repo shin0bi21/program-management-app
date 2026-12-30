@@ -18,7 +18,7 @@ export default function useTaskCalendarData(
   filters: TaskFilters,
   calendarCacheRef: ReturnType<typeof useTaskActions>['calendarCacheRef'],
   ready = true,
-  dateRange?: DateRange | null,
+  dateRange?: DateRange,
 ) {
   const loadRange = useCallback((range: DateRange, signal: AbortSignal) => (
     getTasksCalendarData(filters, range, { signal })
@@ -28,8 +28,8 @@ export default function useTaskCalendarData(
     load: loadRange,
     getRowId: task => task.staffId,
     getRange: getTaskRange,
-    enabled: ready && Boolean(dateRange),
-    rangeKey: dateRange ? `${dateRange.start}:${dateRange.end}` : '',
+    ready,
+    dateRange,
     resetKey: JSON.stringify(filters),
     errorMessage: 'Unable to load task calendar data',
   });

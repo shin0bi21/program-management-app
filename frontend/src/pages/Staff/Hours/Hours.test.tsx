@@ -115,17 +115,14 @@ describe('Hours', () => {
     expect(screen.queryByRole('button', { name: 'Add hours' })).not.toBeInTheDocument();
   });
 
-  it.each(['empty', 'failed'])('keeps the table available when cycles are %s', async state => {
+  it.each(['empty', 'failed'])('keeps both views available when cycles are %s', async state => {
     if (state === 'empty') vi.mocked(getCycleReferences).mockResolvedValue([]);
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycles failed'));
     renderHours();
 
-    if (state === 'empty') {
-      expect(await screen.findByText('No cycles available.')).toBeInTheDocument();
-    } else {
-      expect(await screen.findByRole('alert')).toHaveTextContent('Could not load program cycles.');
-    }
-    expect(screen.queryByTestId('hours-calendar')).not.toBeInTheDocument();
+    await waitFor(() => expect(children.calendar?.ready).toBe(true));
+    expect(children.calendar?.dateRange).toBeUndefined();
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not load program cycles.');
     act(() => pagePreferences().setView!('table'));
     expect(await screen.findByTestId('hours-table')).toBeInTheDocument();
   });
