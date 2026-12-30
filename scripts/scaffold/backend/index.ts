@@ -28,10 +28,10 @@ function main(): void {
  * @example usage('feature').includes('--dry-run') // true
  */
 function usage(group?: string): string {
-  const feature = `Create a backend feature (contract, policy, and routes, with service stubs to build like Tasks):
+  const feature = `Create a backend feature (contract, policy, service, and route stubs to build like Tasks):
   npm run --silent scaffold:backend -- feature <feature-path> <domain> [capability...] [--dry-run]
   Example: npm run --silent scaffold:backend -- feature admin/budgets budget table calendar --dry-run`;
-  const capability = `Create a capability folder (contract and routes, with a service stub) under a backend feature:
+  const capability = `Create a capability folder (routes, with contract and service stubs) under a backend feature:
   npm run --silent scaffold:backend -- capability <feature-path> <domain> <capability> [--dry-run]
   Example: npm run --silent scaffold:backend -- capability admin/budgets budget dashboard --dry-run`;
   const mutations = `Print an audited data-service mutation outline:

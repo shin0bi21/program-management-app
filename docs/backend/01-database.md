@@ -33,11 +33,8 @@ backend/db/schema/migrations/2026-12-28_1_create_posts.sql
 
 ## Step 2: Write the Change
 
-Your change will either add a new table or edit an existing one. Follow the
-path that matches, then continue to [Step 3](#step-3-apply-the-migration):
-
-- [Add a Table](#add-a-table)
-- [Edit a Table](#edit-a-table): add a column, or rename an allowed value
+Your change will either add a new table or edit an existing one. Use the section
+that matches.
 
 ### Add a Table
 
@@ -58,8 +55,7 @@ SELECT enable_audit('public.posts');
 ```
 
 - `LIKE base_table INCLUDING ALL` adds the `created_by` and `created_at` columns.
-- `enable_audit` records every change to the table (see
-  [How Changes Are Audited](#how-changes-are-audited)).
+- `enable_audit` records every change to the table.
 
 Then fill in your columns:
 
@@ -77,8 +73,6 @@ Then fill in your columns:
 5. **Use the right type for dates:** `DATE` for calendar dates, `TIME` for clock
    times, and `TIMESTAMPTZ` for moments something happened.
 6. **Index** the foreign keys and columns you filter by.
-
-Once your migration file is complete, continue to Step 3.
 
 ### Edit a Table
 
@@ -112,8 +106,6 @@ ALTER TABLE time_entries
 ```
 
 Find the constraint's name in the migration that created it.
-
-Once your migration file is complete, continue to Step 3.
 
 ## Step 3: Apply the Migration
 

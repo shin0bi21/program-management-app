@@ -17,7 +17,7 @@ Make a backend change in this order:
 
 1. Define the contract: stored data, who may act on which records, API shapes,
    and expected failures.
-2. Scaffold the feature or capability (see [below](#scaffold-a-feature-owner)).
+2. Scaffold the feature or capability with `npm run scaffold:backend`.
 3. [Change the database](01-database.md).
 4. [Add permissions and policies](02-permissions-and-policies.md).
 5. [Write the service](03-services.md).
@@ -92,6 +92,7 @@ files. Its help is the command reference:
 npm run --silent scaffold:backend -- --help
 ```
 
-Generated files are stubs: services throw until built, and each file names the
-Tasks file to build it like. Fill them by working through steps 3–8 of the flow.
+Unfinished parts throw until built and fail lint, and each stub names the Tasks
+file to build it like. Define the contract stub first, then fill in the rest by
+working through steps 3–8 of the flow.
 Outlines assume a signed-in actor and a UUID primary key.
