@@ -1,18 +1,25 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AuthSession, AuthMessage } from '../../../backend/src/features/auth/contracts/auth.schemas';
 import { ApiError, NetworkError } from '../http/errors';
 import queryClient from '../query/queryClient';
-import { getSession, logout } from './api/auth.api';
-import { authSession, createAuthSession, useAuth } from './session';
+import { authSession, useAuth } from './session';
 
-vi.mock('./api/auth.api', () => ({ getSession: vi.fn(), logout: vi.fn() }));
+const { getSession, logout } = vi.hoisted(() => ({
+  getSession: vi.fn<() => Promise<AuthSession>>(),
+  logout: vi.fn<() => Promise<AuthMessage>>(),
+}));
+
+vi.mock('./api/auth.api', () => ({ getSession, logout }));
 
 const user = { id: 'user-1', firstName: 'Test', lastName: 'User', email: 'test@example.com' };
-const session = { user, role: 'staff', permissions: ['read:accounts'] };
+const session: AuthSession = { user, role: 'staff', permissions: ['read:accounts'] };
 const unauthorized = new ApiError(401, 'Please sign in to continue.');
 
 describe('authSession', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
+    logout.mockResolvedValue({ message: 'Logged out' });
+    await authSession.logout();
     vi.resetAllMocks();
     localStorage.clear();
     queryClient.clear();
@@ -21,38 +28,38 @@ describe('authSession', () => {
   afterEach(() => queryClient.clear());
 
   it('loads the signed-in account from the server', async () => {
-    vi.mocked(getSession).mockResolvedValue(session);
-    const store = createAuthSession();
-    expect(store.getSnapshot()).toMatchObject({ user: null, loading: true });
+    getSession.mockResolvedValue(session);
+    const freshSession = await importFreshSession();
+    expect(freshSession.getSnapshot()).toMatchObject({ user: null, loading: true });
 
-    await store.load();
+    await freshSession.load();
 
-    expect(store.getSnapshot()).toEqual({ ...session, prompting: false, loading: false });
+    expect(freshSession.getSnapshot()).toEqual({ ...session, prompting: false, loading: false });
   });
 
   it.each([
     ['nobody is signed in', unauthorized],
     ['the server is unreachable', new NetworkError()],
   ])('finishes loading signed out when %s', async (_scenario, error) => {
-    vi.mocked(getSession).mockRejectedValue(error);
-    const store = createAuthSession();
+    getSession.mockRejectedValue(error);
+    const freshSession = await importFreshSession();
+    expect(freshSession.getSnapshot().loading).toBe(true);
 
-    await store.load();
+    await freshSession.load();
 
-    expect(store.getSnapshot()).toMatchObject({ user: null, loading: false });
+    expect(freshSession.getSnapshot()).toMatchObject({ user: null, loading: false });
   });
 
   it('keeps a sign-in that finishes before the first check does', async () => {
     let rejectCheck!: (error: unknown) => void;
-    vi.mocked(getSession).mockReturnValue(new Promise((_resolve, reject) => { rejectCheck = reject; }));
-    const store = createAuthSession();
-    const loading = store.load();
+    getSession.mockReturnValue(new Promise((_resolve, reject) => { rejectCheck = reject; }));
+    const loading = authSession.load();
 
-    store.completeSignIn(session);
+    authSession.completeSignIn(session);
     rejectCheck(unauthorized);
     await loading;
 
-    expect(store.getSnapshot().user).toEqual(user);
+    expect(authSession.getSnapshot().user).toEqual(user);
   });
 
   it.each([
@@ -60,88 +67,90 @@ describe('authSession', () => {
     ['newer', [1, 0]],
   ])('shows the newest check when the %s one answers first', async (_scenario, order) => {
     const newest = { ...session, user: { ...user, id: 'user-2' } };
-    const answers: ((value: typeof session) => void)[] = [];
-    vi.mocked(getSession).mockImplementation(() => new Promise(resolve => { answers.push(resolve); }));
-    const store = createAuthSession();
-    const checks = [store.load(), store.load()];
+    const answers: ((value: AuthSession) => void)[] = [];
+    getSession.mockImplementation(() => new Promise(resolve => { answers.push(resolve); }));
+    const checks = [authSession.load(), authSession.load()];
 
     for (const index of order) {
       answers[index]!([session, newest][index]!);
       await checks[index];
     }
 
-    expect(store.getSnapshot().user?.id).toBe('user-2');
+    expect(authSession.getSnapshot().user?.id).toBe('user-2');
   });
 
   it('ignores a check still running at logout', async () => {
-    let answer!: (value: typeof session) => void;
-    vi.mocked(getSession).mockReturnValue(new Promise(resolve => { answer = resolve; }));
-    const store = signedInStore();
-    const checking = store.load();
+    let answer!: (value: AuthSession) => void;
+    getSession.mockReturnValue(new Promise(resolve => { answer = resolve; }));
+    logout.mockResolvedValue({ message: 'Logged out' });
+    authSession.completeSignIn(session);
+    const checking = authSession.load();
 
-    await store.logout();
+    await authSession.logout();
     answer(session);
     await checking;
 
-    expect(store.getSnapshot().user).toBeNull();
+    expect(authSession.getSnapshot().user).toBeNull();
   });
 
   it('shares one pending sign-in prompt across concurrent callers and resolves on completeSignIn', async () => {
-    const store = signedInStore();
+    authSession.completeSignIn(session);
     const listener = vi.fn();
-    store.subscribe(listener);
+    const unsubscribe = authSession.subscribe(listener);
 
-    const first = store.requestSignIn();
-    const second = store.requestSignIn();
-    expect(second).toBe(first);
-    expect(store.getSnapshot().prompting).toBe(true);
-    expect(listener).toHaveBeenCalledOnce();
+    try {
+      const first = authSession.requestSignIn();
+      const second = authSession.requestSignIn();
+      expect(second).toBe(first);
+      expect(authSession.getSnapshot().prompting).toBe(true);
+      expect(listener).toHaveBeenCalledOnce();
 
-    store.completeSignIn({ ...session, permissions: ['read:tasks'] });
+      authSession.completeSignIn({ ...session, permissions: ['read:tasks'] });
 
-    await expect(Promise.all([first, second])).resolves.toEqual([undefined, undefined]);
-    expect(store.getSnapshot()).toMatchObject({ permissions: ['read:tasks'], prompting: false });
+      await expect(Promise.all([first, second])).resolves.toEqual([undefined, undefined]);
+      expect(authSession.getSnapshot()).toMatchObject({ permissions: ['read:tasks'], prompting: false });
+    } finally {
+      unsubscribe();
+    }
   });
 
   it('rejects instead of prompting when nobody is signed in', async () => {
-    vi.mocked(getSession).mockRejectedValue(unauthorized);
-    const store = createAuthSession();
-    await store.load();
-
-    await expect(store.requestSignIn()).rejects.toThrow('Authentication required');
-    expect(store.getSnapshot().prompting).toBe(false);
+    await expect(authSession.requestSignIn()).rejects.toThrow('Authentication required');
+    expect(authSession.getSnapshot().prompting).toBe(false);
   });
 
   it('rejects every waiting request on logout', async () => {
-    const store = signedInStore();
+    logout.mockResolvedValue({ message: 'Logged out' });
+    authSession.completeSignIn(session);
     const waiting = Promise.allSettled([
-      store.requestSignIn(),
-      store.requestSignIn(new AbortController().signal),
+      authSession.requestSignIn(),
+      authSession.requestSignIn(new AbortController().signal),
     ]);
 
-    await store.logout();
+    await authSession.logout();
 
     expect(await waiting).toEqual([
       { status: 'rejected', reason: new Error('Re-authentication was cancelled.') },
       { status: 'rejected', reason: new Error('Re-authentication was cancelled.') },
     ]);
-    expect(store.getSnapshot().prompting).toBe(false);
+    expect(authSession.getSnapshot().prompting).toBe(false);
   });
 
   it('never releases waiting requests or cached data to a different account', async () => {
-    const store = signedInStore();
+    authSession.completeSignIn(session);
     queryClient.setQueryData(['private', 'user-1'], 'private data');
-    const waiting = store.requestSignIn();
+    const waiting = authSession.requestSignIn();
     const rejection = expect(waiting).rejects.toThrow('Re-authentication was cancelled.');
 
-    store.completeSignIn({ ...session, user: { ...user, id: 'user-2' } });
+    authSession.completeSignIn({ ...session, user: { ...user, id: 'user-2' } });
 
     await rejection;
     expect(queryClient.getQueryData(['private', 'user-1'])).toBeUndefined();
-    expect(store.getSnapshot().user?.id).toBe('user-2');
+    expect(authSession.getSnapshot().user?.id).toBe('user-2');
   });
 
   it('clears the account and private cache after logout', async () => {
+    logout.mockResolvedValue({ message: 'Logged out' });
     authSession.completeSignIn(session);
     queryClient.setQueryData(['private', 'user-1'], 'private data');
 
@@ -157,17 +166,17 @@ describe('authSession', () => {
   });
 
   it('stays signed in when the server cannot confirm the logout', async () => {
-    vi.mocked(logout).mockRejectedValue(new NetworkError());
-    const store = signedInStore();
+    logout.mockRejectedValue(new NetworkError());
+    authSession.completeSignIn(session);
 
-    await expect(store.logout()).rejects.toThrow(NetworkError);
+    await expect(authSession.logout()).rejects.toThrow(NetworkError);
 
-    expect(store.getSnapshot().user).toEqual(user);
+    expect(authSession.getSnapshot().user).toEqual(user);
   });
 
   it('re-checks the session when another tab signs in or out', async () => {
     authSession.completeSignIn(session);
-    vi.mocked(getSession).mockRejectedValue(unauthorized);
+    getSession.mockRejectedValue(unauthorized);
     render(<AuthProbe />);
 
     act(() => {
@@ -178,19 +187,23 @@ describe('authSession', () => {
   });
 
   it('keeps the account on screen when a re-check cannot reach the server', async () => {
-    vi.mocked(getSession).mockRejectedValue(new NetworkError());
-    const store = signedInStore();
+    getSession.mockRejectedValue(new NetworkError());
+    authSession.completeSignIn(session);
 
-    await store.load();
+    await authSession.load();
 
-    expect(store.getSnapshot().user).toEqual(user);
+    expect(authSession.getSnapshot().user).toEqual(user);
   });
 });
 
-function signedInStore() {
-  const store = createAuthSession();
-  store.completeSignIn(session);
-  return store;
+/**
+ * Loads a fresh module evaluation so unbooted `loading: true` state can be observed independently of test order.
+ * @example const freshSession = await importFreshSession();
+ */
+async function importFreshSession() {
+  vi.resetModules();
+  const module = await import('./session');
+  return module.authSession;
 }
 
 function AuthProbe() {
