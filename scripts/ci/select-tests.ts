@@ -185,10 +185,9 @@ export function selectTests(files: string[], { baseRef = 'develop' }: TestSelect
     // Documentation changes do not need application runners.
     if (file.startsWith('docs/') || file.endsWith('.md')) continue;
 
-    // Deployment inputs require a deploy rehearsal, both image builds, and Compose validation.
+    // Deployment inputs require the deploy tests, both image builds, and Compose validation.
     if (file.startsWith('scripts/deploy/') || file === '.github/workflows/deploy.yml'
-      || file === 'scripts/ci/test-deploy.sh' || file === 'scripts/ci/rehearse-deploy.sh'
-      || file === 'docker-compose.prod.yml' || file === 'nginx.conf') {
+      || file === 'scripts/ci/test-deploy.sh' || file === 'docker-compose.prod.yml' || file === 'nginx.conf') {
       plan.deploy = true;
       plan.static = true;
       plan.backendImage = true;
