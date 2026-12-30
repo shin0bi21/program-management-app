@@ -22,7 +22,7 @@ describe('useHoursModal', () => {
     const { result } = renderHook(() => useHoursModal({ entry }));
 
     await act(() => result.current.register('date').onChange({ target: { name: 'date', value: '2026-08-20' }, type: 'change' }));
-    act(() => result.current.selectCategory('session'));
+    await act(() => result.current.selectCategory('session'));
     await act(() => result.current.handleSubmit(input => onSave(input))());
 
     expect(onSave).toHaveBeenCalledExactlyOnceWith({
