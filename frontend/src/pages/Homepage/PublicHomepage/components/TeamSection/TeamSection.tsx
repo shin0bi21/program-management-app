@@ -1,51 +1,30 @@
-import { useEffect, useState } from 'react';
-import { apiUrl } from '../../../../../http/transport';
-import { getPublicHomepageTeam } from '../../api/publicHomepage.api';
+import Button from '../../../../../common/components/Button/Button';
 import ResourceCard from '../ResourceCard/ResourceCard';
+import type { HomepageTeamMember } from '../../../../../../../backend/src/features/homepage/common/contracts/public.schemas';
 import './TeamSection.css';
 
-type TeamCard = {
-  userId: string;
-  name: string;
-  role: string;
-  badge?: string;
-  education?: string;
-  school?: string;
-  imageSrc: string;
-  imageMobileSrc?: string;
-  bio: string;
-};
+interface TeamSectionProps {
+  members: HomepageTeamMember[];
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
+}
 
 /**
- * Displays the staff profile cards loaded from `staff_profiles` and `users.photo_file_id`.
- * @example <TeamSection />
+ * Lists public staff profiles as cards with loading and retryable error states.
+ * The section is hidden once loading finishes with no staff to show.
+ * @param props.members - Public staff profiles in display order.
+ * @param props.error - Shows an inline retry message in place of the profiles.
+ * @param props.onRetry - Retries the staff request when provided.
+ * @example <TeamSection members={members} loading={false} error={null} onRetry={refresh} />
  */
-export default function TeamSection() {
-  const [team, setTeam] = useState<TeamCard[]>([]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    getPublicHomepageTeam({ signal: controller.signal })
-      .then(({ members }) => {
-        setTeam(members.map(member => ({
-          userId: member.userId,
-          name: member.name,
-          role: member.role,
-          badge: member.badge ?? undefined,
-          education: member.education ?? undefined,
-          school: member.school ?? undefined,
-          imageSrc: member.imageUrl ? apiUrl(member.imageUrl) : '',
-          imageMobileSrc: member.mobileUrl ? apiUrl(member.mobileUrl) : undefined,
-          bio: member.bio ?? '',
-        })));
-      })
-      .catch(() => {
-        // Leave the team list empty if the public endpoint is temporarily unavailable.
-      });
-    return () => controller.abort();
-  }, []);
-
-  if (!team.length) return null;
+export default function TeamSection({
+  members,
+  loading = false,
+  error = null,
+  onRetry,
+}: TeamSectionProps) {
+  if (!members.length && !loading && !error) return null;
 
   return (
     <section id="team" className="resources-section" aria-labelledby="resources-section-title">
@@ -55,11 +34,34 @@ export default function TeamSection() {
             <h2 id="resources-section-title" className="section-title">Meet our team</h2>
           </div>
         </div>
-        <div className="resource-cards-grid" role="list" aria-labelledby="resources-section-title">
-          {team.map((resource) => (
-            <ResourceCard key={resource.userId} {...resource} />
-          ))}
-        </div>
+        {loading && <p className="section-status" role="status">Loading team…</p>}
+        {error && (
+          <div className="section-request-error" role="alert">
+            <span>Our team couldn’t load.</span>
+            {onRetry && (
+              <Button size="sm" variant="secondary" onClick={onRetry}>
+                Retry
+              </Button>
+            )}
+          </div>
+        )}
+        {members.length > 0 && (
+          <div className="resource-cards-grid" role="list" aria-labelledby="resources-section-title">
+            {members.map(member => (
+              <ResourceCard
+                key={member.userId}
+                name={member.name}
+                role={member.role}
+                bio={member.bio ?? ''}
+                badge={member.badge ?? undefined}
+                education={member.education ?? undefined}
+                school={member.school ?? undefined}
+                imageSrc={member.imageUrl ?? undefined}
+                imageMobileSrc={member.mobileUrl ?? undefined}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

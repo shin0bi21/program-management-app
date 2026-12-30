@@ -48,7 +48,7 @@ function formatAgeRange(minAge: number | null, maxAge: number | null) {
  */
 function UpcomingSessions({ sessions }: Pick<HomepageProgram, 'sessions'>) {
   if (sessions.length === 0) {
-    return <p className="program-empty">No upcoming sessions scheduled.</p>;
+    return <p className="section-status">No upcoming sessions scheduled.</p>;
   }
 
   return (

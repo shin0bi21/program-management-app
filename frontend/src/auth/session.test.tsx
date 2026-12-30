@@ -50,6 +50,21 @@ describe('authSession', () => {
     expect(freshSession.getSnapshot()).toMatchObject({ user: null, loading: false });
   });
 
+  it('keeps public requests running when the check finds nobody signed in', async () => {
+    let finishRequest!: (value: string) => void;
+    const request = queryClient.fetchQuery({
+      queryKey: ['public'],
+      queryFn: () => new Promise<string>(resolve => { finishRequest = resolve; }),
+    });
+    getSession.mockRejectedValue(unauthorized);
+
+    await authSession.load();
+    finishRequest('public data');
+    await request;
+
+    expect(queryClient.getQueryData(['public'])).toBe('public data');
+  });
+
   it('keeps a sign-in that finishes before the first check does', async () => {
     let rejectCheck!: (error: unknown) => void;
     getSession.mockReturnValue(new Promise((_resolve, reject) => { rejectCheck = reject; }));
