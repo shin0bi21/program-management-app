@@ -11,16 +11,18 @@ vi.mock('../../../../../common/features/referenceData/api/referenceData.api', ()
 
 const schoolId = '00000000-0000-4000-8000-000000000001';
 const addressId = '00000000-0000-4000-8000-000000000002';
+const secondAddressId = '00000000-0000-4000-8000-000000000004';
 const contactId = '00000000-0000-4000-8000-000000000003';
-const wrapper = () => createQueryClientWrapper(createTestQueryClient());
 
 describe('useYouthModal', () => {
-  it('submits the narrow profile input', async () => {
+  it('starts from the saved profile and submits every field', async () => {
     const profile = makeYouthProfile({
       firstName: 'Jamie',
       lastName: 'Test',
+      dateOfBirth: '2012-08-19',
       schoolId,
-      addresses: [{ id: addressId, address: '123 Main Street' }],
+      addresses: [{ id: addressId, address: '123 Main Street' }, { id: secondAddressId, address: '456 Queen Street' }],
+      contacts: [{ id: contactId, phoneNumber: '4165550100', type: 'parent' }],
     });
     const onSave = vi.fn().mockResolvedValue(undefined);
     const { result } = renderHook(() => useYouthModal({ youthData: profile }), { wrapper: wrapper() });
@@ -30,10 +32,10 @@ describe('useYouthModal', () => {
     expect(onSave).toHaveBeenCalledExactlyOnceWith({
       firstName: 'Jamie',
       lastName: 'Test',
-      dateOfBirth: null,
+      dateOfBirth: '2012-08-19',
       schoolId,
-      addresses: [{ id: addressId, address: '123 Main Street' }],
-      contacts: [],
+      addresses: [{ id: addressId, address: '123 Main Street' }, { id: secondAddressId, address: '456 Queen Street' }],
+      contacts: [{ id: contactId, phoneNumber: '4165550100', type: 'parent' }],
     });
   });
 
@@ -49,15 +51,8 @@ describe('useYouthModal', () => {
 
     expect(onSave).toHaveBeenCalledExactlyOnceWith({ contacts: [{ id: contactId, phoneNumber: '4165550100', type: 'parent' }] });
   });
-
-  it('stops before saving when a saved contact loses its phone number', async () => {
-    const profile = makeYouthProfile({ contacts: [{ id: contactId, phoneNumber: '', type: 'parent' }] });
-    const onSave = vi.fn();
-    const { result } = renderHook(() => useYouthModal({ youthData: profile }), { wrapper: wrapper() });
-
-    await act(() => result.current.handleSubmit(input => onSave(input))());
-
-    expect(onSave).not.toHaveBeenCalled();
-    expect(result.current.errors.contacts?.[0]?.phoneNumber?.message).toBe('Contact phone number is required');
-  });
 });
+
+function wrapper() {
+  return createQueryClientWrapper(createTestQueryClient());
+}

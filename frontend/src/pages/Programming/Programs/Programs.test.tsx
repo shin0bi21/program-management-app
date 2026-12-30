@@ -94,6 +94,7 @@ describe('Programs', () => {
     act(() => children.table!.onProgramSelect!(program));
 
     expect(children.overview?.program).toBe(program);
+    expect(children.table?.selectedProgramId).toBe(program.id);
   });
 
   // Commands and dialogs.
@@ -106,7 +107,7 @@ describe('Programs', () => {
     expect(await screen.findByText(cycle.title)).toBeInTheDocument();
   });
 
-  it('updates the selected program overview after editing', async () => {
+  it('shows the saved program in its overview', async () => {
     const saved = { ...program, title: 'Updated Skills' };
     vi.mocked(setProgram).mockResolvedValue(saved);
     renderPage();
@@ -114,27 +115,10 @@ describe('Programs', () => {
     act(() => children.table!.onProgramSelect!(program));
     act(() => children.table!.actions.editProgram(program));
 
-    expect(screen.getByRole('textbox', { name: 'Program Title' })).toHaveValue(program.title);
     await screen.findByLabelText('Session');
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(children.overview?.program).toBe(saved));
-    expect(children.table?.selectedProgramId).toBe(saved.id);
-  });
-
-  it('refreshes the program list after creation', async () => {
-    vi.mocked(setProgram).mockResolvedValue({ ...program, id: 'program-2' });
-    const { queryClient } = renderPage();
-    await screen.findByTestId('program-table');
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
-    expect(screen.queryByRole('button', { name: 'Manage Cycles' })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: '+ Add Program' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Program Title' }), { target: { value: 'New program' } });
-    fireEvent.click(await screen.findByLabelText('Session'));
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'table'] }));
   });
 });
 

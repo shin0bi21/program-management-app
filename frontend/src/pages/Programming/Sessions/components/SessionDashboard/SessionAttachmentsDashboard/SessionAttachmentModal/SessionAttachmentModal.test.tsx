@@ -47,14 +47,10 @@ describe('SessionAttachmentModal', () => {
     }));
   });
 
-  it('hides the file input when editing attachment metadata', async () => {
-    const onSave = vi.fn<ComponentProps<typeof SessionAttachmentModal>['onSave']>().mockResolvedValue(undefined);
-    renderOpenModal(SessionAttachmentModal, { queryKey, session, attachment, onSave });
+  it('hides the file input when editing attachment metadata', () => {
+    renderOpenModal(SessionAttachmentModal, { queryKey, session, attachment, onSave: vi.fn() });
 
+    expect(screen.getByLabelText('Title')).toHaveValue('Workshop photo');
     expect(screen.queryByLabelText('File')).not.toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Renamed photo' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
   });
 });

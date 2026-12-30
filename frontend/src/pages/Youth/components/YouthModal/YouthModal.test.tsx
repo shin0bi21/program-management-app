@@ -9,8 +9,6 @@ import { setSchool } from '../../../../common/features/SchoolModal/api/schoolMod
 import YouthModal from './YouthModal';
 
 const newSchoolId = '00000000-0000-4000-8000-000000000001';
-const firstAddressId = '00000000-0000-4000-8000-000000000002';
-const secondAddressId = '00000000-0000-4000-8000-000000000003';
 
 const authState = vi.hoisted(() => ({
   permissions: ['write:schools'] as string[],
@@ -34,104 +32,69 @@ describe('YouthModal', () => {
     authState.permissions = ['write:schools'];
   });
 
-  describe('rendering', () => {
-    it('shows only the primary contact section in contact mode', () => {
-      renderModal({ youthData: makeYouthProfile(), mode: 'contact' });
-
-      expect(screen.getByRole('group', { name: 'Primary Contact (optional)' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
-      expect(screen.queryByRole('group', { name: 'General Information' })).not.toBeInTheDocument();
-      expect(screen.queryByLabelText(/Address/)).not.toBeInTheDocument();
-      expect(screen.queryByLabelText('School')).not.toBeInTheDocument();
-      expect(screen.getByLabelText(/Phone Number/)).toBeInTheDocument();
-      expect(screen.getByLabelText(/Relationship/)).toBeInTheDocument();
-    });
-
-    it('pre-fills first and last name when editing', () => {
-      renderModal({ youthData: makeYouthProfile({ firstName: 'Jordan', lastName: 'Smith', dateOfBirth: '2012-08-19' }) });
-      expect(screen.getByDisplayValue('Jordan')).toBeInTheDocument();
-      expect(screen.getByDisplayValue('Smith')).toBeInTheDocument();
-    });
-
-    it('shows an existing account email as read-only in account mode', () => {
-      renderModal({ inviteYouth: true, youthData: makeYouthProfile({ account: { email: 'youth@example.com', status: 'active' } }) });
-      expect(screen.getByLabelText('Login Email')).toHaveValue('youth@example.com');
-      expect(screen.getByLabelText('Login Email')).toBeDisabled();
-    });
-
-    it('offers school creation only with school write permission', async () => {
-      const { unmount } = renderModal();
-      await openSchoolChoices();
-      expect(screen.getByRole('button', { name: '+ Add school' })).toBeInTheDocument();
-      unmount();
-
-      authState.permissions = [];
-      renderModal();
-      await openSchoolChoices();
-      expect(screen.queryByRole('button', { name: '+ Add school' })).not.toBeInTheDocument();
-    });
-
-    it('shows edit and delete actions on each school option for writers', async () => {
-      vi.mocked(getSchoolReferences).mockResolvedValue([{ id: 'school-1', name: 'Central High' }]);
-      renderModal();
-      await openSchoolChoices();
-
-      expect(screen.getByRole('button', { name: 'Edit Central High' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Delete Central High' })).toBeInTheDocument();
-    });
-
-    it('includes the newly saved school in the youth submission', async () => {
-      vi.mocked(setSchool).mockResolvedValue({ id: newSchoolId, name: 'New School' });
-      renderModal();
-      fillRequiredFields();
-
-      await openSchoolChoices();
-      fireEvent.click(screen.getByRole('button', { name: '+ Add school' }));
-      fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: 'New School' } });
-      submitForm();
-
-      await screen.findByRole('heading', { name: 'Add Youth Profile' }, { timeout: 2000 });
-      submitForm();
-
-      await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ schoolId: newSchoolId })));
+  it('includes login email when inviting during youth creation', async () => {
+    renderModal({ inviteYouth: true });
+    fillRequiredFields();
+    fireEvent.change(screen.getByLabelText('Login Email'), { target: { value: 'new-youth@example.com' } });
+    submitForm();
+    await waitFor(() => {
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ email: 'new-youth@example.com' }));
     });
   });
 
-  describe('interactions', () => {
-    it('marks the birth date optional', () => {
-      renderModal();
-      expect(screen.getByLabelText('Date of Birth (optional)')).not.toBeRequired();
-    });
+  it('shows only the primary contact section in contact mode', () => {
+    renderModal({ youthData: makeYouthProfile(), mode: 'contact' });
+
+    expect(screen.getByRole('group', { name: 'Primary Contact (optional)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'General Information' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Address/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('School')).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/Phone Number/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/Relationship/)).toBeInTheDocument();
   });
 
-  describe('submissions', () => {
-    it('preserves every address ID when editing', async () => {
-      renderModal({ youthData: makeYouthProfile({
-        addresses: [
-          { id: firstAddressId, address: '123 Main Street' },
-          { id: secondAddressId, address: '456 Queen Street' },
-        ],
-      }) });
-      fireEvent.change(screen.getAllByLabelText('Address (optional)')[0], { target: { value: '789 King Street' } });
-      submitForm();
+  it('shows an existing account email as read-only in account mode', () => {
+    renderModal({ inviteYouth: true, youthData: makeYouthProfile({ account: { email: 'youth@example.com', status: 'active' } }) });
+    expect(screen.getByLabelText('Login Email')).toHaveValue('youth@example.com');
+    expect(screen.getByLabelText('Login Email')).toBeDisabled();
+  });
 
-      await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
-        addresses: [
-          { id: firstAddressId, address: '789 King Street' },
-          { id: secondAddressId, address: '456 Queen Street' },
-        ],
-      })));
-    });
+  it('offers school creation only with school write permission', async () => {
+    const { unmount } = renderModal();
+    await openSchoolChoices();
+    expect(screen.getByRole('button', { name: '+ Add school' })).toBeInTheDocument();
+    unmount();
 
-    it('includes login email when inviting during youth creation', async () => {
-      renderModal({ inviteYouth: true });
-      fillRequiredFields();
-      fireEvent.change(screen.getByLabelText('Login Email'), { target: { value: 'new-youth@example.com' } });
-      submitForm();
-      await waitFor(() => {
-        expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ email: 'new-youth@example.com' }));
-      });
-    });
+    authState.permissions = [];
+    renderModal();
+    await openSchoolChoices();
+    expect(screen.queryByRole('button', { name: '+ Add school' })).not.toBeInTheDocument();
+  });
+
+  it('shows edit and delete actions on each school option for writers', async () => {
+    vi.mocked(getSchoolReferences).mockResolvedValue([{ id: 'school-1', name: 'Central High' }]);
+    renderModal();
+    await openSchoolChoices();
+
+    expect(screen.getByRole('button', { name: 'Edit Central High' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete Central High' })).toBeInTheDocument();
+  });
+
+  it('includes the newly saved school in the youth submission', async () => {
+    vi.mocked(setSchool).mockResolvedValue({ id: newSchoolId, name: 'New School' });
+    renderModal();
+    fillRequiredFields();
+
+    await openSchoolChoices();
+    fireEvent.click(screen.getByRole('button', { name: '+ Add school' }));
+    fireEvent.change(screen.getByLabelText('School Name *'), { target: { value: 'New School' } });
+    submitForm();
+
+    await screen.findByRole('heading', { name: 'Add Youth Profile' }, { timeout: 2000 });
+    submitForm();
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ schoolId: newSchoolId })));
   });
 });
 

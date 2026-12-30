@@ -58,6 +58,20 @@ describe('SignUpLeadModal', () => {
     ]);
   });
 
+  it('submits the selected enrollment and names it in the success message', async () => {
+    const onSave = vi.fn<ComponentProps<typeof SignUpLeadModal>['onSave']>().mockResolvedValue(undefined);
+    renderOpenModal(SignUpLeadModal, { queryKey: LEAD_SIGNUP_COHORTS_QUERY_KEY, lead, onSave });
+    const picker = screen.getByRole('combobox', { name: 'Program and cycle enrollment' });
+
+    await waitFor(() => expect(picker).toBeEnabled());
+    fireEvent.click(picker);
+    fireEvent.click(screen.getByRole('option', { name: /Future Ready/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('Youth profile successfully created and added to Future Ready - Summer 2026.')).toBeVisible();
+    expect(onSave).toHaveBeenCalledExactlyOnceWith({ programId: programCycle.programId, cycleId: programCycle.cycleId });
+  });
+
   it('explains that no program cycles match the youth age', async () => {
     const user = {
       ...lead,
@@ -72,20 +86,6 @@ describe('SignUpLeadModal', () => {
     expect(screen.getByText(
       'No program cycles match this youth’s age. Create the profile now and manage enrollment later.',
     )).toBeInTheDocument();
-  });
-
-  it('submits the selected enrollment and names it in the success message', async () => {
-    const onSave = vi.fn<ComponentProps<typeof SignUpLeadModal>['onSave']>().mockResolvedValue(undefined);
-    renderOpenModal(SignUpLeadModal, { queryKey: LEAD_SIGNUP_COHORTS_QUERY_KEY, lead, onSave });
-    const picker = screen.getByRole('combobox', { name: 'Program and cycle enrollment' });
-
-    await waitFor(() => expect(picker).toBeEnabled());
-    fireEvent.click(picker);
-    fireEvent.click(screen.getByRole('option', { name: /Future Ready/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(await screen.findByText('Youth profile successfully created and added to Future Ready - Summer 2026.')).toBeVisible();
-    expect(onSave).toHaveBeenCalledExactlyOnceWith({ programId: programCycle.programId, cycleId: programCycle.cycleId });
   });
 
   it('completes signup when optional program assignments fail to load', async () => {

@@ -70,3 +70,23 @@ Test loaded data through the screen that shows it: mock the API function and let
 the real hook run, so the test covers the request, loading, failure, and retry
 together. A hook that only loads data doesn't need its own test. Give a hook its
 own test when it adds logic, such as saving, paging, or preferences.
+
+For a save, each layer checks its own part:
+
+- **Modal hook:** one submit that includes every field, and any form logic of its
+  own, such as clearing the category when the program changes. The schema owns the
+  field rules, so don't test them again here.
+- **Modal:** only what needs the screen, such as choosing a file or recovering when
+  its choices fail to load.
+- **Action hook:** the request it sends, and the table rows and reloads after it.
+- **Page:** each connection it makes, once. For example, a save shows in the
+  selected dashboard, or in the row when the page has no dashboard.
+
+Open the app's real menus and modals and click them by label. A page test may
+stand in for a whole table, calendar, or dashboard that has its own test.
+
+Keep every test file in the same order: shared data, mocks, and setup at the top,
+then the tests, then helper functions at the bottom. Order the tests the way the
+feature runs: loading, display, create, edit, delete, then failures and cleanup.
+Backend route tests follow the order in
+[Backend Testing](../../backend/06-testing.md).

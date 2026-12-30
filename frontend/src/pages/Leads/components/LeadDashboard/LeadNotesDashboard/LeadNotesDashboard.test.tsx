@@ -80,6 +80,30 @@ describe('LeadNotesDashboard', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
+  it('opens the selected note with its saved text and author', async () => {
+    render(<LeadNotesDashboard queryKey={LEADS_QUERY_KEY} lead={lead} canWrite />);
+
+    expect(await screen.findByText('Follow-up')).toBeInTheDocument();
+    expect(screen.queryByText(existingNote.details)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'View follow-up note' }));
+    expect(screen.getByRole('heading', { name: 'Follow-up Note' })).toBeInTheDocument();
+    expect(screen.getByText(existingNote.details)).toBeInTheDocument();
+    expect(screen.getByText(existingNote.createdBy)).toBeInTheDocument();
+  });
+
+  it('adds a follow-up note for a signed-up lead', async () => {
+    api.setLeadNote.mockResolvedValue({ ...existingNote, id: 'note-2', details: 'Confirmed attendance.' });
+    render(<LeadNotesDashboard queryKey={LEADS_QUERY_KEY} lead={{ ...lead, status: 'signed_up' }} canWrite />);
+
+    await screen.findByText('Follow-up');
+    fireEvent.click(screen.getByRole('button', { name: 'Add follow-up note' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Note *' }), { target: { value: 'Confirmed attendance.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('Notes (2)')).toBeInTheDocument();
+    expect(api.setLeadNote).toHaveBeenCalledExactlyOnceWith(lead.id, 'Confirmed attendance.', undefined);
+  });
+
   it('edits note details without offering category changes', async () => {
     const { queryClient } = render(<LeadNotesDashboard queryKey={LEADS_QUERY_KEY} lead={lead} canWrite />);
 
@@ -107,27 +131,13 @@ describe('LeadNotesDashboard', () => {
     expect(await screen.findByText('Notes (0)')).toBeInTheDocument();
   });
 
-  it('opens the selected note with its saved text and author', async () => {
+  it('recovers when notes fail to load', async () => {
+    api.getLeadNotes.mockRejectedValueOnce(new Error('Offline'));
     render(<LeadNotesDashboard queryKey={LEADS_QUERY_KEY} lead={lead} canWrite />);
+    expect(await screen.findByText('Follow-up notes unavailable')).toBeInTheDocument();
 
-    expect(await screen.findByText('Follow-up')).toBeInTheDocument();
-    expect(screen.queryByText(existingNote.details)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'View follow-up note' }));
-    expect(screen.getByRole('heading', { name: 'Follow-up Note' })).toBeInTheDocument();
-    expect(screen.getByText(existingNote.details)).toBeInTheDocument();
-    expect(screen.getByText(existingNote.createdBy)).toBeInTheDocument();
-  });
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
-  it('adds a follow-up note for a signed-up lead', async () => {
-    api.setLeadNote.mockResolvedValue({ ...existingNote, id: 'note-2', details: 'Confirmed attendance.' });
-    render(<LeadNotesDashboard queryKey={LEADS_QUERY_KEY} lead={{ ...lead, status: 'signed_up' }} canWrite />);
-
-    await screen.findByText('Follow-up');
-    fireEvent.click(screen.getByRole('button', { name: 'Add follow-up note' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Note *' }), { target: { value: 'Confirmed attendance.' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(await screen.findByText('Notes (2)')).toBeInTheDocument();
-    expect(api.setLeadNote).toHaveBeenCalledExactlyOnceWith(lead.id, 'Confirmed attendance.', undefined);
+    expect(await screen.findByRole('button', { name: 'View follow-up note' })).toBeInTheDocument();
   });
 });

@@ -4,10 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SessionNote } from '../../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
 import SessionAttendanceItem from './SessionAttendanceItem';
 
-vi.mock('../../../../../common/features/AttendanceStatusSelect/AttendanceStatusSelect', () => ({
-  default: () => <div aria-label="Attendance status" />,
-}));
-
 const note = {
   id: 'note-1', sessionId: 'session-1', category: 'general', categoryLabel: 'General', details: 'Checked in.',
   createdAt: '2026-08-19T17:00:00.000Z',

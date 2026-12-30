@@ -111,4 +111,14 @@ describe('SessionAttachmentsDashboard', () => {
     ));
     await waitFor(() => expect(screen.queryByText(attachment.title)).not.toBeInTheDocument());
   });
+
+  it('recovers when attachments fail to load', async () => {
+    api.getSessionAttachments.mockRejectedValueOnce(new Error('Offline')).mockResolvedValue([attachment]);
+    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite />);
+    expect(await screen.findByText('Session attachments unavailable')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByText(attachment.title)).toBeInTheDocument();
+  });
 });

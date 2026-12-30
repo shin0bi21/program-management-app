@@ -21,16 +21,6 @@ describe('HoursCycleDashboard', () => {
     vi.mocked(getHoursCycleSummaryData).mockResolvedValue(cycleSummary);
   });
 
-  it('uses the current cycle even when a completed cycle appears first', async () => {
-    renderWithQueryClient(<HoursCycleDashboard
-      {...baseProps}
-      cycles={[{ ...cycle, id: 'completed-cycle', status: 'completed' }, cycle]}
-    />);
-
-    await screen.findByText('9.00');
-    expect(getHoursCycleSummaryData).toHaveBeenCalledWith('staff-1', 'cycle-1', { signal: expect.any(AbortSignal) });
-  });
-
   it('shows loading instead of the empty-cycle message while reference lookups load', () => {
     renderWithQueryClient(<HoursCycleDashboard
       {...baseProps}
@@ -45,16 +35,6 @@ describe('HoursCycleDashboard', () => {
     expect(getHoursCycleSummaryData).not.toHaveBeenCalled();
   });
 
-  it('does not substitute a historical or upcoming cycle when none is active', () => {
-    renderWithQueryClient(<HoursCycleDashboard
-      {...baseProps}
-      cycles={[{ ...cycle, status: 'completed' }, { ...cycle, id: 'next-cycle', status: 'upcoming' }]}
-    />);
-
-    expect(screen.getByText('No current cycle is available.')).toBeInTheDocument();
-    expect(getHoursCycleSummaryData).not.toHaveBeenCalled();
-  });
-
   it('waits for shared staff context before requesting the current cycle summary', async () => {
     const { rerender } = renderWithQueryClient(<HoursCycleDashboard
       {...baseProps}
@@ -63,6 +43,16 @@ describe('HoursCycleDashboard', () => {
     expect(getHoursCycleSummaryData).not.toHaveBeenCalled();
 
     rerender(<HoursCycleDashboard {...baseProps} />);
+
+    await screen.findByText('9.00');
+    expect(getHoursCycleSummaryData).toHaveBeenCalledWith('staff-1', 'cycle-1', { signal: expect.any(AbortSignal) });
+  });
+
+  it('uses the current cycle even when a completed cycle appears first', async () => {
+    renderWithQueryClient(<HoursCycleDashboard
+      {...baseProps}
+      cycles={[{ ...cycle, id: 'completed-cycle', status: 'completed' }, cycle]}
+    />);
 
     await screen.findByText('9.00');
     expect(getHoursCycleSummaryData).toHaveBeenCalledWith('staff-1', 'cycle-1', { signal: expect.any(AbortSignal) });
@@ -80,6 +70,16 @@ describe('HoursCycleDashboard', () => {
 
     expect(await screen.findByText('6.00')).toBeInTheDocument();
     expect(getHoursCycleSummaryData).toHaveBeenLastCalledWith('staff-1', 'cycle-2', { signal: expect.any(AbortSignal) });
+  });
+
+  it('does not substitute a historical or upcoming cycle when none is active', () => {
+    renderWithQueryClient(<HoursCycleDashboard
+      {...baseProps}
+      cycles={[{ ...cycle, status: 'completed' }, { ...cycle, id: 'next-cycle', status: 'upcoming' }]}
+    />);
+
+    expect(screen.getByText('No current cycle is available.')).toBeInTheDocument();
+    expect(getHoursCycleSummaryData).not.toHaveBeenCalled();
   });
 
   it('keeps failed cycle requests distinct from empty results and retries', async () => {

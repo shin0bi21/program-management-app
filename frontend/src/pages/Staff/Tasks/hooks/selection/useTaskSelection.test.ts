@@ -12,6 +12,21 @@ const staff = [
 ];
 
 describe('useTaskSelection', () => {
+  it('preserves selected task context while staff choices are still loading', () => {
+    const task = makeTask();
+    const { result, rerender } = renderHook(
+      ({ currentStaff, ready }) => useTaskSelection({ staff: currentStaff, staffReady: ready }),
+      { initialProps: { currentStaff: [] as typeof staff, ready: false } },
+    );
+
+    act(() => result.current.selectTask(task));
+    expect(result.current.selectedTask).toEqual(task);
+
+    rerender({ currentStaff: staff, ready: true });
+    expect(result.current.selectedTask).toEqual(task);
+    expect(result.current.selectedStaff?.id).toBe('staff-1');
+  });
+
   it('selects a task and clears task state when the staff member changes directly', async () => {
     const task = makeTask();
     const { result } = renderHook(() => useTaskSelection({ staff, staffReady: true }));
@@ -62,20 +77,5 @@ describe('useTaskSelection', () => {
     await waitFor(() => expect(result.current.selectedStaffId).toBe('staff-read'));
     expect(result.current.selectedStaff?.firstName).toBe('Read');
     expect(result.current.selectedTask).toBeNull();
-  });
-
-  it('preserves selected task context while staff choices are still loading', () => {
-    const task = makeTask();
-    const { result, rerender } = renderHook(
-      ({ currentStaff, ready }) => useTaskSelection({ staff: currentStaff, staffReady: ready }),
-      { initialProps: { currentStaff: [] as typeof staff, ready: false } },
-    );
-
-    act(() => result.current.selectTask(task));
-    expect(result.current.selectedTask).toEqual(task);
-
-    rerender({ currentStaff: staff, ready: true });
-    expect(result.current.selectedTask).toEqual(task);
-    expect(result.current.selectedStaff?.id).toBe('staff-1');
   });
 });

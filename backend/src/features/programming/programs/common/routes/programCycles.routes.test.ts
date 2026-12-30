@@ -61,45 +61,6 @@ describe('Program cycle assignments', () => {
 
   const setCycles = (ids: string[], token = adminToken) => app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles`, cookies: { session: token }, payload: { cycleIds: ids } });
 
-  it('keeps the program cycle lookup ordered by newest cycle first', async () => {
-    const [firstCycle, secondCycle] = cycleIds;
-    if (!firstCycle || !secondCycle) throw new Error('Expected two seeded cycles');
-    await sql`UPDATE program_cycles SET starts_on = '2025-01-01' WHERE id = ${firstCycle}`;
-    await setCycles(cycleIds);
-
-    const response = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', cookies: { session: staffToken }, query: { programId } });
-
-    expect(response.statusCode).toBe(200);
-    expect(response.json().map((pair: { cycleId: string }) => pair.cycleId)).toEqual([secondCycle, firstCycle]);
-  });
-
-  it('removes an assignment while preserving sessions and logged hours', async () => {
-    const [firstCycle] = cycleIds;
-    if (!firstCycle) throw new Error('Expected seeded cycle');
-    await setCycles([firstCycle]);
-    const [session] = await sql<{ id: string }[]>`
-      INSERT INTO program_sessions (program_id, title, date, start_time, end_time)
-      VALUES (${programId}, 'Delete behavior', '2026-06-01', '10:00:00', '11:00:00')
-      RETURNING id
-    `;
-
-    await sql`
-      INSERT INTO program_has_categories (program_id, category_id)
-      VALUES (${programId}, 'planning_prep')
-      ON CONFLICT DO NOTHING
-    `;
-    const [hours] = await sql<{ id: string }[]>`
-      INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
-      VALUES (${staffId}, ${programId}, 'planning_prep', '2026-06-01', 1, 'Assignment history')
-      RETURNING id
-    `;
-    if (!session || !hours) throw new Error('Failed to seed session/hours');
-
-    expect((await setCycles([])).statusCode).toBe(204);
-    expect(await sql`SELECT id FROM program_sessions WHERE id = ${session.id}`).toHaveLength(1);
-    expect(await sql`SELECT id FROM time_entries WHERE id = ${hours.id}`).toHaveLength(1);
-  });
-
   it('requires write:programs for assignment management while staff retain enrollment and session capabilities', async () => {
     const [firstCycle] = cycleIds;
     if (!firstCycle) throw new Error('Expected seeded cycle');
@@ -130,20 +91,6 @@ describe('Program cycle assignments', () => {
     expect((await app.inject({ method: 'POST', url: '/api/sessions', cookies: { session: reader }, payload: {} })).statusCode).toBe(403);
   });
 
-  it('replaces the checked set and preserves existing pairs and unrelated program fields', async () => {
-    const [firstCycle] = cycleIds;
-    if (!firstCycle) throw new Error('Expected seeded cycle');
-    expect((await setCycles([firstCycle])).statusCode).toBe(204);
-    await sql`UPDATE programs SET description = 'Unrelated edit' WHERE id = ${programId}`;
-
-    expect((await setCycles(cycleIds)).statusCode).toBe(204);
-    expect(await sql`SELECT cycle_id FROM program_cycle_assignments WHERE program_id = ${programId}`).toHaveLength(cycleIds.length);
-    expect(await sql`SELECT program_id FROM program_cycle_assignments WHERE program_id = ${programId} AND cycle_id = ${firstCycle}`).toHaveLength(1);
-    expect((await sql`SELECT description FROM programs WHERE id = ${programId}`)[0]?.description).toBe('Unrelated edit');
-    expect((await setCycles([])).statusCode).toBe(204);
-    expect(await sql`SELECT program_id FROM program_cycle_assignments WHERE program_id = ${programId}`).toHaveLength(0);
-  });
-
   it('rejects duplicate and malformed cycle IDs', async () => {
     const [firstCycle] = cycleIds;
     if (!firstCycle) throw new Error('Expected seeded cycle');
@@ -159,6 +106,59 @@ describe('Program cycle assignments', () => {
       VALUES (${programId}, ${firstCycle}, ${youthId}, '2026-10-01', ${dependency === 'withdrawn enrollments' ? '2026-10-02' : null})`;
 
     expect((await setCycles([])).statusCode).toBe(409);
+  });
+
+  it('keeps the program cycle lookup ordered by newest cycle first', async () => {
+    const [firstCycle, secondCycle] = cycleIds;
+    if (!firstCycle || !secondCycle) throw new Error('Expected two seeded cycles');
+    await sql`UPDATE program_cycles SET starts_on = '2025-01-01' WHERE id = ${firstCycle}`;
+    await setCycles(cycleIds);
+
+    const response = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', cookies: { session: staffToken }, query: { programId } });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json().map((pair: { cycleId: string }) => pair.cycleId)).toEqual([secondCycle, firstCycle]);
+  });
+
+  it('replaces the checked set and preserves existing pairs and unrelated program fields', async () => {
+    const [firstCycle] = cycleIds;
+    if (!firstCycle) throw new Error('Expected seeded cycle');
+    expect((await setCycles([firstCycle])).statusCode).toBe(204);
+    await sql`UPDATE programs SET description = 'Unrelated edit' WHERE id = ${programId}`;
+
+    expect((await setCycles(cycleIds)).statusCode).toBe(204);
+    expect(await sql`SELECT cycle_id FROM program_cycle_assignments WHERE program_id = ${programId}`).toHaveLength(cycleIds.length);
+    expect(await sql`SELECT program_id FROM program_cycle_assignments WHERE program_id = ${programId} AND cycle_id = ${firstCycle}`).toHaveLength(1);
+    expect((await sql`SELECT description FROM programs WHERE id = ${programId}`)[0]?.description).toBe('Unrelated edit');
+    expect((await setCycles([])).statusCode).toBe(204);
+    expect(await sql`SELECT program_id FROM program_cycle_assignments WHERE program_id = ${programId}`).toHaveLength(0);
+  });
+
+  it('removes an assignment while preserving sessions and logged hours', async () => {
+    const [firstCycle] = cycleIds;
+    if (!firstCycle) throw new Error('Expected seeded cycle');
+    await setCycles([firstCycle]);
+    const [session] = await sql<{ id: string }[]>`
+      INSERT INTO program_sessions (program_id, title, date, start_time, end_time)
+      VALUES (${programId}, 'Delete behavior', '2026-06-01', '10:00:00', '11:00:00')
+      RETURNING id
+    `;
+
+    await sql`
+      INSERT INTO program_has_categories (program_id, category_id)
+      VALUES (${programId}, 'planning_prep')
+      ON CONFLICT DO NOTHING
+    `;
+    const [hours] = await sql<{ id: string }[]>`
+      INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
+      VALUES (${staffId}, ${programId}, 'planning_prep', '2026-06-01', 1, 'Assignment history')
+      RETURNING id
+    `;
+    if (!session || !hours) throw new Error('Failed to seed session/hours');
+
+    expect((await setCycles([])).statusCode).toBe(204);
+    expect(await sql`SELECT id FROM program_sessions WHERE id = ${session.id}`).toHaveLength(1);
+    expect(await sql`SELECT id FROM time_entries WHERE id = ${hours.id}`).toHaveLength(1);
   });
 
   it('serializes concurrent checklist replacements into one complete set', async () => {

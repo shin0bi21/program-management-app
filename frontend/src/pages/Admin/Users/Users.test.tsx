@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import Users from './Users';
+import { setAccountStatus } from './api/accounts.api';
 import { getUserTableData } from './components/UserTable/api/userTable.api';
 import type { Account } from '../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 
@@ -24,6 +25,7 @@ vi.mock('./api/accounts.api', () => ({
       { id: 'inactive', name: 'Inactive' },
     ],
   }),
+  setAccountStatus: vi.fn(),
 }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getSchoolReferences: vi.fn().mockResolvedValue([]),
@@ -55,13 +57,6 @@ const accounts: Account[] = [
     programIds: [],
   },
 ];
-
-/**
- * Mounts the accounts route with an isolated query cache.
- * @returns The rendered route and its QueryClient for the current test.
- * @example renderPage() // renders Users under its query provider
- */
-const renderPage = () => renderWithQueryClient(<Users />);
 
 describe('Users', () => {
   beforeEach(() => {
@@ -118,14 +113,25 @@ describe('Users', () => {
     expect(screen.getByLabelText('Login Email')).toBeInTheDocument();
   });
 
-  it('opens the account status confirmation from the table action', async () => {
+  it('shows the new status in the row after an account is deactivated', async () => {
+    vi.mocked(setAccountStatus).mockResolvedValue({ ...accounts[0], status: 'inactive', statusLabel: 'Inactive' });
     mockUseAuth.mockReturnValue({ role: 'admin', permissions: ['read:accounts', 'write:accounts'] });
     renderPage();
 
     fireEvent.click(await screen.findByRole('button', { name: 'More actions for Alice Admin' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Deactivate' }));
 
-    expect(screen.getByRole('heading', { name: 'Deactivate Account' })).toBeInTheDocument();
-    expect(screen.getByText('Deactivate login access for Alice Admin?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    await waitFor(() => expect(screen.getByRole('row', { name: /Alice Admin/ })).toHaveTextContent('Inactive'));
   });
 });
+
+/**
+ * Mounts the accounts route with an isolated query cache.
+ * @returns The rendered route and its QueryClient for the current test.
+ * @example renderPage() // renders Users under its query provider
+ */
+function renderPage() {
+  return renderWithQueryClient(<Users />);
+}

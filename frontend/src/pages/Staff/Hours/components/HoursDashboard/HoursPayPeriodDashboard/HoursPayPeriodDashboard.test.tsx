@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getHoursPayPeriodData } from './api/hoursPayPeriod.api';
@@ -54,5 +54,15 @@ describe('HoursPayPeriodDashboard', () => {
 
     resolveNext({ ...payPeriod, totalHours: 6 });
     expect(await screen.findByText('6.00')).toBeInTheDocument();
+  });
+
+  it('recovers when pay-period hours fail to load', async () => {
+    vi.mocked(getHoursPayPeriodData).mockRejectedValueOnce(new Error('Offline'));
+    renderWithQueryClient(<HoursPayPeriodDashboard {...baseProps} />);
+    expect(await screen.findByText('Pay-period hours unavailable')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByText('12.00')).toBeInTheDocument();
   });
 });

@@ -6,7 +6,6 @@ import {
   getProgramReferences,
   getStaffReferences,
 } from '../../../../../common/features/referenceData/api/referenceData.api';
-import { makeHoursItem } from '../../../../../tests/factories/hours';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
 import HoursModal, { type HoursModalProps } from './HoursModal';
@@ -42,9 +41,10 @@ describe('HoursModal', () => {
     expect(getStaffReferences).toHaveBeenCalledWith('hours', { signal: expect.any(AbortSignal) });
   });
 
-  it('prefills calendar staff and enables Categories only after selecting a program', async () => {
+  it('prefills the calendar date and staff, and enables Categories only after selecting a program', async () => {
     openHoursModal({ context: { date: '2026-08-18', staffId: zoe.id } });
 
+    expect(screen.getByLabelText('Date')).toHaveValue('2026-08-18');
     const staffPicker = screen.getByRole('combobox', { name: 'Staff member' });
     await waitFor(() => expect(staffPicker).toHaveValue('Zoe Wilson'));
     fireEvent.click(staffPicker);
@@ -71,31 +71,6 @@ describe('HoursModal', () => {
     fireEvent.click(categoryPicker);
     expect(screen.getByRole('option', { name: 'Session' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Meeting' })).toBeInTheDocument();
-  });
-
-  it('keeps calendar date and staff editable', async () => {
-    openHoursModal({ context: { date: '2026-08-18', staffId: alex.id } });
-
-    expect(screen.getByLabelText('Date')).toHaveValue('2026-08-18');
-    expect(screen.getByLabelText('Date')).toBeEnabled();
-    const staffPicker = screen.getByRole('combobox', { name: 'Staff member' });
-    await waitFor(() => expect(staffPicker).toHaveValue('Alex Morgan'));
-    expect(staffPicker).toBeEnabled();
-  });
-
-  it('lets staff edit the work date on a Session-category entry', async () => {
-    const entry = makeHoursItem({ staffId: zoe.id, programId: programs[0].id, date: '2026-08-18', category: 'session' });
-    const onSave = vi.fn<HoursModalProps['onSave']>().mockResolvedValue(undefined);
-    openHoursModal({ entry, onSave });
-
-    expect(screen.getByRole('heading', { name: 'Edit Logged Hours' })).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Staff member' })).toBeEnabled());
-
-    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-08-19' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith({
-      staffId: entry.staffId, programId: entry.programId, category: 'session', date: '2026-08-19', hours: entry.hours, note: entry.note,
-    }, entry));
   });
 });
 

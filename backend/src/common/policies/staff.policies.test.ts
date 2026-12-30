@@ -15,12 +15,6 @@ afterAll(async () => {
   await deleteTestUser(coworker.userId);
 });
 
-/**
- * Signs the seeded staff member in under a role.
- * @example signedInAs('admin') // the same account with administrator access
- */
-const signedInAs = (role: string): SessionUser => ({ userId: staff.userId, email: staff.email, role, permissions: [] });
-
 it('limits staff to choosing themselves while administrators choose anyone', async () => {
   await expect(assertStaffChoice(signedInAs('staff'), staff.userId, undefined, sql)).resolves.toBeUndefined();
   await expect(assertStaffChoice(signedInAs('staff'), coworker.userId, undefined, sql)).rejects.toBeInstanceOf(ForbiddenError);
@@ -35,3 +29,11 @@ it('keeps a saved staff member but rejects newly choosing an inactive account', 
   await expect(assertStaffChoice(admin, coworker.userId, coworker.userId, sql)).resolves.toBeUndefined();
   await expect(assertStaffChoice(admin, coworker.userId, undefined, sql)).rejects.toBeInstanceOf(NotFoundError);
 });
+
+/**
+ * Signs the seeded staff member in under a role.
+ * @example signedInAs('admin') // the same account with administrator access
+ */
+function signedInAs(role: string): SessionUser {
+  return { userId: staff.userId, email: staff.email, role, permissions: [] };
+}

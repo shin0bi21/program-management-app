@@ -51,12 +51,6 @@ const attendance = {
 
 const youth = makeYouthProfile({ id: attendance.youth[0]!.id });
 
-function openAttendance(onSave = vi.fn<ComponentProps<typeof YouthAttendanceModal>['onSave']>().mockResolvedValue(undefined)) {
-  renderOpenModal(YouthAttendanceModal, {
-    queryKey: ['youth'], youth, programCycle: attendance.programCycle, canManageSessionNotes: true, onSave,
-  });
-}
-
 describe('YouthAttendanceModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -70,6 +64,28 @@ describe('YouthAttendanceModal', () => {
     });
     sessionNoteApi.setSessionNote.mockResolvedValue({});
     vi.mocked(getAttendance).mockResolvedValue({ groups: [attendance] });
+  });
+
+  it('uses supplied cycle sessions and saves statuses for only the selected youth', async () => {
+    const onSave = vi.fn<ComponentProps<typeof YouthAttendanceModal>['onSave']>().mockResolvedValue(undefined);
+    openAttendance(onSave);
+
+    expect(await screen.findByText('Teamwork')).toBeInTheDocument();
+    expect(screen.getByText('Communication')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('combobox', { name: /Attendance for Teamwork/ }));
+    fireEvent.click(screen.getByRole('option', { name: 'Late' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(
+      '00000000-0000-4000-8000-000000000001',
+      { programId: 'program-1', cycleId: 'cycle-1' },
+      [
+        { sessionId: 'session-2', status: 'late', notes: null },
+        { sessionId: 'session-1', status: 'present', notes: 'Participated fully' },
+      ],
+    ));
+    expect(await screen.findByText('Youth attendance saved.')).toBeInTheDocument();
   });
 
   it('shows the selected session note details', async () => {
@@ -117,26 +133,10 @@ describe('YouthAttendanceModal', () => {
     const editor = screen.getByRole('dialog', { name: 'Edit Note' });
     expect(within(editor).getByRole('textbox', { name: 'Note *' })).toHaveValue('Led the opening activity.');
   });
-
-  it('uses supplied cycle sessions and saves statuses for only the selected youth', async () => {
-    const onSave = vi.fn<ComponentProps<typeof YouthAttendanceModal>['onSave']>().mockResolvedValue(undefined);
-    openAttendance(onSave);
-
-    expect(await screen.findByText('Teamwork')).toBeInTheDocument();
-    expect(screen.getByText('Communication')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('combobox', { name: /Attendance for Teamwork/ }));
-    fireEvent.click(screen.getByRole('option', { name: 'Late' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith(
-      '00000000-0000-4000-8000-000000000001',
-      { programId: 'program-1', cycleId: 'cycle-1' },
-      [
-        { sessionId: 'session-2', status: 'late', notes: null },
-        { sessionId: 'session-1', status: 'present', notes: 'Participated fully' },
-      ],
-    ));
-    expect(await screen.findByText('Youth attendance saved.')).toBeInTheDocument();
-  });
 });
+
+function openAttendance(onSave = vi.fn<ComponentProps<typeof YouthAttendanceModal>['onSave']>().mockResolvedValue(undefined)) {
+  renderOpenModal(YouthAttendanceModal, {
+    queryKey: ['youth'], youth, programCycle: attendance.programCycle, canManageSessionNotes: true, onSave,
+  });
+}

@@ -11,6 +11,7 @@ import {
   createQueryClientWrapper,
   createTestQueryClient,
 } from '../../../../../tests/queryClientTestUtils';
+import { readTable, seedTableRows } from '../../../../../tests/tableTestUtils';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
 import HoursModal, { type HoursModalProps } from '../../components/HoursModal/HoursModal';
 import useHoursActions from './useHoursActions';
@@ -26,73 +27,50 @@ vi.mock('../../api/hours.api', () => ({
 const entry = makeHoursItem({
   id: 'entry-1', hours: 2, note: 'Planning',
 });
+const input = {
+  staffId: entry.staffId, programId: entry.programId, category: entry.category,
+  date: entry.date, hours: entry.hours, note: entry.note,
+};
+const tableKey = ['hours', 'table'];
+const dashboardKey = ['hours', 'dashboard'];
 
 describe('useHoursActions', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('refreshes creation membership and replaces saved rows after editing', async () => {
-    const edited = { ...entry, hours: 3, note: 'Updated planning' };
-    vi.mocked(setHours)
-      .mockResolvedValueOnce(entry)
-      .mockResolvedValueOnce(edited);
+  it('reloads the table and summaries after an entry is created', async () => {
+    vi.mocked(setHours).mockResolvedValue(entry);
     const rendered = renderActions();
-    const tableKey = ['hours', 'table', 'default'] as const;
-    rendered.client.setQueryData(tableKey, {
-      pages: [{ rows: [entry], nextCursor: null }],
-      pageParams: [null],
-    });
-    const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
-    const input = {
-      staffId: 'staff-1', date: '2026-08-19', hours: 2, note: 'Planning',
-      programId: entry.programId, category: entry.category,
-    };
 
     act(() => rendered.result.current.add({}));
     expect(openModal).toHaveBeenLastCalledWith(HoursModal, expect.objectContaining({ context: {} }));
-
     await act(async () => (openModal.mock.lastCall?.[1] as HoursModalProps).onSave(input));
-    expect(setHours).toHaveBeenLastCalledWith(input, undefined);
+
+    expect(setHours).toHaveBeenCalledWith(input, undefined);
     expect(rendered.calendar.upsert).toHaveBeenLastCalledWith(entry);
-    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
-      ['hours', 'table'], ['hours', 'dashboard'],
-    ]);
-    invalidate.mockClear();
+    expect(readTable(rendered.client, tableKey).reloading).toBe(true);
+    expect(rendered.client.getQueryState(dashboardKey)?.isInvalidated).toBe(true);
+  });
+
+  it('updates the row and reloads the summaries after an entry is edited', async () => {
+    const saved = { ...entry, hours: 3, note: 'Updated planning' };
+    const editInput = { ...input, hours: 3, note: 'Updated planning' };
+    vi.mocked(setHours).mockResolvedValue(saved);
+    const rendered = renderActions();
 
     act(() => rendered.result.current.edit(entry));
     expect(openModal).toHaveBeenLastCalledWith(HoursModal, expect.objectContaining({ entry }));
-
     const edit = openModal.mock.lastCall?.[1] as HoursModalProps;
-    await act(async () => edit.onSave({
-      staffId: entry.staffId,
-      programId: entry.programId,
-      category: entry.category,
-      date: entry.date,
-      hours: 3,
-      note: 'Updated planning',
-    }, edit.entry));
+    await act(async () => edit.onSave(editInput, edit.entry));
 
-    expect(setHours).toHaveBeenLastCalledWith({
-      staffId: entry.staffId,
-      programId: entry.programId,
-      category: entry.category,
-      date: entry.date,
-      hours: 3,
-      note: 'Updated planning',
-    }, 'entry-1');
-    expect(rendered.calendar.upsert).toHaveBeenLastCalledWith(edited);
-    expect(rendered.client.getQueryData(tableKey)).toEqual({
-      pages: [{ rows: [edited], nextCursor: null }],
-      pageParams: [null],
-    });
-    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
-      ['hours', 'dashboard'],
-    ]);
+    expect(setHours).toHaveBeenCalledWith(editInput, entry.id);
+    expect(rendered.calendar.upsert).toHaveBeenLastCalledWith(saved);
+    expect(readTable(rendered.client, tableKey)).toEqual({ rows: [saved], reloading: false });
+    expect(rendered.client.getQueryState(dashboardKey)?.isInvalidated).toBe(true);
   });
 
-  it('notifies the calendar after deletion and refreshes related summaries', async () => {
+  it('removes the row, notifies the calendar and reloads the summaries after a delete', async () => {
     vi.mocked(deleteHours).mockResolvedValue(undefined);
     const rendered = renderActions();
-    const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
 
     act(() => {
       rendered.result.current.edit(entry);
@@ -104,36 +82,30 @@ describe('useHoursActions', () => {
 
     expect(deleteHours).toHaveBeenCalledWith('entry-1');
     expect(rendered.calendar.remove).toHaveBeenCalledWith(entry);
-    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
-      ['hours', 'dashboard'],
-    ]);
+    expect(readTable(rendered.client, tableKey)).toEqual({ rows: [], reloading: false });
+    expect(rendered.client.getQueryState(dashboardKey)?.isInvalidated).toBe(true);
   });
 
   it('saves the full entry on a move and refreshes the table and summaries', async () => {
     vi.mocked(setHours).mockResolvedValue(entry);
     const rendered = renderActions();
-    const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
-    const { staffId, programId, category, date, hours, note } = entry;
 
-    await act(async () => rendered.result.current.move({ ...entry, date: '2026-08-18' }, date));
+    await act(async () => rendered.result.current.move({ ...entry, date: '2026-08-18' }, entry.date));
 
-    expect(setHours).toHaveBeenCalledWith({ staffId, programId, category, date, hours, note }, entry.id);
+    expect(setHours).toHaveBeenCalledWith(input, entry.id);
     expect(rendered.calendar.upsert.mock.calls).toEqual([[entry]]);
-    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
-      ['hours', 'table'], ['hours', 'dashboard'],
-    ]);
+    expect(readTable(rendered.client, tableKey).reloading).toBe(true);
+    expect(rendered.client.getQueryState(dashboardKey)?.isInvalidated).toBe(true);
   });
 
   it('does not update the calendar after placement fails', async () => {
     vi.mocked(setHours).mockRejectedValue(new Error('move failed'));
     const rendered = renderActions();
-    const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
-    const item = makeHoursItem({ id: 'entry-1', date: '2026-08-18' });
 
-    await act(async () => rendered.result.current.move(item, '2026-08-19'));
+    await act(async () => rendered.result.current.move(entry, '2026-08-18'));
 
     expect(rendered.calendar.upsert).not.toHaveBeenCalled();
-    expect(invalidate).not.toHaveBeenCalled();
+    expect(readTable(rendered.client, tableKey)).toEqual({ rows: [entry], reloading: false });
     expect(rendered.result.current.actionError).toBe('Unable to move logged hours.');
   });
 
@@ -141,24 +113,14 @@ describe('useHoursActions', () => {
     vi.mocked(setHours).mockRejectedValueOnce(new Error('save failed'));
     vi.mocked(deleteHours).mockRejectedValueOnce(new Error('delete failed'));
     const rendered = renderActions();
-    const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
-    const item = makeHoursItem({ id: 'entry-1' });
-    const input = {
-      staffId: 'staff-1',
-      programId: item.programId,
-      category: 'planning_prep' as const,
-      date: '2026-08-19',
-      hours: 1,
-      note: 'Planning',
-    };
 
-    act(() => rendered.result.current.edit(item));
+    act(() => rendered.result.current.edit(entry));
     const edit = openModal.mock.lastCall?.[1] as HoursModalProps;
     await act(async () => {
-      await expect(edit.onSave(input, item)).rejects.toThrow('save failed');
+      await expect(edit.onSave(input, entry)).rejects.toThrow('save failed');
     });
 
-    act(() => rendered.result.current.delete(item));
+    act(() => rendered.result.current.delete(entry));
     const confirmation = openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>;
     await act(async () => {
       await expect(confirmation.onConfirm()).rejects.toThrow('delete failed');
@@ -166,17 +128,20 @@ describe('useHoursActions', () => {
 
     expect(rendered.calendar.upsert).not.toHaveBeenCalled();
     expect(rendered.calendar.remove).not.toHaveBeenCalled();
-    expect(invalidate).not.toHaveBeenCalled();
+    expect(readTable(rendered.client, tableKey)).toEqual({ rows: [entry], reloading: false });
+    expect(rendered.client.getQueryState(dashboardKey)?.isInvalidated).toBe(false);
   });
 });
 
-/** Renders actions with a fresh account cache and mounted calendar spy. @example renderActions() // isolated mutation owner */
+/** Renders actions with the entry loaded in the table and a mounted calendar spy. @example renderActions() // isolated mutation owner */
 function renderActions() {
   const client = createTestQueryClient();
+  seedTableRows(client, tableKey, [entry]);
+  client.setQueryData(dashboardKey, {});
   const calendar = { upsert: vi.fn(), remove: vi.fn() };
   const rendered = renderHook(() => useHoursActions({
     hoursQueryKey: ['hours'],
-    hoursTableQueryKey: ['hours', 'table'],
+    hoursTableQueryKey: tableKey,
   }), { wrapper: createQueryClientWrapper(client) });
   rendered.result.current.calendarCacheRef.current = calendar;
   return { ...rendered, client, calendar };

@@ -19,18 +19,6 @@ export function createQueryClientWrapper(queryClient: QueryClient) {
   };
 }
 
-/** Opens an instance through its public entry point for domain-specific assertions. */
-export function renderOpenModal<Props extends object>(component: ComponentType<Props>, props: NoInfer<Props>) {
-  const rendered = renderWithQueryClient(<Opener />);
-  fireEvent.click(screen.getByRole('button', { name: 'Open modal' }));
-  return rendered;
-
-  function Opener() {
-    const openModal = useOpenModal();
-    return <button type="button" onClick={() => openModal(component, props)}>Open modal</button>;
-  }
-}
-
 export function renderWithQueryClient(
   ui: ReactElement,
   options?: Omit<RenderOptions, 'wrapper'>,
@@ -44,4 +32,16 @@ export function renderWithQueryClient(
       wrapper: createQueryClientWrapper(queryClient),
     }),
   };
+}
+
+/** Opens an instance through its public entry point for domain-specific assertions. */
+export function renderOpenModal<Props extends object>(component: ComponentType<Props>, props: NoInfer<Props>) {
+  const rendered = renderWithQueryClient(<Opener />);
+  fireEvent.click(screen.getByRole('button', { name: 'Open modal' }));
+  return rendered;
+
+  function Opener() {
+    const openModal = useOpenModal();
+    return <button type="button" onClick={() => openModal(component, props)}>Open modal</button>;
+  }
 }

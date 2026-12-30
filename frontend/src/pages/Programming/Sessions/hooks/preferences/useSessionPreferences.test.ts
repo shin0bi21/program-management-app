@@ -39,8 +39,6 @@ describe('useSessionPreferences', () => {
     preferenceApi.setPreference.mockImplementation(async (_key: string, value: object) => value);
   });
 
-  const wrapper = () => createQueryClientWrapper(createTestQueryClient());
-
   it('restores session filters, device view, and sibling cycle dateRange', async () => {
     localStorage.setItem('device-preferences:v1:user-1:view:session-preferences', JSON.stringify({ view: 'table' }));
     preferenceApi.getPreference.mockResolvedValue({
@@ -117,3 +115,7 @@ describe('useSessionPreferences', () => {
     }));
   });
 });
+
+function wrapper() {
+  return createQueryClientWrapper(createTestQueryClient());
+}
