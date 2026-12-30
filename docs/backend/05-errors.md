@@ -26,8 +26,8 @@ throw new NotFoundError('Task not found');
 |---|---|---|
 | `BadRequestError` | 400 | The input is invalid |
 | `UnauthorizedError` | 401 | The caller isn't signed in |
-| `ForbiddenError` | 403 | The caller isn't allowed |
-| `NotFoundError` | 404 | The record doesn't exist |
+| `ForbiddenError` | 403 | The caller isn't allowed to do this |
+| `NotFoundError` | 404 | The record doesn't exist, or the caller can't see it |
 | `ConflictError` | 409 | The change conflicts with saved data |
 | `PayloadTooLargeError` | 413 | The body or file is too big |
 | `LockedError` | 423 | The account or record is locked |

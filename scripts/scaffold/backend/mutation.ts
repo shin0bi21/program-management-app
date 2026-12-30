@@ -17,19 +17,18 @@ function renderSetup(table: string): string {
   return `// After all imports, define table, not-found message, and 409 constraint messages; rename RECORD_ to the <DOMAIN>_ prefix.
 const RECORD_TABLE = '${table}';
 const RECORD_NOT_FOUND = 'Record not found';
+const RECORD_FORBIDDEN = 'You can only change your own records';
 const RECORD_CONSTRAINTS: ConstraintErrors = {
   ${table}_name_key: 'A record with this name already exists',
 };
 
 // Keep the locked row's ID second; pass any parent ID or user after it: lockRecord(trx, id, ...rest).
-function lockRecord(trx: TransactionSql, id: string) {
-  return ${LOCK_ROW_HELPER}(
-    trx,
-    RECORD_TABLE,
-    id,
-    () => getRecordRows(trx\`record.id = \${id}\`, trx),
-    RECORD_NOT_FOUND,
-  );
+// A row outside the read policy is 404. Drop the writable check when everyone who can see a record can change it.
+async function lockRecord(trx: TransactionSql, id: string, user: SessionUser) {
+  const record = await ${LOCK_ROW_HELPER}(trx, RECORD_TABLE, id, () => getRecordRows(user, trx\`record.id = \${id}\`, trx), RECORD_NOT_FOUND);
+  if (!record.writable) throw new ForbiddenError(RECORD_FORBIDDEN);
+
+  return record;
 }`;
 }
 
@@ -39,10 +38,10 @@ function renderSave(table: string): string {
 
 // POST / -> setRecord(input, user) | PUT /:id -> setRecord(input, user, id)
 return transaction(user.userId, async trx => {
-  if (id) await lockRecord(trx, id);
+  if (id) await lockRecord(trx, id, user);
 
   const row = await ${SET_ROW_HELPER}(trx, RECORD_TABLE, input, id);
-  return validateRow(await getRecordRows(trx\`record.id = \${row.id}\`, trx), RECORD_TABLE);
+  return validateRow(await getRecordRows(user, trx\`record.id = \${row.id}\`, trx), RECORD_TABLE);
 }, RECORD_CONSTRAINTS);
 `;
 }
@@ -53,12 +52,12 @@ function renderUpdate(table: string): string {
 
 // PATCH /:id/<change> -> setRecord<Change>(id, input, user)
 return transaction(user.userId, async trx => {
-  const previous = await lockRecord(trx, id);
+  const previous = await lockRecord(trx, id, user);
 
   // Check the transition against the saved state, then update only this endpoint's fields.
   if (previous.status === 'closed') throw new ConflictError('Closed records cannot change status');
   const row = await ${SET_ROW_HELPER}(trx, RECORD_TABLE, { status: input.status }, id);
-  return validateRow(await getRecordRows(trx\`record.id = \${row.id}\`, trx), RECORD_TABLE);
+  return validateRow(await getRecordRows(user, trx\`record.id = \${row.id}\`, trx), RECORD_TABLE);
 }, RECORD_CONSTRAINTS);
 `;
 }
@@ -70,7 +69,7 @@ function renderDelete(table: string): string {
 // Service: DELETE /:id -> deleteRecord(id, user)
 // Deletes the row outright, not a soft removal; lockRecord locks and authorizes it first.
 await transaction(user.userId, async trx => {
-  await lockRecord(trx, id);
+  await lockRecord(trx, id, user);
   await ${DELETE_ROW_HELPER}(trx, RECORD_TABLE, id);
 }, RECORD_CONSTRAINTS);
 

@@ -25,8 +25,8 @@ describe('useHoursModal', () => {
   });
 
   it('clears the saved category when editing an entry and switching programs', () => {
-    const item = makeHoursItem({ category: 'meeting' });
-    const { result } = renderHook(() => useHoursModal({ item }));
+    const entry = makeHoursItem({ category: 'meeting' });
+    const { result } = renderHook(() => useHoursModal({ entry }));
     act(() => result.current.selectProgramId('00000000-0000-4000-8000-000000000003'));
     expect(result.current.draft.category).toBeUndefined();
   });

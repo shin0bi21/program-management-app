@@ -78,6 +78,7 @@ describe('HoursCalendar', () => {
     expect(props.rows).toEqual([staffMember]);
     expect(props.selectedRowId).toBe('staff-1');
     expect(props.getItem(sessionHours, staffMember).draggable).toBe(true);
+    expect(props.getItem({ ...sessionHours, writable: false }, staffMember).draggable).toBe(false);
     expect(props.canActivateRowCells?.(staffMember)).toBe(true);
     expect(props.canActivateRowCells?.(coworker)).toBe(false);
     props.onCellActivate?.({

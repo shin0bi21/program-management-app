@@ -20,9 +20,9 @@ export default function useHoursSelection({
   const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
   const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
 
-  const selectRow = useCallback((row: Hours) => {
-    setSelectedRowId(row.id);
-    setSelectedStaffId(row.staffId);
+  const selectRow = useCallback((entry: Hours) => {
+    setSelectedRowId(entry.id);
+    setSelectedStaffId(entry.staffId);
   }, []);
 
   const selectStaff = useCallback((staffId: string) => {

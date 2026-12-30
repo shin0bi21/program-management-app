@@ -25,6 +25,7 @@ export const hoursSchema = z.object({
   program: z.string(),
   cycle: z.string().nullable(),
   categoryLabel: z.string(),
+  writable: z.boolean(),
 });
 
 const hoursId = z.string().uuid('Invalid time entry ID');

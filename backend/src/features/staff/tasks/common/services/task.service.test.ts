@@ -37,9 +37,9 @@ describe('Task service', () => {
         expect.objectContaining({ id, writable: false }),
       ]);
       await expect(setTask(taskInput(fixture), secondStaff.auth, id))
-        .rejects.toBeInstanceOf(NotFoundError);
-      await expect(setTaskStatus(id, 'closed', secondStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
-      await expect(deleteTask(id, secondStaff.auth)).rejects.toBeInstanceOf(NotFoundError);
+        .rejects.toBeInstanceOf(ForbiddenError);
+      await expect(setTaskStatus(id, 'closed', secondStaff.auth)).rejects.toBeInstanceOf(ForbiddenError);
+      await expect(deleteTask(id, secondStaff.auth)).rejects.toBeInstanceOf(ForbiddenError);
 
       await deleteTask(id, firstStaff.auth);
       expect(await sql`SELECT id FROM tasks WHERE id = ${id}`).toEqual([]);

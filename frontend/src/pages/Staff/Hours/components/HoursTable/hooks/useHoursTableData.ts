@@ -22,7 +22,7 @@ export default function useHoursTableData(
 
   return useInfiniteListQuery<Hours>({
     enabled,
-    ordering: { direction, getValue: item => getHoursSortValue(item, key) },
+    ordering: { direction, getValue: entry => getHoursSortValue(entry, key) },
     queryKey: [...queryKey, filters, sorting],
     queryFn: ({ signal, pageParam }) => getHoursTableData(
       filters,
@@ -35,11 +35,11 @@ export default function useHoursTableData(
 
 /**
  * Supplies the server-compatible value for the selected Hours table order.
- * @param item - Complete saved hours record.
+ * @param entry - Complete saved hours record.
  * @param key - Column selected for ordering.
- * @example getHoursSortValue(item, 'hours') // numeric hours
+ * @example getHoursSortValue(entry, 'hours') // numeric hours
  */
-function getHoursSortValue(item: Hours, key: HoursSortKey) {
-  const value = item[key];
+function getHoursSortValue(entry: Hours, key: HoursSortKey) {
+  const value = entry[key];
   return typeof value === 'string' ? value.toLowerCase() : value;
 }

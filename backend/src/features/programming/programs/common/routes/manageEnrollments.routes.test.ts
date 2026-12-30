@@ -109,7 +109,7 @@ describe('Manage enrollments submission', () => {
 
   it('allows assigned staff and rejects unrelated staff', async () => {
     expect((await save(youthIds.slice(0, 2), await createTestSession(staffId))).statusCode).toBe(200);
-    expect((await save([], await createTestSession(unassignedId))).statusCode).toBe(403);
+    expect((await save([], await createTestSession(unassignedId))).statusCode).toBe(404);
   });
 
   it('validates duplicate and malformed IDs and rejects open attendance programs', async () => {

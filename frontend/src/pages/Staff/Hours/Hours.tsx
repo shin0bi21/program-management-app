@@ -77,7 +77,6 @@ export default function Hours() {
     <HoursTable
       queryKey={HOURS_TABLE_QUERY_KEY}
       canWrite={canWrite}
-      staff={staffData.data}
       actions={actions}
       filters={preferences.appliedFilters}
       preferences={preferences.table}

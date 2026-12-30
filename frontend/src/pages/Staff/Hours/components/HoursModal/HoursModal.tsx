@@ -7,17 +7,17 @@ import useHoursModal, { type UseHoursModalOptions } from './hooks/useHoursModal'
 import './HoursModal.css';
 
 export interface HoursModalData extends UseHoursModalOptions {
-  onSave: (input: SetHoursInput, item?: Hours) => Promise<void>;
+  onSave: (input: SetHoursInput, entry?: Hours) => Promise<void>;
 }
 
 /** Mounts the Hours editor for add and edit actions. */
 export default function HoursModal(data: HoursModalData) {
   return <Modal
     data={data}
-    title={(data: HoursModalData) => data.item ? 'Edit Logged Hours' : 'Log Hours'}
+    title={(data: HoursModalData) => data.entry ? 'Edit Logged Hours' : 'Log Hours'}
     maxWidth="620px"
     content={HoursForm}
-    onSave={(input, data) => data.onSave(input, data.item)}
+    onSave={(input, data) => data.onSave(input, data.entry)}
   />;
 }
 
@@ -32,7 +32,7 @@ function HoursForm(props: ModalContentProps<HoursModalData, SetHoursInput>) {
   const programs = programData.data ?? [];
   const categories = categoryData.data ?? [];
   const categoryError = categoryData.error ? 'Could not load program categories.' : form.errors.category?.message;
-  const saved = props.data.item;
+  const saved = props.data.entry;
 
   return (
     <form id={props.formId} ref={props.formRef} className="hours-form" onSubmit={form.handleSubmit(props.onSave)}>

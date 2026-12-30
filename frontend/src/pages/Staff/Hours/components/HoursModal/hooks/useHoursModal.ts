@@ -6,22 +6,22 @@ import { useAuth } from '../../../../../../auth/session';
 import { getDate } from '../../../../../../common/utils/date';
 
 export interface UseHoursModalOptions {
-  item?: Hours;
+  entry?: Hours;
   context?: Partial<Pick<Hours, 'staffId' | 'date'>>;
 }
 
 /** Initializes an editable Hours draft from the saved entry or calendar defaults. */
-export default function useHoursModal({ item, context }: UseHoursModalOptions) {
+export default function useHoursModal({ entry, context }: UseHoursModalOptions) {
   const { user } = useAuth();
   const form = useForm<SetHoursInput>({
     resolver: zodResolver(setHoursSchema.body),
     defaultValues: {
-      staffId: item?.staffId ?? context?.staffId ?? user?.id ?? '',
-      programId: item?.programId ?? '',
-      category: item?.category,
-      date: item?.date ?? context?.date ?? getDate(),
-      hours: item?.hours,
-      note: item?.note ?? '',
+      staffId: entry?.staffId ?? context?.staffId ?? user?.id ?? '',
+      programId: entry?.programId ?? '',
+      category: entry?.category,
+      date: entry?.date ?? context?.date ?? getDate(),
+      hours: entry?.hours,
+      note: entry?.note ?? '',
     },
   });
   const { field: staffIdField } = useController({ control: form.control, name: 'staffId' });
