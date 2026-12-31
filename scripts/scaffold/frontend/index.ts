@@ -41,9 +41,9 @@ function usage(): string {
   npm run scaffold:frontend -- dashboard <owner-path> <NameDashboard> [--dry-run]
   npm run scaffold:frontend -- -h | --help
 
-Every preset creates new stub files in their canonical folders without editing existing files. Each stub's JSDoc
-names the live file to build it like and, for contract-linked presets, the backend contract it is typed from; the
-contract must already exist. Write the tests with the implementation.
+Every preset creates its main file, the files that support it, and test outlines, without editing existing files.
+Each stub's JSDoc names the live file to build it like and, for contract-linked presets, the backend contract it is
+typed from; the contract must already exist. Stubs and outlines fail until you build them.
 
 Examples:
   npm run scaffold:frontend -- page Admin/Budgets Budget --with preferences,actions,selection --dry-run

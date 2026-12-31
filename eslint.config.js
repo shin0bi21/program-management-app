@@ -290,6 +290,10 @@ const scriptsConfig = [
 /** Test files on either side; listed last so its no-restricted-syntax replaces any earlier one. */
 const testConfig = [
   {
+    files: ['**/*.test.{ts,tsx}'],
+    rules: { 'local/test-file-order': 'error' },
+  },
+  {
     files: [
       '**/*.{test,spec}.{js,jsx,ts,tsx}',
       'frontend/playwright/**/*.{js,jsx,ts,tsx}',
