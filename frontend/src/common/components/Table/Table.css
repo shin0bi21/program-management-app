@@ -149,7 +149,7 @@
   padding: 12px;
   text-align: left;
   font-weight: 600;
-  color: var(--color-body);
+  color: var(--color-ink);
   border-bottom: var(--border-line);
   white-space: nowrap;
   font-size: 0.8125rem;
