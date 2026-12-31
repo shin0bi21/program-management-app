@@ -9,7 +9,7 @@ import { programSortKeySchema, type ProgramTableRow } from '../../../../../../..
 import useProgramSelection from '../../hooks/selection/useProgramSelection';
 import ProgramTable from './ProgramTable';
 
-const PROGRAM_TABLE_QUERY_KEY = ['programs', 'table'] as const;
+const PROGRAM_QUERY_KEY = ['programs'] as const;
 const program: Program = {
   id: 'program-1', title: 'Art', enrollmentRequired: true, minAge: null, maxAge: null,
   defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', description: null, categoryIds: ['session', 'planning_prep'], type: 'youth',
@@ -37,7 +37,7 @@ export function ProgramManagementTable() {
   const selection = useProgramSelection();
   const [client] = useState(() => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-    queryClient.setQueryData([...PROGRAM_TABLE_QUERY_KEY, preferences.sorting], {
+    queryClient.setQueryData([...PROGRAM_QUERY_KEY, 'table', preferences.sorting], {
       pages: [{ rows: [program, operations], nextCursor: null }],
       pageParams: [null],
     });
@@ -52,10 +52,10 @@ export function ProgramManagementTable() {
         assignments={{
           assignments: [activeCycle], loading: false, ready: true, error: '', refresh: async () => {},
         }}
-        queryKey={PROGRAM_TABLE_QUERY_KEY}
+        queryKey={PROGRAM_QUERY_KEY}
         preferences={preferences}
         selection={selection}
-        canWrite actions={{ editProgram: () => {}, manageProgramCycles: () => {} }}
+        canWrite
       />}
     />
   </QueryClientProvider>;

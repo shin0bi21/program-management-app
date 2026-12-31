@@ -3,24 +3,32 @@ import Button from '../../../../../common/components/Button/Button';
 import Checklist from '../../../../../common/components/Checklist/Checklist';
 import LoadingSpinner from '../../../../../common/components/LoadingSpinner/LoadingSpinner';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
+import { setProgramEnrollments } from '../../api/programCycleAssignments.api';
 import useManageEnrollmentsModal, { type UseManageEnrollmentsModalOptions } from './hooks/useManageEnrollmentsModal';
 import { useProgramEnrollments } from './hooks/useProgramEnrollments';
 
 export interface ManageEnrollmentsModalProps extends Pick<UseManageEnrollmentsModalOptions, 'assignment'> {
-  onSave: (assignment: ManageEnrollmentsModalProps['assignment'], youthIds: string[]) => Promise<void>;
+  onSaved: () => Promise<void>;
 }
 
 interface EnrollmentSelection {
   youthIds: string[];
 }
 
-/** Supplies the enrollment form and the save action for an assignment. */
+/**
+ * Edits the youth enrolled in one program cycle and saves them.
+ * @param data - Assignment to edit and a callback that finishes once the page has the saved enrollments.
+ * @example openModal(ManageEnrollmentsModal, { assignment, onSaved: refreshProgramCycles })
+ */
 export default function ManageEnrollmentsModal(data: ManageEnrollmentsModalProps) {
   return <Modal
     data={data}
     title={({ assignment }: ManageEnrollmentsModalProps) => `${assignment.program} - ${assignment.cycle} Enrollments`}
     content={ManageEnrollmentsContent}
-    onSave={({ youthIds }, { assignment, onSave }) => onSave(assignment, youthIds)}
+    onSave={async ({ youthIds }: EnrollmentSelection, { assignment, onSaved }) => {
+      await setProgramEnrollments(assignment, { youthIds });
+      await onSaved();
+    }}
   />;
 }
 

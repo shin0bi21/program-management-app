@@ -1,14 +1,17 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeProgram } from '../../../../../tests/factories/program';
 import { makeProgramCycle } from '../../../../../tests/factories/programCycle';
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 import type { ProgramOverview } from '../../../../../../../backend/src/features/programming/programs/dashboard/contracts/programDashboard.schemas';
+import ManageEnrollmentsModal from '../ManageEnrollmentsModal/ManageEnrollmentsModal';
 import ProgramAttendanceModal from '../ProgramAttendanceModal/ProgramAttendanceModal';
 import ProgramOverviewDashboard from './ProgramOverviewDashboard';
 import { getProgramOverview } from './api/programOverview.api';
 
 vi.mock('./api/programOverview.api', () => ({ getProgramOverview: vi.fn() }));
+// Each form and its save belong to that modal's own tests.
+vi.mock('../ManageEnrollmentsModal/ManageEnrollmentsModal', () => ({ default: vi.fn(() => null) }));
 vi.mock('../ProgramAttendanceModal/ProgramAttendanceModal', () => ({ default: vi.fn(() => null) }));
 
 const program = makeProgram({ title: 'Art' });
@@ -114,22 +117,30 @@ describe('ProgramOverviewDashboard', () => {
     expect(screen.getByRole('button', { name: 'Attendance Report' })).toBeInTheDocument();
   });
 
-  it('opens enrollments and the attendance report for the current cycle', async () => {
-    const props = makeProps();
-    render(<ProgramOverviewDashboard {...props} />);
+  it('reloads the overview after enrollments are saved', async () => {
+    render(<ProgramOverviewDashboard {...makeProps()} />);
     await screen.findByText('75%');
 
     fireEvent.click(screen.getByRole('button', { name: 'Manage Enrollments' }));
+    const modal = vi.mocked(ManageEnrollmentsModal).mock.lastCall![0];
+    expect(modal.assignment).toEqual(currentCycle);
+    vi.mocked(getProgramOverview).mockResolvedValue({ currentCycle: { ...currentCycle, enrolledCount: 13 } });
+    await act(() => modal.onSaved());
+
+    expect(await screen.findByText('13')).toBeInTheDocument();
+  });
+
+  it('opens the attendance report for the current cycle', async () => {
+    render(<ProgramOverviewDashboard {...makeProps()} />);
+    await screen.findByText('75%');
+
     fireEvent.click(screen.getByRole('button', { name: 'Attendance Report' }));
 
-    expect(props.onManageEnrollments).toHaveBeenCalledWith(currentCycle);
     await waitFor(() => expect(vi.mocked(ProgramAttendanceModal).mock.lastCall?.[0]).toEqual({ programCycle: currentCycle }));
   });
 });
 
 /** Supplies the selected program context and permissions. @example makeProps().program.title // Art */
 function makeProps() {
-  return {
-    program, canManageEnrollments: true, canViewYouthReport: true, onManageEnrollments: vi.fn(),
-  };
+  return { program, canManageEnrollments: true, canViewYouthReport: true };
 }
