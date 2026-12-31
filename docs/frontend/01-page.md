@@ -6,17 +6,16 @@ hands each part what it needs.
 ## Scaffold
 
 ```bash
-npm run scaffold:frontend -- page Admin/Budgets Budget --with referenceData,preferences,selection,actions
+npm run scaffold:frontend -- page Admin/Budgets Budget --with referenceData,preferences,selection
 ```
 
-This creates the page, four hooks, the API file for its saves, and their test files:
+This creates the page, three hooks, the API file for its saves, and their test files:
 
 | Hook | Does |
 |---|---|
 | Reference data | Loads the lists the filters need |
 | Preferences | Restores the saved search, filters, and view, then returns `ready` |
 | Selection | Keeps the selected record |
-| Actions | Runs the saves; leave it as a stub until [Connect the Saves](06-action-hook.md) |
 
 ## Implement
 
@@ -26,10 +25,10 @@ This creates the page, four hooks, the API file for its saves, and their test fi
 - Reference data, such as the staff and programs in the filters
 - Saved preferences: search, filters, and the current view
 - The selected record
-- The query keys its table and action hook share
+- The query key its table, calendar, and dashboards share, such as `['tasks']`
 
-It leaves loading rows to the table and calendar, loading summaries to the
-dashboards, and saving to the action hook.
+It leaves loading rows and saving changes to the table and calendar, and loading
+summaries to the dashboards.
 
 ### Set Up
 
@@ -38,8 +37,8 @@ dashboards, and saving to the action hook.
    [AppNavigation](../../frontend/src/app/components/AppNavigation/AppNavigation.tsx),
    shown only when `canOpen` allows the path.
 2. Fill in the page in the order [Tasks.tsx](../../frontend/src/pages/Staff/Tasks/Tasks.tsx)
-   uses: query keys, permissions, reference data and preferences, selection and
-   actions, messages, dashboards, then the table and calendar.
+   uses: query key, permissions, reference data and preferences, selection,
+   messages, dashboards, then the table and calendar.
 3. Pass everything to `PageContainer`, which lays out the title, search, filters,
    view menu, dashboards, and current view.
 
@@ -65,14 +64,14 @@ The table, calendar, and dashboards load data the same way:
 
 ### Lifecycle
 
-1. **Open.** The page shows its layout right away. It hides write buttons from
-   read-only users, and the views wait until preferences are `ready`. If reference
-   data fails, the page says so and stays usable.
+1. **Open.** The page shows its layout right away, and the views wait until
+   preferences are `ready`. If reference data fails, the page says so and stays
+   usable.
 2. **Filter and switch views.** The table and calendar share the same applied
    filters.
-3. **Select.** Clicking a row or item updates the dashboards for that record.
-4. **Save and delete.** An edit updates the selected record. Deleting it clears
-   the selection.
+3. **Select.** Clicking a row or item updates the dashboards for that record. The
+   table and calendar tell the selection about each save, so an edit updates the
+   selected record and a delete clears it.
 
 ## Lint
 
@@ -88,10 +87,9 @@ dashboards, which have their own tests.
 
 | Step | Check |
 |---|---|
-| Open | Read-only users get no write buttons; the page still works when reference data fails |
+| Open | Read-only users get views with `canWrite` off; the page still works when reference data fails |
 | Filter and switch views | A filter applied in one view reaches the other |
-| Select | A selected record reaches the dashboards |
-| Save and delete | Add opens the modal, a save updates the selection, and a delete clears it |
+| Select | A selected record reaches the dashboards; a save updates it and a delete clears it |
 
 **Example:** [Tasks.test.tsx](../../frontend/src/pages/Staff/Tasks/Tasks.test.tsx)
 
@@ -102,7 +100,8 @@ These apply to the tests in every guide that follows:
 
 1. **Test loaded data through the component that shows it.** Mock the API function and
    let the real hook run. A hook that only loads data has no test of its own.
-2. **Use the app's real menus and modals**, and click them by label.
+2. **Use the app's real menus and confirmations**, and click them by label. Stand in
+   for the record's own modal, which has its own tests.
 3. **Leave shared behavior to the shared component's test.** `Table.test.tsx` already
    proves paging and sorting, for example.
 4. **Build records with the factories** in `frontend/src/tests/factories/`, and render

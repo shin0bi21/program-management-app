@@ -3,20 +3,25 @@ import FormField from '../../../../../common/components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import type { SetTaskInput, Task } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import { useProgramCategoryReferences, useProgramReferences, useStaffReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
+import { setTask } from '../../api/tasks.api';
 import useTaskModal, { type UseTaskModalOptions } from './hooks/useTaskModal';
 
 export interface TaskModalProps extends UseTaskModalOptions {
-  onSave: (input: SetTaskInput, task?: Task) => Promise<void>;
+  onSaved: (task: Task) => void;
 }
 
-/** Mounts the shared task editor for calendar and table actions. */
+/**
+ * Adds or edits a task and saves it.
+ * @param data - Task to edit, or starting values for a new one, and a callback that receives the saved task.
+ * @example openModal(TaskModal, { task, onSaved })
+ */
 export default function TaskModal(data: TaskModalProps) {
   return <Modal
     data={data}
     title={(data: TaskModalProps) => data.task ? 'Edit Task' : 'Add Task'}
     maxWidth="620px"
     content={TaskForm}
-    onSave={(input, data) => data.onSave(input, data.task)}
+    onSave={async (input: SetTaskInput, data) => data.onSaved(await setTask(input, data.task?.id))}
   />;
 }
 

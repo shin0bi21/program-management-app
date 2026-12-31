@@ -25,7 +25,7 @@
 .timeline-calendar > .header {
   display: flex;
   position: relative;
-  justify-content: flex-start;
+  justify-content: flex-end;
   align-items: center;
   gap: 8px;
   padding: var(--space-2) var(--space-4);
@@ -39,6 +39,19 @@
   font-size: 0.9rem;
   font-weight: 700;
   line-height: 34px;
+}
+
+.timeline-calendar > .header .actions {
+  display: flex;
+  gap: 8px;
+  margin-right: auto;
+}
+
+.timeline-calendar > .header .actions > .btn {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  white-space: nowrap;
 }
 
 .timeline-calendar > .header .nav-arrows {

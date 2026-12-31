@@ -7,12 +7,15 @@ import {
   getStaffReferences,
 } from '../../../../../common/features/referenceData/api/referenceData.api';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
+import { makeTask } from '../../../../../tests/factories/task';
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
-import TaskModal from './TaskModal';
+import { setTask } from '../../api/tasks.api';
+import TaskModal, { type TaskModalProps } from './TaskModal';
 
 vi.mock('../../../../../common/features/referenceData/api/referenceData.api', () => ({
   getProgramCategoryReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
 }));
+vi.mock('../../api/tasks.api', () => ({ setTask: vi.fn() }));
 
 const zoe = makeStaffReference();
 const alex = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan' });
@@ -34,7 +37,7 @@ describe('TaskModal', () => {
   it('keeps calendar staff and dates editable and adjusts dates that cross', async () => {
     renderOpenModal(TaskModal, {
       context: { startDate: '2026-08-10', dueDate: '2026-08-10', staffId: zoe.id },
-      onSave: vi.fn(),
+      onSaved: vi.fn(),
     });
 
     const staffPicker = screen.getByRole('combobox', { name: 'Task staff' });
@@ -66,7 +69,7 @@ describe('TaskModal', () => {
   it('enables categories only after selecting a program', async () => {
     renderOpenModal(TaskModal, {
       context: { startDate: '2026-08-10', dueDate: '2026-08-10', staffId: zoe.id },
-      onSave: vi.fn(),
+      onSaved: vi.fn(),
     });
 
     const categoryPicker = screen.getByRole('combobox', { name: 'Task category' });
@@ -92,7 +95,7 @@ describe('TaskModal', () => {
     vi.mocked(getProgramCategoryReferences).mockRejectedValue(new Error('offline'));
     renderOpenModal(TaskModal, {
       context: { startDate: '2026-08-10', dueDate: '2026-08-10', staffId: zoe.id },
-      onSave: vi.fn(),
+      onSaved: vi.fn(),
     });
 
     await openPrograms();
@@ -101,7 +104,60 @@ describe('TaskModal', () => {
     expect(await screen.findByText('Could not load program categories.')).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Task category' })).toBeDisabled();
   });
+
+  it('saves a new task and hands back the saved record', async () => {
+    const saved = makeTask({ title: 'New workshop' });
+    vi.mocked(setTask).mockResolvedValue(saved);
+    const context = { startDate: '2026-08-10', dueDate: '2026-08-10', staffId: '00000000-0000-4000-8000-000000000001' };
+    const onSaved = vi.fn<TaskModalProps['onSaved']>();
+    renderOpenModal(TaskModal, { context, onSaved });
+
+    fireEvent.change(screen.getByLabelText('Title *'), { target: { value: saved.title } });
+    await openPrograms();
+    fireEvent.click(screen.getByRole('option', { name: 'Soft Skills' }));
+    const categoryPicker = screen.getByRole('combobox', { name: 'Task category' });
+    await waitFor(() => expect(categoryPicker).toBeEnabled());
+    fireEvent.click(categoryPicker);
+    fireEvent.click(screen.getByRole('option', { name: 'Session' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledExactlyOnceWith(saved));
+    expect(setTask).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ ...context, title: saved.title, programId: programs[0].id, category: 'session' }),
+      undefined,
+    );
+  });
+
+  it('saves an edited task and hands back the saved record', async () => {
+    const saved = makeTask({ title: 'Updated workshop' });
+    vi.mocked(setTask).mockResolvedValue(saved);
+    const { onSaved, task } = openEdit();
+
+    fireEvent.change(screen.getByLabelText('Title *'), { target: { value: saved.title } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledExactlyOnceWith(saved));
+    expect(setTask).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: saved.title }), task.id);
+  });
+
+  it('keeps the form open and reports nothing when the save fails', async () => {
+    vi.mocked(setTask).mockRejectedValue(new Error('offline'));
+    const { onSaved } = openEdit();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
 });
+
+/** Opens a saved task whose IDs pass the contract. */
+function openEdit() {
+  const task = makeTask({ programId: programs[0].id, staffId: '00000000-0000-4000-8000-000000000001' });
+  const onSaved = vi.fn<TaskModalProps['onSaved']>();
+  renderOpenModal(TaskModal, { task, onSaved });
+  return { onSaved, task };
+}
 
 /** Opens the program choices once they have loaded. */
 async function openPrograms() {

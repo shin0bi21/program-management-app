@@ -14,6 +14,7 @@ import './TimelineCalendar.css';
 /**
  * Displays items across date columns and resource rows, rendering only the nearby rows/columns.
  * The position is read once on mount; callers own item updates and handle rejected save requests.
+ * @param props.actions - Buttons shown at the start of the toolbar, such as "+ Add".
  * @param props.rows - Resources shown down the calendar, such as staff members or programs.
  * @param props.records - Source records grouped by resource row ID, such as each staff member's tasks.
  * @param props.getItem - Converts a record into the item the calendar shows; keep it stable so unchanged rows are not rebuilt.
@@ -30,6 +31,9 @@ import './TimelineCalendar.css';
 export default function TimelineCalendar<TRow extends CalendarRecord, TRecord extends CalendarRecord>({
   // Accessibility
   ariaLabel = 'Timeline calendar',
+
+  // Toolbar
+  actions,
 
   // Periods and range loading
   initialDate = getDate(),
@@ -90,6 +94,7 @@ export default function TimelineCalendar<TRow extends CalendarRecord, TRecord ex
         </div>
       )}
       <Toolbar
+        actions={actions}
         year={visibleYear}
         allPeriods={allPeriods}
         today={today}

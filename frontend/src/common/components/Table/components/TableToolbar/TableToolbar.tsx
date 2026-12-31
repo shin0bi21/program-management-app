@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck, faChevronLeft, faChevronRight, faColumns } from '@fortawesome/free-solid-svg-icons';
 import type { Column, RowData } from '@tanstack/react-table';
@@ -8,6 +8,8 @@ import { useFloatingMenu } from '../../../FloatingMenu/hooks/useFloatingMenu';
 import type { TABLE_FEATURES } from '../../table.utils';
 
 interface TableToolbarProps<T extends RowData> {
+  /** Caller's buttons, such as "+ Add", shown at the left edge. */
+  actions?: ReactNode;
   /** Leaf columns from TanStack Table; omit to hide the column visibility menu. */
   columns?: Column<typeof TABLE_FEATURES, T, unknown>[];
   hasPreviousPage: boolean;
@@ -18,13 +20,14 @@ interface TableToolbarProps<T extends RowData> {
 }
 
 /**
- * Displays cursor pagination arrows and the column visibility menu above the table viewport.
+ * Displays the caller's actions, the column visibility menu, and cursor pagination arrows above the table viewport.
  * Arrows mirror TimelineCalendar's Toolbar and disable when no page is available in that direction.
  * Column visibility uses TanStack directly, leaves the menu open on toggle, and prevents hiding the last column.
  * @param props.columns - Leaf columns from TanStack Table; enableHiding=false excludes a column, and omitting hides the menu.
  * @example Disabling Next when hasNextPage is false prevents navigating past the final cursor page.
  */
 export default function TableToolbar<T extends RowData>({
+  actions,
   columns,
   hasPreviousPage,
   hasNextPage,
@@ -48,26 +51,7 @@ export default function TableToolbar<T extends RowData>({
 
   return (
     <div className="header" aria-label="Table controls">
-      <div className="nav-arrows">
-        <button
-          type="button"
-          className="nav-arrow"
-          aria-label="Previous page"
-          disabled={pagingDisabled || !hasPreviousPage}
-          onClick={onPreviousPage}
-        >
-          <FontAwesomeIcon icon={faChevronLeft} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className="nav-arrow"
-          aria-label="Next page"
-          disabled={pagingDisabled || !hasNextPage}
-          onClick={onNextPage}
-        >
-          <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" />
-        </button>
-      </div>
+      {actions && <div className="actions">{actions}</div>}
       {hideableColumns.length > 0 && (
         <>
           <Button
@@ -115,6 +99,26 @@ export default function TableToolbar<T extends RowData>({
           )}
         </>
       )}
+      <div className="nav-arrows">
+        <button
+          type="button"
+          className="nav-arrow"
+          aria-label="Previous page"
+          disabled={pagingDisabled || !hasPreviousPage}
+          onClick={onPreviousPage}
+        >
+          <FontAwesomeIcon icon={faChevronLeft} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="nav-arrow"
+          aria-label="Next page"
+          disabled={pagingDisabled || !hasNextPage}
+          onClick={onNextPage}
+        >
+          <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 }
