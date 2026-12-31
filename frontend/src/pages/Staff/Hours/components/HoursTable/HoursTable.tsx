@@ -48,8 +48,9 @@ export default function HoursTable({
     void queryClient.invalidateQueries({ queryKey: [...queryKey, 'dashboard'] });
   }, [queryClient, queryKey]);
 
-  const syncHours = useCallback((entry: Hours, reloadTable: boolean) => {
-    if (reloadTable) {
+  const syncHours = useCallback((entry: Hours, operation: 'create' | 'update' = 'update') => {
+    // Only the server knows where a new row belongs.
+    if (operation === 'create') {
       void queryClient.invalidateQueries({ queryKey: [...queryKey, 'table'] });
     } else {
       replaceInfiniteListRow(queryClient, [...queryKey, 'table'], entry);
@@ -60,15 +61,11 @@ export default function HoursTable({
 
   // Add and edit workflows.
   const openAddHoursModal = useCallback(() => {
-    openModal(HoursModal, { onSaved: entry => syncHours(entry, true) });
+    openModal(HoursModal, { onSaved: entry => syncHours(entry, 'create') });
   }, [openModal, syncHours]);
 
   const openEditHoursModal = useCallback((entry: Hours) => {
-    openModal(HoursModal, {
-      entry,
-      // Changing staff or date can move the entry into or out of filtered results.
-      onSaved: saved => syncHours(saved, saved.staffId !== entry.staffId || saved.date !== entry.date),
-    });
+    openModal(HoursModal, { entry, onSaved: syncHours });
   }, [openModal, syncHours]);
 
   // Delete workflow (confirmation and removal).

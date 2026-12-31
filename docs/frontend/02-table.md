@@ -82,9 +82,9 @@ Every part that shows or edits dates follows these rules:
 | Dashboards that use the record | Reload them | Reload them | Reload them |
 
 An add reloads the table because only the server knows where the new row belongs. An
-edit uses the record the save returned, so the table keeps its place. When a change
-can move a record in or out of a filter, such as a status change while filtering by
-status, reload the table too.
+edit uses the record the save returned, so the row keeps its place, even when its new
+values no longer fit the sort order or a filter. The one exception is changing a status
+from the row while filtering by status: reload the table too.
 
 The table doesn't update the calendar. Only one of them is on screen at a time, and
 each loads fresh data when it opens.
