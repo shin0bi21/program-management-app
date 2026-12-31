@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 
@@ -17,7 +17,7 @@ import Tasks from './Tasks';
 import type TaskCalendar from './components/TaskCalendar/TaskCalendar';
 import type TaskTable from './components/TaskTable/TaskTable';
 import type TaskOverviewDashboard from './components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard';
-import { getTaskReferenceData, setTask } from './api/tasks.api';
+import { getTaskReferenceData } from './api/tasks.api';
 import type { PreferenceValue } from '../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
 
 // Observe the public preferences while retaining the real container's rendering and readiness behavior.
@@ -51,10 +51,7 @@ vi.mock('./components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard'
     return null;
   },
 }));
-vi.mock('./api/tasks.api', () => ({
-  getTaskReferenceData: vi.fn(), setTask: vi.fn(),
-  setTaskStatus: vi.fn(), deleteTask: vi.fn(),
-}));
+vi.mock('./api/tasks.api', () => ({ getTaskReferenceData: vi.fn() }));
 vi.mock('../../../common/features/Preferences/account/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
@@ -95,14 +92,13 @@ describe('Tasks', () => {
   });
 
   // Entry and readiness.
-  it('hides write controls for read-only task users', async () => {
+  it('gives read-only task users a read-only view', async () => {
     localStorage.setItem(`device-preferences:v1:${staffMember.id}:view:task-preferences`, JSON.stringify({ view: 'calendar' }));
     const restrictedAuth = { ...auth, permissions: ['read:tasks'] };
     renderTasks(restrictedAuth);
 
     await screen.findByTestId('task-calendar');
     expect(children.calendar?.canWrite).toBe(false);
-    expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
   });
 
   it.each(['empty', 'failed'])('keeps both views available when cycles are %s', async state => {
@@ -147,41 +143,17 @@ describe('Tasks', () => {
     expect(children.overview?.staff?.id).toBe(coworker.id);
   });
 
-  // Commands and dialogs.
-  it('opens Add when staff and task options are unavailable', async () => {
-    vi.mocked(getStaffReferences).mockResolvedValue([]);
-    vi.mocked(getTaskReferenceData).mockRejectedValue(new Error('Options unavailable'));
-    renderTasks();
-
-    fireEvent.click(await screen.findByRole('button', { name: '+ Add' }));
-
-    expect(screen.getByRole('dialog', { name: 'Add Task' })).toBeInTheDocument();
-  });
-
-  it('follows the selected task to its new staff member after it is reassigned', async () => {
-    const reassigned = makeTask({ staffId: coworker.id });
+  it('follows the selected task to its new staff member, then clears it once deleted', async () => {
     vi.mocked(getStaffReferences).mockResolvedValue([staffMember, coworker]);
-    vi.mocked(setTask).mockResolvedValue(reassigned);
-    localStorage.setItem(`device-preferences:v1:${staffMember.id}:view:task-preferences`, JSON.stringify({ view: 'calendar' }));
-    renderTasks();
-    await screen.findByTestId('task-calendar');
-    act(() => children.calendar!.selection.selectTask(task));
-
-    await act(() => children.calendar!.actions.setTaskRange(task, { start: task.startDate, end: task.dueDate }, 'move', coworker.id));
-
-    expect(children.overview?.staff?.id).toBe(coworker.id);
-  });
-
-  it('clears the selected task after it is deleted', async () => {
     renderTasks();
     await screen.findByTestId('task-table');
     act(() => children.table!.selection.selectTask(task));
-    expect(children.table?.selection.selectedTaskId).toBe(task.id);
 
-    act(() => children.table!.actions.delete(task));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+    act(() => children.table!.selection.onTaskSynced(makeTask({ staffId: coworker.id })));
+    expect(children.overview?.staff?.id).toBe(coworker.id);
 
-    await waitFor(() => expect(children.table?.selection.selectedTaskId).toBeNull());
+    act(() => children.table!.selection.removeSelectedTask(task.id));
+    expect(children.table?.selection.selectedTaskId).toBeNull();
   });
 });
 

@@ -1,15 +1,18 @@
 import ActionsMenu from '../../../../../common/components/ActionsMenu/ActionsMenu';
-import type useTaskActions from '../../hooks/actions/useTaskActions';
 import type { Task } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 interface TaskActionsMenuProps {
   task: Task;
-  actions: Pick<ReturnType<typeof useTaskActions>, 'setStatus' | 'edit' | 'delete'>;
+  actions: {
+    setStatus: (task: Task, status: Task['status']) => Promise<void>;
+    edit: (task: Task) => void;
+    delete: (task: Task) => void;
+  };
 }
 
 /**
  * Displays permitted lifecycle, edit, and delete commands for an available task.
- * @param props - Saved task and page-coordinated action callbacks.
+ * @param props - Saved task and the table's action callbacks.
  * @example <TaskActionsMenu task={task} actions={actions} />
  */
 export default function TaskActionsMenu({

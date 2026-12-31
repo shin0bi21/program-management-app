@@ -8,14 +8,14 @@ import TaskStatusLabel from '../../TaskStatusLabel/TaskStatusLabel';
 import TaskActionsMenu from '../TaskActionsMenu';
 import type { Task } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
-export interface UseTaskTableOptions {
+interface UseTaskTableOptions {
   canWrite: boolean;
   actions: ComponentProps<typeof TaskActionsMenu>['actions'];
 }
 
 /**
  * Supplies task columns and permitted row actions for the table.
- * @param options - Write capability and page-coordinated task commands.
+ * @param options - Write capability and the table's task actions.
  * @example useTaskTable({ canWrite, actions })
  */
 export default function useTaskTable({

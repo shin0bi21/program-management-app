@@ -14,7 +14,7 @@ This creates the calendar, its test files, and the files it uses:
 | File | Does |
 |---|---|
 | `api/<domain>Calendar.api.ts` | Requests the records in a date range |
-| `hooks/use<Domain>CalendarData.ts` | Loads ranges with `useDataBuffer` and applies saved changes |
+| `hooks/use<Domain>CalendarData.ts` | Loads ranges with `useDataBuffer` and drops saved records that no longer match the filters |
 | `<Domain>Item/<Domain>Item.tsx` | Builds the calendar item for one record |
 
 ## Implement
@@ -24,23 +24,25 @@ This creates the calendar, its test files, and the files it uses:
 - Loading the records for the dates on screen
 - Its rows, such as one per staff member
 - How each record looks, and which gestures it allows
+- "+ Add", each item's menu, and saving moves and resizes
+- Updating the screen after a save, and showing a change that failed
 
-It leaves the filters, selected record, and saves to the page. The shared
-`TimelineCalendar` handles scrolling, dragging, and loading more dates.
+It leaves the filters and selected record to the page, and the form and its save to
+the [modal](05-modal.md). The shared `TimelineCalendar` handles scrolling, dragging,
+and loading more dates.
 
 ### Set Up
 
-Take the page's `ready`, `filters`, `dateRange`, `canWrite`, `actions`,
-`selection`, and `calendarCacheRef`, as in
+Take the page's `queryKey`, `ready`, `filters`, `dateRange`, `canWrite`, and
+`selection`, as in
 [TaskCalendar.tsx](../../frontend/src/pages/Staff/Tasks/components/TaskCalendar/TaskCalendar.tsx).
 
-Two of those are specific to the calendar:
+Keep the same order inside as the table: rows, updates after a save, add and edit,
+moves and other changes, delete, then items. Pass "+ Add" to `TimelineCalendar` as
+`actions`.
 
-- **`dateRange`** is the first and last day it can show, taken from the selected
-  cycles. Without it, the calendar loads nothing.
-- **`calendarCacheRef`** lets the action hook update the calendar after a save. The
-  data hook puts two functions on it, `upsert` and `remove`, and clears them when the
-  calendar closes.
+`dateRange` is the first and last day the calendar can show, taken from the selected
+cycles. Without it, the calendar loads nothing.
 
 ### Lifecycle
 
@@ -49,12 +51,22 @@ Two of those are specific to the calendar:
 2. **Read-only.** Without `canWrite`, or when the record or row isn't `writable`,
    it turns off adding, editing, and dragging.
 3. **Select.** Clicking a row or item passes it to the page.
-4. **Add.** Clicking an empty day opens the modal with that row and date filled in.
-5. **Edit and delete.** The item's menu calls the page's actions.
-6. **Move and resize.** Dragging saves the new dates. A successful move selects the
-   record; a failed one leaves everything as it was.
-7. **Update after a save.** A saved record appears in its new place. A deleted
-   record, or one that no longer matches the filters, disappears.
+4. **Add.** "+ Add" opens a blank modal. Clicking an empty day opens it with that row
+   and date filled in.
+5. **Edit and delete.** The item's menu opens the modal or `ConfirmModal`.
+6. **Move, resize, and other changes.** These save without a modal. A successful move
+   or resize selects the record. If the save fails, everything stays as it was and
+   `MessageOverlay` says so.
+
+### Update After a Save
+
+| Update | After an add, edit, move, or other change | After a delete |
+|---|---|---|
+| Calendar | `upsertRecord` | `removeRecord` |
+| Selection | Pass it the saved record | Pass it the deleted ID |
+| Dashboards that use the record | Reload them | Reload them |
+
+A new record doesn't need a reload, because its own row and dates say where it goes.
 
 ## Lint
 
@@ -69,11 +81,13 @@ Two of those are specific to the calendar:
 | Load | The request has the date range and filters, and the records appear |
 | Read-only | Nothing can be added, edited, or dragged |
 | Select | A clicked row or item reaches the page |
-| Add | The action gets the clicked row and date, only where the user can write |
-| Edit and delete | Each action gets the right record, only when it's writable |
-| Move and resize | The action gets the new dates, and a failed move keeps the selection |
-| Update after a save | `upsert` and `remove` change what's shown |
+| Add | The modal gets the clicked row and date, only where the user can write; the saved record appears |
+| Edit | The modal gets the record; the item, selection, and dashboards update |
+| Other changes | The request, and that a record that no longer matches a filter disappears |
+| Delete | It asks first, then the item and selection clear |
+| Move and resize | The request, the new place, and the selection; a failure shows its message and changes nothing |
 
+For add and edit, stand in for the modal and call its `onSaved` with a saved record.
 Test the item in its own file: what it shows, and what its menu does.
 
 **Example:** [TaskCalendar.test.tsx](../../frontend/src/pages/Staff/Tasks/components/TaskCalendar/TaskCalendar.test.tsx)

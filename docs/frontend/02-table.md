@@ -24,18 +24,21 @@ This creates the table, its test files, and the files it uses:
 
 - Loading its rows with the page's filters and sort order
 - Its columns
-- The actions menu on each row
+- "+ Add" and the actions menu on each row
+- Updating the screen after a save, and showing a change that failed
 
-It leaves the filters, saved column settings, selected record, and saves to the
-page. The shared `Table` handles paging, sorting controls, column sizing, and
-messages.
+It leaves the filters, saved column settings, and selected record to the page, and
+the form and its save to the [modal](05-modal.md). The shared `Table` handles paging,
+sorting controls, column sizing, and its loading messages.
 
 ### Set Up
 
 Take the same props as every other table, as in
 [TaskTable.tsx](../../frontend/src/pages/Staff/Tasks/components/TaskTable/TaskTable.tsx):
-`queryKey`, `canWrite`, `actions`, `filters`, `preferences`, `selection`, and
-`ready`.
+`queryKey`, `canWrite`, `filters`, `preferences`, `selection`, and `ready`.
+
+Keep the same order inside: rows, updates after a save, add and edit, other changes,
+delete, then columns. Pass "+ Add" to `Table` as `actions`.
 
 Two things in the data hook are easy to miss:
 
@@ -63,9 +66,28 @@ Every part that shows or edits dates follows these rules:
    the selected row.
 3. **Show values.** Each column formats its value. Labels come from the row, such
    as `categoryLabel`.
-4. **Read-only.** Without `canWrite` there's no actions column, and a row whose
-   `writable` is false has no menu.
-5. **Row actions.** Each menu item calls the page's action with that row's record.
+4. **Read-only.** Without `canWrite` there's no "+ Add" and no actions column. A row
+   whose `writable` is false has no menu.
+5. **Add and edit.** Both open the modal, which hands back the saved record.
+6. **Other changes.** A change such as a new status saves without a modal. If it
+   fails, the row stays as it was and `MessageOverlay` says so.
+7. **Delete.** `ConfirmModal` asks first and shows its own failed delete.
+
+### Update After a Save
+
+| Update | After an add | After an edit or other change | After a delete |
+|---|---|---|---|
+| Table | Reload it | `replaceInfiniteListRow` | `removeInfiniteListRow` |
+| Selection | No change | Pass it the saved record | Pass it the deleted ID |
+| Dashboards that use the record | Reload them | Reload them | Reload them |
+
+An add reloads the table because only the server knows where the new row belongs. An
+edit uses the record the save returned, so the table keeps its place. When a change
+can move a record in or out of a filter, such as a status change while filtering by
+status, reload the table too.
+
+The table doesn't update the calendar. Only one of them is on screen at a time, and
+each loads fresh data when it opens.
 
 ## Lint
 
@@ -78,9 +100,15 @@ Every part that shows or edits dates follows these rules:
 |---|---|---|
 | Load | Table | It waits for `ready`, then sends the filters and order |
 | Select | Table | The selected row is marked, and a click selects its record |
+| Read-only | Table, column hook, and menu | No "+ Add" and no actions |
+| Add | Table | The table and dashboards reload |
+| Edit | Table | The modal gets the record; the row, selection, and dashboards update without a reload |
+| Other changes | Table | The request, what updates, and when the table reloads; a failure shows its message and changes nothing |
+| Delete | Table | It asks first, then the row and selection clear; a failure keeps both |
 | Show values | Column hook | Only columns with their own formatting |
-| Read-only | Column hook and menu | No actions |
 | Row actions | Column hook and menu | Each action gets the right record |
+
+For add and edit, stand in for the modal and call its `onSaved` with a saved record.
 
 **Examples:** [TaskTable.test.tsx](../../frontend/src/pages/Staff/Tasks/components/TaskTable/TaskTable.test.tsx),
 [useTaskTable.test.tsx](../../frontend/src/pages/Staff/Tasks/components/TaskTable/hooks/useTaskTable.test.tsx),

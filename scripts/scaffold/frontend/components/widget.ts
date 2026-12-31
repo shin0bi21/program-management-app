@@ -30,14 +30,14 @@ const WIDGETS = {
     reference: `${TASK_COMPONENTS}/TaskTable`,
     typed: true,
     stubs: (prefix, camelPrefix) => [
-      { path: `${prefix}Table.tsx`, name: `${prefix}Table`, summary: 'Displays filtered rows in the selected server sort order.', reference: 'TaskTable.tsx' },
+      { path: `${prefix}Table.tsx`, name: `${prefix}Table`, summary: 'Displays filtered rows and saves the changes made from them.', reference: 'TaskTable.tsx' },
       { path: `api/${camelPrefix}Table.api.ts`, name: `get${prefix}TableData`, summary: 'Loads one page of rows.', reference: 'api/taskTable.api.ts' },
       { path: `hooks/use${prefix}TableData.ts`, name: `use${prefix}TableData`, summary: 'Loads the rows for the applied filters and order.', reference: 'hooks/useTaskTableData.ts' },
       { path: `hooks/use${prefix}Table.tsx`, name: `use${prefix}Table`, summary: 'Defines the columns.', reference: 'hooks/useTaskTable.tsx' },
       { path: `${prefix}ActionsMenu.tsx`, name: `${prefix}ActionsMenu`, summary: "Lists a row's actions.", reference: 'TaskActionsMenu.tsx' },
     ],
     tests: prefix => [
-      { path: `${prefix}Table.test.tsx`, name: `${prefix}Table`, sections: ['Load', 'Select'], reference: 'TaskTable.test.tsx' },
+      { path: `${prefix}Table.test.tsx`, name: `${prefix}Table`, sections: ['Load', 'Select', 'Read-only', 'Add', 'Edit', 'Other changes', 'Delete'], reference: 'TaskTable.test.tsx' },
       { path: `hooks/use${prefix}Table.test.tsx`, name: `use${prefix}Table`, sections: ['Show values', 'Read-only', 'Row actions'], reference: 'hooks/useTaskTable.test.tsx' },
       { path: `${prefix}ActionsMenu.test.tsx`, name: `${prefix}ActionsMenu`, sections: ['Read-only', 'Row actions'], reference: 'TaskActionsMenu.test.tsx' },
     ],
@@ -47,7 +47,7 @@ const WIDGETS = {
     reference: `${TASK_COMPONENTS}/TaskCalendar`,
     typed: true,
     stubs: (prefix, camelPrefix) => [
-      { path: `${prefix}Calendar.tsx`, name: `${prefix}Calendar`, summary: 'Displays records by date.', reference: 'TaskCalendar.tsx' },
+      { path: `${prefix}Calendar.tsx`, name: `${prefix}Calendar`, summary: 'Displays records by date and saves the changes made on the calendar.', reference: 'TaskCalendar.tsx' },
       { path: `api/${camelPrefix}Calendar.api.ts`, name: `get${prefix}CalendarData`, summary: 'Loads the records in a date range.', reference: 'api/taskCalendar.api.ts' },
       { path: `hooks/use${prefix}CalendarData.ts`, name: `use${prefix}CalendarData`, summary: 'Loads date ranges and applies saved changes.', reference: 'hooks/useTaskCalendarData.ts' },
       { path: `${prefix}Item/${prefix}Item.tsx`, name: `build${prefix}Item`, summary: 'Builds the calendar item for one record.', reference: 'TaskItem/TaskItem.tsx' },
@@ -56,7 +56,7 @@ const WIDGETS = {
       {
         path: `${prefix}Calendar.test.tsx`,
         name: `${prefix}Calendar`,
-        sections: ['Load', 'Read-only', 'Select', 'Add', 'Edit and delete', 'Move and resize', 'Update after a save'],
+        sections: ['Load', 'Read-only', 'Select', 'Add', 'Edit', 'Other changes', 'Delete', 'Move and resize'],
         reference: 'TaskCalendar.test.tsx',
       },
       { path: `${prefix}Item/${prefix}Item.test.tsx`, name: `${prefix}Item`, sections: ['Show values', 'Item actions'], reference: 'TaskItem/TaskItem.test.tsx' },
@@ -85,10 +85,11 @@ const WIDGETS = {
     reference: `${TASK_COMPONENTS}/TaskModal`,
     typed: true,
     stubs: prefix => [
-      { path: `${prefix}Modal.tsx`, name: `${prefix}Modal`, summary: 'Adds or edits one record in a validated form.', reference: 'TaskModal.tsx' },
+      { path: `${prefix}Modal.tsx`, name: `${prefix}Modal`, summary: 'Adds or edits one record and saves it.', reference: 'TaskModal.tsx' },
       { path: `hooks/use${prefix}Modal.ts`, name: `use${prefix}Modal`, summary: 'Sets up the form and the logic between its fields.', reference: 'hooks/useTaskModal.ts' },
     ],
     tests: prefix => [
+      { path: `${prefix}Modal.test.tsx`, name: `${prefix}Modal`, sections: ['Options', 'Save'], reference: 'TaskModal.test.tsx' },
       { path: `hooks/use${prefix}Modal.test.ts`, name: `use${prefix}Modal`, sections: ['Open', 'Save', 'Form logic'], reference: 'hooks/useTaskModal.test.ts' },
     ],
   },
