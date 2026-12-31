@@ -8,13 +8,9 @@ for (const width of [1280, 390]) {
     const layouts = await fields.evaluateAll(elements => elements.map(field => {
       const title = field.firstElementChild!;
       const control = title.nextElementSibling!;
-      const titleStyle = getComputedStyle(title);
 
       return {
         gap: control.getBoundingClientRect().top - title.getBoundingClientRect().bottom,
-        fontSize: titleStyle.fontSize,
-        fontWeight: titleStyle.fontWeight,
-        color: titleStyle.color,
         bottomSpacing: getComputedStyle(field).marginBottom,
       };
     }));

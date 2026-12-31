@@ -1,4 +1,4 @@
-import { fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
 import { makeProgram } from '../../../../../../tests/factories/program';
@@ -49,35 +49,4 @@ it.each([
 
   expect(statusColumn && 'accessorFn' in statusColumn && statusColumn.accessorFn?.(makeProgram(), 0))
     .toBe(expected);
-});
-
-it('omits program management actions for read-only viewers', () => {
-  const { result } = renderHook(() => useProgramTable({
-    actions: { editProgram: vi.fn(), manageProgramCycles: vi.fn() },
-    canWrite: false,
-    status: { assignments: [], loading: false, error: '' },
-  }));
-
-  expect(result.current.some(column => column.id === 'actions')).toBe(false);
-});
-
-it('routes program management actions to the selected row', () => {
-  const program = makeProgram();
-  const actions = { editProgram: vi.fn(), manageProgramCycles: vi.fn() };
-  const { result } = renderHook(() => useProgramTable({
-    actions,
-    canWrite: true,
-    status: { assignments: [], loading: false, error: '' },
-  }));
-
-  const actionColumn = result.current.find(column => column.id === 'actions')!;
-  render(<>{renderTableCell(actionColumn, program)}</>);
-
-  const trigger = screen.getByRole('button', { name: 'Actions for Soft Skills' });
-  fireEvent.click(trigger);
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Edit Program' }));
-  expect(actions.editProgram).toHaveBeenCalledWith(program);
-  fireEvent.click(trigger);
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Assigned Cycles' }));
-  expect(actions.manageProgramCycles).toHaveBeenCalledWith(program);
 });

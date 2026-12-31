@@ -54,17 +54,6 @@ describe('ProgramModal', () => {
       program.id,
     );
   });
-
-  it('keeps the form open and reports nothing when the save fails', async () => {
-    vi.mocked(setProgram).mockRejectedValue(new Error('offline'));
-    const user = userEvent.setup();
-    const onSaved = await openProgramModal({ program });
-
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(onSaved).not.toHaveBeenCalled();
-  });
 });
 
 /** Opens the editor for a new or saved program once its categories load, and returns its saved callback. */

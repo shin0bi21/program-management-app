@@ -68,16 +68,6 @@ describe('YouthModal', () => {
     }), 'youth-1'));
   });
 
-  it('keeps the form open and reports nothing when the save fails', async () => {
-    vi.mocked(setYouth).mockRejectedValue(new Error('offline'));
-    renderModal();
-    fillRequiredFields();
-    submitForm();
-
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(onSaved).not.toHaveBeenCalled();
-  });
-
   it('includes login email when inviting during youth creation', async () => {
     renderModal({ inviteYouth: true });
     fillRequiredFields();

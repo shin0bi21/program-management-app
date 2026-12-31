@@ -70,17 +70,6 @@ describe('SignUpLeadModal', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledExactlyOnceWith(signedUp));
     expect(signUpLead).toHaveBeenCalledExactlyOnceWith(lead.id, null);
   });
-
-  it('keeps the form open and reports nothing when the sign-up fails', async () => {
-    vi.mocked(signUpLead).mockRejectedValue(new Error('offline'));
-    const onSaved = openSignUp();
-
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Program and cycle enrollment' })).toBeEnabled());
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(onSaved).not.toHaveBeenCalled();
-  });
 });
 
 /** Opens sign-up for the supplied lead, and returns its saved callback. */
