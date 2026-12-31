@@ -9,6 +9,7 @@
 }
 
 .actions-menu .danger:hover {
+  color: var(--color-danger-dark);
   background: var(--color-danger-bg);
 }
 

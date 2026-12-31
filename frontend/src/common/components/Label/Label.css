@@ -17,6 +17,7 @@
 }
 
 .label.text-danger {
+  color: var(--color-danger-dark);
   background: var(--color-danger-bg);
 }
 
