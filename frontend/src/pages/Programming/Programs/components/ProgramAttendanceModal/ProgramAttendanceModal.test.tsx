@@ -43,7 +43,7 @@ describe('ProgramAttendanceModal', () => {
     expect(await screen.findByText('No youth attendance for this cycle.')).toBeInTheDocument();
   });
 
-  it('shows attended session counts in matching chart and table order', async () => {
+  it('shows attended session counts in matching table and chart order', async () => {
     const youth: ProgramAttendanceYouth[] = [
       { youthId: 'youth-1', firstName: 'Alex', lastName: 'Lee', sessionCounts: { Regular: 1, 'Guest Speaker': 0, 'Field Trip': 1 } },
       { youthId: 'youth-2', firstName: 'Sam', lastName: 'Lee', sessionCounts: { Regular: 0, 'Guest Speaker': 0, 'Field Trip': 0 } },
@@ -51,7 +51,16 @@ describe('ProgramAttendanceModal', () => {
     vi.mocked(getProgramAttendance).mockResolvedValue(youth);
     renderOpenModal(ProgramAttendanceModal, { programCycle });
 
-    expect(await screen.findByRole('button', { name: 'Bar chart', pressed: true })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Table', pressed: true })).toBeInTheDocument();
+    const table = screen.getByRole('table', { name: 'Attendance counts by youth' });
+    expect(within(table).getAllByRole('rowheader').map(cell => cell.textContent)).toEqual(['Alex L.', 'Sam L.']);
+    expect(within(table).getAllByRole('columnheader').map(cell => cell.textContent))
+      .toEqual(['Youth', 'Regular', 'Guest Speaker', 'Field Trip', 'Total']);
+    expect(within(table).getAllByRole('row').slice(1).map(row => within(row).getAllByRole('cell').map(cell => cell.textContent)))
+      .toEqual([['1', '0', '1', '2'], ['0', '0', '0', '0']]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bar chart' }));
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(chart).toHaveBeenCalledWith(screen.getByRole('img'), expect.objectContaining({
       type: 'bar',
       options: expect.objectContaining({ indexAxis: 'y' }),
@@ -64,14 +73,5 @@ describe('ProgramAttendanceModal', () => {
         ],
       },
     }));
-
-    fireEvent.click(screen.getByRole('button', { name: 'Table' }));
-    expect(screen.queryByRole('img')).not.toBeInTheDocument();
-    const table = screen.getByRole('table', { name: 'Attendance counts by youth' });
-    expect(within(table).getAllByRole('rowheader').map(cell => cell.textContent)).toEqual(['Alex L.', 'Sam L.']);
-    expect(within(table).getAllByRole('columnheader').map(cell => cell.textContent))
-      .toEqual(['Youth', 'Regular', 'Guest Speaker', 'Field Trip', 'Total']);
-    expect(within(table).getAllByRole('row').slice(1).map(row => within(row).getAllByRole('cell').map(cell => cell.textContent)))
-      .toEqual([['1', '0', '1', '2'], ['0', '0', '0', '0']]);
   });
 });

@@ -11,15 +11,16 @@ import Modal, { type ModalContentProps } from '../../../../../common/components/
 import { formatCompactPersonName } from '../../../../../common/utils/name';
 import { getErrorMessage } from '../../../../../http/errors';
 import { getProgramAttendance } from './api/programAttendance.api';
+import '../../../../../common/components/Table/Table.css';
 import './ProgramAttendanceModal.css';
 
 Chart.register(BarController, BarElement, CategoryScale, LinearScale, Legend, Tooltip);
 
 const sessionTypes = sessionTypeSchema.options;
 const colors = {
-  Regular: '#2563a6',
-  'Guest Speaker': '#b77912',
-  'Field Trip': '#15803d',
+  Regular: '#3b5ccc',
+  'Guest Speaker': '#ffb52e',
+  'Field Trip': '#2fb391',
 } satisfies Record<keyof ProgramAttendanceYouth['sessionCounts'], string>;
 
 /** Opens the attendance report for one program cycle. */
@@ -45,9 +46,9 @@ function ProgramAttendanceContent({ data: { programId, cycleId } }: ModalContent
   </>;
 }
 
-/** Displays the same ordered counts as a stacked chart and an accessible table. */
+/** Displays the same ordered counts as an accessible table and a stacked chart. */
 function AttendanceSummary({ youth }: { youth: ProgramAttendanceYouth[] }) {
-  const [view, setView] = useState<'Bar chart' | 'Table'>('Bar chart');
+  const [view, setView] = useState<'Table' | 'Bar chart'>('Table');
   const canvas = useRef<HTMLCanvasElement>(null);
   const rows = useMemo(() => youth.map(summarizeYouth), [youth]);
 
@@ -62,15 +63,39 @@ function AttendanceSummary({ youth }: { youth: ProgramAttendanceYouth[] }) {
           data: rows.map(row => row.counts[type]),
           backgroundColor: colors[type],
           maxBarThickness: 56,
+          // In a stacked bar, only the outer end is rounded.
+          borderRadius: 6,
         })),
       },
       options: {
         indexAxis: 'y',
         maintainAspectRatio: false,
-        plugins: { legend: { position: 'bottom' } },
+        color: '#6b7280',
+        font: { family: getComputedStyle(canvas.current).fontFamily, size: 13 },
+        interaction: { mode: 'index', axis: 'y', intersect: false },
+        plugins: {
+          legend: {
+            position: 'top',
+            align: 'start',
+            labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8, padding: 20 },
+          },
+          tooltip: { backgroundColor: '#12161f', padding: 12, cornerRadius: 8, boxPadding: 6, usePointStyle: true },
+        },
         scales: {
-          y: { stacked: true, grid: { display: false }, ticks: { autoSkip: false } },
-          x: { stacked: true, beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: 'Sessions attended' } },
+          y: {
+            stacked: true,
+            border: { display: false },
+            grid: { display: false },
+            ticks: { autoSkip: false, color: '#12161f', padding: 8 },
+          },
+          x: {
+            stacked: true,
+            beginAtZero: true,
+            border: { display: false },
+            grid: { color: '#f0f1f4' },
+            ticks: { precision: 0, color: '#6b7280' },
+            title: { display: true, text: 'Sessions attended', color: '#6b7280' },
+          },
         },
       },
     });
@@ -81,16 +106,12 @@ function AttendanceSummary({ youth }: { youth: ProgramAttendanceYouth[] }) {
 
   return <div className="attendance-summary">
     <div className="view-switch" role="group" aria-label="Attendance report view">
-      {(['Bar chart', 'Table'] as const).map(option => <Button key={option} size="sm"
+      {(['Table', 'Bar chart'] as const).map(option => <Button key={option} size="sm"
         variant={view === option ? 'primary' : 'secondary'} aria-pressed={view === option}
         onClick={() => setView(option)}>{option}</Button>)}
     </div>
-    {view === 'Bar chart' ? <div className="chart-scroll">
-      <div className="plot" style={{ minHeight: rows.length * 36 + 100 }}>
-        <canvas ref={canvas} role="img" aria-label="Sessions attended by youth and session type" />
-      </div>
-    </div> : <div className="table-scroll">
-      <table aria-label="Attendance counts by youth">
+    {view === 'Table' ? <div className="table-scroll">
+      <table className="table" aria-label="Attendance counts by youth">
         <thead><tr>
           <th scope="col">Youth</th>
           {sessionTypes.map(type => <th key={type} scope="col">{type}</th>)}
@@ -98,10 +119,14 @@ function AttendanceSummary({ youth }: { youth: ProgramAttendanceYouth[] }) {
         </tr></thead>
         <tbody>{rows.map(row => <tr key={row.id}>
           <th scope="row">{row.name}</th>
-          {sessionTypes.map(type => <td key={type}>{row.counts[type]}</td>)}
+          {sessionTypes.map(type => <td key={type} data-column-id={type}>{row.counts[type]}</td>)}
           <td>{row.total}</td>
         </tr>)}</tbody>
       </table>
+    </div> : <div className="chart-scroll">
+      <div className="plot" style={{ minHeight: rows.length * 36 + 100 }}>
+        <canvas ref={canvas} role="img" aria-label="Sessions attended by youth and session type" />
+      </div>
     </div>}
   </div>;
 }
