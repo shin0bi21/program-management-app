@@ -8,16 +8,18 @@ import type { Session } from '../../../../../../../../backend/src/features/progr
 import { formatSessionTime } from '../../../utils/sessionSchedule';
 import { formatShortDate } from '../../../../../../common/utils/date';
 import SessionTypeLabel from '../../SessionTypeLabel/SessionTypeLabel';
-import type useSessionActions from '../../../hooks/actions/useSessionActions';
 
-export interface UseSessionTableOptions {
+interface UseSessionTableOptions {
   canWrite: boolean;
-  actions: Pick<ReturnType<typeof useSessionActions>, 'edit' | 'delete'>;
+  actions: {
+    edit: (session: Session) => void;
+    delete: (session: Session) => void;
+  };
 }
 
 /**
  * Builds session columns using saved dates and clock times, with permitted write actions.
- * @param options - Write capability and page-owned edit/delete actions.
+ * @param options - Write capability and the table's edit/delete actions.
  * @example useSessionTable({ canWrite: false, actions })
  */
 export default function useSessionTable({
