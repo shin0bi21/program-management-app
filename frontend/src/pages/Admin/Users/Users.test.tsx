@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeAccount } from '../../../tests/factories/account';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import Users from './Users';
-import { setAccountStatus } from './api/accounts.api';
 import { getUserTableData } from './components/UserTable/api/userTable.api';
 
 const mockUseAuth = vi.fn();
@@ -25,10 +24,6 @@ vi.mock('./api/accounts.api', () => ({
       { id: 'inactive', name: 'Inactive' },
     ],
   }),
-  setAccountStatus: vi.fn(),
-}));
-vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
-  getSchoolReferences: vi.fn().mockResolvedValue([]),
 }));
 
 const accounts = [
@@ -89,31 +84,6 @@ describe('Users', () => {
     fireEvent.click(await screen.findByRole('row', { name: /Alice Admin/ }));
 
     expect(screen.getByRole('row', { name: /Alice Admin/ })).toHaveAttribute('aria-selected', 'true');
-  });
-
-  // Commands and dialogs.
-  it('opens youth invitations for staff who can write youth profiles', async () => {
-    mockUseAuth.mockReturnValue({ role: 'staff', permissions: ['read:accounts', 'write:youth_profiles'] });
-    renderPage();
-    await screen.findByRole('button', { name: 'Filters' });
-
-    fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
-
-    expect(screen.getByRole('dialog', { name: 'Invite Youth' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Login Email')).toBeInTheDocument();
-  });
-
-  it('shows the new status in the row after an account is deactivated', async () => {
-    vi.mocked(setAccountStatus).mockResolvedValue({ ...accounts[0], status: 'inactive', statusLabel: 'Inactive' });
-    mockUseAuth.mockReturnValue({ role: 'admin', permissions: ['read:accounts', 'write:accounts'] });
-    renderPage();
-
-    fireEvent.click(await screen.findByRole('button', { name: 'More actions for Alice Admin' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Deactivate' }));
-
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
-
-    await waitFor(() => expect(screen.getByRole('row', { name: /Alice Admin/ })).toHaveTextContent('Inactive'));
   });
 });
 

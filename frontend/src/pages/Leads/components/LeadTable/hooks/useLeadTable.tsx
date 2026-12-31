@@ -5,9 +5,8 @@ import ActionsMenu, { type ActionItem } from '../../../../../common/components/A
 import type { TableColumnDef } from '../../../../../common/components/Table/Table';
 import { ACTIONS_COLUMN } from '../../../../../common/components/Table/table.utils';
 import { formatShortDate } from '../../../../../common/utils/date';
-import { editableLeadStatusSchema, type LeadStatus, type Lead } from '../../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+import { editableLeadStatusSchema, type EditableLeadStatus, type LeadStatus, type Lead } from '../../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import { formatLeadLabel } from '../../../utils/leadLabels';
-import type useLeadActions from '../../../hooks/actions/useLeadActions';
 
 const statusTones = {
   new: 'warning',
@@ -19,14 +18,19 @@ const statusTones = {
   signed_up: 'success',
 } as const satisfies Record<LeadStatus, LabelTone>;
 
-export interface UseLeadTableOptions {
+interface UseLeadTableOptions {
   canWrite: boolean;
-  actions: Pick<ReturnType<typeof useLeadActions>, 'edit' | 'delete' | 'signUp' | 'setStatus'>;
+  actions: {
+    edit: (lead: Lead) => void;
+    delete: (lead: Lead) => void;
+    signUp: (lead: Lead) => void;
+    setStatus: (lead: Lead, status: EditableLeadStatus) => Promise<void>;
+  };
 }
 
 /**
  * Supplies lead columns and permitted intake, signup, and lifecycle actions.
- * @param options - Write capability, and page-coordinated lead commands.
+ * @param options - Page write permission and the table's lead callbacks.
  * @example useLeadTable({ canWrite, actions }) // converted leads offer Edit only
  */
 export default function useLeadTable({

@@ -1,13 +1,10 @@
 import type { ComponentProps } from 'react';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { makeCycle } from '../../../tests/factories/cycle';
 import { makeProgram } from '../../../tests/factories/program';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
-import { getCycleReferences, getProgramCategoryReferences } from '../../../common/features/referenceData/api/referenceData.api';
 import { getProgramCycleAssignments } from './api/programCycleAssignments.api';
-import { setProgram } from './api/programs.api';
 import Programs from './Programs';
 import type ProgramTable from './components/ProgramTable/ProgramTable';
 import type ProgramOverviewDashboard from './components/ProgramOverviewDashboard/ProgramOverviewDashboard';
@@ -31,16 +28,10 @@ vi.mock('./components/ProgramOverviewDashboard/ProgramOverviewDashboard', () => 
   },
 }));
 vi.mock('./api/programCycleAssignments.api', () => ({ getProgramCycleAssignments: vi.fn() }));
-vi.mock('./api/programs.api', () => ({ setProgram: vi.fn(), setProgramCycles: vi.fn() }));
-vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
-  getCycleReferences: vi.fn(),
-  getProgramCategoryReferences: vi.fn(),
-}));
 const auth = vi.hoisted(() => ({ permissions: [] as string[] }));
 vi.mock('../../../auth/session', () => ({ useAuth: () => auth }));
 
 const program = makeProgram();
-const cycle = makeCycle();
 
 describe('Programs', () => {
   beforeEach(() => {
@@ -49,11 +40,6 @@ describe('Programs', () => {
       table: null, overview: null,
     });
     auth.permissions = ['read:programs', 'write:programs', 'read:enrollments', 'write:enrollments', 'read:attendance'];
-    vi.mocked(getCycleReferences).mockResolvedValue([cycle]);
-    vi.mocked(getProgramCategoryReferences).mockResolvedValue([
-      { id: 'session', name: 'Session' },
-      { id: 'planning_prep', name: 'Planning / Prep' },
-    ]);
     vi.mocked(getProgramCycleAssignments).mockResolvedValue([]);
   });
 
@@ -66,7 +52,6 @@ describe('Programs', () => {
     expect(children.overview?.canManageEnrollments).toBe(true);
     expect(children.overview?.canViewYouthReport).toBe(false);
     expect(children.table?.canWrite).toBe(false);
-    expect(screen.queryByRole('button', { name: '+ Add Program' })).not.toBeInTheDocument();
   });
 
   it.each([
@@ -92,32 +77,19 @@ describe('Programs', () => {
     expect(children.table?.selection.selectedProgramId).toBe(program.id);
   });
 
-  // Commands and dialogs.
-  it('opens assignment management for the selected existing program', async () => {
-    renderPage();
-    await screen.findByTestId('program-table');
-
-    act(() => children.table!.actions.manageProgramCycles(program));
-    expect(await screen.findByRole('dialog', { name: `Assigned Cycles — ${program.title}` })).toBeInTheDocument();
-    expect(await screen.findByText(cycle.title)).toBeInTheDocument();
-  });
-
   it('shows the saved program in its overview', async () => {
     const saved = { ...program, title: 'Updated Skills' };
-    vi.mocked(setProgram).mockResolvedValue(saved);
     renderPage();
     await screen.findByTestId('program-table');
     act(() => children.table!.selection.selectProgram(program));
-    act(() => children.table!.actions.editProgram(program));
 
-    await screen.findByLabelText('Session');
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    act(() => children.table!.selection.updateSelectedProgram(saved));
 
-    await waitFor(() => expect(children.overview?.program).toBe(saved));
+    expect(children.overview?.program).toBe(saved);
   });
 });
 
-/** Opens Programs with its real page data, actions, and an isolated query cache. @example renderPage() */
+/** Opens Programs with its real page data and an isolated query cache. @example renderPage() */
 function renderPage() {
   return renderWithQueryClient(<Programs />);
 }

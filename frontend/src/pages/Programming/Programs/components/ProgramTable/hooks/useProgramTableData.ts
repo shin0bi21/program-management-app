@@ -5,12 +5,12 @@ import { getProgramTableData } from '../api/programTable.api';
 
 /**
  * Loads complete program table rows in the selected order.
- * @param queryKey - Program list-only key prefix.
+ * @param programsQueryKey - Page namespace for program queries.
  * @param sorting - Selected TanStack sorting state.
- * @example useProgramTableData(['programs', 'table'], sorting).rows
+ * @example useProgramTableData(['programs'], sorting).rows
  */
 export default function useProgramTableData(
-  queryKey: readonly unknown[],
+  programsQueryKey: readonly unknown[],
   sorting: TableSortState<ProgramSortKey>,
 ) {
   const [{ id: sort, desc }] = sorting;
@@ -18,7 +18,7 @@ export default function useProgramTableData(
 
   return useInfiniteListQuery<ProgramTableRow>({
     ordering: { direction, getValue: program => getProgramSortValue(program, sort) },
-    queryKey: [...queryKey, sorting],
+    queryKey: [...programsQueryKey, 'table', sorting],
     queryFn: ({ signal, pageParam }) => getProgramTableData(
       { sort, direction, cursor: pageParam ?? undefined },
       { signal },

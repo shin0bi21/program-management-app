@@ -5,7 +5,7 @@ import { ModalHostContext } from '../modalContext';
 /**
  * Opens a fresh dialog with the supplied props and releases it when its caller leaves.
  * @param scope - Optional selection identity that limits the lifetime of the opened dialog.
- * @example openModal(TaskModal, { task, onSave })
+ * @example openModal(TaskModal, { task, onSaved })
  */
 export default function useOpenModal(scope?: string) {
   const host = useContext(ModalHostContext);

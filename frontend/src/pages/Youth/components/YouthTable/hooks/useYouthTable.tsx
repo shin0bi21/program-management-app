@@ -4,12 +4,12 @@ import ActionsMenu from '../../../../../common/components/ActionsMenu/ActionsMen
 import { formatShortDate } from '../../../../../common/utils/date';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table';
 import { ACTIONS_COLUMN } from '../../../../../common/components/Table/table.utils';
-import type { useYouthActions } from '../../../hooks/actions/useYouthActions';
 import type { YouthProfile } from '../../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 
-export interface UseYouthTableOptions {
+interface UseYouthTableOptions {
   canWrite: boolean;
-  actions: Pick<ReturnType<typeof useYouthActions>, 'editYouth'> & {
+  actions: {
+    editYouth: (profile: YouthProfile) => void;
     addNote: (youthId: YouthProfile['id']) => void;
   };
 }

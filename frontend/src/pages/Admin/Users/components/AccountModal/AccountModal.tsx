@@ -2,20 +2,25 @@ import Checklist from '../../../../../common/components/Checklist/Checklist';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
-import type { SetAccountInput } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
+import type { Account, SetAccountInput } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
+import { setAccount } from '../../api/accounts.api';
 import useAccountModal, { type UseAccountModalOptions } from './hooks/useAccountModal';
 
 export interface AccountModalProps extends UseAccountModalOptions {
-  onSave: (input: SetAccountInput) => Promise<void>;
+  onSaved: (account: Account) => void;
 }
 
-/** Supplies the staff-account fields and action for an invitation or edit. */
+/**
+ * Invites a staff member or edits their account, and saves it.
+ * @param data - Account to edit, if any, and a callback that receives the saved account.
+ * @example openModal(AccountModal, { account, onSaved })
+ */
 export default function AccountModal(data: AccountModalProps) {
   return <Modal
     data={data}
     title={data.account ? 'Edit Account' : 'Invite Staff Account'}
     content={AccountForm}
-    onSave={input => data.onSave(input)}
+    onSave={async (input: SetAccountInput, data) => data.onSaved(await setAccount(input, data.account?.id))}
     successMessage={() => data.account ? 'Updated successfully.' : 'Invitation sent!'}
   />;
 }

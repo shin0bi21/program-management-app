@@ -1,22 +1,18 @@
-import { useCallback } from 'react';
 import { useAuth } from '../../auth/session';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
-import Button from '../../common/components/Button/Button';
 import MessageOverlay, { type MessageValue } from '../../common/components/MessageOverlay/MessageOverlay';
-import useProfileNotes from './components/ProfileNotes/useProfileNotes';
-import ContactDashboard from '../../common/features/ContactDashboard/ContactDashboard';
+import YouthContactDashboard from './components/YouthDashboard/YouthContactDashboard/YouthContactDashboard';
 import YouthNotesDashboard from './components/YouthDashboard/YouthNotesDashboard/YouthNotesDashboard';
 import YouthTable from './components/YouthTable/YouthTable';
-import { useYouthActions } from './hooks/actions/useYouthActions';
 import { useYouthSelection } from './hooks/selection/useYouthSelection';
 import useYouthPreferences from './hooks/preferences/useYouthPreferences';
 import useYouthReferenceData from './hooks/data/useYouthReferenceData';
 import { getErrorMessage } from '../../http/errors';
 
-const YOUTH_TABLE_QUERY_KEY = ['youth', 'table'] as const;
+const YOUTH_QUERY_KEY = ['youth'] as const;
 
 /**
- * Coordinates saved Youth selection, collection preferences, and profile workflows.
+ * Coordinates saved Youth selection and collection preferences.
  * @example <Youth /> // selected profiles remain available when table filters change
  */
 export default function Youth() {
@@ -28,21 +24,9 @@ export default function Youth() {
   const { programData, cycleData, schoolData } = useYouthReferenceData();
   const preferences = useYouthPreferences({ programData, cycleData, schoolData });
 
-  // Selection and selection-dependent workflow synchronization.
+  // Selection.
   const selection = useYouthSelection();
   const { selectedProfile } = selection;
-
-  // Page actions.
-  const actions = useYouthActions({
-    youthTableQueryKey: YOUTH_TABLE_QUERY_KEY,
-    onYouthSynced: selection.updateSelectedProfile,
-  });
-
-  // Row action: adds a note for any youth without selecting them.
-  const { openEditor: openProfileNoteEditor } = useProfileNotes(selection.selectedProfileId);
-  const addProfileNote = useCallback((youthId: string) => {
-    openProfileNoteEditor('new', youthId);
-  }, [openProfileNoteEditor]);
 
   // Page messages.
   const pageMessages: MessageValue[] = [
@@ -55,20 +39,11 @@ export default function Youth() {
   // Dashboard.
   const dashboardContainer = (
     <>
-      <ContactDashboard
-        contact={selectedProfile?.contacts?.[0] ? {
-          phoneNumber: selectedProfile.contacts[0].phoneNumber,
-          relationship: selectedProfile.contacts[0].type,
-        } : null}
-        recordName="youth"
-        selected={selectedProfile !== null}
-        action={canWrite ? <Button
-          size="sm"
-          variant="secondary"
-          disabled={!selectedProfile}
-          aria-label="Manage primary contact"
-          onClick={() => { if (selectedProfile) actions.editContact(selectedProfile); }}
-        >Manage</Button> : undefined}
+      <YouthContactDashboard
+        queryKey={YOUTH_QUERY_KEY}
+        youth={selectedProfile}
+        canWrite={canWrite}
+        onSaved={selection.updateSelectedProfile}
       />
       <YouthNotesDashboard
         youth={selectedProfile}
@@ -80,17 +55,14 @@ export default function Youth() {
   // Page body.
   const body = (
     <YouthTable
-      queryKey={YOUTH_TABLE_QUERY_KEY}
+      queryKey={YOUTH_QUERY_KEY}
       canWrite={canWrite}
-      actions={{ editYouth: actions.editYouth, addNote: addProfileNote }}
       filters={preferences.appliedFilters}
       preferences={preferences.table}
       selection={selection}
       ready={preferences.ready}
     />
   );
-
-  const addYouthAction = canWrite ? <Button onClick={actions.addYouth}>+ Add</Button> : undefined;
 
   return <>
     <MessageOverlay messages={pageMessages} />
@@ -101,7 +73,6 @@ export default function Youth() {
       search={{ label: 'Search youth', placeholder: 'Search youth, school, or program' }}
       dashboardContainer={dashboardContainer}
       table={body}
-      actions={addYouthAction}
     />
   </>;
 }

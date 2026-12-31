@@ -5,19 +5,23 @@ import FormField from '../../../../common/components/FormField/FormField';
 import FloatingSelect from '../../../../common/components/FloatingSelect/FloatingSelect';
 import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';
 import useSchoolModal, { type SchoolAction } from '../../../../common/features/SchoolModal/hooks/useSchoolModal';
-import type { SetYouthInput, SetYouthContactsInput } from '../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
+import type { SetYouthInput, SetYouthContactsInput, YouthProfile } from '../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 import { useAuth } from '../../../../auth/session';
+import { setYouth, setYouthContacts } from '../../api/youth.api';
 import useYouthModal, { type UseYouthModalOptions } from './hooks/useYouthModal';
 import { getDate } from '../../../../common/utils/date';
 
 type YouthInput = SetYouthInput | SetYouthContactsInput;
 
-/** Each mode's save persists and reconciles the page, rejecting when the save fails. */
-export type YouthModalProps =
-  | Extract<UseYouthModalOptions, { mode?: 'full' }> & { onSave: (input: SetYouthInput) => Promise<void> }
-  | Extract<UseYouthModalOptions, { mode: 'contact' }> & { onSave: (contacts: SetYouthContactsInput['contacts']) => Promise<void> };
+export type YouthModalProps = UseYouthModalOptions & {
+  onSaved: (youth: YouthProfile) => void;
+};
 
-/** Supplies the profile, primary-contact, or invitation form for the requested action. */
+/**
+ * Adds, invites, or edits a youth, or edits only their primary contact, and saves the change.
+ * @param data - Profile to edit, if any, the form to show, and a callback that receives the saved profile.
+ * @example openModal(YouthModal, { youthData, onSaved })
+ */
 export default function YouthModal(data: YouthModalProps) {
   const contactOnly = data.mode === 'contact';
   let title = 'Add Youth Profile';
@@ -30,8 +34,11 @@ export default function YouthModal(data: YouthModalProps) {
     title={title}
     content={YouthForm}
     onSave={async (input: YouthInput) => {
-      if (data.mode === 'contact') return data.onSave(input.contacts ?? []);
-      if ('firstName' in input) return data.onSave(input);
+      if (data.mode === 'contact') {
+        data.onSaved(await setYouthContacts(data.youthData.id, input.contacts ?? []));
+      } else if ('firstName' in input) {
+        data.onSaved(await setYouth(input, data.youthData?.id));
+      }
     }}
     successMessage={() => data.youthData || contactOnly ? 'Updated successfully.' : 'Added successfully.'}
   />;

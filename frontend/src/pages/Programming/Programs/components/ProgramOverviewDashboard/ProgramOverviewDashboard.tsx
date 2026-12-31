@@ -1,16 +1,16 @@
 import Button from '../../../../../common/components/Button/Button';
 import Dashboard from '../../../../../common/components/Dashboard/Dashboard';
-import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import type { ProgramTableRow } from '../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
+import ManageEnrollmentsModal from '../ManageEnrollmentsModal/ManageEnrollmentsModal';
 import ProgramAttendanceModal from '../ProgramAttendanceModal/ProgramAttendanceModal';
 import useProgramOverviewData from './hooks/useProgramOverviewData';
+import useRefreshProgramCycles from '../../hooks/data/useRefreshProgramCycles';
 import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
 import './ProgramOverviewDashboard.css';
 
 interface ProgramOverviewDashboardProps {
   program: ProgramTableRow | null;
   canManageEnrollments: boolean;
-  onManageEnrollments: (assignment: ProgramCycleAssignment) => void;
   canViewYouthReport: boolean;
 }
 
@@ -22,13 +22,13 @@ interface ProgramOverviewDashboardProps {
 export default function ProgramOverviewDashboard({
   program,
   canManageEnrollments,
-  onManageEnrollments,
   canViewYouthReport,
 }: ProgramOverviewDashboardProps) {
   const query = useProgramOverviewData(program?.type === 'youth' ? program.id : null);
   const currentCycle = query.data?.currentCycle;
   const enrolled = (currentCycle?.enrollmentRequired ?? program?.enrollmentRequired) !== false;
   const openModal = useOpenModal(program?.id);
+  const refreshProgramCycles = useRefreshProgramCycles();
 
   if (program?.type === 'internal') {
     return <Dashboard className="program-overview" title={`${program.title} Overview`}
@@ -52,7 +52,9 @@ export default function ProgramOverviewDashboard({
       action={<div className="actions">
         {canManageEnrollments && enrolled && <Button
           size="sm" variant="secondary" disabled={!currentCycle}
-          onClick={() => { if (currentCycle) onManageEnrollments(currentCycle); }}
+          onClick={() => {
+            if (currentCycle) openModal(ManageEnrollmentsModal, { assignment: currentCycle, onSaved: refreshProgramCycles });
+          }}
         >Manage Enrollments</Button>}
         {canViewYouthReport && <Button
           size="sm" variant="secondary" disabled={!currentCycle || !enrolled}

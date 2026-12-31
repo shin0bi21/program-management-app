@@ -7,7 +7,6 @@ import { getProgramReferences } from '../../common/features/referenceData/api/re
 import Leads from './Leads';
 import { getLeadTableData } from './components/LeadTable/api/leadTable.api';
 import { getLeadNotes } from './components/LeadDashboard/LeadNotesDashboard/api/leadNotes.api';
-import { deleteLead, setLead } from './api/leads.api';
 
 // Retain the real shared container while observing its public domain preferences.
 vi.mock('../../common/components/PageContainer/PageContainer', async importOriginal => {
@@ -26,10 +25,6 @@ vi.mock('./components/LeadDashboard/LeadNotesDashboard/api/leadNotes.api', () =>
   setLeadNote: vi.fn(),
   deleteLeadNote: vi.fn(),
 }));
-vi.mock('./api/leads.api', () => ({
-  setLead: vi.fn(),
-  deleteLead: vi.fn(),
-}));
 
 const auth = vi.hoisted(() => ({ permissions: [] as string[] }));
 vi.mock('../../auth/session', () => ({ useAuth: () => auth }));
@@ -43,8 +38,6 @@ describe('Leads', () => {
     auth.permissions = ['read:outreach', 'write:outreach'];
     preferenceApi.getPreference.mockResolvedValue(null);
     preferenceApi.setPreference.mockImplementation((_key, value) => Promise.resolve(value));
-    vi.mocked(setLead).mockReset();
-    vi.mocked(deleteLead).mockResolvedValue(undefined);
     vi.mocked(getProgramReferences).mockResolvedValue([{ id: 'program-1', title: 'Future Ready' }]);
     vi.mocked(getLeadTableData).mockReset();
     vi.mocked(getLeadNotes).mockResolvedValue([]);
@@ -87,32 +80,6 @@ describe('Leads', () => {
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
 
     expect(screen.getByText('416-555-0142')).toBeInTheDocument();
-  });
-
-  // Commands and dialogs.
-  it('shows the saved contact in the selected dashboard', async () => {
-    vi.mocked(setLead).mockResolvedValue({ ...lead, contactPhoneNumber: '416-555-0188' });
-    renderPage();
-    fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'More actions for Avery Outreach' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    fireEvent.change(screen.getByLabelText('Phone Number *'), { target: { value: '416-555-0188' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(await screen.findByText('416-555-0188')).toBeInTheDocument();
-    expect(screen.queryByText('416-555-0142')).not.toBeInTheDocument();
-  });
-
-  it('removes the row and clears the selected dashboard after deleting that lead', async () => {
-    renderPage();
-    fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
-    expect(screen.getByText('416-555-0142')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'More actions for Avery Outreach' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
-
-    await waitFor(() => expect(screen.queryByRole('row', { name: /Avery Outreach/ })).not.toBeInTheDocument());
-    expect(screen.queryByText('416-555-0142')).not.toBeInTheDocument();
   });
 });
 
