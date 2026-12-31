@@ -10,6 +10,11 @@
   font-size: 0.875rem;
 }
 
+.loading-spinner.inline {
+  justify-content: flex-start;
+  padding: 0;
+}
+
 .loading-spinner > .circle {
   flex: none;
   width: 16px;

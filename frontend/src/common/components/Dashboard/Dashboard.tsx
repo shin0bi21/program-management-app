@@ -87,7 +87,7 @@ export default function Dashboard({
     </dl>
   );
   if (showEmptyMessage) content = <p className="empty">{emptyMessage}</p>;
-  if (loading) content = <LoadingSpinner label={loadingLabel} />;
+  if (loading) content = <LoadingSpinner inline label={loadingLabel} />;
 
   return (
     <article className="dashboard" aria-label={title} aria-busy={loading}>
