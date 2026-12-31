@@ -1,6 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import useInfiniteListQuery from '../../../query/hooks/useInfiniteListQuery';
-import { useCallback, useRef, useState, type ComponentProps } from 'react';
+import { useState, type ComponentProps } from 'react';
 import type { ColumnSizingState, ColumnVisibilityState } from '@tanstack/react-table';
 import Table, { type TableColumnDef } from './Table';
 import { ACTIONS_COLUMN } from './table.utils';
@@ -21,77 +19,12 @@ const columns: TableColumnDef<StoryRow>[] = [
 ];
 
 /**
- * Displays two 30-person pages navigated through the table's cursor arrows.
- * @example Clicking Next page loads people 31–60; clicking Previous page returns to people 1–30.
+ * Shows two people in a table laid out by the page shell.
+ * @example <PageRows />
  */
-export function CursorPagination() {
-  const [page, setPage] = useState(0);
-  const [loadCount, setLoadCount] = useState(0);
-  const state = useStoryTableState();
-
-  const previousPage = useCallback(() => {
-    setPage(current => Math.max(0, current - 1));
-  }, []);
-  const nextPage = useCallback(() => {
-    setLoadCount(current => current + 1);
-    setPage(current => Math.min(1, current + 1));
-  }, []);
-  const rows = page === 0 ? makeRows(1, 30) : makeRows(31, 30);
-
-  return (
-    <div style={{ padding: 24, width: 760 }}>
-      <div style={{ height: 320 }}>
-        <Table
-          label="Browser-tested paginated table"
-          columns={columns}
-          query={makeListQuery(rows, {
-            pageIndex: page,
-            hasPreviousPage: page > 0,
-            hasNextPage: page === 0,
-            previousPage,
-            nextPage,
-          })}
-          state={state}
-        />
-      </div>
-      <output data-testid="load-count">{loadCount}</output>
-    </div>
-  );
-}
-
-/**
- * Displays a table whose second page fails twice before Retry can recover it.
- * @example Failed pagination leaves the first 30 people visible.
- */
-export function NextPageFailure() {
-  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }));
-  return <QueryClientProvider client={client}><FailingCollection /></QueryClientProvider>;
-}
-
-/**
- * Supplies the failed-page story with 30 initial rows and a recoverable next-page request.
- * Requires its isolated QueryClientProvider.
- * @example The third second-page attempt succeeds and adds people 31–60.
- */
-function FailingCollection() {
-  const attempts = useRef(0);
-  const query = useInfiniteListQuery<StoryRow>({
-    queryKey: ['browser-table-failure'],
-    errorMessage: 'Could not load rows',
-    queryFn: async ({ pageParam }) => {
-      if (pageParam === null) return { rows: makeRows(1, 30), nextCursor: 'next' };
-
-      attempts.current += 1;
-      if (attempts.current < 3) throw new Error('Could not load more rows');
-      return { rows: makeRows(31, 30), nextCursor: null };
-    },
-  });
-
-  return <div>
-    <PageContainer title="Recoverable table" ariaLabel="Recoverable table page"
-      table={<Table label="Recoverable table" columns={columns} query={query} />} />
-    <output data-testid="pagination-attempts">{attempts.current}</output>
-  </div>;
+export function PageRows() {
+  return <PageContainer title="People" ariaLabel="People page"
+    table={<Table label="Page table" columns={columns} query={makeListQuery(makeRows(1, 2))} />} />;
 }
 
 /**

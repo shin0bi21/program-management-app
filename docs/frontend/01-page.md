@@ -110,4 +110,5 @@ These apply to the tests in every guide that follows:
 4. **Build records with the factories** in `frontend/src/tests/factories/`, and render
    with the helpers in `frontend/src/tests/`.
 5. **Use a Playwright test** in `frontend/playwright/tests/` for layout, scrolling, and
-   browser focus, which Vitest can't check.
+   browser focus, which Vitest can't check. Each file covers one shared component, such as
+   `table.spec.ts`; page behavior stays in the page's Vitest tests.
