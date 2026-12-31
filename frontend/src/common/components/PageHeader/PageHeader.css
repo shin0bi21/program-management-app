@@ -20,7 +20,6 @@
 .page-header .btn,
 .page-header .filter-card-trigger,
 .page-header .search-input input {
-  box-sizing: border-box;
   height: 2rem;
   min-height: 2rem;
 }

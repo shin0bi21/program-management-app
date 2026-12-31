@@ -236,7 +236,6 @@
   cursor: pointer;
   display: inline-flex;
   font: inherit;
-  font-weight: inherit;
   gap: 0.35rem;
   padding: 0;
   text-align: left;
