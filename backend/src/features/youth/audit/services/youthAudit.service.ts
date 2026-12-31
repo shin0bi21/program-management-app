@@ -1,45 +1,14 @@
 import { sql } from '../../../../common/db/client.ts';
 import { getAuditHistory } from '../../../../common/services/auditHistory.ts';
 
-/** The audited columns a youth's profile shows, from any of the tables it is saved in. */
-interface AuditedYouthRow {
-  firstName?: string;
-  lastName?: string;
-  dateOfBirth?: string | null;
-  schoolId?: string | null;
-  phoneNumber?: string | null;
-  type?: string;
-  address?: string;
-  contactId?: string;
-  addressId?: string;
-  active?: boolean;
-}
-
 /**
- * Lists the edits to a youth's name, birth date, school, contacts, and addresses, newest first.
- * @param youthId - Youth whose edits are listed; an unknown youth has none.
+ * Lists the saves to a youth's name, birth date, school, contacts, and addresses, newest first.
+ * Older entries named their columns in camelCase, so those names are read too.
+ * @param youthId - Youth whose history is listed; an unknown youth has none.
  * @example await getYouthAuditData(youthId) // [{ id, action, createdAt, createdBy, changes: [{ field: 'School', old: null, new: 'Central' }] }]
  */
-export async function getYouthAuditData(youthId: string) {
-  // 1. Load the names and values that the audited IDs stand for.
-  const [schools, contacts, addresses] = await Promise.all([
-    sql<{ id: string; name: string }[]>`SELECT id, name FROM schools`,
-    sql<{ id: string; phoneNumber: string | null; type: string }[]>`
-      SELECT contact.id, contact.phone_number, contact.type
-      FROM contacts contact
-      INNER JOIN user_has_contacts contact_link ON contact_link.contact_id = contact.id
-      WHERE contact_link.user_id = ${youthId}
-    `,
-    sql<{ id: string; address: string }[]>`
-      SELECT address.id, address.address
-      FROM addresses address
-      INNER JOIN user_has_addresses address_link ON address_link.address_id = address.id
-      WHERE address_link.user_id = ${youthId}
-    `,
-  ]);
-
-  // 2. List the edits to the rows that make up the profile.
-  return getAuditHistory<AuditedYouthRow>({
+export function getYouthAuditData(youthId: string) {
+  return getAuditHistory({
     recordTable: 'youth_profiles',
     rows: sql`
       SELECT 'users' AS table_name, jsonb_build_object('id', ${youthId}::uuid) AS key
@@ -58,31 +27,33 @@ export async function getYouthAuditData(youthId: string) {
       UNION ALL
       SELECT 'user_has_addresses', jsonb_build_object('user_id', ${youthId}::uuid, 'active', false)
     `,
-    readFields: (table, row) => {
-      switch (table) {
-        case 'contacts':
-          return { Contact: contactLabel(row) };
-        case 'addresses':
-          return { Address: row.address };
-        case 'user_has_contacts': {
-          const contact = contacts.find(({ id }) => id === row.contactId);
-          return { Contact: row.active && contact ? contactLabel(contact) : null };
-        }
-        case 'user_has_addresses':
-          return { Address: row.active ? addresses.find(({ id }) => id === row.addressId)?.address : null };
-        default:
-          return {
-            'First name': row.firstName,
-            'Last name': row.lastName,
-            'Date of birth': row.dateOfBirth,
-            School: row.schoolId && (schools.find(({ id }) => id === row.schoolId)?.name ?? 'Deleted school'),
-          };
-      }
-    },
+    fields: sql`json_build_object(
+      'First name', COALESCE(side.saved->>'first_name', side.saved->>'firstName'),
+      'Last name', COALESCE(side.saved->>'last_name', side.saved->>'lastName'),
+      'Date of birth', COALESCE(side.saved->>'date_of_birth', side.saved->>'dateOfBirth'),
+      'School', (
+        SELECT COALESCE(school.name, 'Deleted school')
+        FROM (SELECT COALESCE(side.saved->>'school_id', side.saved->>'schoolId')::uuid AS id) chosen
+        LEFT JOIN schools school ON school.id = chosen.id
+        WHERE chosen.id IS NOT NULL
+      ),
+      -- A contact or address row holds its own value. A link points to one, and shows it only while it is on.
+      'Contact', COALESCE(
+        COALESCE(side.saved->>'phone_number', side.saved->>'phoneNumber', 'No phone number') || ' (' || (side.saved->>'type') || ')',
+        (
+          SELECT COALESCE(contact.phone_number, 'No phone number') || ' (' || contact.type || ')'
+          FROM contacts contact
+          WHERE contact.id = (side.saved->>'contact_id')::uuid AND (side.saved->>'active')::boolean
+        )
+      ),
+      'Address', COALESCE(
+        side.saved->>'address',
+        (
+          SELECT address.address
+          FROM addresses address
+          WHERE address.id = (side.saved->>'address_id')::uuid AND (side.saved->>'active')::boolean
+        )
+      )
+    )`,
   });
-}
-
-/** Shows a contact as one value. @example contactLabel({ phoneNumber: '4165550100', type: 'parent' }) // '4165550100 (parent)' */
-function contactLabel({ phoneNumber, type }: Pick<AuditedYouthRow, 'phoneNumber' | 'type'>) {
-  return `${phoneNumber || 'No phone number'} (${type})`;
 }

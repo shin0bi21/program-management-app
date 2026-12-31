@@ -14,10 +14,10 @@ describe('getAuditHistory', () => {
     if (!id) schoolIds.push(row.id);
     return row.id;
   };
-  const getSchoolHistory = (id: string) => getAuditHistory<{ name: string }>({
+  const getSchoolHistory = (id: string) => getAuditHistory({
     recordTable: 'schools',
     rows: sql`SELECT 'schools' AS table_name, jsonb_build_object('id', ${id}::uuid) AS key`,
-    readFields: (_table, school) => ({ Name: school.name.trim() }),
+    fields: sql`json_build_object('Name', TRIM(side.saved->>'name'))`,
   });
 
   beforeAll(async () => {
