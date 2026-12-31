@@ -112,7 +112,7 @@
 
 .auth-error {
   background-color: var(--color-danger-bg);
-  color: var(--color-danger);
+  color: var(--color-danger-dark);
   border: 1px solid var(--color-danger-border);
   padding: 10px 14px;
   border-radius: 8px;
