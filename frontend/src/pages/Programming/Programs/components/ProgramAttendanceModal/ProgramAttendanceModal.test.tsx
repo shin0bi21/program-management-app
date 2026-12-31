@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import type { ProgramAttendanceYouth } from '../../../../../../../backend/src/features/programming/programs/attendance/contracts/programAttendance.schemas';
+import { makeProgramCycle } from '../../../../../tests/factories/programCycle';
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
 import { getProgramAttendance } from './api/programAttendance.api';
 import ProgramAttendanceModal from './ProgramAttendanceModal';
@@ -13,13 +13,7 @@ const chart = vi.hoisted(() => vi.fn(class {
 vi.mock('chart.js', async importOriginal => ({ ...await importOriginal<typeof import('chart.js')>(), Chart: chart }));
 vi.mock('./api/programAttendance.api', () => ({ getProgramAttendance: vi.fn() }));
 
-const programCycle: ProgramCycleAssignment = {
-  programId: 'program-1', program: 'Art',
-  enrollmentRequired: true, minAge: null, maxAge: null,
-  cycleId: 'cycle-1', cycle: 'Fall', startsOn: '2026-09-01', endsOn: '2026-12-01', status: 'active',
-  enrolledCount: 12,
-  uniqueAttendeeCount: 10,
-};
+const programCycle = makeProgramCycle({ cycle: 'Fall' });
 
 describe('ProgramAttendanceModal', () => {
   beforeEach(() => {

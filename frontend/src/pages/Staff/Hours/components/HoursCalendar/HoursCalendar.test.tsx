@@ -14,6 +14,7 @@ import {
 } from './api/hoursCalendar.api';
 import type { StaffReference } from '../../../../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';
 import type { Hours, HoursFilters } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
+import { makeCycle } from '../../../../../tests/factories/cycle';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 
@@ -23,8 +24,8 @@ type HoursCalendarSelection = ComponentProps<typeof HoursCalendar>['selection'];
 const staffMember = makeStaffReference();
 const coworker = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan', writable: false });
 const cycles = [
-  { id: 'cycle-1', title: 'Early August', startsOn: '2026-08-01', endsOn: '2026-08-10', status: 'completed' as const },
-  { id: 'cycle-3', title: 'Late August', startsOn: '2026-08-20', endsOn: '2026-08-31', status: 'completed' as const },
+  makeCycle({ startsOn: '2026-08-01', endsOn: '2026-08-10' }),
+  makeCycle({ id: 'cycle-3', startsOn: '2026-08-20', endsOn: '2026-08-31' }),
 ];
 
 type CalendarProps = TimelineCalendarProps<StaffReference, Hours>;

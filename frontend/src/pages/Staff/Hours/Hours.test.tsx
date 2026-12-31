@@ -10,6 +10,7 @@ import {
   getProgramReferences,
   getStaffReferences,
 } from '../../../common/features/referenceData/api/referenceData.api';
+import { makeCycle } from '../../../tests/factories/cycle';
 import { makeHoursItem } from '../../../tests/factories/hours';
 import { makeStaffReference } from '../../../tests/factories/staff';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
@@ -98,9 +99,7 @@ describe('Hours', () => {
     vi.mocked(getHoursReferenceData).mockResolvedValue({
       categories: [{ id: 'meeting', name: 'Meeting' }],
     });
-    vi.mocked(getCycleReferences).mockResolvedValue([{
-      id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active',
-    }]);
+    vi.mocked(getCycleReferences).mockResolvedValue([makeCycle()]);
   });
 
   // Entry and readiness.

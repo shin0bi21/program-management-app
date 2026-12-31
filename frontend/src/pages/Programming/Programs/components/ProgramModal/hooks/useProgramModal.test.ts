@@ -1,22 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Program, SetProgramInput } from '../../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
+import type { SetProgramInput } from '../../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
+import { makeProgram } from '../../../../../../tests/factories/program';
 import useProgramModal from './useProgramModal';
 
-const program: Program = {
-  id: 'program-1',
-  title: 'Soft Skills',
-  description: 'Life skills',
-  enrollmentRequired: true,
-  minAge: 12,
-  maxAge: 15,
-  defaultDayOfWeek: 'tuesday',
-  defaultStartTime: '17:00',
-  defaultEndTime: '19:30',
-  categoryIds: ['session', 'planning_prep'],
-  type: 'youth',
-};
+const program = makeProgram();
 
 describe('useProgramModal', () => {
   it('initializes an edit and saves it with the chosen selectors', async () => {

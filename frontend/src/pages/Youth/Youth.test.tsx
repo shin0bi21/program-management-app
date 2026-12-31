@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Youth from './Youth';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import { getCycleReferences, getProgramReferences, getSchoolReferences } from '../../common/features/referenceData/api/referenceData.api';
+import { makeCycle } from '../../tests/factories/cycle';
 import { makeYouthProfile } from '../../tests/factories/youth';
 import { renderWithQueryClient as render } from '../../tests/queryClientTestUtils';
 import { getYouthTableData } from './components/YouthTable/api/youthTable.api';
@@ -42,9 +43,7 @@ describe('Youth', () => {
     authState.permissions = ['read:youth_profiles', 'write:youth_profiles', 'read:programs'];
     vi.mocked(getYouthTableData).mockReset();
     vi.mocked(getProgramReferences).mockResolvedValue([{ id: 'program-1', title: 'Soft Skills' }]);
-    vi.mocked(getCycleReferences).mockResolvedValue([{
-      id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active',
-    }]);
+    vi.mocked(getCycleReferences).mockResolvedValue([makeCycle()]);
     vi.mocked(getSchoolReferences).mockResolvedValue([{ id: 'school-1', name: 'Central School' }]);
     youthApi.getYouthProfileNoteReferenceData.mockResolvedValue({
       categories: [

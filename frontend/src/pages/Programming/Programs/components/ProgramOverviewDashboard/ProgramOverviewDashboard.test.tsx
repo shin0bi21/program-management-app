@@ -1,7 +1,8 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { makeProgram } from '../../../../../tests/factories/program';
+import { makeProgramCycle } from '../../../../../tests/factories/programCycle';
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
-import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import type { ProgramOverview } from '../../../../../../../backend/src/features/programming/programs/dashboard/contracts/programDashboard.schemas';
 import ProgramAttendanceModal from '../ProgramAttendanceModal/ProgramAttendanceModal';
 import ProgramOverviewDashboard from './ProgramOverviewDashboard';
@@ -10,17 +11,9 @@ import { getProgramOverview } from './api/programOverview.api';
 vi.mock('./api/programOverview.api', () => ({ getProgramOverview: vi.fn() }));
 vi.mock('../ProgramAttendanceModal/ProgramAttendanceModal', () => ({ default: vi.fn(() => null) }));
 
-const program: Program = {
-  id: 'program-1', title: 'Art', description: 'Make art together.',
-  defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', categoryIds: ['session', 'planning_prep'], type: 'youth',
-  enrollmentRequired: true, minAge: null, maxAge: null,
-};
+const program = makeProgram({ title: 'Art' });
 const currentCycle: NonNullable<ProgramOverview['currentCycle']> = {
-  programId: program.id, program: program.title,
-  enrollmentRequired: true, minAge: null, maxAge: null,
-  cycleId: 'cycle-1', cycle: 'Fall', startsOn: '2026-09-01', endsOn: '2026-12-01', status: 'active',
-  enrolledCount: 12,
-  uniqueAttendeeCount: 10,
+  ...makeProgramCycle({ program: program.title, cycle: 'Fall', enrolledCount: 12, uniqueAttendeeCount: 10 }),
   averageAttendance: 75,
 };
 
