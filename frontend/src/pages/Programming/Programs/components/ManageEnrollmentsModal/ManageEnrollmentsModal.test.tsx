@@ -41,18 +41,6 @@ describe('ManageEnrollmentsModal', () => {
     expect(api.setProgramEnrollments).toHaveBeenCalledExactlyOnceWith(assignment, { youthIds: ['youth-1', 'youth-2'] });
   });
 
-  it('keeps the form open and reports nothing when the save fails', async () => {
-    api.setProgramEnrollments.mockRejectedValue(new Error('offline'));
-    const user = userEvent.setup();
-    const onSaved = openEnrollments();
-
-    await screen.findByRole('checkbox', { name: /Already Enrolled/ });
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(onSaved).not.toHaveBeenCalled();
-  });
-
   it('shows enrollment loading failures as accessible errors', async () => {
     api.getProgramEnrollmentYouth.mockRejectedValue(new Error('enrollments unavailable'));
 

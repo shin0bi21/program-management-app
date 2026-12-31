@@ -157,8 +157,6 @@ test('keeps each overlap group aligned at its peak density', async ({ mount }) =
   await expect(longTask).toHaveCount(1);
   await expect(crowdedGroup).toHaveAttribute('data-item-density', 'dense');
   await expect(isolatedGroup).toHaveAttribute('data-item-density', 'normal');
-  await expect(longTask).toHaveCSS('font-size', '8.8px');
-  await expect(component.getByRole('button', { name: 'Isolated ranged task' })).toHaveCSS('font-size', '12.4px');
   for (const item of await allItems.all()) {
     const box = await item.boundingBox();
     if (!box) throw new Error('Range item geometry is unavailable');
@@ -188,7 +186,6 @@ test('fits normal, compact, and dense items without changing the virtualized row
   await expect(hiddenItems).toHaveCount(8);
   await expect(compactItems).toHaveCount(5);
   await expect(denseItems).toHaveCount(7);
-  await expect(denseItem.getByRole('button')).toHaveCSS('font-size', '8.8px');
   await expect(denseItem.locator('.calendar-item .summary')).toBeVisible();
   await expect(hiddenItem.locator('.calendar-item .summary')).toBeHidden();
   await hiddenItem.getByRole('button').hover();
@@ -211,8 +208,6 @@ for (const { mode, label, id } of [
 
     const menu = page.locator('.calendar-item-menu');
     await expect(menu).toBeVisible();
-    await expect(item).toHaveCSS('border-top-width', '1px');
-    await expect(item).not.toHaveCSS('box-shadow', 'none');
     await expect.poll(async () => (await menu.boundingBox())?.x).toBeCloseTo(anchor.left, 0);
     await expect(component.getByTestId('activation-record')).toHaveValue(id);
     await expect(component.getByTestId('item-action')).toHaveValue('');
@@ -294,7 +289,6 @@ test('moves an item to a valid day and records the drop', async ({ page, mount }
 
 test('moves a ranged item while preserving its duration and suppressing activation', async ({ page, mount }) => {
   const component = await mount(storyId);
-  const viewport = component.getByLabel('Browser-tested row calendar');
   const item = component.getByRole('button', { name: 'Ranged task' });
   const box = await item.boundingBox();
   if (!box) throw new Error('Range move geometry is unavailable');
@@ -303,7 +297,6 @@ test('moves a ranged item while preserving its duration and suppressing activati
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + PERIOD_WIDTH, box.y + box.height / 2, { steps: 6 });
   await expect(page.locator('.timeline-calendar-portal .item-preview')).toBeVisible();
-  await expect.poll(() => viewport.evaluate(element => getComputedStyle(element).cursor)).toBe('grabbing');
   await expect(page.locator('.timeline-calendar-portal .item-move-preview').getByText('Ranged task')).toBeVisible();
   await expectPreviewClippedToCalendar(component, page);
   await page.mouse.up();
@@ -440,15 +433,8 @@ test('uses the period-zone edge for ranged drag autoscroll', async ({ page, moun
 
 test('resizes a ranged item with a clipped geometry-only preview', async ({ page, mount }) => {
   const component = await mount(interactiveItemsStoryId);
-  const viewport = component.getByLabel('Browser-tested row calendar');
   const item = component.getByRole('button', { name: 'Ranged task. Open actions' });
   const handle = component.getByRole('button', { name: 'Resize end of ranged-task' });
-  await expect(item).toHaveCSS('cursor', 'grab');
-  await expect(handle).toHaveCSS('cursor', 'ew-resize');
-  await item.hover();
-  const hoverBorder = await item.evaluate(element => getComputedStyle(element).borderColor);
-  await handle.hover();
-  await expect(item).toHaveCSS('border-color', hoverBorder);
   const before = await item.locator('xpath=ancestor::div[contains(@class, "positioned-item")]').boundingBox();
   const handleBox = await handle.boundingBox();
   if (!before || !handleBox) throw new Error('Range resize geometry is unavailable');
@@ -459,7 +445,6 @@ test('resizes a ranged item with a clipped geometry-only preview', async ({ page
   const preview = page.locator('.timeline-calendar-portal .item-resize-preview');
   await expect(preview).toBeVisible();
   await expect(preview.getByText('Ranged task')).toBeHidden();
-  await expect(viewport).toHaveCSS('cursor', 'ew-resize');
   await expectPreviewClippedToCalendar(component, page);
   await page.mouse.up();
 

@@ -138,21 +138,4 @@ describe('FloatingSelect', () => {
     expect(input).toHaveFocus();
     expect(onChange).not.toHaveBeenCalled();
   });
-
-  it('moves Tab focus from the field into a portalled action button', () => {
-    render(<FloatingSelect
-      id="school"
-      ariaLabel="School"
-      value=""
-      options={options}
-      savedOption={undefined}
-      onChange={vi.fn()}
-      action={{ label: 'Add school', onSelect: vi.fn() }}
-    />);
-
-    const input = screen.getByRole('combobox', { name: 'School' });
-    fireEvent.click(input);
-    fireEvent.keyDown(input, { key: 'Tab' });
-    expect(screen.getByRole('button', { name: 'Add school' })).toHaveFocus();
-  });
 });

@@ -1,4 +1,4 @@
-import { fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeProgramSession } from '../../../../../../tests/factories/session';
@@ -20,30 +20,5 @@ describe('useSessionTable', () => {
     expect(endTimeColumn?.header).toBe('End Time');
     expect(renderTableCell(startTimeColumn!, session)).toMatch(/5:00\s*p\.m\./);
     expect(renderTableCell(endTimeColumn!, session)).toMatch(/7:30\s*p\.m\./);
-  });
-
-  it('omits management actions for read-only users', () => {
-    const { result } = renderHook(() => useSessionTable({
-      canWrite: false,
-      actions: { edit: vi.fn(), delete: vi.fn() },
-    }));
-
-    expect(result.current.some(column => column.id === 'actions')).toBe(false);
-  });
-
-  it('provides Edit and Delete actions with the exact session callbacks', () => {
-    const session = makeProgramSession();
-    const actions = { edit: vi.fn(), delete: vi.fn() };
-    const { result } = renderHook(() => useSessionTable({ canWrite: true, actions }));
-
-    render(<>{renderTableCell(result.current.find(column => column.id === 'actions')!, session)}</>);
-
-    const trigger = screen.getByRole('button', { name: 'More actions for Communication' });
-    fireEvent.click(trigger);
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    fireEvent.click(trigger);
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
-    expect(actions.edit).toHaveBeenCalledWith(session);
-    expect(actions.delete).toHaveBeenCalledWith(session);
   });
 });

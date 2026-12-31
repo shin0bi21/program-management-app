@@ -100,13 +100,13 @@ each loads fresh data when it opens.
 |---|---|---|
 | Load | Table | It waits for `ready`, then sends the filters and order |
 | Select | Table | The selected row is marked, and a click selects its record |
-| Read-only | Table, column hook, and menu | No "+ Add" and no actions |
+| Read-only | Table | No "+ Add" and no actions |
 | Add | Table | The table and dashboards reload |
 | Edit | Table | The modal gets the record; the row, selection, and dashboards update without a reload |
 | Other changes | Table | The request, what updates, and when the table reloads; a failure shows its message and changes nothing |
 | Delete | Table | It asks first, then the row and selection clear; a failure keeps both |
 | Show values | Column hook | Only columns with their own formatting |
-| Row actions | Column hook and menu | Each action gets the right record |
+| Row actions | Column hook or menu | Which actions a row offers, when that depends on the record |
 
 For add and edit, stand in for the modal and call its `onSaved` with a saved record.
 

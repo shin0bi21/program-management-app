@@ -1,4 +1,4 @@
-import { fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { makeTask } from '../../../../../../tests/factories/task';
@@ -6,37 +6,14 @@ import { renderTableCell } from '../../../../../../tests/tableTestUtils';
 import useTaskTable from './useTaskTable';
 
 describe('useTaskTable', () => {
-  it('returns data columns only for read-only users', () => {
-    const rendered = renderTable(false);
+  it('shows the program and formatted dates', () => {
     const task = makeTask();
+    const { result } = renderHook(() => useTaskTable({
+      canWrite: false,
+      actions: { setStatus: vi.fn(), edit: vi.fn(), delete: vi.fn() },
+    }));
+    const columns = result.current.filter(column => ['program', 'startDate', 'dueDate'].includes(column.id ?? ''));
 
-    expect(rendered.result.current.some(column => column.id === 'actions')).toBe(false);
-    expect(renderTableCell(rendered.result.current.find(column => column.id === 'program')!, task)).toBe('Operations');
-    expect(renderTableCell(rendered.result.current.find(column => column.id === 'startDate')!, task)).toBe('Aug 10, 2026');
-    expect(renderTableCell(rendered.result.current.find(column => column.id === 'dueDate')!, task)).toBe('Aug 12, 2026');
-  });
-
-  it('adds the row actions for writers', () => {
-    const task = makeTask();
-    const rendered = renderTable(true);
-    const actionColumn = rendered.result.current.find(column => column.id === 'actions')!;
-
-    render(<>{renderTableCell(actionColumn, task)}</>);
-    fireEvent.click(screen.getByRole('button', { name: 'Actions for Prepare workshop' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
-    expect(rendered.actions.edit).toHaveBeenCalledWith(task);
+    expect(columns.map(column => renderTableCell(column, task))).toEqual(['Operations', 'Aug 10, 2026', 'Aug 12, 2026']);
   });
 });
-
-function renderTable(canWrite: boolean) {
-  const actions = {
-    setStatus: vi.fn().mockResolvedValue(undefined),
-    edit: vi.fn(),
-    delete: vi.fn(),
-  };
-  const rendered = renderHook(() => useTaskTable({
-    canWrite,
-    actions,
-  }));
-  return { ...rendered, actions };
-}

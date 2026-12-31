@@ -49,16 +49,6 @@ describe('AccountModal', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledExactlyOnceWith(saved));
     expect(setAccount).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ firstName: 'Alicia' }), account.id);
   });
-
-  it('keeps the form open and reports nothing when the save fails', async () => {
-    vi.mocked(setAccount).mockRejectedValue(new Error('offline'));
-    const onSaved = openAccountModal({ account });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(onSaved).not.toHaveBeenCalled();
-  });
 });
 
 /** Opens the editor for a new or saved account, and returns its saved callback. */

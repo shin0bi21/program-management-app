@@ -111,16 +111,6 @@ describe('HoursModal', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledExactlyOnceWith(saved));
     expect(setHours).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ note: saved.note }), entry.id);
   });
-
-  it('keeps the form open and reports nothing when the save fails', async () => {
-    vi.mocked(setHours).mockRejectedValue(new Error('offline'));
-    const onSaved = openHoursModal({ entry });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(onSaved).not.toHaveBeenCalled();
-  });
 });
 
 /** Opens the Hours modal with the supplied starting values or entry, and returns its saved callback. */

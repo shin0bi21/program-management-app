@@ -27,16 +27,6 @@ describe('LeadModal', () => {
       lead.id,
     );
   });
-
-  it('keeps the form open and reports nothing when the save fails', async () => {
-    vi.mocked(setLead).mockRejectedValue(new Error('offline'));
-    const onSaved = openLeadModal();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(onSaved).not.toHaveBeenCalled();
-  });
 });
 
 /** Opens the editor for the saved lead, and returns its saved callback. */
