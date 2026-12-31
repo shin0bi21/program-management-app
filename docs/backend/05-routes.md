@@ -1,14 +1,17 @@
-# 4. Expose the Route
+# 5. Expose the Route
 
 The service works. Now add the routes that let the frontend call it. A route
 checks who is calling, validates what they sent, and hands the request to one
 service function.
 
-This guide walks you through choosing the URL, adding each route, and registering
-it. The scaffold already created a route stub that registers the feature's
-capabilities and names the Tasks routes to build it like.
+## Scaffold
 
-## Step 1: Choose the Method and Path
+The `feature` command already created a route stub, which registers the feature's
+capabilities and names the Tasks routes to build it like, and its test file.
+
+## Implement
+
+### Step 1: Choose the Method and Path
 
 Match each service function to a route:
 
@@ -30,7 +33,7 @@ Match each service function to a route:
   sending it twice has the same result.
 - In nested paths, name the parameter after its record, such as `/:programId`.
 
-## Step 2: Add the Route
+### Step 2: Add the Route
 
 Every route runs through the same stages, in this order:
 
@@ -74,7 +77,7 @@ app.put('/:programId/cycles/:cycleId/enrollments', { preValidation: write, preHa
 rejects files over 15 MB, and validates the other form fields. Create the upload with a multipart `POST` and
 edit its details with a JSON `PUT`, as `homepage.routes.ts` does.
 
-## Step 3: Register the Routes
+### Step 3: Register the Routes
 
 1. **A new feature:** register its route plugin in `backend/src/app.ts` with its
    URL prefix, such as `/api/budgets`.
@@ -84,7 +87,13 @@ edit its details with a JSON `PUT`, as `homepage.routes.ts` does.
 To find an existing route, look up its prefix in `app.ts` and follow the
 registrations down to the method and path.
 
-## Step 4: Test the Routes
+## Lint
+
+- `preValidation` checks sign-in before permission, and ends with a rate limit.
+- Every route has a schema, except `DELETE`.
+- A `DELETE` returns 204 with no body.
+
+## Test
 
 Build the app with `buildApp()` and send requests with `app.inject()`, in
 `<feature>.routes.test.ts` beside the routes.

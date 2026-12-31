@@ -45,7 +45,7 @@ function readServiceAccountCredentials(): object {
   if (!encoded) {
     throw new Error(
       'GOOGLE_SERVICE_ACCOUNT_JSON is not set. ' +
-      'See docs/backend/integrations/google.md for setup instructions.'
+      'Base64-encode a Google Cloud service account JSON key and add it to the root .env.'
     );
   }
 
