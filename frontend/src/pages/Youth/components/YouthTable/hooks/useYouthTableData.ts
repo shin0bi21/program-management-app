@@ -18,17 +18,16 @@ export default function useYouthTableData(
   sorting: TableSortState<YouthSortKey>,
   enabled = true,
 ) {
-  const [{ id: key, desc }] = sorting;
+  const [{ id: sort, desc }] = sorting;
   const direction = desc ? 'desc' : 'asc';
 
   return useInfiniteListQuery<YouthProfile>({
     enabled,
-    ordering: { direction, getValue: profile => getYouthSortValue(profile, key) },
+    ordering: { direction, getValue: profile => getYouthSortValue(profile, sort) },
     queryKey: [...queryKey, filters, sorting],
     queryFn: ({ signal, pageParam }) => getYouthTableData(
-      filters,
+      { ...filters, sort, direction, cursor: pageParam ?? undefined },
       { signal },
-      { key, direction, cursor: pageParam },
     ),
     errorMessage: 'Could not load youth profiles',
   });

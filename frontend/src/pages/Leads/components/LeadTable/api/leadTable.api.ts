@@ -1,30 +1,24 @@
 import { apiClient, type RequestOptions } from '../../../../../http/client';
-import type { CursorRequest } from '../../../../../query/types';
 import type { CursorPage } from '../../../../../../../backend/src/common/contracts/validation/queryParams';
-import type { Lead, LeadFilters } from '../../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
-import type { LeadSortKey } from '../../../../../../../backend/src/features/outreach/leads/table/contracts/leadTable.schemas';
+import type { Lead } from '../../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+import type { LeadTableQuery } from '../../../../../../../backend/src/features/outreach/leads/table/contracts/leadTable.schemas';
 
 /**
  * Loads one filtered lead page in the requested table order.
- * @param filters - Applied lead search and filter selections.
+ * @param query - Applied filters, sort, direction, and optional continuation cursor.
  * @param opts - Request cancellation options.
- * @param pagination - Required sort, direction, and optional continuation cursor.
- * @example getLeadTableData(filters, { signal }, { key: 'created', direction: 'desc' })
+ * @example getLeadTableData({ ...filters, sort: 'created', direction: 'desc' }, { signal })
  */
 export function getLeadTableData(
-  filters: LeadFilters,
-  opts: RequestOptions | undefined,
-  pagination: CursorRequest<LeadSortKey>,
+  query: LeadTableQuery,
+  opts?: RequestOptions,
 ): Promise<CursorPage<Lead>> {
-  const params = new URLSearchParams();
-  if (filters.search.trim()) params.set('search', filters.search.trim());
-  if (filters.statuses.length) params.set('statuses', filters.statuses.join(','));
-  if (filters.programIds.length) params.set('programIds', filters.programIds.join(','));
-  if (filters.submitterRoles.length) params.set('submitterRoles', filters.submitterRoles.join(','));
-
-  params.set('sort', pagination.key);
-  params.set('direction', pagination.direction);
-  if (pagination.cursor) params.set('cursor', pagination.cursor);
+  const params = new URLSearchParams({ sort: query.sort, direction: query.direction });
+  if (query.cursor) params.set('cursor', query.cursor);
+  if (query.search.trim()) params.set('search', query.search.trim());
+  if (query.statuses.length) params.set('statuses', query.statuses.join(','));
+  if (query.programIds.length) params.set('programIds', query.programIds.join(','));
+  if (query.submitterRoles.length) params.set('submitterRoles', query.submitterRoles.join(','));
 
   return apiClient.get<CursorPage<Lead>>(`/leads?${params}`, opts);
 }

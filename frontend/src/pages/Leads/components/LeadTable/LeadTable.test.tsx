@@ -37,9 +37,8 @@ describe('LeadTable', () => {
 
     expect(await screen.findByRole('row', { name: /Avery Outreach/ })).toBeInTheDocument();
     expect(getLeadTableData).toHaveBeenCalledExactlyOnceWith(
-      filters,
+      { ...filters, sort: 'created', direction: 'desc' },
       { signal: expect.any(AbortSignal) },
-      { key: 'created', direction: 'desc', cursor: null },
     );
   });
 

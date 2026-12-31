@@ -91,17 +91,21 @@ describe('Youth', () => {
     });
     render(<Youth />);
     await waitFor(() => expect(getYouthTableData).toHaveBeenLastCalledWith(
-      { search: 'Jamie', programIds: ['program-1'], cycleIds: ['cycle-1'], schoolIds: [] },
+      {
+        search: 'Jamie', programIds: ['program-1'], cycleIds: ['cycle-1'], schoolIds: [],
+        sort: 'firstName', direction: 'asc',
+      },
       { signal: expect.any(AbortSignal) },
-      { key: 'firstName', direction: 'asc', cursor: null },
     ));
     const filters = vi.mocked(PageContainer).mock.lastCall![0].preferences!.filters!;
 
     act(() => filters.apply({ schoolIds: ['school-1'] }));
     await waitFor(() => expect(getYouthTableData).toHaveBeenLastCalledWith(
-      { search: 'Jamie', programIds: ['program-1'], cycleIds: ['cycle-1'], schoolIds: ['school-1'] },
+      {
+        search: 'Jamie', programIds: ['program-1'], cycleIds: ['cycle-1'], schoolIds: ['school-1'],
+        sort: 'firstName', direction: 'asc',
+      },
       { signal: expect.any(AbortSignal) },
-      { key: 'firstName', direction: 'asc', cursor: null },
     ));
   });
 

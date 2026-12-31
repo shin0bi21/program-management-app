@@ -78,7 +78,6 @@ describe('Leads', () => {
     await waitFor(() => expect(getLeadTableData).toHaveBeenLastCalledWith(
       expect.objectContaining({ submitterRoles: ['parent'] }),
       { signal: expect.any(AbortSignal) },
-      expect.any(Object),
     ));
   });
 

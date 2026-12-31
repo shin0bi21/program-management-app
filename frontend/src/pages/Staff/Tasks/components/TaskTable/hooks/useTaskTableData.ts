@@ -19,15 +19,16 @@ export default function useTaskTableData(
   today: string,
   enabled = true,
 ) {
-  const [{ id: key, desc }] = sorting;
+  const [{ id: sort, desc }] = sorting;
   const direction = desc ? 'desc' : 'asc';
 
   return useInfiniteListQuery<Task>({
     enabled,
-    ordering: { direction, getValue: task => getTaskSortValue(task, key) },
+    ordering: { direction, getValue: task => getTaskSortValue(task, sort) },
     queryKey: [...queryKey, filters, sorting, today],
     queryFn: ({ signal, pageParam }) => getTaskTableData(
-      filters, { signal }, { key, direction, cursor: pageParam },
+      { ...filters, sort, direction, cursor: pageParam ?? undefined },
+      { signal },
     ),
     errorMessage: 'Could not load tasks',
   });

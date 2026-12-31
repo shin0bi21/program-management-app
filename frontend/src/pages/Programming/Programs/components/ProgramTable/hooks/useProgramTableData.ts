@@ -13,15 +13,15 @@ export default function useProgramTableData(
   queryKey: readonly unknown[],
   sorting: TableSortState<ProgramSortKey>,
 ) {
-  const [{ id: key, desc }] = sorting;
+  const [{ id: sort, desc }] = sorting;
   const direction = desc ? 'desc' : 'asc';
 
   return useInfiniteListQuery<ProgramTableRow>({
-    ordering: { direction, getValue: program => getProgramSortValue(program, key) },
+    ordering: { direction, getValue: program => getProgramSortValue(program, sort) },
     queryKey: [...queryKey, sorting],
     queryFn: ({ signal, pageParam }) => getProgramTableData(
+      { sort, direction, cursor: pageParam ?? undefined },
       { signal },
-      { key, direction, cursor: pageParam },
     ),
     errorMessage: 'Could not load programs',
   });
