@@ -180,19 +180,20 @@ describe('AppNavigation', () => {
     expect(document.querySelector('.sidebar')).not.toHaveClass('open');
   });
 
-  it('shows Leads as top-level navigation for users who may open it', async () => {
-    openPaths = ['/leads/external'];
+  it('opens Leads directly for users who may open it', async () => {
+    openPaths = ['/leads'];
     const user = userEvent.setup();
-
     render(
-      <MemoryRouter initialEntries={['/leads/external']}>
+      <MemoryRouter initialEntries={['/settings/account']}>
         <AppNavigation canOpen={path => openPaths.includes(path)} />
+        <CurrentPath />
       </MemoryRouter>,
     );
 
     await user.click(screen.getByRole('button', { name: 'Leads' }));
-    expect(screen.getByRole('menuitem', { name: 'External Leads' })).toBeInTheDocument();
-    expect(screen.getByRole('menuitem', { name: 'Internal Leads' })).toBeInTheDocument();
+
+    expect(screen.getByTestId('current-path')).toHaveTextContent('/leads');
+    expect(screen.getByRole('button', { name: 'Leads' })).toHaveClass('active');
   });
 
   it('opens image management directly from Homepage and closes the mobile sidebar', async () => {

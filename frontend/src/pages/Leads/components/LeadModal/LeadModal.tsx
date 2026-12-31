@@ -7,14 +7,14 @@ export interface LeadModalProps extends UseLeadModalOptions {
   onSave: (input: SetLeadInput) => Promise<void>;
 }
 
-/** Supplies the intake form for a new or saved lead. */
+/** Supplies the intake form for a saved lead. */
 export default function LeadModal(data: LeadModalProps) {
   return <Modal
     data={data}
-    title={data.lead ? 'Edit Lead' : 'Create Lead'}
+    title="Edit Lead"
     content={LeadForm}
     onSave={input => data.onSave(input)}
-    successMessage={() => data.lead ? 'Updated successfully.' : 'Added successfully.'}
+    successMessage={() => 'Updated successfully.'}
   />;
 }
 

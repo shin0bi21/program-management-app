@@ -25,7 +25,7 @@ vi.mock('../../api/leads.api', () => ({
 }));
 
 const lead = makeLead();
-const tableKey = ['leads', 'table', 'external'] as const;
+const tableKey = ['leads', 'table'] as const;
 
 const input: SetLeadInput = {
   youthFirstName: 'Avery',
@@ -40,17 +40,6 @@ const input: SetLeadInput = {
 
 describe('useLeadActions', () => {
   beforeEach(() => vi.clearAllMocks());
-
-  it('reloads the table after a lead is created', async () => {
-    vi.mocked(setLead).mockResolvedValue({ ...lead, id: 'lead-2' });
-    const { result, client } = renderActions();
-
-    act(() => result.current.add());
-    await act(async () => (openModal.mock.lastCall?.[1] as LeadModalProps).onSave(input));
-
-    expect(setLead).toHaveBeenCalledWith(input, undefined);
-    expect(readTable(client, tableKey).reloading).toBe(true);
-  });
 
   it('updates the row and selected lead after an edit', async () => {
     const saved: Lead = { ...lead, school: 'Updated High' };

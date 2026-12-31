@@ -5,7 +5,7 @@ import type { LeadTableQuery } from '../contracts/leadTable.schemas.ts';
 
 /**
  * Lists one page of matching leads.
- * @param filterValues - Validated origin, submitter, status, program, search, and optional cursor inputs.
+ * @param filterValues - Validated submitter, status, program, search, and optional cursor inputs.
  * @returns A page of up to 50 canonical lead rows and the cursor for the next page.
  * @example getLeadTableData(filterValues) // { rows, nextCursor }
  */
