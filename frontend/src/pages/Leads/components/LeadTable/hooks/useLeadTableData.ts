@@ -6,28 +6,27 @@ import type { TableSortState } from '../../../../../common/features/Preferences/
 
 /**
  * Loads paginated lead rows for the applied filters and sorting.
- * @param queryKey - List-only scope for this outreach collection.
+ * @param leadsQueryKey - Page namespace for lead queries.
  * @param filters - Applied search and filter selections.
  * @param sorting - Selected TanStack sorting state.
- * @example useLeadTableData(['leads', 'table', 'external'], filters, sorting)
+ * @example useLeadTableData(['leads'], filters, sorting)
  */
 export default function useLeadTableData(
-  queryKey: readonly unknown[],
+  leadsQueryKey: readonly unknown[],
   filters: LeadFilters,
   sorting: TableSortState<LeadSortKey>,
   enabled = true,
 ) {
-  const [{ id: key, desc }] = sorting;
+  const [{ id: sort, desc }] = sorting;
   const direction = desc ? 'desc' : 'asc';
 
   return useInfiniteListQuery<Lead>({
     enabled,
-    ordering: { direction, getValue: lead => getLeadSortValue(lead, key) },
-    queryKey: [...queryKey, filters, sorting],
+    ordering: { direction, getValue: lead => getLeadSortValue(lead, sort) },
+    queryKey: [...leadsQueryKey, 'table', filters, sorting],
     queryFn: ({ signal, pageParam }) => getLeadTableData(
-      filters,
+      { ...filters, sort, direction, cursor: pageParam ?? undefined },
       { signal },
-      { key, direction, cursor: pageParam },
     ),
     errorMessage: 'Could not load leads',
   });
@@ -43,8 +42,8 @@ function getLeadSortValue(lead: Lead, key: LeadSortKey) {
   return {
     firstName: lead.youthFirstName.toLowerCase(),
     lastName: lead.youthLastName.toLowerCase(),
+    dateOfBirth: lead.dateOfBirth,
     school: lead.school.toLowerCase(),
-    program: lead.recommendedProgram?.toLowerCase() ?? null,
     status: lead.status,
     created: lead.createdAt,
   }[key];

@@ -4,7 +4,7 @@ import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
 const ROUTE_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete']);
 
 /**
- * Enforces the backend route contract from docs/backend/04-routes.md:
+ * Enforces the backend route contract from docs/backend/05-routes.md:
  * - Every `app.{get,post,put,patch,delete}` call supplies an options object with `preValidation`.
  * - `preValidation` ends with an `app.limits.<tier>` rate limiter, and `authenticate` precedes permission checks.
  * - Non-`delete` routes declare a `schema` option.
@@ -15,9 +15,9 @@ export const backendRouteGuards: TSESLint.RuleModule<'missingOptions' | 'invalid
     docs: { description: 'Require preValidation hook ordering, rate limiters, and schemas on backend routes.' },
     schema: [],
     messages: {
-      missingOptions: 'Declare route options with preValidation (and schema on non-DELETE routes) on every app.<method>() handler (docs/backend/04-routes.md).',
-      invalidPreValidation: 'Order preValidation as [authenticate, requirePermission(...), app.limits.<tier>] (or [app.limits.<tier>] on public routes) so rate limits and auth run before validation (docs/backend/04-routes.md).',
-      missingSchema: 'Declare a route schema on every non-DELETE endpoint (docs/backend/04-routes.md).',
+      missingOptions: 'Declare route options with preValidation (and schema on non-DELETE routes) on every app.<method>() handler (docs/backend/05-routes.md).',
+      invalidPreValidation: 'Order preValidation as [authenticate, requirePermission(...), app.limits.<tier>] (or [app.limits.<tier>] on public routes) so rate limits and auth run before validation (docs/backend/05-routes.md).',
+      missingSchema: 'Declare a route schema on every non-DELETE endpoint (docs/backend/05-routes.md).',
     },
   },
   defaultOptions: [],

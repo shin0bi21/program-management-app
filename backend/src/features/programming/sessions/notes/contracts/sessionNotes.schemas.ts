@@ -40,14 +40,6 @@ export const setSessionNoteSchema = {
   response: { 200: sessionNoteSchema, 201: sessionNoteSchema },
 };
 
-export const unlinkSessionNoteYouthSchema = {
-  params: z.object({
-    sessionId: z.string().uuid('Invalid session ID'),
-    noteId: z.string().uuid('Invalid note ID'),
-    youthId: z.string().uuid('Invalid youth ID'),
-  }),
-};
-
 export const sessionNoteReferenceDataSchema = {
   response: {
     200: z.object({
@@ -57,7 +49,6 @@ export const sessionNoteReferenceDataSchema = {
 };
 
 export type SessionNote = z.infer<typeof sessionNoteSchema>;
-export type SessionNoteCategory = z.infer<typeof sessionNoteCategorySchema>;
 export type SetSessionNoteInput = z.infer<typeof setSessionNoteSchema.body>;
 export type SessionNoteReferenceData = z.infer<typeof sessionNoteReferenceDataSchema.response[200]>;
 

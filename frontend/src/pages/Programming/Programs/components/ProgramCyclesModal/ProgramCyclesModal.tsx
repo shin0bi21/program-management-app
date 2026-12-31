@@ -2,40 +2,49 @@ import type { Program } from '../../../../../../../backend/src/features/programm
 import type { CycleReference } from '../../../../../../../backend/src/common/referenceData/cycles/contracts/cycleReferenceData.schemas';
 import Button from '../../../../../common/components/Button/Button';
 import Checklist from '../../../../../common/components/Checklist/Checklist';
+import LoadingSpinner from '../../../../../common/components/LoadingSpinner/LoadingSpinner';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import { useCycleReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import { getErrorMessage } from '../../../../../http/errors';
 import { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
+import { setProgramCycles } from '../../api/programs.api';
 import useProgramCyclesModal, { type UseProgramCyclesModalOptions } from './hooks/useProgramCyclesModal';
 
 export interface ProgramCyclesModalProps {
   program: Program;
-  onSave: (program: Program, cycleIds: CycleReference['id'][]) => Promise<void>;
+  onSaved: () => Promise<void>;
 }
 
 interface CycleSelection {
   cycleIds: CycleReference['id'][];
 }
 
-/** Supplies the assignment editor with the selected program. */
+/**
+ * Edits the cycles assigned to a program and saves them.
+ * @param data - Program to edit and a callback that finishes once the page has the saved cycles.
+ * @example openModal(ProgramCyclesModal, { program, onSaved: refreshProgramCycles })
+ */
 export default function ProgramCyclesModal(data: ProgramCyclesModalProps) {
   return <Modal
     data={data}
     title={({ program }: ProgramCyclesModalProps) => `Assigned Cycles — ${program.title}`}
     content={ProgramCyclesContent}
-    onSave={({ cycleIds }, { program, onSave }) => onSave(program, cycleIds)}
+    onSave={async ({ cycleIds }: CycleSelection, { program, onSaved }) => {
+      await setProgramCycles(program.id, cycleIds);
+      await onSaved();
+    }}
   />;
 }
 
 /** Loads the assigned rows and selectable cycles for an open editor. */
 function ProgramCyclesContent({ data, formId, formRef, onSave }: ModalContentProps<ProgramCyclesModalProps, CycleSelection>) {
-  const assignments = useProgramCycleAssignments(undefined, true);
+  const assignments = useProgramCycleAssignments();
   const cycles = useCycleReferences();
 
   if (!assignments.ready) {
     return assignments.error
       ? <div role="alert">{assignments.error} <Button onClick={assignments.refresh}>Retry assignments</Button></div>
-      : <p role="status">Loading assigned cycles...</p>;
+      : <LoadingSpinner label="Loading assigned cycles…" />;
   }
 
   return <ProgramCyclesForm formId={formId} formRef={formRef} program={data.program} assignments={assignments.assignments} cycles={cycles} onSave={onSave} />;

@@ -1,11 +1,10 @@
 import { Temporal } from 'temporal-polyfill';
 import Button from '../../../../../../common/components/Button/Button';
 import { formatShortDateRange, getDate } from '../../../../../../common/utils/date';
-import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
+import Dashboard from '../../../../../../common/components/Dashboard/Dashboard';
 import useOpenModal from '../../../../../../common/components/Modal/hooks/useOpenModal';
 import Modal, { type ModalContentProps } from '../../../../../../common/components/Modal/Modal';
 import type { StaffReference } from '../../../../../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';
-import MessageOverlay from '../../../../../../common/components/MessageOverlay/MessageOverlay';
 import type { ReferenceDataQuery } from '../../../../../../common/features/referenceData/hooks/useReferenceData';
 import useTaskOverviewData from './hooks/useTaskOverviewData';
 import type { Task, TaskReferenceData } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
@@ -48,18 +47,18 @@ export default function TaskOverviewDashboard({
     const option = schedules?.find(schedule => schedule.id === section.schedule);
     if (!option?.name) return [];
 
-    return [{ ...section, label: option.name, tasks: tasks.filter(task => task.schedule === section.schedule) }];
+    return [{ ...section, label: option.name, tasks: tasks?.filter(task => task.schedule === section.schedule) ?? [] }];
   });
   const hasScheduleOptions = sections.length === TASK_BREAKDOWN_SECTIONS.length;
-  const scheduleUnavailable = Boolean(staffId && !taskData.isLoading && (taskData.error || !hasScheduleOptions));
-  const scheduleErrorTitle = scheduleUnavailable ? 'Task schedule labels unavailable' : null;
-  const errorTitle = taskError ? 'Task overview unavailable' : scheduleErrorTitle;
+  const scheduleError = staffId && !taskData.isLoading
+    ? taskData.error ?? (hasScheduleOptions ? null : 'Some task schedule labels are missing.')
+    : null;
   const loading = !ready || tasksLoading || Boolean(staffId && taskData.isLoading);
-  const unavailable = !staffId || loading || Boolean(errorTitle);
+  const unavailable = !staffId || loading || !tasks || !hasScheduleOptions;
   const openModal = useOpenModal(unavailable ? undefined : staffId ?? undefined);
 
   const details = [
-    { label: 'Open', value: staffId && !taskError ? tasks.length : null },
+    { label: 'Open', value: tasks?.length },
     ...(hasScheduleOptions ? sections.map(section => ({
       label: section.label,
       tone: section.tone,
@@ -68,31 +67,29 @@ export default function TaskOverviewDashboard({
   ];
 
   return <Dashboard
-      title="Task Overview"
-      className="task-overview"
-      loading={loading}
-      details={details}
-      action={<Button
-        size="sm"
-        variant="secondary"
-        aria-haspopup="dialog"
-        disabled={unavailable}
-        onClick={() => {
-          if (staff) openModal(TaskBreakdownModal, {
-            title: `${staff.firstName} ${staff.lastName}`,
-            openCount: tasks.length,
-            sections,
-          });
-        }}
-      >See Breakdown</Button>}
-    >
-      {!staffId && <p className="empty">Select a staff member to view their tasks.</p>}
-      {errorTitle && <MessageOverlay messages={[{
-        message: errorTitle,
-        details: taskError ?? undefined,
-        action: { label: 'Retry', onClick: taskError ? retryTasks : taskData.refetch },
-      }]} />}
-    </Dashboard>;
+    title="Task Overview"
+    className="task-overview"
+    loading={loading}
+    loadingLabel="Loading tasks…"
+    error={taskError
+      ? { message: 'Task overview unavailable', cause: taskError, retry: retryTasks }
+      : { message: 'Task schedule labels unavailable', cause: scheduleError, retry: taskData.refetch }}
+    emptyMessage={staffId ? undefined : 'Select a staff member to view their tasks.'}
+    details={details}
+    action={<Button
+      size="sm"
+      variant="secondary"
+      aria-haspopup="dialog"
+      disabled={unavailable}
+      onClick={() => {
+        if (staff && tasks) openModal(TaskBreakdownModal, {
+          title: `${staff.firstName} ${staff.lastName}`,
+          openCount: tasks.length,
+          sections,
+        });
+      }}
+    >See Breakdown</Button>}
+  />;
 }
 
 /** Presents the breakdown for the staff member supplied at opening. */

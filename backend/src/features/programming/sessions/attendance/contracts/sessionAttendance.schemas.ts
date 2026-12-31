@@ -1,6 +1,8 @@
 import { z } from 'zod';
-import { attendanceStatusSchema } from '../../../../../common/contracts/validation/programming.ts';
 import { sessionLinkedYouthSchema } from '../../common/contracts/session.schemas.ts';
+
+/** Attendance marks recorded for a youth at a session. */
+const attendanceStatusSchema = z.enum(['present', 'absent', 'late', 'excused']);
 
 /** A youth on a session's roster with their saved attendance, if any. */
 const sessionRosterMemberSchema = sessionLinkedYouthSchema.extend({
@@ -27,5 +29,6 @@ export const saveAttendanceSchema = {
   }),
 };
 
+export type AttendanceStatus = z.infer<typeof attendanceStatusSchema>;
 export type SessionRosterMember = z.infer<typeof sessionRosterMemberSchema>;
 export type SetSessionAttendanceInput = z.infer<typeof saveAttendanceSchema.body>;

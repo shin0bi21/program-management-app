@@ -6,28 +6,27 @@ import useInfiniteListQuery from '../../../../../../query/hooks/useInfiniteListQ
 
 /**
  * Loads complete Hours rows for the applied table controls.
- * @param queryKey - Hours list-only key prefix.
+ * @param hoursQueryKey - Page namespace for Hours queries.
  * @param filters - Applied page filters.
  * @param sorting - Selected TanStack sorting state.
- * @example useHoursTableData(['hours', 'table'], filters, sorting)
+ * @example useHoursTableData(['hours'], filters, sorting)
  */
 export default function useHoursTableData(
-  queryKey: readonly unknown[],
+  hoursQueryKey: readonly unknown[],
   filters: HoursFilters,
   sorting: TableSortState<HoursSortKey>,
   enabled = true,
 ) {
-  const [{ id: key, desc }] = sorting;
+  const [{ id: sort, desc }] = sorting;
   const direction = desc ? 'desc' : 'asc';
 
   return useInfiniteListQuery<Hours>({
     enabled,
-    ordering: { direction, getValue: entry => getHoursSortValue(entry, key) },
-    queryKey: [...queryKey, filters, sorting],
+    ordering: { direction, getValue: entry => getHoursSortValue(entry, sort) },
+    queryKey: [...hoursQueryKey, 'table', filters, sorting],
     queryFn: ({ signal, pageParam }) => getHoursTableData(
-      filters,
+      { ...filters, sort, direction, cursor: pageParam ?? undefined },
       { signal },
-      { key, direction, cursor: pageParam },
     ),
     errorMessage: 'Could not load hours',
   });

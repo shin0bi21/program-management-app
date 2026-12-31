@@ -2,7 +2,7 @@
 import { renderHook } from '@testing-library/react';
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { StartPointerSession } from '../../../../hooks/usePointerSession/usePointerSession';
+import type { usePointerSession } from '../../../../hooks/usePointerSession/usePointerSession';
 import {
   PERIOD_WIDTH,
   ROW_HEADER_WIDTH,
@@ -149,7 +149,7 @@ function setup() {
   viewport.appendChild(source);
   document.body.appendChild(viewport);
 
-  const startPointerSession = vi.fn<StartPointerSession>(() => true);
+  const startPointerSession = vi.fn<ReturnType<typeof usePointerSession>['startPointerSession']>(() => true);
   const suppressNextClick = vi.fn<() => void>();
   const onItemResize = vi.fn<ResizeHandler>();
   const { result } = renderHook(() => useGridItemResize({
@@ -163,7 +163,7 @@ function setup() {
   function press(edge: 'start' | 'end', overrides: Partial<CalendarItem> = {}) {
     const event = { pointerId: 7, clientX: periodCenter(edge === 'start' ? 0 : 1), clientY: 60 } as ReactPointerEvent;
     result.current.startResize(event, source, edge, { row, record, item: { ...item, ...overrides } });
-    return startPointerSession.mock.calls[0]?.[0] as Parameters<StartPointerSession>[0];
+    return startPointerSession.mock.calls[0]?.[0] as Parameters<ReturnType<typeof usePointerSession>['startPointerSession']>[0];
   }
 
   /** Presses a key on a focused handle and returns its preventDefault spy. */

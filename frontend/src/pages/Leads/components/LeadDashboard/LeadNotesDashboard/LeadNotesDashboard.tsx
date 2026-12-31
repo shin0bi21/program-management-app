@@ -1,11 +1,9 @@
-import type { ReactNode } from 'react';
 import type { Lead } from '../../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import type { LeadNote } from '../../../../../../../backend/src/features/outreach/leads/notes/contracts/leadNote.schemas';
 
 import Button from '../../../../../common/components/Button/Button';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
-import { Dashboard } from '../../../../../common/components/Dashboard/Dashboard';
-import MessageOverlay from '../../../../../common/components/MessageOverlay/MessageOverlay';
+import Dashboard from '../../../../../common/components/Dashboard/Dashboard';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
 import NoteDetails from '../../../../../common/features/Notes/NoteDetails/NoteDetails';
@@ -15,23 +13,21 @@ import LeadNoteModal from '../../LeadNoteModal/LeadNoteModal';
 import useLeadNotes from './hooks/useLeadNotes';
 
 interface LeadNotesDashboardProps {
-  queryKey: readonly unknown[];
   lead: Lead | null;
   canWrite: boolean;
 }
 
 /**
  * Displays the selected lead's notes and opens the requested note action.
- * @param props - Page query prefix, selected lead, and note write permission.
- * @example <LeadNotesDashboard queryKey={['leads']} lead={lead} canWrite />
+ * @param props - Selected lead, or null when no row is selected, and note write permission.
+ * @example <LeadNotesDashboard lead={lead} canWrite />
  */
 export default function LeadNotesDashboard({
-  queryKey,
   lead,
   canWrite,
 }: LeadNotesDashboardProps) {
   const openModal = useOpenModal(lead?.id);
-  const notes = useLeadNotes(lead?.id ?? null, queryKey);
+  const notes = useLeadNotes(lead?.id ?? null);
   const title = lead && !notes.loading && !notes.error
     ? `Notes (${notes.notes.length})`
     : 'Notes';
@@ -53,35 +49,25 @@ export default function LeadNotesDashboard({
     });
   };
 
-  let content: ReactNode;
-  if (!lead) {
-    content = <p className="empty">Select a lead to view follow-up notes.</p>;
-  } else if (notes.error) {
-    content = <MessageOverlay messages={[{
-      message: 'Follow-up notes unavailable',
-      action: { label: 'Retry', onClick: notes.retry },
-    }]} />;
-  } else if (notes.notes.length === 0) {
-    content = <p className="empty">No follow-up notes recorded.</p>;
-  } else {
-    content = <div className="note-list">
-      {notes.notes.map(note => <NoteRow
-        key={note.id}
-        ariaLabel="follow-up note"
-        compact
-        categoryLabel={<NoteCategoryLabel category="follow_up" label="Follow-up" />}
-        date={note.createdAt}
-        onView={() => openModal(LeadNoteDetailsModal, { note })}
-        onEdit={canWrite ? () => openEditor(note) : undefined}
-        onDelete={canWrite ? () => requestDelete(note) : undefined}
-      />)}
-    </div>;
-  }
+  const content = notes.notes.length ? <div className="note-list">
+    {notes.notes.map(note => <NoteRow
+      key={note.id}
+      ariaLabel="follow-up note"
+      compact
+      categoryLabel={<NoteCategoryLabel category="follow_up" label="Follow-up" />}
+      date={note.createdAt}
+      onView={() => openModal(LeadNoteDetailsModal, { note })}
+      onEdit={canWrite ? () => openEditor(note) : undefined}
+      onDelete={canWrite ? () => requestDelete(note) : undefined}
+    />)}
+  </div> : undefined;
 
   return <Dashboard
     title={title}
     loading={notes.loading}
     loadingLabel="Loading follow-up notes…"
+    error={{ message: 'Follow-up notes unavailable', cause: notes.error, retry: notes.retry }}
+    emptyMessage={lead ? 'No follow-up notes recorded.' : 'Select a lead to view follow-up notes.'}
     action={canWrite ? <Button size="sm" variant="secondary" aria-label="Add follow-up note" disabled={!lead} onClick={() => openEditor()}>+ Add</Button> : undefined}
   >
     {content}

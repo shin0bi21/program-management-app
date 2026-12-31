@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { messageSchema } from '../../../auth/contracts/auth.schemas.ts';
-import { externalLeadSubmitterRoleSchema, leadDataSchema } from '../../../outreach/leads/common/contracts/lead.schemas.ts';
+import { leadDataSchema, leadSubmitterRoleSchema } from '../../../outreach/leads/common/contracts/lead.schemas.ts';
 import { programSchema } from '../../../programming/programs/common/contracts/program.schemas.ts';
 import { sessionSchema } from '../../../programming/sessions/common/contracts/session.schemas.ts';
 
@@ -17,7 +17,7 @@ export const homepageProgramsSchema = {
 
 export const publicLeadSchema = {
   body: leadDataSchema.extend({
-    submittedByRole: externalLeadSubmitterRoleSchema,
+    submittedByRole: leadSubmitterRoleSchema,
     website: z.literal('').optional(),
   }),
   response: { 201: messageSchema },

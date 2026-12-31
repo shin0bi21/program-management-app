@@ -6,29 +6,28 @@ import useInfiniteListQuery from '../../../../../query/hooks/useInfiniteListQuer
 
 /**
  * Loads complete Youth profiles for the table.
- * @param queryKey - Youth table query prefix shared with the page's save reconciliation.
+ * @param youthQueryKey - Page namespace for Youth queries.
  * @param filters - Applied search and program, cycle, and school selections.
  * @param sorting - Selected TanStack sorting state, also used to reconcile saved rows in the cache.
  * @returns Loaded profiles, request feedback, and actions to load or retry pages.
- * @example useYouthTableData(YOUTH_TABLE_QUERY_KEY, filters, [{ id: 'firstName', desc: false }])
+ * @example useYouthTableData(['youth'], filters, [{ id: 'firstName', desc: false }])
  */
 export default function useYouthTableData(
-  queryKey: readonly unknown[],
+  youthQueryKey: readonly unknown[],
   filters: YouthFilters,
   sorting: TableSortState<YouthSortKey>,
   enabled = true,
 ) {
-  const [{ id: key, desc }] = sorting;
+  const [{ id: sort, desc }] = sorting;
   const direction = desc ? 'desc' : 'asc';
 
   return useInfiniteListQuery<YouthProfile>({
     enabled,
-    ordering: { direction, getValue: profile => getYouthSortValue(profile, key) },
-    queryKey: [...queryKey, filters, sorting],
+    ordering: { direction, getValue: profile => getYouthSortValue(profile, sort) },
+    queryKey: [...youthQueryKey, 'table', filters, sorting],
     queryFn: ({ signal, pageParam }) => getYouthTableData(
-      filters,
+      { ...filters, sort, direction, cursor: pageParam ?? undefined },
       { signal },
-      { key, direction, cursor: pageParam },
     ),
     errorMessage: 'Could not load youth profiles',
   });
@@ -46,6 +45,5 @@ function getYouthSortValue(profile: YouthProfile, key: YouthSortKey) {
     lastName: profile.lastName.toLowerCase(),
     dateOfBirth: profile.dateOfBirth,
     school: profile.schoolName?.toLowerCase() ?? null,
-    activeProgram: profile.activeProgram?.program.toLowerCase() ?? null,
   }[key];
 }

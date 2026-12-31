@@ -2,9 +2,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { usePointerSession, type StartPointerSession } from './usePointerSession';
+import { usePointerSession } from './usePointerSession';
 
-type PointerSessionOptions = Parameters<StartPointerSession>[0];
+type PointerSessionOptions = Parameters<ReturnType<typeof usePointerSession>['startPointerSession']>[0];
 
 describe('usePointerSession', () => {
   beforeEach(() => {

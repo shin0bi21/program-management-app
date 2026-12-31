@@ -6,29 +6,31 @@ import { getUserTableData } from '../api/userTable.api';
 
 /**
  * Loads account rows for the selected filters and server-compatible order.
- * @param queryKey - List-only cache scope for the account table.
+ * @param accountsQueryKey - Page namespace for account queries.
  * @param filters - Applied account filters.
  * @param sorting - Selected TanStack sorting state.
- * @example useUserTableData(['accounts', 'table'], filters, sorting) // paginated account rows
+ * @example useUserTableData(['accounts'], filters, sorting) // paginated account rows
  */
 export default function useUserTableData(
-  queryKey: readonly unknown[],
+  accountsQueryKey: readonly unknown[],
   filters: AccountFilters,
   sorting: TableSortState<AccountSortKey>,
   enabled = true,
 ) {
-  const [{ id: key, desc }] = sorting;
+  const [{ id: sort, desc }] = sorting;
   const direction = desc ? 'desc' : 'asc';
 
   return useInfiniteListQuery<Account>({
     enabled,
     ordering: {
       direction,
-      getValue: account => getUserSortValue(account, key),
+      getValue: account => getUserSortValue(account, sort),
     },
-    queryKey: [...queryKey, filters, sorting],
-    queryFn: ({ signal, pageParam }) =>
-      getUserTableData(filters, { signal }, { key, direction, cursor: pageParam }),
+    queryKey: [...accountsQueryKey, 'table', filters, sorting],
+    queryFn: ({ signal, pageParam }) => getUserTableData(
+      { ...filters, sort, direction, cursor: pageParam ?? undefined },
+      { signal },
+    ),
     errorMessage: 'Could not load accounts',
   });
 }

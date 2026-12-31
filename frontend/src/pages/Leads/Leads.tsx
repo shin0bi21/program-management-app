@@ -1,79 +1,43 @@
-import { useMemo } from 'react';
 import { useAuth } from '../../auth/session';
-import Button from '../../common/components/Button/Button';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import MessageOverlay from '../../common/components/MessageOverlay/MessageOverlay';
-import ContactDashboard from '../../common/features/ContactDashboard/ContactDashboard';
 import IntakeInformationDashboard from './components/LeadDashboard/IntakeInformationDashboard/IntakeInformationDashboard';
 import LeadNotesDashboard from './components/LeadDashboard/LeadNotesDashboard/LeadNotesDashboard';
 import LeadTable from './components/LeadTable/LeadTable';
-import useLeadActions from './hooks/actions/useLeadActions';
 import { useProgramReferences } from '../../common/features/referenceData/hooks/useReferenceData';
 import { getErrorMessage } from '../../http/errors';
 import useLeadPreferences from './hooks/preferences/useLeadPreferences';
 import useLeadSelection from './hooks/selection/useLeadSelection';
-import type { LeadOrigin } from '../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 
-const LEADS_QUERY_KEY = ['leads'] as const;
-
-interface LeadsProps {
-  origin: LeadOrigin;
-}
+const LEAD_QUERY_KEY = ['leads'] as const;
 
 /**
- * Displays outreach leads with current saved selection and independent edit drafts.
- * @param props - The internal or external outreach collection to display.
- * @example <Leads origin="external" />
+ * Displays leads from the public signup form with current saved selection and independent edit drafts.
+ * @example <Leads />
  */
-export default function Leads({ origin }: LeadsProps) {
+export default function Leads() {
   // Permissions and services.
   const { permissions } = useAuth();
   const canWrite = permissions.includes('write:outreach');
 
   // Page data and preferences.
-  const preferenceKey = origin === 'external' ? 'external-leads-preferences' : 'internal-leads-preferences';
-  const tableQueryKey = useMemo(() => [...LEADS_QUERY_KEY, 'table', origin] as const, [origin]);
   const programData = useProgramReferences();
-  const preferences = useLeadPreferences({
-    origin,
-    preferenceKey,
-    programData,
-  });
+  const preferences = useLeadPreferences(programData);
 
-  // Selection and actions.
+  // Selection.
   const selection = useLeadSelection();
-  const actions = useLeadActions({
-    tableQueryKey,
-    onLeadRemoved: selection.removeSelectedLead,
-    onLeadSynced: selection.updateSelectedLead,
-  });
-
-  // Derived presentation.
-  const viewTitle = origin === 'external' ? 'External Leads' : 'Internal Leads';
 
   // Page messages.
   const pageMessages = [
     preferences.error,
     programData.error ? getErrorMessage(programData.error, 'Could not load programs') : null,
-    actions.actionError,
   ];
 
   // Dashboard.
   const dashboardContainer = (
     <>
-      <ContactDashboard
-        contact={selection.selectedLead ? {
-          phoneNumber: selection.selectedLead.contactPhoneNumber,
-          relationship: selection.selectedLead.contactRelationship,
-        } : null}
-        selected={selection.selectedLead !== null}
-      />
-      <IntakeInformationDashboard
-        notes={selection.selectedLead?.notes}
-        selected={selection.selectedLead !== null}
-      />
+      <IntakeInformationDashboard lead={selection.selectedLead} />
       <LeadNotesDashboard
-        queryKey={LEADS_QUERY_KEY}
         lead={selection.selectedLead}
         canWrite={canWrite}
       />
@@ -83,10 +47,8 @@ export default function Leads({ origin }: LeadsProps) {
   // Page body.
   const body = (
     <LeadTable
-      queryKey={tableQueryKey}
-      origin={origin}
+      queryKey={LEAD_QUERY_KEY}
       canWrite={canWrite}
-      actions={actions}
       filters={preferences.appliedFilters}
       preferences={preferences.table}
       selection={selection}
@@ -94,20 +56,15 @@ export default function Leads({ origin }: LeadsProps) {
     />
   );
 
-  const addLeadAction = canWrite && origin === 'internal'
-    ? <Button onClick={actions.add}>+ Add</Button>
-    : undefined;
-
   return <>
     <MessageOverlay messages={pageMessages} />
     <PageContainer
-      title={viewTitle}
-      ariaLabel={viewTitle}
+      title="Leads"
+      ariaLabel="Leads"
       preferences={preferences}
       search={{ label: 'Search leads', placeholder: 'Search youth or school' }}
       dashboardContainer={dashboardContainer}
       table={body}
-      actions={addLeadAction}
     />
   </>;
 }

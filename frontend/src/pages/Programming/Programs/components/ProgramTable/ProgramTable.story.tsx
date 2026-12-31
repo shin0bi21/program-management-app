@@ -6,9 +6,10 @@ import useTablePreferences from '../../../../../common/features/Preferences/devi
 import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import { programSortKeySchema, type ProgramTableRow } from '../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
+import useProgramSelection from '../../hooks/selection/useProgramSelection';
 import ProgramTable from './ProgramTable';
 
-const PROGRAM_TABLE_QUERY_KEY = ['programs', 'table'] as const;
+const PROGRAM_QUERY_KEY = ['programs'] as const;
 const program: Program = {
   id: 'program-1', title: 'Art', enrollmentRequired: true, minAge: null, maxAge: null,
   defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', description: null, categoryIds: ['session', 'planning_prep'], type: 'youth',
@@ -33,10 +34,10 @@ export function ProgramManagementTable() {
     sortKeys: programSortKeySchema.options,
     defaultSorting: [{ id: 'title', desc: false }],
   });
-  const [selectedProgram, setSelectedProgram] = useState<ProgramTableRow>();
+  const selection = useProgramSelection();
   const [client] = useState(() => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-    queryClient.setQueryData([...PROGRAM_TABLE_QUERY_KEY, preferences.sorting], {
+    queryClient.setQueryData([...PROGRAM_QUERY_KEY, 'table', preferences.sorting], {
       pages: [{ rows: [program, operations], nextCursor: null }],
       pageParams: [null],
     });
@@ -51,11 +52,10 @@ export function ProgramManagementTable() {
         assignments={{
           assignments: [activeCycle], loading: false, ready: true, error: '', refresh: async () => {},
         }}
-        queryKey={PROGRAM_TABLE_QUERY_KEY}
+        queryKey={PROGRAM_QUERY_KEY}
         preferences={preferences}
-        selectedProgramId={selectedProgram?.id}
-        onProgramSelect={setSelectedProgram}
-        canWrite actions={{ editProgram: () => {}, manageProgramCycles: () => {} }}
+        selection={selection}
+        canWrite
       />}
     />
   </QueryClientProvider>;

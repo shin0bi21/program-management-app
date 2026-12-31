@@ -6,7 +6,6 @@ import { createQueryClientWrapper, createTestQueryClient } from '../../../../../
 import useTaskModal from './useTaskModal';
 import { getDate } from '../../../../../../common/utils/date';
 
-const wrapper = () => createQueryClientWrapper(createTestQueryClient());
 const staffId = '00000000-0000-4000-8000-000000000001';
 const programId = '00000000-0000-4000-8000-000000000002';
 
@@ -55,3 +54,7 @@ describe('useTaskModal', () => {
     expect(result.current.draft.category).toBeUndefined();
   });
 });
+
+function wrapper() {
+  return createQueryClientWrapper(createTestQueryClient());
+}

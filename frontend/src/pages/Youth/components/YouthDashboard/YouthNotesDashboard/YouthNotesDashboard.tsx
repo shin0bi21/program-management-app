@@ -1,59 +1,43 @@
-import type { ReactNode } from 'react';
-import useYouthProfileNotesData from './hooks/useYouthProfileNotesData';
+import type { YouthProfile } from '../../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 import Button from '../../../../../common/components/Button/Button';
-import { Dashboard } from '../../../../../common/components/Dashboard/Dashboard';
-import type { YouthProfileNote } from '../../../../../../../backend/src/features/youth/notes/contracts/youthProfileNotes.schemas';
+import Dashboard from '../../../../../common/components/Dashboard/Dashboard';
 import ProfileNoteRow from '../../ProfileNotes/ProfileNoteRow';
-import MessageOverlay from '../../../../../common/components/MessageOverlay/MessageOverlay';
+import useProfileNotes from '../../ProfileNotes/useProfileNotes';
+import useYouthProfileNotesData from './hooks/useYouthProfileNotesData';
 
 interface YouthNotesDashboardProps {
-  youthId: string | null;
-  onSelectProfileNote: (note: YouthProfileNote) => void;
-  canManageProfileNotes: boolean;
-  onAddProfileNote: () => void;
-  onEditProfileNote: (note: YouthProfileNote) => void;
-  onDeleteProfileNote: (note: YouthProfileNote) => void;
+  youth: YouthProfile | null;
+  canWrite: boolean;
 }
 
 /**
- * Loads and displays profile notes for the selected youth.
- * @param props.youthId - Selected youth ID; null displays the no-selection state.
- * @param props - Permission-gated note actions.
- * @example <YouthNotesDashboard youthId={selectedYouthId} {...noteActions} />
+ * Displays the selected youth's profile notes and opens the requested note action.
+ * @param props - Selected youth, or null when no row is selected, and note write permission.
+ * @example <YouthNotesDashboard youth={selection.selectedProfile} canWrite />
  */
-export default function YouthNotesDashboard({
-  youthId, onSelectProfileNote, canManageProfileNotes, onAddProfileNote, onEditProfileNote,
-  onDeleteProfileNote,
-}: YouthNotesDashboardProps) {
+export default function YouthNotesDashboard({ youth, canWrite }: YouthNotesDashboardProps) {
+  const youthId = youth?.id ?? null;
   const { notes, loading, error, retry } = useYouthProfileNotesData(youthId);
-  const selected = youthId !== null;
+  const { openDetails, openEditor, requestDelete } = useProfileNotes(youthId);
 
-  let content: ReactNode;
-  if (!selected) content = <p className="empty">Select a row to view notes.</p>;
-  else if (error) content = <MessageOverlay messages={[{
-    message: 'Profile notes unavailable',
-    details: error,
-    action: { label: 'Retry', onClick: retry },
-  }]} />;
-  else if (!notes.length) content = <p className="empty">No profile notes recorded.</p>;
-  else content = <div className="note-list">{notes.map(note => (
-    <ProfileNoteRow
+  const content = notes.length ? <div className="note-list">
+    {notes.map(note => <ProfileNoteRow
       key={note.id}
       note={note}
-      onView={onSelectProfileNote}
-      onEdit={canManageProfileNotes ? onEditProfileNote : undefined}
-      onDelete={canManageProfileNotes ? onDeleteProfileNote : undefined}
-    />
-  ))}</div>;
+      onView={openDetails}
+      onEdit={canWrite ? openEditor : undefined}
+      onDelete={canWrite ? requestDelete : undefined}
+    />)}
+  </div> : undefined;
 
-  return (
-    <Dashboard
-      title="Notes"
-      loading={loading}
-      loadingLabel="Loading profile notes…"
-      action={canManageProfileNotes ? <Button size="sm" variant="secondary" aria-label="Add profile note" disabled={!selected} onClick={onAddProfileNote}>+ Add</Button> : undefined}
-    >
-      {content}
-    </Dashboard>
-  );
+  return <Dashboard
+    title="Notes"
+    loading={loading}
+    loadingLabel="Loading profile notes…"
+    error={{ message: 'Profile notes unavailable', cause: error, retry }}
+    emptyMessage={youth ? 'No profile notes recorded.' : 'Select a youth to view notes.'}
+    action={canWrite ? <Button size="sm" variant="secondary" aria-label="Add profile note" disabled={!youth} onClick={() => openEditor('new')}>+ Add</Button> : undefined}
+  >
+    {content}
+  </Dashboard>;
 }

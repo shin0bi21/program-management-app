@@ -6,16 +6,18 @@ import type { TableColumnDef } from '../../../../../../common/components/Table/T
 import { ACTIONS_COLUMN } from '../../../../../../common/components/Table/table.utils';
 import type { Hours } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import { formatShortDate } from '../../../../../../common/utils/date';
-import type useHoursActions from '../../../hooks/actions/useHoursActions';
 
-export interface UseHoursTableOptions {
+interface UseHoursTableOptions {
   canWrite: boolean;
-  actions: Pick<ReturnType<typeof useHoursActions>, 'edit' | 'delete'>;
+  actions: {
+    edit: (entry: Hours) => void;
+    delete: (entry: Hours) => void;
+  };
 }
 
 /**
  * Builds hours columns with notes capped at 160px and actions for writable entries.
- * @param options - Page write permission and edit/delete callbacks.
+ * @param options - Page write permission and the table's edit/delete callbacks.
  * @example A long note scrolls within its cell while read-only entries omit actions.
  */
 export default function useHoursTable({

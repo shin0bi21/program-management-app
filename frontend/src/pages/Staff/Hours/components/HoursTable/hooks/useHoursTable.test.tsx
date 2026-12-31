@@ -21,6 +21,18 @@ describe('useHoursTable', () => {
     expect(result.current.some(column => column.id === 'actions')).toBe(false);
   });
 
+  it('hides row actions for a read-only entry in a writable table', () => {
+    const { result } = renderHook(() => useHoursTable({
+      canWrite: true,
+      actions: defaultActions,
+    }));
+
+    const actionsColumn = result.current.find(column => column.id === 'actions')!;
+    render(<>{renderTableCell(actionsColumn, { ...row, writable: false })}</>);
+
+    expect(screen.queryByRole('button', { name: 'Actions for Meeting on 2026-08-19' })).not.toBeInTheDocument();
+  });
+
   it('builds row actions for writable entries', () => {
     const onEdit = vi.fn<Parameters<typeof useHoursTable>[0]['actions']['edit']>();
     const onDelete = vi.fn<Parameters<typeof useHoursTable>[0]['actions']['delete']>();
@@ -38,18 +50,6 @@ describe('useHoursTable', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
     expect(onEdit).toHaveBeenCalledWith(row);
     expect(onDelete).toHaveBeenCalledWith(row);
-  });
-
-  it('hides row actions for a read-only entry in a writable table', () => {
-    const { result } = renderHook(() => useHoursTable({
-      canWrite: true,
-      actions: defaultActions,
-    }));
-
-    const actionsColumn = result.current.find(column => column.id === 'actions')!;
-    render(<>{renderTableCell(actionsColumn, { ...row, writable: false })}</>);
-
-    expect(screen.queryByRole('button', { name: 'Actions for Meeting on 2026-08-19' })).not.toBeInTheDocument();
   });
 
 });

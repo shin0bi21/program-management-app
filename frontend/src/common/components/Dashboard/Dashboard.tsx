@@ -1,11 +1,19 @@
 import type { ReactNode } from 'react';
+import { getErrorMessage } from '../../../http/errors';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
+import MessageOverlay, { type MessageValue } from '../MessageOverlay/MessageOverlay';
 import './Dashboard.css';
 
 interface DashboardDetail {
   label: string;
   value: ReactNode;
   tone?: 'info' | 'warning' | 'danger';
+}
+
+interface DashboardError {
+  message: string;
+  cause: unknown;
+  retry: () => void;
 }
 
 interface DashboardProps {
@@ -16,23 +24,23 @@ interface DashboardProps {
   action?: ReactNode;
   loading?: boolean;
   loadingLabel?: string;
+  error?: DashboardError;
   details?: readonly DashboardDetail[];
 }
 
-interface DashboardLoadingProps {
-  label?: string;
-}
-
 /**
- * Keeps the dashboard's shell and actions mounted while its data changes.
- * @param props.children - Content or a message below the summary. Standard dashboards show emptyMessage when content is omitted.
+ * Keeps the dashboard's shell and actions mounted while its data loads, fails, or changes.
+ * @param props.children - Loaded content. Omit it when there is nothing to show.
+ * @param props.emptyMessage - Explains missing content, such as nothing selected or no records. Hidden after a failed load.
+ * @param props.loading - Replaces the content region with the loading spinner.
+ * @param props.loadingLabel - What is loading, shown beside the spinner.
+ * @param props.error - Failed load, shown with its reason and Retry while `cause` is set. Content already loaded stays visible.
  * @param props.details - Compact summary values with unique labels. A missing value displays an em dash.
- * @param props.loading - Replaces the content region with one centered loading status.
  * @param props.action - Caller-owned actions; disable when their required data is unavailable.
  * @param props.className - Scope styles owned by the caller.
- * @example <Dashboard title="Notes" loading={hasTarget && query.isLoading} action={addNote}>{content}</Dashboard>
+ * @example <Dashboard title="Notes" loading={query.isLoading} error={{ message: 'Notes unavailable', cause: query.error, retry: query.refetch }} emptyMessage="No notes.">{content}</Dashboard>
  */
-export function Dashboard({
+export default function Dashboard({
   title,
   children,
   emptyMessage,
@@ -40,58 +48,54 @@ export function Dashboard({
   action,
   loading = false,
   loadingLabel,
+  error,
   details,
 }: DashboardProps) {
   const classes = className ? `dashboard ${className}` : 'dashboard';
+  const showHeader = !details && (title || action);
+
+  // Messages
+  const failed = !loading && Boolean(error?.cause);
+  // A failed load isn't an empty one, so "No notes." never shows next to its error.
+  const showEmptyMessage = emptyMessage && children == null && !failed;
+  const messages: MessageValue[] = [
+    failed && error && {
+      message: error.message,
+      details: getErrorMessage(error.cause),
+      action: { label: 'Retry', onClick: error.retry },
+    },
+  ];
 
   return (
     <article className={classes} aria-label={details ? title : undefined} aria-busy={loading}>
-      {details ? <>
-        <div className="content">
-          {loading ? (
-            <DashboardLoading label={loadingLabel} />
-          ) : <>
-            <dl className="details">
-              {details.map(({ label, value, tone }) => {
-                const color = tone && `text-${tone}`;
-
-                return <div key={label}>
-                  <dt className={color ?? 'text-muted'}>{label}</dt>
-                  <dd className={color}>{value ?? '—'}</dd>
-                </div>;
-              })}
-            </dl>
+      <MessageOverlay messages={messages} />
+      {showHeader && (
+        <div className="header">
+          {title && <h2>{title}</h2>}
+          {action}
+        </div>
+      )}
+      <div className="content">
+        {loading ? (
+          <LoadingSpinner label={loadingLabel} />
+        ) : (
+          <>
+            {details && (
+              <dl className="details">
+                {details.map(({ label, value, tone }) => (
+                  <div key={label}>
+                    <dt className={tone ? `text-${tone}` : 'text-muted'}>{label}</dt>
+                    <dd className={tone && `text-${tone}`}>{value ?? '—'}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
             {children}
-          </>}
-        </div>
-        {action && <div className="actions">{action}</div>}
-      </> : <>
-        {(title || action) && (
-          <div className="header">
-            {title && <h2>{title}</h2>}
-            {action}
-          </div>
+            {showEmptyMessage && <p className="empty">{emptyMessage}</p>}
+          </>
         )}
-        <div className="content">
-          {loading ? (
-            <DashboardLoading label={loadingLabel} />
-          ) : (
-            children ?? <p className="empty">{emptyMessage ?? 'No data available.'}</p>
-          )}
-        </div>
-      </>}
+      </div>
+      {details && action && <div className="actions">{action}</div>}
     </article>
-  );
-}
-
-/**
- * Renders an accessible spinner centered inside a dashboard's loading content area.
- * @example <div className="content"><DashboardLoading label="Loading notes…" /></div>
- */
-export function DashboardLoading({ label = 'Loading dashboard data…' }: DashboardLoadingProps) {
-  return (
-    <div className="loading" role="status" aria-label={label}>
-      <LoadingSpinner size="sm" />
-    </div>
   );
 }

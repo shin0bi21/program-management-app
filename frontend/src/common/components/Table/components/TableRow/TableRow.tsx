@@ -6,6 +6,7 @@ interface TableRowProps<T extends RowData> {
   row: Row<typeof TABLE_FEATURES, T>;
   cells: Cell<typeof TABLE_FEATURES, T, unknown>[];
   selected: boolean;
+  tone?: 'danger';
   tabbable: boolean;
   onSelect?: (item: T) => void;
   onNavigate: (rowIndex: number, event: KeyboardEvent<HTMLTableRowElement>) => void;
@@ -15,6 +16,7 @@ interface TableRowProps<T extends RowData> {
  * Displays one record's visible cells and supports selecting or navigating its row.
  * @param props.row - Table row containing the original record and its zero-based position.
  * @param props.cells - Cells for columns that are currently visible.
+ * @param props.tone - Colors the row's background; 'danger' is red.
  * @param props.onNavigate - Receives this row's index and every key press that does not select the row.
  * @example Pressing Enter on the row selects its record; Enter on its Edit button does not.
  */
@@ -22,6 +24,7 @@ function TableRowComponent<T extends RowData>({
   row,
   cells,
   selected,
+  tone,
   tabbable,
   onSelect,
   onNavigate,
@@ -64,6 +67,7 @@ function TableRowComponent<T extends RowData>({
       className={[
         selected ? 'selected' : '',
         onSelect ? 'selectable' : '',
+        tone ?? '',
       ].filter(Boolean).join(' ') || undefined}
       aria-selected={onSelect ? selected : undefined}
       tabIndex={tabbable ? 0 : -1}

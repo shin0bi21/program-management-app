@@ -1,10 +1,8 @@
 import { useMemo } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import ProgramOverviewDashboard from './ProgramOverviewDashboard';
-import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
+import type { ProgramOverview } from '../../../../../../../backend/src/features/programming/programs/dashboard/contracts/programDashboard.schemas';
 import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
-import { PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY } from '../../hooks/data/useProgramCycleAssignments';
-import type { Attendance } from '../../../../../../../backend/src/common/contracts/attendance.schemas';
 
 const program: Program = {
   id: 'program-1', title: 'Art', enrollmentRequired: true, minAge: null, maxAge: null,
@@ -19,31 +17,25 @@ const program: Program = {
 export function ProgramDashboard({ loading = false }: { loading?: boolean }) {
   const client = useMemo(() => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-    const queryKey = [...PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY, { programId: program.id }];
+    const queryKey = ['programs', 'overview', program.id];
     if (loading) {
-      void queryClient.fetchQuery({ queryKey, queryFn: () => new Promise<ProgramCycleAssignment[]>(() => {}) });
+      void queryClient.fetchQuery({ queryKey, queryFn: () => new Promise<ProgramOverview>(() => {}) });
     } else {
-      queryClient.setQueryData<ProgramCycleAssignment[]>(queryKey, [{
+      queryClient.setQueryData<ProgramOverview>(queryKey, { currentCycle: {
         programId: program.id, program: program.title,
         enrollmentRequired: true, minAge: null, maxAge: null,
         cycleId: 'cycle-1', cycle: 'Current Cycle', startsOn: '2020-01-01', endsOn: '2099-12-31', status: 'active',
         enrolledCount: 12,
         uniqueAttendeeCount: 10,
-      }]);
-      queryClient.setQueryData<Attendance>(['programs', 'cycle-attendance', program.id, 'cycle-1'], { groups: [{
-        programCycle: {
-          programId: program.id, program: program.title, cycleId: 'cycle-1', cycle: 'Current Cycle', enrollmentRequired: true,
-        },
-        youth: [],
         averageAttendance: 75,
-      }] });
+      } });
     }
     return queryClient;
   }, [loading]);
 
   return <QueryClientProvider key={loading ? 'loading' : 'loaded'} client={client}>
     <div style={{ width: 'min(100%, 360px)' }}>
-      <ProgramOverviewDashboard program={program} canManageEnrollments canViewYouthReport onManageEnrollments={() => {}} />
+      <ProgramOverviewDashboard program={program} canManageEnrollments canViewYouthReport />
     </div>
   </QueryClientProvider>;
 }

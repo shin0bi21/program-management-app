@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
@@ -10,6 +10,7 @@ import {
   getProgramReferences,
   getStaffReferences,
 } from '../../../common/features/referenceData/api/referenceData.api';
+import { makeCycle } from '../../../tests/factories/cycle';
 import { makeHoursItem } from '../../../tests/factories/hours';
 import { makeStaffReference } from '../../../tests/factories/staff';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
@@ -59,11 +60,7 @@ vi.mock('./components/HoursDashboard/HoursCycleDashboard/HoursCycleDashboard', (
     return null;
   },
 }));
-vi.mock('./api/hours.api', () => ({
-  getHoursReferenceData: vi.fn(),
-  setHours: vi.fn(),
-  deleteHours: vi.fn(),
-}));
+vi.mock('./api/hours.api', () => ({ getHoursReferenceData: vi.fn() }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
 }));
@@ -98,9 +95,7 @@ describe('Hours', () => {
     vi.mocked(getHoursReferenceData).mockResolvedValue({
       categories: [{ id: 'meeting', name: 'Meeting' }],
     });
-    vi.mocked(getCycleReferences).mockResolvedValue([{
-      id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active',
-    }]);
+    vi.mocked(getCycleReferences).mockResolvedValue([makeCycle()]);
   });
 
   // Entry and readiness.
@@ -109,7 +104,6 @@ describe('Hours', () => {
 
     await screen.findByTestId('hours-calendar');
     expect(children.calendar?.canWrite).toBe(false);
-    expect(screen.queryByRole('button', { name: 'Add hours' })).not.toBeInTheDocument();
   });
 
   it.each(['empty', 'failed'])('keeps both views available when cycles are %s', async state => {
@@ -172,27 +166,6 @@ describe('Hours', () => {
     act(() => children.table!.selection.selectRow(entry));
     expect(children.payPeriod?.staff?.id).toBe(staffMember.id);
     expect(children.cycleSummary?.staff?.id).toBe(staffMember.id);
-  });
-
-  // Commands and dialogs.
-  it('opens the entry modal from the Add button even with no staff options', async () => {
-    vi.mocked(getStaffReferences).mockResolvedValue([]);
-    renderHours();
-    await screen.findByTestId('hours-calendar');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Add hours' }));
-
-    expect(screen.getByRole('dialog', { name: 'Log Hours' })).toBeInTheDocument();
-  });
-
-  it('opens the delete confirmation from the calendar', async () => {
-    renderHours();
-    await screen.findByTestId('hours-calendar');
-    const calendar = children.calendar!;
-
-    act(() => calendar.actions.delete(entry));
-
-    expect(screen.getByRole('dialog', { name: 'Delete logged hours' })).toBeInTheDocument();
   });
 });
 

@@ -3,25 +3,31 @@ import FloatingSelect from '../../../../common/components/FloatingSelect/Floatin
 import Button from '../../../../common/components/Button/Button';
 import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';
 
-import type { ProgramCycleAssignment, ProgramCycleKey } from '../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
+import type { Lead } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+import type { ProgramCycleAssignment } from '../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
+import { signUpLead } from '../../api/leads.api';
 import useSignUpLeadModal, { type UseSignUpLeadModalOptions } from './hooks/useSignUpLeadModal';
 
 import './SignUpLeadModal.css';
 
 export interface SignUpLeadModalProps extends UseSignUpLeadModalOptions {
-  onSave: (enrollment: ProgramCycleKey | null) => Promise<void>;
+  onSaved: (lead: Lead) => void;
 }
 
 type Enrollment = ProgramCycleAssignment | null;
 
-/** Signs up the supplied lead, optionally enrolling the youth in a program cycle. */
+/**
+ * Signs up the supplied lead, optionally enrolling the youth in a program cycle.
+ * @param data - Lead to sign up, the key its cycle choices load under, and a callback that receives the saved lead.
+ * @example openModal(SignUpLeadModal, { lead, queryKey, onSaved })
+ */
 export default function SignUpLeadModal(data: SignUpLeadModalProps) {
   return <Modal
     data={data}
     title="Sign Up Lead"
     maxWidth="600px"
     content={SignUpLeadForm}
-    onSave={(cycle: Enrollment) => data.onSave(cycle ? { programId: cycle.programId, cycleId: cycle.cycleId } : null)}
+    onSave={async (cycle: Enrollment, data) => data.onSaved(await signUpLead(data.lead.id, cycle))}
     successMessage={({ lead }, cycle) => cycle
       ? `Youth profile successfully created and added to ${cycle.program} - ${cycle.cycle}.`
       : `Youth profile successfully created for ${lead.youthFirstName} ${lead.youthLastName}.`}

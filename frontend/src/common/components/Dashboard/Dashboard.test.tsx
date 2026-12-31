@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { Dashboard } from './Dashboard';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import Dashboard from './Dashboard';
 
 describe('Dashboard', () => {
   it('keeps the dashboard and header mounted while only its data region loads', () => {
@@ -8,7 +8,7 @@ describe('Dashboard', () => {
     const heading = screen.getByRole('heading', { name: 'Notes' });
     const dashboard = heading.closest('article');
 
-    expect(screen.getByRole('status', { name: 'Loading notes…' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading notes…');
     expect(dashboard).toHaveAttribute('aria-busy', 'true');
     expect(screen.queryByText('Old record notes')).not.toBeInTheDocument();
 
@@ -38,7 +38,7 @@ describe('Dashboard', () => {
     >Hours unavailable</Dashboard>);
 
     expect(screen.getByRole('article', { name: 'Hours summary' })).toHaveAttribute('aria-busy', 'true');
-    expect(screen.getByRole('status', { name: 'Loading hours summary…' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading hours summary…');
     expect(screen.queryByText('Cycle')).not.toBeInTheDocument();
     expect(screen.queryByText('Hours')).not.toBeInTheDocument();
     expect(screen.queryByText('Summer')).not.toBeInTheDocument();
@@ -49,5 +49,34 @@ describe('Dashboard', () => {
 
     expect(screen.getByText('0')).toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('shows a failed load with its reason and Retry instead of the empty message', () => {
+    const retry = vi.fn();
+    render(<Dashboard title="Notes" error={{ message: 'Notes unavailable', cause: new Error('Offline'), retry }} emptyMessage="No notes." />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Notes unavailable');
+    expect(screen.getByText('Offline')).toBeInTheDocument();
+    expect(screen.queryByText('No notes.')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it('keeps loaded content visible when a refresh fails', () => {
+    render(<Dashboard title="Notes" error={{ message: 'Notes unavailable', cause: new Error('Offline'), retry: vi.fn() }}>Saved notes</Dashboard>);
+
+    expect(screen.getByText('Saved notes')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Notes unavailable');
+  });
+
+  it('shows the empty message only without content, with or without details', () => {
+    const { rerender } = render(<Dashboard title="Notes" emptyMessage="No notes." />);
+    expect(screen.getByText('No notes.')).toBeInTheDocument();
+
+    rerender(<Dashboard title="Hours" details={[{ label: 'Hours', value: null }]} emptyMessage="Select a staff member." />);
+    expect(screen.getByText('Select a staff member.')).toBeInTheDocument();
+
+    rerender(<Dashboard title="Notes" emptyMessage="No notes.">Saved notes</Dashboard>);
+    expect(screen.queryByText('No notes.')).not.toBeInTheDocument();
   });
 });

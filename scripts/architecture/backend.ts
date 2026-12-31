@@ -28,8 +28,10 @@ type BackendLayerFolder = keyof typeof BACKEND_LAYER_SUFFIXES;
 
 const BACKEND_PRODUCT_AREAS = new Set(['admin', 'outreach', 'programming', 'settings', 'staff']);
 
+/** Accepts `<area>/<feature>` for a known product area, or a standalone `<feature>`. @example isBackendFeaturePath(['staff', 'hours']) // true */
 function isBackendFeaturePath(parts: string[]): boolean {
-  return (parts.length === 2 || (parts.length === 1 && !BACKEND_PRODUCT_AREAS.has(parts[0]!)))
+  return (parts.length === 1 || parts.length === 2)
+    && BACKEND_PRODUCT_AREAS.has(parts[0]!) === (parts.length === 2)
     && parts.every(isCamelCase);
 }
 
@@ -56,7 +58,7 @@ export function featureStructureViolation(path: string): string | undefined {
   const inFeature = owner.length === 1 && isBackendFeaturePath(owner);
   const inCapability = isBackendFeaturePath(owner.slice(0, -1)) && isCamelCase(owner.at(-1)!);
   if (!folder || !filename || !(inFeature || inCapability) || !isBackendLayer(folder)) {
-    return 'Place feature modules under a capability (or common) in contracts/, policies/, routes/, or services/.';
+    return `Place feature modules under a capability (or common) in contracts/, policies/, routes/, or services/. The product areas are ${[...BACKEND_PRODUCT_AREAS].join(', ')}.`;
   }
 
   const [name] = filename.split('.');

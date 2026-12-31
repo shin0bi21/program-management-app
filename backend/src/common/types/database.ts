@@ -31,11 +31,9 @@ export type JsonPrimitive = boolean | number | string | null;
 
 export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
-export type LeadOrigin = "external" | "internal";
-
 export type LeadStatus = "closed" | "contacted" | "deferred" | "eligible" | "ineligible" | "new" | "signed_up";
 
-export type LeadSubmitterRole = "guardian" | "parent" | "staff" | "youth";
+export type LeadSubmitterRole = "guardian" | "parent" | "youth";
 
 export type Numeric = ColumnType<string, number | string, number | string>;
 
@@ -131,11 +129,10 @@ export interface Leads {
   discovery_source: DiscoverySource;
   id: Generated<string>;
   notes: string | null;
-  origin: LeadOrigin;
   school: string;
   status: Generated<LeadStatus>;
   status_updated_at: Generated<Timestamp>;
-  submitted_by_role: Generated<LeadSubmitterRole>;
+  submitted_by_role: LeadSubmitterRole;
   youth_first_name: string;
   youth_last_name: string;
 }

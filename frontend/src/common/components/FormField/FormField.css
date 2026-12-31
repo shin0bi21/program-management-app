@@ -18,7 +18,6 @@
   color: var(--color-ink);
   background-color: var(--color-white);
   transition: border-color 0.2s;
-  box-sizing: border-box;
 }
 
 .form-field input:focus,

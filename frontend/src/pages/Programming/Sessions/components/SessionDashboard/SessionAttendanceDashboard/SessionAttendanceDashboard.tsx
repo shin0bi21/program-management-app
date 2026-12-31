@@ -1,57 +1,61 @@
-import type { ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+
 import Button from '../../../../../../common/components/Button/Button';
-import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
+import Dashboard from '../../../../../../common/components/Dashboard/Dashboard';
+import useOpenModal from '../../../../../../common/components/Modal/hooks/useOpenModal';
 import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import type { SessionRosterMember } from '../../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
+import SessionAttendanceModal from '../../SessionAttendanceModal/SessionAttendanceModal';
 import useSessionRoster from '../../../hooks/data/useSessionRoster';
-import MessageOverlay from '../../../../../../common/components/MessageOverlay/MessageOverlay';
 
 interface SessionAttendanceDashboardProps {
   queryKey: readonly unknown[];
   session: Session | null;
   canWrite: boolean;
-  onManage: (session: Session, roster: SessionRosterMember[]) => void;
 }
 
 /**
- * Loads attendance for the selected session and supplies that roster to its Manage action.
- * @param props - Query prefix, selected session, write access, and loaded-roster callback.
- * @example <SessionAttendanceDashboard queryKey={['sessions']} session={session} canWrite onManage={openAttendance} />
+ * Loads attendance for the selected session and opens its editor.
+ * @param props - Query prefix, selected session, and write access.
+ * @example <SessionAttendanceDashboard queryKey={['sessions']} session={session} canWrite />
  */
 export default function SessionAttendanceDashboard({
   queryKey,
   session,
   canWrite,
-  onManage,
 }: SessionAttendanceDashboardProps) {
+  const queryClient = useQueryClient();
+  const openModal = useOpenModal(session?.id);
   const query = useSessionRoster(session?.id, queryKey);
   const summary = session && query.data ? getAttendanceSummary(query.data, session.enrollmentRequired) : null;
-  let content: ReactNode;
-  if (session) {
-    if (query.error) {
-      content = <MessageOverlay messages={[{
-        message: 'Session attendance unavailable',
-        action: { label: 'Retry', onClick: query.refetch },
-      }]} />;
-    } else if (query.data) {
-      content = <p className={summary ? undefined : 'empty'}>{summary ?? 'No attendance.'}</p>;
-    }
+
+  /** Opens the attendance editor with the loaded roster. */
+  function openAttendance() {
+    if (!session || !query.data) return;
+
+    openModal(SessionAttendanceModal, {
+      session,
+      roster: query.data,
+      // Wait for the saved marks, so reopening the editor cannot start from the old ones.
+      onSaved: () => queryClient.invalidateQueries({ queryKey: [...queryKey, session.id, 'roster'] }),
+    });
   }
 
   return <Dashboard
     title="Attendance"
-    loading={session !== null && query.isLoading}
+    loading={query.isLoading}
     loadingLabel="Loading attendance…"
-    emptyMessage="No session selected."
+    error={{ message: 'Session attendance unavailable', cause: query.error, retry: query.refetch }}
+    emptyMessage={session ? 'No attendance.' : 'Select a session to view attendance.'}
     action={canWrite ? <Button
       size="sm"
       variant="secondary"
       disabled={!session || !query.data || query.isLoading || Boolean(query.error)}
       aria-label="Manage attendance"
-      onClick={() => { if (session && query.data) onManage(session, query.data); }}
+      onClick={openAttendance}
     >Manage</Button> : undefined}
   >
-    {content}
+    {summary ? <p>{summary}</p> : undefined}
   </Dashboard>;
 }
 

@@ -34,12 +34,14 @@ describe('Schools API', () => {
       }
     });
 
-    it('should create school with name only (201)', async () => {
-      const name = `Name-Only School ${Date.now()}`;
-      const res = await app.inject({ method: 'POST', url: '/api/schools', cookies: { session: adminToken }, payload: { name } });
-      expect(res.statusCode).toBe(201);
-      expect(res.json()).toEqual({ id: expect.any(String), name });
-      createdIds.push(res.json().id);
+    it('should reject youth user (403)', async () => {
+      const youth = await seedTestUser({ email: `schools-youth-create-${Date.now()}@test.local`, role: 'youth' });
+      const youthToken = await createTestSession(youth.userId);
+
+      const res = await app.inject({ method: 'POST', url: '/api/schools', cookies: { session: youthToken }, payload: baseSchool });
+      expect(res.statusCode).toBe(403);
+
+      await deleteTestUser(youth.userId);
     });
 
     it('should reject missing name (400)', async () => {
@@ -57,14 +59,12 @@ describe('Schools API', () => {
       expect(res.statusCode).toBe(400);
     });
 
-    it('should reject youth user (403)', async () => {
-      const youth = await seedTestUser({ email: `schools-youth-create-${Date.now()}@test.local`, role: 'youth' });
-      const youthToken = await createTestSession(youth.userId);
-
-      const res = await app.inject({ method: 'POST', url: '/api/schools', cookies: { session: youthToken }, payload: baseSchool });
-      expect(res.statusCode).toBe(403);
-
-      await deleteTestUser(youth.userId);
+    it('should create school with name only (201)', async () => {
+      const name = `Name-Only School ${Date.now()}`;
+      const res = await app.inject({ method: 'POST', url: '/api/schools', cookies: { session: adminToken }, payload: { name } });
+      expect(res.statusCode).toBe(201);
+      expect(res.json()).toEqual({ id: expect.any(String), name });
+      createdIds.push(res.json().id);
     });
   });
 
@@ -84,11 +84,14 @@ describe('Schools API', () => {
       await deleteTestSchool(schoolId);
     });
 
-    it('renames the school', async () => {
-      const name = `Renamed ${Date.now()}`;
-      const res = await app.inject({ method: 'PUT', url: `/api/schools/${schoolId}`, cookies: { session: adminToken }, payload: { name } });
-      expect(res.statusCode).toBe(200);
-      expect(res.json()).toEqual({ id: schoolId, name });
+    it('should reject youth user (403)', async () => {
+      const youth = await seedTestUser({ email: `schools-youth-update-${Date.now()}@test.local`, role: 'youth' });
+      const youthToken = await createTestSession(youth.userId);
+
+      const res = await app.inject({ method: 'PUT', url: `/api/schools/${schoolId}`, cookies: { session: youthToken }, payload: baseSchool });
+      expect(res.statusCode).toBe(403);
+
+      await deleteTestUser(youth.userId);
     });
 
     it('should reject invalid school ID parameter (400)', async () => {
@@ -101,14 +104,11 @@ describe('Schools API', () => {
       expect(res.statusCode).toBe(404);
     });
 
-    it('should reject youth user (403)', async () => {
-      const youth = await seedTestUser({ email: `schools-youth-update-${Date.now()}@test.local`, role: 'youth' });
-      const youthToken = await createTestSession(youth.userId);
-
-      const res = await app.inject({ method: 'PUT', url: `/api/schools/${schoolId}`, cookies: { session: youthToken }, payload: baseSchool });
-      expect(res.statusCode).toBe(403);
-
-      await deleteTestUser(youth.userId);
+    it('renames the school', async () => {
+      const name = `Renamed ${Date.now()}`;
+      const res = await app.inject({ method: 'PUT', url: `/api/schools/${schoolId}`, cookies: { session: adminToken }, payload: { name } });
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ id: schoolId, name });
     });
   });
 
@@ -117,14 +117,19 @@ describe('Schools API', () => {
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
   describe('DELETE /api/schools/:id', () => {
-    it('deletes an unlinked school', async () => {
-      const created = await app.inject({ method: 'POST', url: '/api/schools', cookies: { session: adminToken }, payload: { name: `Unlinked Delete ${Date.now()}` } });
-      const schoolId = created.json().id;
+    it('should reject youth user (403)', async () => {
+      const youth = await seedTestUser({ email: `schools-youth-del-${Date.now()}@test.local`, role: 'youth' });
+      const youthToken = await createTestSession(youth.userId);
 
-      const res = await app.inject({ method: 'DELETE', url: `/api/schools/${schoolId}`, cookies: { session: adminToken } });
-      expect(res.statusCode).toBe(204);
-      expect(res.body).toBe('');
-      expect(await sql`SELECT id FROM schools WHERE id = ${schoolId}`).toHaveLength(0);
+      const res = await app.inject({ method: 'DELETE', url: '/api/schools/00000000-0000-0000-0000-000000000000', cookies: { session: youthToken } });
+      expect(res.statusCode).toBe(403);
+
+      await deleteTestUser(youth.userId);
+    });
+
+    it('should return 404 for nonexistent id', async () => {
+      const res = await app.inject({ method: 'DELETE', url: '/api/schools/00000000-0000-0000-0000-000000000000', cookies: { session: adminToken } });
+      expect(res.statusCode).toBe(404);
     });
 
     it('rejects deleting a school linked to youth (409)', async () => {
@@ -140,19 +145,14 @@ describe('Schools API', () => {
       await deleteTestSchool(schoolId);
     });
 
-    it('should return 404 for nonexistent id', async () => {
-      const res = await app.inject({ method: 'DELETE', url: '/api/schools/00000000-0000-0000-0000-000000000000', cookies: { session: adminToken } });
-      expect(res.statusCode).toBe(404);
-    });
+    it('deletes an unlinked school', async () => {
+      const created = await app.inject({ method: 'POST', url: '/api/schools', cookies: { session: adminToken }, payload: { name: `Unlinked Delete ${Date.now()}` } });
+      const schoolId = created.json().id;
 
-    it('should reject youth user (403)', async () => {
-      const youth = await seedTestUser({ email: `schools-youth-del-${Date.now()}@test.local`, role: 'youth' });
-      const youthToken = await createTestSession(youth.userId);
-
-      const res = await app.inject({ method: 'DELETE', url: '/api/schools/00000000-0000-0000-0000-000000000000', cookies: { session: youthToken } });
-      expect(res.statusCode).toBe(403);
-
-      await deleteTestUser(youth.userId);
+      const res = await app.inject({ method: 'DELETE', url: `/api/schools/${schoolId}`, cookies: { session: adminToken } });
+      expect(res.statusCode).toBe(204);
+      expect(res.body).toBe('');
+      expect(await sql`SELECT id FROM schools WHERE id = ${schoolId}`).toHaveLength(0);
     });
   });
 });

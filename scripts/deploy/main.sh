@@ -58,6 +58,9 @@ main() {
   # Recorded last, so a deploy that fails partway runs in full next time.
   write_revision infrastructure "$TARGET_SHA"
 
+  # 7. The deploy passed, so its snapshot is no longer needed.
+  rm -f "$SNAPSHOT"
+
   echo ""
   echo "=========================================="
   echo "Deploy complete: $(git log -1 --oneline "$TARGET_SHA")"

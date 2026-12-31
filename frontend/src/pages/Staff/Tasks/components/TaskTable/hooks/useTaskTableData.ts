@@ -6,28 +6,29 @@ import type { TaskSortKey } from '../../../../../../../../backend/src/features/s
 
 /**
  * Loads complete task rows in the selected server order.
- * @param queryKey - List-only task query prefix.
+ * @param taskQueryKey - Page namespace for task queries.
  * @param filters - Applied page filters.
  * @param sorting - Selected TanStack sorting state.
  * @param today - Current local calendar date used to refresh the task schedule.
- * @example useTaskTableData(['tasks', 'table'], filters, sorting, today)
+ * @example useTaskTableData(['tasks'], filters, sorting, today)
  */
 export default function useTaskTableData(
-  queryKey: readonly unknown[],
+  taskQueryKey: readonly unknown[],
   filters: TaskFilters,
   sorting: TableSortState<TaskSortKey>,
   today: string,
   enabled = true,
 ) {
-  const [{ id: key, desc }] = sorting;
+  const [{ id: sort, desc }] = sorting;
   const direction = desc ? 'desc' : 'asc';
 
   return useInfiniteListQuery<Task>({
     enabled,
-    ordering: { direction, getValue: task => getTaskSortValue(task, key) },
-    queryKey: [...queryKey, filters, sorting, today],
+    ordering: { direction, getValue: task => getTaskSortValue(task, sort) },
+    queryKey: [...taskQueryKey, 'table', filters, sorting, today],
     queryFn: ({ signal, pageParam }) => getTaskTableData(
-      filters, { signal }, { key, direction, cursor: pageParam },
+      { ...filters, sort, direction, cursor: pageParam ?? undefined },
+      { signal },
     ),
     errorMessage: 'Could not load tasks',
   });

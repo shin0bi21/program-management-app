@@ -6,28 +6,27 @@ import { getSessionTableData } from '../api/sessionTable.api';
 
 /**
  * Loads complete paginated session rows.
- * @param queryKey - List-only session query prefix.
+ * @param sessionQueryKey - Page namespace for session queries.
  * @param filters - Applied page filters.
  * @param sorting - Selected TanStack sorting state.
- * @example useSessionTableData(['sessions', 'table'], filters, sorting)
+ * @example useSessionTableData(['sessions'], filters, sorting)
  */
 export default function useSessionTableData(
-  queryKey: readonly unknown[],
+  sessionQueryKey: readonly unknown[],
   filters: SessionFilters,
   sorting: TableSortState<SessionSortKey>,
   enabled = true,
 ) {
-  const [{ id: key, desc }] = sorting;
+  const [{ id: sort, desc }] = sorting;
   const direction = desc ? 'desc' : 'asc';
 
   return useInfiniteListQuery<Session>({
     enabled,
-    ordering: { direction, getValue: session => getSessionSortValue(session, key) },
-    queryKey: [...queryKey, filters, sorting],
+    ordering: { direction, getValue: session => getSessionSortValue(session, sort) },
+    queryKey: [...sessionQueryKey, 'table', filters, sorting],
     queryFn: ({ signal, pageParam }) => getSessionTableData(
-      filters,
+      { ...filters, sort, direction, cursor: pageParam ?? undefined },
       { signal },
-      { key, direction, cursor: pageParam },
     ),
     errorMessage: 'Could not load sessions',
   });

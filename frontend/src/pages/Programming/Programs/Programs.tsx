@@ -1,17 +1,14 @@
-import { useCallback, useState } from 'react';
 import { useAuth } from '../../../auth/session';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import MessageOverlay from '../../../common/components/MessageOverlay/MessageOverlay';
-import Button from '../../../common/components/Button/Button';
 import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
-import type { Program } from '../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
-import { programSortKeySchema, type ProgramTableRow } from '../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
+import { programSortKeySchema } from '../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
 import ProgramTable from './components/ProgramTable/ProgramTable';
 import ProgramOverviewDashboard from './components/ProgramOverviewDashboard/ProgramOverviewDashboard';
-import useProgramsActions from './hooks/actions/useProgramsActions';
 import { useProgramCycleAssignments } from './hooks/data/useProgramCycleAssignments';
+import useProgramSelection from './hooks/selection/useProgramSelection';
 
-const PROGRAM_TABLE_QUERY_KEY = ['programs', 'table'] as const;
+const PROGRAM_QUERY_KEY = ['programs'] as const;
 
 /**
  * Composes shared choices, table queries, and the selected program overview.
@@ -28,24 +25,16 @@ export default function Programs() {
     sortKeys: programSortKeySchema.options,
     defaultSorting: [{ id: 'title', desc: false }],
   });
-  const assignments = useProgramCycleAssignments(undefined, true);
+  const assignments = useProgramCycleAssignments();
 
-  const [selectedProgram, setSelectedProgram] = useState<ProgramTableRow | null>(null);
-  const syncSelectedProgram = useCallback(
-    (program: Program) => setSelectedProgram(current => current?.id === program.id ? program : current),
-    [],
-  );
-  const actions = useProgramsActions({
-    programTableQueryKey: PROGRAM_TABLE_QUERY_KEY,
-    onProgramSynced: syncSelectedProgram,
-  });
+  // Selection.
+  const selection = useProgramSelection();
 
   // Dashboard.
   const dashboardContainer = (
     <ProgramOverviewDashboard
-      program={selectedProgram}
+      program={selection.selectedProgram}
       canManageEnrollments={canManageEnrollments}
-      onManageEnrollments={actions.manageEnrollments}
       canViewYouthReport={canViewYouthReport}
     />
   );
@@ -62,13 +51,10 @@ export default function Programs() {
       table={<ProgramTable
         assignments={assignments}
         canWrite={canWritePrograms}
-        actions={actions}
-        queryKey={PROGRAM_TABLE_QUERY_KEY}
+        queryKey={PROGRAM_QUERY_KEY}
         preferences={tablePreferences}
-        selectedProgramId={selectedProgram?.id}
-        onProgramSelect={setSelectedProgram}
+        selection={selection}
       />}
-      actions={canWritePrograms ? <Button onClick={actions.addProgram}>+ Add Program</Button> : undefined}
     />
   </>;
 }

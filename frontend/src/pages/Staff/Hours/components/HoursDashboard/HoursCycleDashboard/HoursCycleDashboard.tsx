@@ -1,10 +1,7 @@
-import type { ReactNode } from 'react';
 
 import type { StaffReference } from '../../../../../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';
 import type { CycleReference } from '../../../../../../../../backend/src/common/referenceData/cycles/contracts/cycleReferenceData.schemas';
-import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
-import MessageOverlay from '../../../../../../common/components/MessageOverlay/MessageOverlay';
-import { getErrorMessage } from '../../../../../../http/errors';
+import Dashboard from '../../../../../../common/components/Dashboard/Dashboard';
 import HoursBreakdownAction from '../HoursBreakdownAction/HoursBreakdownAction';
 import useHoursCycleSummaryData from './hooks/useHoursCycleSummaryData';
 import '../HoursDashboard.css';
@@ -31,39 +28,24 @@ export default function HoursCycleDashboard({
 }: HoursCycleDashboardProps) {
   const cycle = cycles.find(candidate => candidate.status === 'active') ?? null;
 
-  const staffId = staff?.id ?? null;
-  const cycleId = cycle?.id ?? null;
-  const hasScope = Boolean(staffId && cycleId);
-  const query = useHoursCycleSummaryData(queryKey, staffId, cycleId);
-  const queryError = hasScope ? query.error : null;
-  const error = queryError ? getErrorMessage(queryError, 'Could not load cycle hours.') : null;
-
-  const summary = hasScope && !queryError ? query.data : undefined;
-  const loading = !ready || (hasScope && !queryError && !summary);
+  const query = useHoursCycleSummaryData(queryKey, staff?.id ?? null, cycle?.id ?? null);
+  const summary = query.data;
   const breakdownData = staff && cycle && summary ? {
     total: summary.averageHours,
     title: `${staff.firstName} ${staff.lastName}`,
     subtitle: `${cycle.title} · Biweekly Average`,
     breakdown: summary.breakdown,
   } : null;
-  const emptyMessage = staff
-    ? 'No current cycle is available.'
-    : 'Select a staff member to view their cycle hours.';
-
-  let content: ReactNode;
-  if (queryError) {
-    content = <MessageOverlay messages={[{
-      message: 'Cycle hours unavailable',
-      details: error ?? undefined,
-      action: { label: 'Retry', onClick: query.refetch },
-    }]} />;
-  } else if (!hasScope) {
-    content = <p className="empty">{emptyMessage}</p>;
-  }
+  let emptyMessage: string | undefined;
+  if (!staff) emptyMessage = 'Select a staff member to view their cycle hours.';
+  else if (!cycle) emptyMessage = 'No current cycle is available.';
 
   return <Dashboard
     title={`Average Biweekly Hours${cycle ? ` - ${cycle.title}` : ''}`}
-    loading={loading}
+    loading={!ready || query.isLoading}
+    loadingLabel="Loading cycle hours…"
+    error={{ message: 'Cycle hours unavailable', cause: query.error, retry: query.refetch }}
+    emptyMessage={emptyMessage}
     className="hours-summary"
     details={[
       { label: 'Cycle', value: cycle?.title },
@@ -73,7 +55,5 @@ export default function HoursCycleDashboard({
       data={breakdownData}
       scopeKey={JSON.stringify([staff?.id, cycle?.id])}
     />}
-  >
-    {content}
-  </Dashboard>;
+  />;
 }

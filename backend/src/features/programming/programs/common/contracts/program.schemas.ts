@@ -85,5 +85,4 @@ export const setProgramCyclesSchema = {
 };
 
 export type Program = z.infer<typeof programSchema>;
-export type ProgramWeekday = z.infer<typeof programWeekdaySchema>;
 export type SetProgramInput = z.infer<typeof setProgramSchema.body>;

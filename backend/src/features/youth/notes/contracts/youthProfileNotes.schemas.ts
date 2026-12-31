@@ -40,7 +40,6 @@ export const youthProfileNoteReferenceDataSchema = {
 };
 
 export type YouthProfileNote = z.infer<typeof youthProfileNoteSchema>;
-export type YouthProfileNoteCategory = z.infer<typeof youthProfileNoteCategorySchema>;
 export type SetYouthProfileNoteInput = z.infer<typeof setYouthProfileNoteSchema.body>;
 export type YouthProfileNoteReferenceData = z.infer<typeof youthProfileNoteReferenceDataSchema.response[200]>;
 

@@ -2,7 +2,7 @@
   display: flex;
   align-items: flex-end;
   gap: 10px;
-  margin-bottom: 1.25rem;
+  margin-bottom: var(--space-4);
 }
 
 .page-header .title {
@@ -20,7 +20,6 @@
 .page-header .btn,
 .page-header .filter-card-trigger,
 .page-header .search-input input {
-  box-sizing: border-box;
   height: 2rem;
   min-height: 2rem;
 }

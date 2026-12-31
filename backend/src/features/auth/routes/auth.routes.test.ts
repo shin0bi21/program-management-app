@@ -650,8 +650,24 @@ describe('POST /api/auth/forgot-password', () => {
     await deleteTestUser(user.userId);
   });
 
+  it('should reject missing email', async () => {
+    const res = await app.inject({ method: 'POST', url: '/api/auth/forgot-password', payload: {} });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it('should reject invalid email format', async () => {
+    const res = await app.inject({ method: 'POST', url: '/api/auth/forgot-password', payload: { email: 'not-an-email' } });
+    expect(res.statusCode).toBe(400);
+  });
+
   it('should accept valid email and return success', async () => {
     const res = await app.inject({ method: 'POST', url: '/api/auth/forgot-password', payload: { email: user.email } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().message).toBeDefined();
+  });
+
+  it('should not reveal if email exists (security)', async () => {
+    const res = await app.inject({ method: 'POST', url: '/api/auth/forgot-password', payload: { email: 'nonexistent@example.com' } });
     expect(res.statusCode).toBe(200);
     expect(res.json().message).toBeDefined();
   });
@@ -670,22 +686,6 @@ describe('POST /api/auth/forgot-password', () => {
     } finally {
       await deleteTestUser(limited.userId);
     }
-  });
-
-  it('should not reveal if email exists (security)', async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/auth/forgot-password', payload: { email: 'nonexistent@example.com' } });
-    expect(res.statusCode).toBe(200);
-    expect(res.json().message).toBeDefined();
-  });
-
-  it('should reject invalid email format', async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/auth/forgot-password', payload: { email: 'not-an-email' } });
-    expect(res.statusCode).toBe(400);
-  });
-
-  it('should reject missing email', async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/auth/forgot-password', payload: {} });
-    expect(res.statusCode).toBe(400);
   });
 });
 

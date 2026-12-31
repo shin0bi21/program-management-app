@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dateOfBirthSchema } from './dateOfBirth.ts';
-import { setLeadSchema, signUpLeadSchema } from '../../../features/outreach/leads/common/contracts/lead.schemas.ts';
+import { setLeadSchema } from '../../../features/outreach/leads/common/contracts/lead.schemas.ts';
 import { publicLeadSchema } from '../../../features/homepage/common/contracts/public.schemas.ts';
 
 describe('Lead date of birth validation', () => {
@@ -32,9 +32,5 @@ describe('Lead date of birth validation', () => {
     expect(setLeadSchema.body.safeParse(body).success).toBe(false);
     expect(setLeadSchema.body.safeParse({ ...body, dateOfBirth: '2012-01-01' }).success).toBe(true);
     expect(publicLeadSchema.body.safeParse({ ...body, submittedByRole: 'parent' }).success).toBe(false);
-  });
-
-  it('allows profile signup outside program age bounds when no program cycle is selected', () => {
-    expect(signUpLeadSchema.body.safeParse({ dateOfBirth: '2000-01-01' }).success).toBe(true);
   });
 });

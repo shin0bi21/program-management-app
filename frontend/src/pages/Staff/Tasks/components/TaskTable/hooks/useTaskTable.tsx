@@ -1,6 +1,5 @@
 import { useMemo, type ComponentProps } from 'react';
 
-import Label from '../../../../../../common/components/Label/Label';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table';
 import { ACTIONS_COLUMN } from '../../../../../../common/components/Table/table.utils';
 import { formatShortDate } from '../../../../../../common/utils/date';
@@ -9,14 +8,14 @@ import TaskStatusLabel from '../../TaskStatusLabel/TaskStatusLabel';
 import TaskActionsMenu from '../TaskActionsMenu';
 import type { Task } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
-export interface UseTaskTableOptions {
+interface UseTaskTableOptions {
   canWrite: boolean;
   actions: ComponentProps<typeof TaskActionsMenu>['actions'];
 }
 
 /**
  * Supplies task columns and permitted row actions for the table.
- * @param options - Write capability and page-coordinated task commands.
+ * @param options - Write capability and the table's task actions.
  * @example useTaskTable({ canWrite, actions })
  */
 export default function useTaskTable({
@@ -44,7 +43,7 @@ export default function useTaskTable({
     },
     {
       id: 'title',
-      header: 'Task',
+      header: 'Title',
       accessorFn: task => task.title,
     },
     {
@@ -70,11 +69,6 @@ export default function useTaskTable({
       header: 'Due',
       size: 140,
       accessorFn: task => formatShortDate(task.dueDate),
-      cell: ({ row }) => {
-        const task = row.original;
-        const date = formatShortDate(task.dueDate);
-        return task.schedule === 'overdue' ? <>{date} <Label tone="danger">{task.scheduleLabel}</Label></> : date;
-      },
     },
     {
       id: 'status',

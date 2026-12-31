@@ -1,9 +1,9 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { makeAccount } from '../../../tests/factories/account';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import Users from './Users';
 import { getUserTableData } from './components/UserTable/api/userTable.api';
-import type { Account } from '../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 
 const mockUseAuth = vi.fn();
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
@@ -25,43 +25,14 @@ vi.mock('./api/accounts.api', () => ({
     ],
   }),
 }));
-vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
-  getSchoolReferences: vi.fn().mockResolvedValue([]),
-}));
 
-const accounts: Account[] = [
-  {
-    id: 'admin-1',
-    firstName: 'Alice',
-    lastName: 'Admin',
-    email: 'alice@example.com',
-    role: 'admin',
-    roleLabel: 'Admin',
-    status: 'active',
-    statusLabel: 'Active',
-    createdAt: '2026-01-01T00:00:00Z',
-    programIds: [],
-  },
-  {
-    id: 'youth-1',
-    firstName: 'Yara',
-    lastName: 'Youth',
-    email: 'yara@example.com',
-    role: 'youth',
-    roleLabel: 'Youth',
-    status: 'invited',
-    statusLabel: 'Invited',
-    createdAt: '2026-02-01T00:00:00Z',
-    programIds: [],
-  },
+const accounts = [
+  makeAccount(),
+  makeAccount({
+    id: 'account-2', firstName: 'Yara', lastName: 'Youth', email: 'yara@example.com',
+    role: 'youth', roleLabel: 'Youth', status: 'invited', statusLabel: 'Invited',
+  }),
 ];
-
-/**
- * Mounts the accounts route with an isolated query cache.
- * @returns The rendered route and its QueryClient for the current test.
- * @example renderPage() // renders Users under its query provider
- */
-const renderPage = () => renderWithQueryClient(<Users />);
 
 describe('Users', () => {
   beforeEach(() => {
@@ -88,9 +59,8 @@ describe('Users', () => {
     renderPage();
 
     await waitFor(() => expect(getUserTableData).toHaveBeenLastCalledWith(
-      { statuses: ['invited'], roles: [], search: 'Jamie' },
+      { statuses: ['invited'], roles: [], search: 'Jamie', sort: 'name', direction: 'asc' },
       { signal: expect.any(AbortSignal) },
-      { key: 'name', direction: 'asc', cursor: null },
     ));
   });
 
@@ -106,26 +76,22 @@ describe('Users', () => {
     expect(screen.queryByRole('menuitem', { name: 'Role' })).not.toBeInTheDocument();
   });
 
-  // Commands and dialogs.
-  it('opens youth invitations for staff who can write youth profiles', async () => {
-    mockUseAuth.mockReturnValue({ role: 'staff', permissions: ['read:accounts', 'write:youth_profiles'] });
-    renderPage();
-    await screen.findByRole('button', { name: 'Filters' });
-
-    fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
-
-    expect(screen.getByRole('dialog', { name: 'Invite Youth' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Login Email')).toBeInTheDocument();
-  });
-
-  it('opens the account status confirmation from the table action', async () => {
-    mockUseAuth.mockReturnValue({ role: 'admin', permissions: ['read:accounts', 'write:accounts'] });
+  // Selection and coordination.
+  it('keeps the clicked account selected', async () => {
+    mockUseAuth.mockReturnValue({ role: 'admin', permissions: ['read:accounts'] });
     renderPage();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'More actions for Alice Admin' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Deactivate' }));
+    fireEvent.click(await screen.findByRole('row', { name: /Alice Admin/ }));
 
-    expect(screen.getByRole('heading', { name: 'Deactivate Account' })).toBeInTheDocument();
-    expect(screen.getByText('Deactivate login access for Alice Admin?')).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Alice Admin/ })).toHaveAttribute('aria-selected', 'true');
   });
 });
+
+/**
+ * Mounts the accounts route with an isolated query cache.
+ * @returns The rendered route and its QueryClient for the current test.
+ * @example renderPage() // renders Users under its query provider
+ */
+function renderPage() {
+  return renderWithQueryClient(<Users />);
+}

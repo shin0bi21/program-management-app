@@ -1,4 +1,5 @@
 import Button from '../../../../../common/components/Button/Button';
+import LoadingSpinner from '../../../../../common/components/LoadingSpinner/LoadingSpinner';
 import StaffCard from './StaffCard/StaffCard';
 import type { HomepageTeamMember } from '../../../../../../../backend/src/features/homepage/common/contracts/public.schemas';
 import './StaffSection.css';
@@ -32,7 +33,7 @@ export default function StaffSection({
         <div className="section-heading">
           <h2 id="staff-title" className="section-title">Meet our team</h2>
         </div>
-        {loading && <p className="section-status" role="status">Loading team…</p>}
+        {loading && <LoadingSpinner label="Loading team…" />}
         {error && (
           <div className="section-request-error" role="alert">
             <span>Our team couldn’t load.</span>

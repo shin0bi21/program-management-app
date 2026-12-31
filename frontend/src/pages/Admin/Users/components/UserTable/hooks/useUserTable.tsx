@@ -5,18 +5,21 @@ import ActionsMenu from '../../../../../../common/components/ActionsMenu/Actions
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table';
 import { ACTIONS_COLUMN } from '../../../../../../common/components/Table/table.utils';
 import { formatShortDate } from '../../../../../../common/utils/date';
-import type { AccountStatus, Account } from '../../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
-import type useAccountActions from '../../../hooks/actions/useAccountActions';
+import type { AccountStatus, Account, SetAccountStatusInput } from '../../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 
-export interface UseUserTableOptions {
+interface UseUserTableOptions {
   canWrite: boolean;
   isAdmin: boolean;
-  actions: Pick<ReturnType<typeof useAccountActions>, 'edit' | 'revoke' | 'setStatus'>;
+  actions: {
+    edit: (account: Account) => void;
+    revoke: (account: Account) => void;
+    setStatus: (account: Account, status: SetAccountStatusInput['status']) => void;
+  };
 }
 
 /**
  * Builds account table columns and permitted row actions for the Users table.
- * @param options - Permissions and page-coordinated account actions.
+ * @param options - Permissions and the table's account callbacks.
  * @example const columns = useUserTable({ canWrite, isAdmin, actions })
  */
 export default function useUserTable({

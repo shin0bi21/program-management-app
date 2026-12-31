@@ -122,10 +122,6 @@
   border-top: var(--border-line-soft);
 }
 
-.checklist.form .checklist-option:hover:not(:disabled, :has(:disabled)) {
-  background: var(--ink-05);
-}
-
 .checklist.form .checklist-option input {
   width: 18px;
   height: 18px;

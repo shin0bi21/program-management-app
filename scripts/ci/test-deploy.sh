@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify deployment planning, step order, backend readiness, CLI handling, and signal cleanup.
+# Verify deployment planning, step order, backend readiness, database snapshots, CLI handling, and signal cleanup.
 # Uses disposable Git checkouts and stubbed tools so no live Docker services or remotes are touched.
 # Flow: setup fixture → source deploy script → run scenario tests → clean up temp workspace.
 
@@ -31,10 +31,11 @@ main() {
   test_change_classification
   test_service_orchestration
   test_backend_readiness
+  test_failed_migration
   test_cli_arguments_and_help
   test_signal_cleanup
 
-  echo "Deployment classification, step order, readiness, help, and interruption tests passed!"
+  echo "Deployment classification, step order, readiness, snapshot, help, and interruption tests passed!"
 }
 
 # Create a disposable Git checkout with baseline frontend, backend, migration, and infra files.
@@ -198,6 +199,14 @@ test_backend_readiness() (
   [ -e "$HEALTH_RETRY_MARKER" ] || fail "unhealthy backend was accepted"
 )
 
+# Verify a failed migration keeps its private snapshot whether or not the restore works.
+# Example: test_failed_migration
+test_failed_migration() {
+  assert_snapshot_kept "successful restore" none "Database restored"
+  assert_snapshot_kept "failed schema drop" drop "Restore failed"
+  assert_snapshot_kept "failed snapshot load" load "Restore failed"
+}
+
 # Verify unknown flags fail fast and --help exits before logging, locking, pulling, or reading .env.
 # Example: test_cli_arguments_and_help
 test_cli_arguments_and_help() {
@@ -309,7 +318,7 @@ assert_plan() {
   assert_equals "$expected_infrastructure" "$INFRASTRUCTURE_CHANGED" "$label infrastructure"
 }
 
-# Run the deploy entrypoint with stubbed steps and assert the order they ran in.
+# Run the deploy entrypoint with stubbed steps and assert their order and that no snapshot is left.
 # Example: assert_deploy_steps frontend true false false "pull diff build-nginx frontend record-frontend record-infrastructure"
 assert_deploy_steps() (
   local label="$1"
@@ -334,7 +343,11 @@ assert_deploy_steps() (
     }
     build_image() { steps+=("build-$1"); }
     require_database() { steps+=(database); }
-    take_database_snapshot() { steps+=(snapshot); }
+    take_database_snapshot() {
+      steps+=(snapshot)
+      SNAPSHOT="$TEST_ROOT/passed-deploy.sql.gz"
+      touch "$SNAPSHOT"
+    }
     run_migration_status() { steps+=(status); }
     run_schema_update() { steps+=(migrate); }
     restart_backend() { steps+=(backend); }
@@ -346,6 +359,47 @@ assert_deploy_steps() (
   # Sourcing the deploy script replaced this file's main with the deploy workflow.
   main > /dev/null
   assert_equals "$expected" "${steps[*]}" "$label deployment steps"
+  [ ! -e "$TEST_ROOT/passed-deploy.sql.gz" ] || fail "$label kept its snapshot after passing"
+)
+
+# Take a snapshot, fail the migration and one restore step, and assert the result and the kept snapshot.
+# Example: assert_snapshot_kept "failed schema drop" drop "Restore failed"
+assert_snapshot_kept() (
+  local label="$1"
+  local failing_step="$2"
+  local expected_message="$3"
+  local output="$TEST_ROOT/restore-output"
+  local status=0
+
+  export HOME="$TEST_ROOT/home-$failing_step"
+  # shellcheck disable=SC2034
+  DB_USER=test DB_NAME=test
+
+  # shellcheck disable=SC2317,SC2329
+  docker() {
+    case "$*" in
+      inspect*) echo true ;;
+      *pg_dump*) echo "SELECT 1;" ;;
+      *"DROP SCHEMA"*) [ "$failing_step" != drop ] ;;
+      *"-d postgres"*) cat > /dev/null ;;
+      *) cat > /dev/null; [ "$failing_step" != load ] ;;
+    esac
+  }
+
+  # A subshell contains cleanup's exit; exit 7 stands in for the failed migration.
+  (
+    trap cleanup EXIT
+    take_database_snapshot
+    # shellcheck disable=SC2034
+    ROLLBACK_NEEDED=true
+    exit 7
+  ) > "$output" 2>&1 || status=$?
+
+  assert_equals 7 "$status" "$label exit status"
+  assert_output_contains "$expected_message" "$output" "$label message"
+  assert_output_contains "snapshot kept at $HOME/deploy-snapshots/" "$output" "$label path"
+  assert_equals 1 "$(find "$HOME/deploy-snapshots" -type f -name '*.sql.gz' -perm 600 | wc -l | tr -d ' ')" "$label private snapshots"
+  [ -n "$(find "$HOME/deploy-snapshots" -prune -perm 700)" ] || fail "$label left the folder open to others"
 )
 
 # Run the deploy script against the disposable checkout with deployment tools blocked.

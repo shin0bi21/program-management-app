@@ -1,123 +1,79 @@
-import type { ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { getAttendance } from '../../../../../common/features/Attendance/api/attendance.api';
-import { getErrorMessage } from '../../../../../http/errors';
-import MessageOverlay from '../../../../../common/components/MessageOverlay/MessageOverlay';
 import Button from '../../../../../common/components/Button/Button';
-import { Dashboard, DashboardLoading } from '../../../../../common/components/Dashboard/Dashboard';
-import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
+import Dashboard from '../../../../../common/components/Dashboard/Dashboard';
 import type { ProgramTableRow } from '../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
-import { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
-import ViewAttendanceModal from '../../../../../common/features/Attendance/components/ViewAttendanceModal/ViewAttendanceModal';
+import ManageEnrollmentsModal from '../ManageEnrollmentsModal/ManageEnrollmentsModal';
+import ProgramAttendanceModal from '../ProgramAttendanceModal/ProgramAttendanceModal';
+import useProgramOverviewData from './hooks/useProgramOverviewData';
+import useRefreshProgramCycles from '../../hooks/data/useRefreshProgramCycles';
 import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
 import './ProgramOverviewDashboard.css';
 
 interface ProgramOverviewDashboardProps {
   program: ProgramTableRow | null;
   canManageEnrollments: boolean;
-  onManageEnrollments: (assignment: ProgramCycleAssignment) => void;
   canViewYouthReport: boolean;
 }
 
 /**
- * Loads the selected program's summaries and resolves enrollment/report targets from that query.
- * @param props - Selected program context and permissions.
+ * Displays the selected program's current cycle and opens its enrollments or attendance report.
+ * @param props - Selected program, or null when no row is selected, and the user's permissions.
  * @example <ProgramOverviewDashboard program={selectedProgram} {...permissions} />
  */
 export default function ProgramOverviewDashboard({
   program,
   canManageEnrollments,
-  onManageEnrollments,
   canViewYouthReport,
 }: ProgramOverviewDashboardProps) {
-  const youthProgram = program?.type === 'youth' ? program : null;
-  const programId = youthProgram?.id;
-  const query = useProgramCycleAssignments(programId, Boolean(programId));
-  const error = youthProgram ? query.error || null : null;
-
-  const loading = Boolean(youthProgram) && query.loading;
-  const assignments = youthProgram ? query.assignments : [];
-  const currentAssignment = assignments
-    .filter(assignment => assignment.status === 'active')
-    .sort((left, right) => right.startsOn.localeCompare(left.startsOn) || left.cycleId.localeCompare(right.cycleId))[0];
-
-  const assignment = youthProgram && !error && !loading ? currentAssignment : undefined;
-  const attendanceQuery = useQuery({
-    queryKey: ['programs', 'cycle-attendance', programId, assignment?.cycleId],
-    queryFn: ({ signal }) => getAttendance(assignment!, { signal }),
-    enabled: Boolean(canViewYouthReport && assignment),
-  });
-  const attendance = attendanceQuery.data?.groups.find(group => group.programCycle.programId === programId
-    && group.programCycle.cycleId === assignment?.cycleId);
-  const reportError = attendanceQuery.error ? getErrorMessage(attendanceQuery.error, 'Could not load attendance report data.') : null;
-
-  const enrolled = (assignment?.enrollmentRequired ?? program?.enrollmentRequired) !== false;
-  const reportScope = canViewYouthReport && attendance && enrolled ? `${programId}:${assignment?.cycleId}` : undefined;
-  const openModal = useOpenModal(reportScope);
+  const query = useProgramOverviewData(program?.type === 'youth' ? program.id : null);
+  const currentCycle = query.data?.currentCycle;
+  const enrolled = (currentCycle?.enrollmentRequired ?? program?.enrollmentRequired) !== false;
+  const openModal = useOpenModal(program?.id);
+  const refreshProgramCycles = useRefreshProgramCycles();
 
   if (program?.type === 'internal') {
     return <Dashboard className="program-overview" title={`${program.title} Overview`}
       emptyMessage="Youth enrollment and attendance apply to youth programs." />;
   }
 
-  const cycle = assignment?.cycle;
   let title = 'Program Overview';
   if (program) {
-    const cycleSuffix = cycle ? ` - ${cycle}` : '';
+    const cycleSuffix = currentCycle ? ` - ${currentCycle.cycle}` : '';
     title = `${program.title}${cycleSuffix} Overview`;
-  }
-  const attendanceLoading = loading || Boolean(assignment && canViewYouthReport && attendanceQuery.isLoading);
-  let enrollmentValue: ReactNode = '—';
-  let attendanceValue: ReactNode = '—';
-  if (loading) {
-    enrollmentValue = <DashboardLoading label="Loading program enrollments…" />;
-  } else if (assignment) {
-    enrollmentValue = enrolled ? assignment.enrolledCount : assignment.uniqueAttendeeCount;
-  }
-  if (attendanceLoading) {
-    attendanceValue = <DashboardLoading label="Loading average attendance…" />;
-  } else if (assignment && canViewYouthReport && attendance?.averageAttendance != null) {
-    attendanceValue = `${attendance.averageAttendance}%`;
-  }
-  let message: ReactNode;
-  if (error) {
-    message = <MessageOverlay messages={[{
-      message: 'Program enrollments unavailable',
-      details: error,
-      action: { label: 'Retry', onClick: query.refresh },
-    }]} />;
-  } else if (reportError) {
-    message = <MessageOverlay messages={[{
-      message: 'Attendance report unavailable',
-      details: reportError,
-      action: { label: 'Retry', onClick: attendanceQuery.refetch },
-    }]} />;
-  } else if (program && !loading && !assignment) {
-    message = <p className="empty">No current cycle for this program.</p>;
   }
 
   return (
     <Dashboard
       title={title}
       className="program-overview"
+      loading={query.isLoading}
+      loadingLabel="Loading program overview…"
+      error={{ message: 'Program overview unavailable', cause: query.error, retry: query.refetch }}
+      emptyMessage={program ? 'No current cycle for this program.' : 'Select a program to view its overview.'}
       action={<div className="actions">
         {canManageEnrollments && enrolled && <Button
-          size="sm" variant="secondary" disabled={!assignment}
-          onClick={() => { if (assignment) onManageEnrollments(assignment); }}
+          size="sm" variant="secondary" disabled={!currentCycle}
+          onClick={() => {
+            if (currentCycle) openModal(ManageEnrollmentsModal, { assignment: currentCycle, onSaved: refreshProgramCycles });
+          }}
         >Manage Enrollments</Button>}
         {canViewYouthReport && <Button
-          size="sm" variant="secondary" disabled={!assignment || !enrolled || !attendance}
-          onClick={() => { if (attendance && assignment) openModal(ViewAttendanceModal, { attendance: { ...attendance, programCycle: assignment } }); }}
+          size="sm" variant="secondary" disabled={!currentCycle || !enrolled}
+          onClick={() => { if (currentCycle) openModal(ProgramAttendanceModal, { programCycle: currentCycle }); }}
         >Attendance Report</Button>}
       </div>}
     >
-      <section aria-label={assignment ? assignment.cycle : 'Program metrics'} className="cohort">
-        <dl className="metrics" aria-busy={loading}>
-          <div><dt>{enrolled ? 'Enrollment' : 'Youth attended'}</dt><dd>{enrollmentValue}</dd></div>
-          <div><dt>Average attendance</dt><dd>{attendanceValue}</dd></div>
+      {currentCycle ? <section aria-label={currentCycle.cycle} className="cohort">
+        <dl className="metrics">
+          <div>
+            <dt>{enrolled ? 'Enrollment' : 'Youth attended'}</dt>
+            <dd>{enrolled ? currentCycle.enrolledCount : currentCycle.uniqueAttendeeCount}</dd>
+          </div>
+          <div>
+            <dt>Average attendance</dt>
+            <dd>{currentCycle.averageAttendance !== null ? `${currentCycle.averageAttendance}%` : '—'}</dd>
+          </div>
         </dl>
-        {message}
-      </section>
+      </section> : undefined}
     </Dashboard>
   );
 }

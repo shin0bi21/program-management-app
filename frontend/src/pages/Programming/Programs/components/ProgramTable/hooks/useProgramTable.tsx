@@ -8,7 +8,7 @@ import type { Program } from '../../../../../../../../backend/src/features/progr
 import type { ProgramTableRow } from '../../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
 import type { useProgramCycleAssignments } from '../../../hooks/data/useProgramCycleAssignments';
 
-export interface UseProgramTableOptions {
+interface UseProgramTableOptions {
   actions: {
     editProgram: (program: Program) => void;
     manageProgramCycles: (program: Program) => void;

@@ -20,7 +20,6 @@ export function getYouthTableData(filterValues: YouthTableQuery) {
     lastName: sql`LOWER("row".last_name)`,
     dateOfBirth: sql`"row".date_of_birth`,
     school: sql`LOWER("row".school_name)`,
-    activeProgram: sql`LOWER("row".active_program->>'program')`,
   }[filterValues.sort]!;
 
   // 3. Return the requested page.

@@ -92,9 +92,8 @@ function renderHeroPhotoStage({
 }: HeroPhotoStageProps) {
   if (loading) {
     return (
-      <div className="hero-photo-state" role="status">
-        <LoadingSpinner />
-        Loading photos…
+      <div className="hero-photo-state">
+        <LoadingSpinner label="Loading photos…" />
       </div>
     );
   }

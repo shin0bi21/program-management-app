@@ -11,7 +11,7 @@ interface UseTaskSelectionOptions {
 /**
  * Keeps the clicked task as temporary selection context for dashboards.
  * @param options - Current staff choices supplied by the page.
- * @example useTaskSelection({ staff, staffReady: true }).selectedTask
+ * @example useTaskSelection({ staff, staffReady: true }).selectedTaskId
  */
 export default function useTaskSelection({
   staff,
@@ -65,7 +65,6 @@ export default function useTaskSelection({
     selectedStaffId,
     selectedStaff,
     selectedTaskId: selectedTask?.id ?? null,
-    selectedTask,
     selectTask,
     selectStaff,
     removeSelectedTask,

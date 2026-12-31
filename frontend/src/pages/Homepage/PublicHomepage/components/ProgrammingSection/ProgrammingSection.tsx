@@ -1,4 +1,5 @@
 import Button from '../../../../../common/components/Button/Button';
+import LoadingSpinner from '../../../../../common/components/LoadingSpinner/LoadingSpinner';
 import ProgramCard from './ProgramCard/ProgramCard';
 import type { HomepageProgram } from '../../../../../../../backend/src/features/homepage/common/contracts/public.schemas';
 import './ProgrammingSection.css';
@@ -59,7 +60,7 @@ function renderProgramGrid({
   loading,
   error,
 }: Required<Omit<ProgrammingSectionProps, 'onRetry'>>) {
-  if (loading) return <p className="section-status" role="status">Loading programs…</p>;
+  if (loading) return <LoadingSpinner label="Loading programs…" />;
   if (programs.length) return programs.map((program) => <ProgramCard key={program.id} program={program} />);
   if (error) return null;
 

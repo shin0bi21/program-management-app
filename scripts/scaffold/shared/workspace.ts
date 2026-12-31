@@ -1,6 +1,6 @@
 // Shared ts-morph AST workspace, formatting, syntax checking, and exclusive publication for scaffolds.
-import { lstatSync, mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
+import { existsSync, lstatSync, mkdirSync, writeFileSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { Project, QuoteKind, type SourceFile } from 'ts-morph';
 
 const FORMAT_SETTINGS = {
@@ -58,7 +58,7 @@ export function createWorkspace(): ScaffoldWorkspace {
       return rel.startsWith('.') ? rel : `./${rel}`;
     },
     sourceFile(filePath, text) {
-      const file = project.createSourceFile(toPosix(filePath), text, { overwrite: true });
+      const file = project.createSourceFile(toPosix(filePath), text.trimStart(), { overwrite: true });
       return formatAndValidate(file, filePath);
     },
   };
@@ -78,7 +78,7 @@ export function publishPlan(
   createBoundary: string,
   plan: ScaffoldPlan,
   dryRun: boolean,
-  validatePath: (repoRelativePath: string) => string | undefined,
+  validatePath: (repoRelativePath: string) => string | undefined = () => undefined,
 ): string[] {
   const plannedPaths: string[] = [];
   plan.forEach((_contents, targetPath) => {
@@ -105,6 +105,44 @@ export function publishPlan(
   return plannedPaths;
 }
 
+/**
+ * Returns a repository-relative live file for a stub to be built like, failing when the file has moved.
+ * @example liveReference(workspace, 'backend/src/features/staff/tasks/common/services/task.service.ts')
+ */
+export function liveReference(workspace: ScaffoldWorkspace, path: string): string {
+  if (!existsSync(join(workspace.repoRoot, path))) {
+    throw new Error(`Scaffold reference ${path} no longer exists; point the preset at its new location.`);
+  }
+  return path;
+}
+
+/**
+ * Builds an unfinished test file: setup, one comment per section of the layer's guide, then helpers.
+ * @example testOutline(workspace, '/repo/budget.service.test.ts', 'Budget service', ['Save', 'Delete'], reference)
+ */
+export function testOutline(
+  workspace: ScaffoldWorkspace,
+  filePath: string,
+  subject: string,
+  sections: readonly string[],
+  reference: string,
+): string {
+  return workspace.sourceFile(filePath, `
+    import { describe } from 'vitest';
+
+    // Build it like ${liveReference(workspace, reference)}.
+    // Put shared data, mocks, and setup here.
+
+    describe('${subject}', () => {
+      ${sections.map(section => `// ${section}.`).join('\n\n')}
+
+      throw new Error('${basename(filePath)} is not built yet.');
+    });
+
+    // Put helper functions here.
+  `);
+}
+
 /** Converts platform path separators to forward slashes. @example toPosix('a\\b') // 'a/b' */
 export function toPosix(targetPath: string): string {
   return targetPath.split(sep).join('/');
@@ -128,7 +166,7 @@ export function toKebabCase(value: string): string {
 }
 
 /** Checks whether a path exists on disk, including broken symlinks. @example pathExists('/missing') // false */
-function pathExists(targetPath: string): boolean {
+export function pathExists(targetPath: string): boolean {
   try {
     lstatSync(targetPath);
     return true;

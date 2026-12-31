@@ -57,6 +57,23 @@ describe('Session saves', () => {
     return created.json();
   }
 
+  it('serves scheduling choices with only read:sessions', async () => {
+    const get = async (permissions: string[]) => app.inject({
+      method: 'GET', url: '/api/sessions/reference-data', cookies: { session: await createTestSession(adminId, permissions) },
+    });
+
+    expect((await get(['write:sessions', 'read:programs'])).statusCode).toBe(403);
+    const response = await get(['read:sessions']);
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      programs: expect.arrayContaining([expect.objectContaining({
+        id: programId, minAge: null, maxAge: null, defaultDayOfWeek: null, enrollmentRequired: false, nextSessionDate: null,
+      })]),
+      sessionTypes: expect.any(Array),
+      statuses: expect.any(Array),
+    });
+  });
+
   it('creates with POST, updates with PUT, and rejects incomplete, unknown, or body-addressed edits', async () => {
     const created = await createSession();
     const editPayload = { programId, sessionType: 'Regular', title: 'Edited workshop', date, startTime: '17:00', endTime: '18:00', description: null };
@@ -81,23 +98,6 @@ describe('Session saves', () => {
     expect(removed.statusCode).toBe(204);
     expect(removed.body).toBe('');
     expect(await sql`SELECT id FROM program_sessions WHERE id = ${sessionId}`).toEqual([]);
-  });
-
-  it('serves scheduling choices with only read:sessions', async () => {
-    const get = async (permissions: string[]) => app.inject({
-      method: 'GET', url: '/api/sessions/reference-data', cookies: { session: await createTestSession(adminId, permissions) },
-    });
-
-    expect((await get(['write:sessions', 'read:programs'])).statusCode).toBe(403);
-    const response = await get(['read:sessions']);
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({
-      programs: expect.arrayContaining([expect.objectContaining({
-        id: programId, minAge: null, maxAge: null, defaultDayOfWeek: null, enrollmentRequired: false, nextSessionDate: null,
-      })]),
-      sessionTypes: expect.any(Array),
-      statuses: expect.any(Array),
-    });
   });
 
   it('pages the session table and lists calendar sessions within the requested dates', async () => {
@@ -150,7 +150,7 @@ describe('Session saves', () => {
     expect(await sql`SELECT youth_id FROM session_attachment_has_youth WHERE attachment_id = ${created.json().id}`).toEqual([]);
   });
 
-  it('creates a note, updates its content and youth links, unlinks a youth, and deletes it', async () => {
+  it('creates a note, updates its content, links and unlinks a youth, and deletes it', async () => {
     await createSession();
     const rejected = await app.inject({ method: 'POST', url: `/api/sessions/${sessionId}/notes`, cookies: { session: adminToken }, payload: { category: 'general', details: 'Before attendance', youthIds: [youthId] } });
     expect(rejected.statusCode).toBe(409);
@@ -168,9 +168,8 @@ describe('Session saves', () => {
       youth: [expect.objectContaining({ youthId })],
     }));
 
-    const unlinked = await app.inject({ method: 'DELETE', url: `/api/sessions/${sessionId}/notes/${created.json().id}/youth/${youthId}`, cookies: { session: adminToken } });
-    expect(unlinked.statusCode).toBe(204);
-    expect(unlinked.body).toBe('');
+    const unlinked = await app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}/notes/${created.json().id}`, cookies: { session: adminToken }, payload: { category: 'achievement', details: 'Updated note', youthIds: [] } });
+    expect(unlinked.statusCode).toBe(200);
     const listed = await app.inject({ method: 'GET', url: `/api/sessions/${sessionId}/notes`, cookies: { session: adminToken } });
     expect(listed.json()).toEqual([expect.objectContaining({ id: created.json().id, youth: [] })]);
 

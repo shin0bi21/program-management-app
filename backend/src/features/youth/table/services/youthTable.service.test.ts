@@ -14,68 +14,6 @@ const baseQuery: YouthTableQuery = {
   direction: 'asc',
 };
 
-describe('getYouthTableData projection', () => {
-  it('projects only eligible active enrolled programs', async () => {
-    const surname = `ProgramSort${randomUUID()}`;
-    const fixtures: ProgramCycleKey[] = [];
-    const [today] = await sql<{ date: string }[]>`
-      SELECT CURRENT_DATE::text AS date
-    `;
-    const [openProgram] = await sql<{ id: string }[]>`
-      SELECT id FROM programs WHERE enrollment_required = FALSE LIMIT 1
-    `;
-    const [jobProgram] = await sql<{ id: string }[]>`
-      SELECT id FROM programs WHERE title = 'Job Readiness'
-    `;
-    const [softSkillsProgram] = await sql<{ id: string }[]>`
-      SELECT id FROM programs WHERE title = 'Soft Skills'
-    `;
-    if (!today || !openProgram || !jobProgram || !softSkillsProgram) throw new Error('Expected seeded programs and date');
-    const youth = await seedYouth(surname, ['First', 'Second', 'Third']);
-    const [firstId, secondId, thirdId] = [youth.First!, youth.Second!, youth.Third!];
-    const youthIds = [firstId, secondId, thirdId];
-
-    try {
-      for (const [programId, name, startsOn, endsOn] of [
-        [jobProgram.id, 'Zulu current', today.date, today.date],
-        [softSkillsProgram.id, 'Alpha current', today.date, today.date],
-        [softSkillsProgram.id, 'Alpha completed', '2000-01-01', '2000-12-31'],
-        [jobProgram.id, 'Zulu completed', '2000-01-01', '2000-12-31'],
-        [jobProgram.id, 'Future', '2999-01-01', '2999-12-31'],
-      ] as const) {
-        fixtures.push(await seedTestProgramCycle({ programId, name: `${name} ${surname}`, startsOn, endsOn }));
-      }
-      fixtures.push(await seedTestProgramCycle({ programId: openProgram.id, name: `Open ${surname}` }));
-
-      for (const [fixtureIndex, youthIndex, withdrawn] of [
-        [0, 0, false], [1, 1, false], [2, 0, false], [3, 1, false],
-        [0, 2, true], [2, 2, true], [4, 2, false], [5, 2, false],
-      ] as const) {
-        const fixture = fixtures[fixtureIndex];
-        const targetYouthId = youthIds[youthIndex];
-        if (!fixture || !targetYouthId) throw new Error('Expected fixture and youth');
-        await sql`
-          INSERT INTO program_enrollments (program_id, cycle_id, youth_id, enrolled_on, withdrawn_on)
-          VALUES (${fixture.programId}, ${fixture.cycleId}, ${targetYouthId},
-            '2000-01-01', ${withdrawn ? '2000-06-01' : null})
-        `;
-      }
-
-      const { rows } = await getYouthTableData({ ...baseQuery, search: surname });
-
-      expect(rows).toHaveLength(3);
-      expect(rows).toEqual(expect.arrayContaining([
-        expect.objectContaining({ id: youth.First, activeProgram: { programId: jobProgram.id, program: 'Job Readiness' } }),
-        expect.objectContaining({ id: youth.Second, activeProgram: { programId: softSkillsProgram.id, program: 'Soft Skills' } }),
-        expect.objectContaining({ id: youth.Third, activeProgram: null }),
-      ]));
-    } finally {
-      await deleteYouth(youthIds);
-      for (const fixture of fixtures) await deleteTestProgramCycle(fixture.programId, fixture.cycleId);
-    }
-  });
-});
-
 describe('getYouthTableData filters', () => {
   let softSkillsProgramId: string;
   let openProgramId: string;

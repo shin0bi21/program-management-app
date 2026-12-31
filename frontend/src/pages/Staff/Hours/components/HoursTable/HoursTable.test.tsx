@@ -1,38 +1,147 @@
-import { screen } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeHoursItem } from '../../../../../tests/factories/hours';
 import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { makeTablePreferences } from '../../../../../tests/tableTestUtils';
 import type { HoursFilters } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
+import { deleteHours } from '../../api/hours.api';
+import type { HoursModalProps } from '../HoursModal/HoursModal';
 import { getHoursTableData } from './api/hoursTable.api';
 import HoursTable from './HoursTable';
 
-vi.mock('./api/hoursTable.api', () => ({ getHoursTableData: vi.fn() }));
+const hoursModal = vi.hoisted(() => ({ props: null as HoursModalProps | null }));
 
+// The form and its save belong to HoursModal's own tests.
+vi.mock('../HoursModal/HoursModal', () => ({
+  default: (props: HoursModalProps) => {
+    hoursModal.props = props;
+    return null;
+  },
+}));
+vi.mock('./api/hoursTable.api', () => ({ getHoursTableData: vi.fn() }));
+vi.mock('../../api/hours.api', () => ({ deleteHours: vi.fn() }));
+
+const entry = makeHoursItem();
 const filters: HoursFilters = {
   search: 'Team', staffIds: ['staff-1'], programIds: ['program-1'], cycleIds: ['cycle-1'], categories: ['meeting'],
 };
 const tableProps = {
-  queryKey: ['hours', 'table'],
+  queryKey: ['hours'],
   filters,
   preferences: makeTablePreferences('date', true),
-  canWrite: false,
-  actions: { edit: vi.fn(), delete: vi.fn() },
-  selection: { selectedRowId: null, selectRow: vi.fn() },
+  canWrite: true,
+  selection: { selectedRowId: entry.id, selectRow: vi.fn() },
 };
 
-it('waits for restored preferences, then requests hours with the applied filters and order', async () => {
-  vi.mocked(getHoursTableData).mockResolvedValue({ rows: [makeHoursItem()], nextCursor: null });
-  const { rerender } = renderWithQueryClient(<HoursTable {...tableProps} ready={false} />);
-  expect(getHoursTableData).not.toHaveBeenCalled();
+describe('HoursTable', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    hoursModal.props = null;
+    vi.mocked(getHoursTableData).mockResolvedValue({ rows: [entry], nextCursor: null });
+  });
 
-  rerender(<HoursTable {...tableProps} />);
+  it('waits for restored preferences, then requests hours with the applied filters and order', async () => {
+    const { rerender } = renderWithQueryClient(<HoursTable {...tableProps} ready={false} />);
+    expect(getHoursTableData).not.toHaveBeenCalled();
 
-  expect(await screen.findByText('Team meeting')).toBeInTheDocument();
-  expect(getHoursTableData).toHaveBeenCalledExactlyOnceWith(
-    filters,
-    { signal: expect.any(AbortSignal) },
-    { key: 'date', direction: 'desc', cursor: null },
-  );
+    rerender(<HoursTable {...tableProps} />);
+
+    expect(await screen.findByText('Team meeting')).toBeInTheDocument();
+    expect(getHoursTableData).toHaveBeenCalledExactlyOnceWith(
+      { ...filters, sort: 'date', direction: 'desc' },
+      { signal: expect.any(AbortSignal) },
+    );
+  });
+
+  it('marks the selected entry and selects the clicked row', async () => {
+    renderWithQueryClient(<HoursTable {...tableProps} />);
+    const row = await screen.findByRole('row', { name: /Team meeting/, selected: true });
+
+    fireEvent.click(row);
+
+    expect(tableProps.selection.selectRow).toHaveBeenCalledExactlyOnceWith(entry);
+  });
+
+  it('offers no way to add or change hours to read-only users', async () => {
+    renderWithQueryClient(<HoursTable {...tableProps} canWrite={false} />);
+
+    await screen.findByText('Team meeting');
+    expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Actions for Meeting on 2026-08-19' })).not.toBeInTheDocument();
+  });
+
+  it('reloads the table and summaries after hours are added', async () => {
+    const { summaryReloads } = await renderLoadedTable();
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
+    act(() => hoursModal.props!.onSaved(makeHoursItem({ id: 'hours-2' })));
+
+    await waitFor(() => expect(getHoursTableData).toHaveBeenCalledTimes(2));
+    expect(summaryReloads()).toBe(true);
+  });
+
+  it('updates the row and summaries after an edit without reloading the table', async () => {
+    const { summaryReloads } = await renderLoadedTable();
+
+    chooseAction('Edit');
+    expect(hoursModal.props!.entry).toEqual(entry);
+    act(() => hoursModal.props!.onSaved({ ...entry, note: 'Updated meeting' }));
+
+    expect(await screen.findByRole('row', { name: /Updated meeting/ })).toBeInTheDocument();
+    expect(summaryReloads()).toBe(true);
+    expect(getHoursTableData).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    { field: 'staff member', change: { staffId: 'staff-2' } },
+    { field: 'date', change: { date: '2026-08-20' } },
+  ])('reloads the table when an edit changes the $field', async ({ change }) => {
+    await renderLoadedTable();
+
+    chooseAction('Edit');
+    act(() => hoursModal.props!.onSaved({ ...entry, ...change }));
+
+    await waitFor(() => expect(getHoursTableData).toHaveBeenCalledTimes(2));
+  });
+
+  it('removes the row after a confirmed delete', async () => {
+    vi.mocked(deleteHours).mockResolvedValue(undefined);
+    const { summaryReloads } = await renderLoadedTable();
+
+    chooseAction('Delete');
+    expect(deleteHours).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    await waitFor(() => expect(screen.queryByRole('row', { name: /Team meeting/ })).not.toBeInTheDocument());
+    expect(deleteHours).toHaveBeenCalledExactlyOnceWith(entry.id);
+    expect(summaryReloads()).toBe(true);
+  });
+
+  it('keeps the row when a delete fails', async () => {
+    vi.mocked(deleteHours).mockRejectedValue(new Error('offline'));
+    const { summaryReloads } = await renderLoadedTable();
+
+    chooseAction('Delete');
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: /Team meeting/ })).toBeInTheDocument();
+    expect(summaryReloads()).toBe(false);
+  });
 });
+
+/** Shows the loaded entry to a writer, with a summary in the cache to watch for reloads. */
+async function renderLoadedTable() {
+  const { queryClient } = renderWithQueryClient(<HoursTable {...tableProps} />);
+  queryClient.setQueryData(['hours', 'dashboard'], []);
+  await screen.findByRole('row', { name: /Team meeting/ });
+
+  return { summaryReloads: () => queryClient.getQueryState(['hours', 'dashboard'])?.isInvalidated };
+}
+
+/** Opens the entry's row menu and clicks one of its actions. @example chooseAction('Edit') */
+function chooseAction(label: string) {
+  fireEvent.click(screen.getByRole('button', { name: 'Actions for Meeting on 2026-08-19' }));
+  fireEvent.click(screen.getByRole('menuitem', { name: label }));
+}

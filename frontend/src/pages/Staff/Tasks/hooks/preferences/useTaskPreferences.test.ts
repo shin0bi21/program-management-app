@@ -1,12 +1,14 @@
 import { renderHook as renderBase, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import useTaskPreferences, { type SavedTaskPreferences } from './useTaskPreferences';
+import useTaskPreferences from './useTaskPreferences';
 
+import { makeCycle } from '../../../../../tests/factories/cycle';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { getPreference, setPreference } from '../../../../../common/features/Preferences/account/api/preferences.api';
 import type { PreferenceValue } from '../../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
+import type { TaskFilters } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 vi.mock('../../../../../common/features/Preferences/account/api/preferences.api', () => ({
   getPreference: vi.fn(),
@@ -26,7 +28,7 @@ const renderHook: typeof renderBase = (callback, options) => renderBase(callback
 const savedPreference: { preference: PreferenceValue | null } = {
   preference: null,
 };
-const defaultFilters: SavedTaskPreferences['filters'] = {
+const defaultFilters: Omit<TaskFilters, 'search'> = {
   cycleIds: [], staffIds: [], programIds: [], categories: [], statuses: [],
 };
 
@@ -57,9 +59,7 @@ const references = {
     error: null,
   },
   cycleData: {
-    data: [{
-      id: 'cycle-1', title: 'Long cycle', startsOn: '2025-01-01', endsOn: '2027-12-31', status: 'active',
-    }],
+    data: [makeCycle({ startsOn: '2025-01-01', endsOn: '2027-12-31' })],
     isLoading: false,
     error: null,
   },

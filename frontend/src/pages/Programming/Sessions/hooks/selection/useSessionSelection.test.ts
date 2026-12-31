@@ -1,14 +1,11 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { makeProgram } from '../../../../../tests/factories/program';
 import { makeProgramSession } from '../../../../../tests/factories/session';
 import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import useSessionSelection from './useSessionSelection';
 
-const programs: Program[] = [{
-  id: 'program-1', title: 'Soft Skills', description: null, defaultDayOfWeek: 'tuesday',
-  defaultStartTime: '17:00', defaultEndTime: '19:30', type: 'youth',
-  enrollmentRequired: true, minAge: 12, maxAge: 15, categoryIds: ['session', 'planning_prep'],
-}];
+const programs = [makeProgram()];
 
 describe('useSessionSelection', () => {
   it('keeps the clicked session as selection context, derives its program, and follows saves', () => {

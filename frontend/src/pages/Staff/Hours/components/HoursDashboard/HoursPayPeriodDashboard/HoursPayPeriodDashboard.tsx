@@ -1,10 +1,6 @@
-import type { ReactNode } from 'react';
-
 import type { StaffReference } from '../../../../../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';
 import { formatShortDateRange } from '../../../../../../common/utils/date';
-import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
-import MessageOverlay from '../../../../../../common/components/MessageOverlay/MessageOverlay';
-import { getErrorMessage } from '../../../../../../http/errors';
+import Dashboard from '../../../../../../common/components/Dashboard/Dashboard';
 import HoursBreakdownAction from '../HoursBreakdownAction/HoursBreakdownAction';
 import useHoursPayPeriodData from './hooks/useHoursPayPeriodData';
 import '../HoursDashboard.css';
@@ -25,13 +21,8 @@ export default function HoursPayPeriodDashboard({
   staff,
   ready = true,
 }: HoursPayPeriodDashboardProps) {
-  const staffId = staff?.id ?? null;
-  const query = useHoursPayPeriodData(queryKey, staffId);
-  const queryError = staffId ? query.error : null;
-  const error = queryError ? getErrorMessage(queryError, 'Could not load pay-period hours.') : null;
-
-  const payPeriod = staffId && !queryError ? query.data : undefined;
-  const loading = !ready || Boolean(staffId && !queryError && !payPeriod);
+  const query = useHoursPayPeriodData(queryKey, staff?.id ?? null);
+  const payPeriod = query.data;
   const payPeriodLabel = payPeriod ? formatShortDateRange(payPeriod.periodStart, payPeriod.periodEnd) : null;
   const breakdownData = staff && payPeriod && payPeriodLabel ? {
     total: payPeriod.totalHours,
@@ -40,20 +31,12 @@ export default function HoursPayPeriodDashboard({
     breakdown: payPeriod.breakdown,
   } : null;
 
-  let content: ReactNode;
-  if (queryError) {
-    content = <MessageOverlay messages={[{
-      message: 'Pay-period hours unavailable',
-      details: error ?? undefined,
-      action: { label: 'Retry', onClick: query.refetch },
-    }]} />;
-  } else if (!staffId) {
-    content = <p className="empty">Select a staff member to view their pay-period hours.</p>;
-  }
-
   return <Dashboard
     title="Hours This Pay Period"
-    loading={loading}
+    loading={!ready || query.isLoading}
+    loadingLabel="Loading pay-period hours…"
+    error={{ message: 'Pay-period hours unavailable', cause: query.error, retry: query.refetch }}
+    emptyMessage={staff ? undefined : 'Select a staff member to view their pay-period hours.'}
     className="hours-summary"
     details={[
       { label: 'Current Pay Period', value: payPeriodLabel },
@@ -63,7 +46,5 @@ export default function HoursPayPeriodDashboard({
       data={breakdownData}
       scopeKey={JSON.stringify([staff?.id, payPeriod?.periodStart])}
     />}
-  >
-    {content}
-  </Dashboard>;
+  />;
 }

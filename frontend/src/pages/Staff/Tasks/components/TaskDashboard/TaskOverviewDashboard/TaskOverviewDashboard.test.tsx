@@ -25,47 +25,12 @@ describe('TaskOverviewDashboard', () => {
     vi.mocked(getAssignedTasks).mockResolvedValue([]);
   });
 
-  it('counts the selected staff member’s open tasks and groups them under served schedule labels', async () => {
-    const upcomingTask = makeTask({
-      id: 'upcoming', title: 'Staff support', schedule: 'upcoming', scheduleLabel: 'Upcoming',
-      startDate: '2026-08-13', dueDate: '2026-08-14',
-    });
-    const overdueTask = makeTask({
-      id: 'overdue', title: 'Send reminder', schedule: 'overdue', scheduleLabel: 'Overdue',
-      startDate: '2026-08-05', dueDate: '2026-08-06',
-    });
-    vi.mocked(getAssignedTasks).mockResolvedValue([overdueTask, baseTask, upcomingTask]);
-    render(<TaskOverviewDashboard {...cardProps} />);
+  it('asks for a staff member before loading tasks', () => {
+    render(<TaskOverviewDashboard {...cardProps} staff={null} />);
 
-    expect((await screen.findByText('Open')).nextSibling).toHaveTextContent('3');
-    expect(getAssignedTasks).toHaveBeenCalledWith('staff-1', { signal: expect.any(AbortSignal) });
-    expect(screen.getByText('Upcoming').nextSibling).toHaveTextContent('1');
-    expect(screen.getByText('In Progress').nextSibling).toHaveTextContent('1');
-    expect(screen.getByText('Overdue').nextSibling).toHaveTextContent('1');
-
-    fireEvent.click(screen.getByRole('button', { name: 'See Breakdown' }));
-
-    const dialog = screen.getByRole('dialog', { name: 'Zoe Wilson' });
-    const summary = within(dialog).getByLabelText('Task summary');
-    expect(within(summary).getByText('Open').nextSibling).toHaveTextContent('3');
-    for (const [task, name] of [[overdueTask, 'Overdue'], [baseTask, 'In Progress'], [upcomingTask, 'Upcoming']] as const) {
-      const group = within(dialog).getByRole('region', { name });
-      const item = within(group).getByRole('listitem');
-      expect(item).toHaveTextContent(task.title);
-      expect(item).toHaveTextContent(task.categoryLabel);
-    }
-    expect(within(dialog).getByText('Aug 5 – 6')).toBeInTheDocument();
-  });
-
-  it('shows an empty schedule for a staff member with no open tasks', async () => {
-    render(<TaskOverviewDashboard {...cardProps} />);
-    await screen.findByText('Open');
-
-    fireEvent.click(screen.getByRole('button', { name: 'See Breakdown' }));
-
-    expect(screen.getByText('No upcoming tasks.')).toBeInTheDocument();
-    expect(screen.getByText('No tasks in progress.')).toBeInTheDocument();
-    expect(screen.getByText('No overdue tasks.')).toBeInTheDocument();
+    expect(screen.getByText('Select a staff member to view their tasks.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'See Breakdown' })).toBeDisabled();
+    expect(getAssignedTasks).not.toHaveBeenCalled();
   });
 
   it('recovers from a failed task request', async () => {
@@ -96,6 +61,49 @@ describe('TaskOverviewDashboard', () => {
     rerender(<TaskOverviewDashboard {...cardProps} />);
 
     expect(breakdown).toBeEnabled();
+  });
+
+  it('shows an empty schedule for a staff member with no open tasks', async () => {
+    render(<TaskOverviewDashboard {...cardProps} />);
+    await screen.findByText('Open');
+
+    fireEvent.click(screen.getByRole('button', { name: 'See Breakdown' }));
+
+    expect(screen.getByText('No upcoming tasks.')).toBeInTheDocument();
+    expect(screen.getByText('No tasks in progress.')).toBeInTheDocument();
+    expect(screen.getByText('No overdue tasks.')).toBeInTheDocument();
+  });
+
+  it('counts the selected staff member’s open tasks and groups them under served schedule labels', async () => {
+    const upcomingTask = makeTask({
+      id: 'upcoming', title: 'Staff support', schedule: 'upcoming', scheduleLabel: 'Upcoming',
+      startDate: '2026-08-13', dueDate: '2026-08-14',
+    });
+    const overdueTask = makeTask({
+      id: 'overdue', title: 'Send reminder', schedule: 'overdue', scheduleLabel: 'Overdue',
+      startDate: '2026-08-05', dueDate: '2026-08-06',
+    });
+    vi.mocked(getAssignedTasks).mockResolvedValue([overdueTask, baseTask, upcomingTask]);
+    render(<TaskOverviewDashboard {...cardProps} />);
+
+    expect((await screen.findByText('Open')).nextSibling).toHaveTextContent('3');
+    expect(getAssignedTasks).toHaveBeenCalledWith('staff-1', { signal: expect.any(AbortSignal) });
+    expect(screen.getByText('Upcoming').nextSibling).toHaveTextContent('1');
+    expect(screen.getByText('In Progress').nextSibling).toHaveTextContent('1');
+    expect(screen.getByText('Overdue').nextSibling).toHaveTextContent('1');
+
+    fireEvent.click(screen.getByRole('button', { name: 'See Breakdown' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Zoe Wilson' });
+    const summary = within(dialog).getByLabelText('Task summary');
+    expect(within(summary).getByText('Open').nextSibling).toHaveTextContent('3');
+    for (const [task, name] of [[overdueTask, 'Overdue'], [baseTask, 'In Progress'], [upcomingTask, 'Upcoming']] as const) {
+      const group = within(dialog).getByRole('region', { name });
+      const item = within(group).getByRole('listitem');
+      expect(item).toHaveTextContent(task.title);
+      expect(item).toHaveTextContent(task.categoryLabel);
+    }
+    expect(within(dialog).getByText('Aug 5 – 6')).toBeInTheDocument();
   });
 
   it('closes the breakdown and disables its action when staff selection is cleared', async () => {

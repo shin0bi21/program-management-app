@@ -14,6 +14,7 @@ import { referenceLabels } from './frontend/referenceData/referenceLabels.ts';
 import { frontendStructure } from './frontend/structure.ts';
 import { cursorSortKeys } from './shared/cursorSortKeys.ts';
 import { importDirection } from './shared/importDirection.ts';
+import { testFileOrder } from './shared/testFileOrder.ts';
 
 export { CONTRACT_FILES, PAGES } from './helpers.ts';
 
@@ -34,5 +35,6 @@ export const localPlugin = {
     'frontend-structure': frontendStructure,
     'lock-before-write': lockBeforeWrite,
     'delete-returns-no-content': deleteReturnsNoContent,
+    'test-file-order': testFileOrder,
   },
 };

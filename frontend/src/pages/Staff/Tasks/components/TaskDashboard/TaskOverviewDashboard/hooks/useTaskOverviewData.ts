@@ -3,8 +3,6 @@ import { useQuery } from '@tanstack/react-query';
 import { getAssignedTasks } from '../../../../api/tasks.api';
 import type { Task } from '../../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
-const EMPTY_TASKS: Task[] = [];
-
 /**
  * Loads complete overview tasks for the selected staff member.
  * @param taskQueryKey - Page namespace for staff overview queries.
@@ -22,9 +20,9 @@ export default function useTaskOverviewData(
   });
 
   return {
-    tasks: query.data ?? EMPTY_TASKS,
+    tasks: query.data,
     loading: query.isLoading,
-    error: query.error ? 'Unable to load task overview.' : null,
+    error: query.error,
     retry: query.refetch,
   };
 }

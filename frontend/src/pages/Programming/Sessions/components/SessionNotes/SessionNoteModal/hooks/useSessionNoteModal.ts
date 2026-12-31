@@ -12,30 +12,26 @@ import { setSessionNoteSchema, type SessionNote } from '../../../../../../../../
 export interface UseSessionNoteModalOptions {
   session: Pick<Session, 'id' | 'enrollmentRequired'>;
   note?: SessionNote | null;
-  youthId?: string;
-  hideYouthSelection?: boolean;
 }
 
 /** Initializes the note and loads optional youth choices for this opening. */
 export default function useSessionNoteModal({
   session,
   note = null,
-  youthId,
-  hideYouthSelection = false,
 }: UseSessionNoteModalOptions) {
   const form = useForm({
     resolver: zodResolver(setSessionNoteSchema.body),
     defaultValues: {
       category: note?.category,
       details: note?.details ?? '',
-      youthIds: note?.youth.map(youth => youth.youthId) ?? (youthId ? [youthId] : []),
+      youthIds: note?.youth.map(youth => youth.youthId) ?? [],
     },
   });
   const { field: categoryField } = useController({ control: form.control, name: 'category' });
   const { field: youthIdsField } = useController({ control: form.control, name: 'youthIds' });
 
   // Youth links are optional, so roster loading does not block note submission.
-  const rosterQuery = useSessionRoster(hideYouthSelection ? undefined : session.id);
+  const rosterQuery = useSessionRoster(session.id);
   const categoriesQuery = useQuery({
     queryKey: referenceDataKeys.sessionNoteCategories,
     queryFn: ({ signal }) => getSessionNoteReferenceData({ signal }),

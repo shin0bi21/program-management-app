@@ -20,8 +20,8 @@ export const frontendApiAdapters: TSESLint.RuleModule<'contractTypes' | 'explici
     docs: { description: 'Keep frontend API adapters typed explicitly from shared backend contracts.' },
     schema: [],
     messages: {
-      contractTypes: 'Declare API request, filter, and response types in backend contracts/*.schemas.ts instead of frontend API adapters (docs/coding-standards/typescript-contracts.md).',
-      explicitReturn: 'Declare an explicit return type on exported API adapter functions, such as Promise<Record> or void (docs/coding-standards/typescript-contracts.md).',
+      contractTypes: 'Declare API request, filter, and response types in backend contracts/*.schemas.ts instead of frontend API adapters (docs/backend/02-contracts.md).',
+      explicitReturn: 'Declare an explicit return type on exported API adapter functions, such as Promise<Record> or void (docs/frontend/01-page.md#load-data).',
     },
   },
   defaultOptions: [],

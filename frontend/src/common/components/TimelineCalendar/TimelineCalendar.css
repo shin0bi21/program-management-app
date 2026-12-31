@@ -12,12 +12,8 @@
   position: absolute;
   inset: 0;
   z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   min-height: 180px;
   background: var(--color-white);
-  color: var(--color-body);
 }
 
 @media (max-width: 1000px) {
@@ -29,7 +25,7 @@
 .timeline-calendar > .header {
   display: flex;
   position: relative;
-  justify-content: flex-start;
+  justify-content: flex-end;
   align-items: center;
   gap: 8px;
   padding: var(--space-2) var(--space-4);
@@ -43,6 +39,19 @@
   font-size: 0.9rem;
   font-weight: 700;
   line-height: 34px;
+}
+
+.timeline-calendar > .header .actions {
+  display: flex;
+  gap: 8px;
+  margin-right: auto;
+}
+
+.timeline-calendar > .header .actions > .btn {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 0.82rem;
+  white-space: nowrap;
 }
 
 .timeline-calendar > .header .nav-arrows {
@@ -243,7 +252,6 @@
 }
 
 .timeline-calendar-portal .item-preview {
-  position: absolute;
   z-index: 1;
   margin: 0;
   overflow: hidden;
@@ -257,7 +265,6 @@
   background: var(--accent-20);
   box-shadow: 0 8px 24px var(--ink-20);
   opacity: 0.82;
-  pointer-events: none;
 }
 
 .timeline-calendar-portal .item-resize-preview .resize-handle {

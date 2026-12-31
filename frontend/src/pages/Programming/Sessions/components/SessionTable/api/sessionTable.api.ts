@@ -1,27 +1,22 @@
-import type { Session, SessionFilters } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import type { SessionSortKey } from '../../../../../../../../backend/src/features/programming/sessions/table/contracts/sessionTable.schemas';
+import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { SessionTableQuery } from '../../../../../../../../backend/src/features/programming/sessions/table/contracts/sessionTable.schemas';
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
-import type { CursorRequest } from '../../../../../../query/types';
 import type { CursorPage } from '../../../../../../../../backend/src/common/contracts/validation/queryParams';
 import { applySessionFilters } from '../../../api/sessions.api';
 
 /**
  * Loads one filtered, sorted page of sessions.
- * @param filters - Applied page filters, including optional cycles.
+ * @param query - Applied filters, sort, direction, and optional continuation cursor.
  * @param opts - Request cancellation options.
- * @param pagination - Server sort field, direction, and optional continuation cursor.
- * @example getSessionTableData(filters, { signal }, pagination)
+ * @example getSessionTableData({ ...filters, sort: 'date', direction: 'desc' }, { signal })
  */
 export function getSessionTableData(
-  filters: SessionFilters,
-  opts: RequestOptions | undefined,
-  pagination: CursorRequest<SessionSortKey>,
+  query: SessionTableQuery,
+  opts?: RequestOptions,
 ): Promise<CursorPage<Session>> {
-  const params = new URLSearchParams();
-  applySessionFilters(params, filters);
-  params.set('sort', pagination.key);
-  params.set('direction', pagination.direction);
-  if (pagination.cursor) params.set('cursor', pagination.cursor);
+  const params = new URLSearchParams({ sort: query.sort, direction: query.direction });
+  if (query.cursor) params.set('cursor', query.cursor);
+  applySessionFilters(params, query);
 
   return apiClient.get<CursorPage<Session>>(`/sessions?${params}`, opts);
 }
