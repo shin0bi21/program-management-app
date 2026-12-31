@@ -390,7 +390,7 @@ assert_snapshot_kept() (
   (
     trap cleanup EXIT
     take_database_snapshot
-    # shellcheck disable=SC2030
+    # shellcheck disable=SC2034
     ROLLBACK_NEEDED=true
     exit 7
   ) > "$output" 2>&1 || status=$?
