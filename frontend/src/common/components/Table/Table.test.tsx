@@ -141,6 +141,17 @@ describe('Table', () => {
     expect(onColumnSizingChange).toHaveBeenLastCalledWith({ name: 360, hidden: 250 });
   });
 
+  it('resets a column to its default width on double-click, keeping the other saved widths', () => {
+    const columnSizing = { name: 360, status: 250 };
+    const onColumnSizingChange = vi.fn<RowTableState['onColumnSizingChange']>();
+    render(<Table label="Accounts" columns={columns} query={makeListQuery([{ id: '1', name: 'Avery' }])}
+      state={tableState({ columnSizing, onColumnSizingChange })} />);
+
+    fireEvent.doubleClick(screen.getByRole('button', { name: 'Resize Name column' }));
+
+    expect(functionalUpdate(onColumnSizingChange.mock.lastCall![0], columnSizing)).toEqual({ status: 250 });
+  });
+
   it('toggles data columns, but not actions, through its toolbar menu', () => {
     const onColumnVisibilityChange = vi.fn<RowTableState['onColumnVisibilityChange']>();
     render(<Table label="Accounts" columns={[...columns, ACTIONS_COLUMN]} query={makeListQuery([])}

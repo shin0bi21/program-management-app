@@ -283,6 +283,35 @@ describe('usePointerSession', () => {
     expect(result.current.activeType).toBeNull();
   });
 
+  it('cancels the session without completing it when the browser cancels its pointer', () => {
+    const onEnd = vi.fn<PointerSessionOptions['onEnd']>();
+    const onCancel = vi.fn<PointerSessionOptions['onCancel']>();
+    const { result } = renderHook(() => usePointerSession());
+
+    act(() => result.current.startPointerSession({
+      type: 'item-move',
+      pointerId: 7,
+      startX: 100,
+      startY: 100,
+      captureElement: document.createElement('div'),
+      onActivate: vi.fn(),
+      onMove: vi.fn(),
+      onEnd,
+      onCancel,
+    }));
+    act(() => dispatchPointer('pointermove', {
+      pointerId: 7, pointerType: 'mouse', buttons: 1, clientX: 120, clientY: 100,
+    }));
+    act(() => dispatchPointer('pointercancel', { pointerId: 8 }));
+    expect(onCancel).not.toHaveBeenCalled();
+
+    act(() => dispatchPointer('pointercancel', { pointerId: 7 }));
+
+    expect(onCancel).toHaveBeenCalledExactlyOnceWith('pointer-cancel');
+    expect(onEnd).not.toHaveBeenCalled();
+    expect(result.current.activeType).toBeNull();
+  });
+
   it('cancels an active session when the browser window loses focus', () => {
     const source = document.createElement('div');
     const onCancel = vi.fn<PointerSessionOptions['onCancel']>();

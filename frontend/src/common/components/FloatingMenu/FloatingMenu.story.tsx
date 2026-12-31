@@ -2,25 +2,6 @@ import { useRef, useState } from 'react';
 import FloatingMenuPanel from './FloatingMenuPanel';
 import { useFloatingMenu } from './hooks/useFloatingMenu';
 
-export function Interactive() {
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const menu = useFloatingMenu(triggerRef, { side: 'bottom', align: 'end' });
-
-  return (
-    <div style={{ minHeight: '100vh', padding: 24 }}>
-      <button ref={triggerRef} type="button" onClick={menu.toggle}>Actions</button>
-      {menu.position && (
-        <FloatingMenuPanel menuRef={menu.menuRef} position={menu.position} onClose={menu.close}>
-          <button type="button" role="menuitem">Edit</button>
-          <button type="button" role="menuitem">Duplicate</button>
-          <button type="button" role="menuitem">Archive</button>
-        </FloatingMenuPanel>
-      )}
-      <button type="button" style={{ marginLeft: 16 }}>Outside target</button>
-    </div>
-  );
-}
-
 export function EdgeCollision() {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menu = useFloatingMenu(triggerRef, { side: 'bottom', align: 'start' });
