@@ -1,10 +1,10 @@
 /* Category colors shared by Hours labels and breakdowns. */
-.hours-category.session {
+.hours-category.session,
+.hours-category.planning_prep {
   --hours-category-color: var(--color-success);
   --hours-category-bg: var(--color-success-bg);
 }
 
-.hours-category.planning_prep,
 .hours-category.meeting {
   --hours-category-color: var(--color-info);
   --hours-category-bg: var(--color-info-bg);
@@ -16,13 +16,13 @@
   --hours-category-bg: var(--color-status-warn-bg);
 }
 
-.hours-category.accounting {
+.hours-category.accounting,
+.hours-category.purchasing {
   --hours-category-color: var(--color-accent);
   --hours-category-bg: var(--color-accent-soft);
 }
 
-.hours-category.maintenance,
-.hours-category.purchasing {
+.hours-category.maintenance {
   --hours-category-color: var(--color-status-upcoming);
   --hours-category-bg: var(--color-status-upcoming-bg);
 }
