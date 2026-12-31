@@ -30,7 +30,7 @@
 }
 
 :where(.message-overlay) {
-  color: var(--color-danger);
+  color: var(--color-danger-dark);
 }
 
 .message-overlay > ul {

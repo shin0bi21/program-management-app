@@ -7,24 +7,32 @@ import Modal, { type ModalContentProps } from '../../../../../common/components/
 import { useCycleReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import { getErrorMessage } from '../../../../../http/errors';
 import { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
+import { setProgramCycles } from '../../api/programs.api';
 import useProgramCyclesModal, { type UseProgramCyclesModalOptions } from './hooks/useProgramCyclesModal';
 
 export interface ProgramCyclesModalProps {
   program: Program;
-  onSave: (program: Program, cycleIds: CycleReference['id'][]) => Promise<void>;
+  onSaved: () => Promise<void>;
 }
 
 interface CycleSelection {
   cycleIds: CycleReference['id'][];
 }
 
-/** Supplies the assignment editor with the selected program. */
+/**
+ * Edits the cycles assigned to a program and saves them.
+ * @param data - Program to edit and a callback that finishes once the page has the saved cycles.
+ * @example openModal(ProgramCyclesModal, { program, onSaved: refreshProgramCycles })
+ */
 export default function ProgramCyclesModal(data: ProgramCyclesModalProps) {
   return <Modal
     data={data}
     title={({ program }: ProgramCyclesModalProps) => `Assigned Cycles — ${program.title}`}
     content={ProgramCyclesContent}
-    onSave={({ cycleIds }, { program, onSave }) => onSave(program, cycleIds)}
+    onSave={async ({ cycleIds }: CycleSelection, { program, onSaved }) => {
+      await setProgramCycles(program.id, cycleIds);
+      await onSaved();
+    }}
   />;
 }
 

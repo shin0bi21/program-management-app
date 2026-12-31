@@ -5,19 +5,26 @@ import LoadingSpinner from '../../../../../common/components/LoadingSpinner/Load
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import MessageOverlay from '../../../../../common/components/MessageOverlay/MessageOverlay';
 import { useSessionSchedulingReferences } from '../../hooks/data/useSessionReferenceData';
+import { setSession } from '../../api/sessions.api';
 import useSessionModal, { type UseSessionModalOptions } from './hooks/useSessionModal';
 
 export interface SessionModalProps extends Pick<UseSessionModalOptions, 'session' | 'context'> {
-  onSave: (input: SetSessionInput, session?: Session) => Promise<void>;
+  onSaved: (session: Session) => void;
 }
 
-/** Supplies the add or edit session form and its save callback. */
+/**
+ * Adds or edits a session and saves it.
+ * @param data - Session to edit, or starting values for a new one, and a callback that receives the saved session.
+ * @example openModal(SessionModal, { session, onSaved })
+ */
 export default function SessionModal(data: SessionModalProps) {
   return <Modal
     data={data}
     title={data.session ? 'Edit Session' : 'Add Session'}
     content={SessionContent}
-    onSave={(input: SetSessionInput) => data.onSave({ ...input, description: input.description || null }, data.session)}
+    onSave={async (input: SetSessionInput) => data.onSaved(
+      await setSession({ ...input, description: input.description || null }, data.session?.id),
+    )}
     successMessage={() => data.session ? 'Updated successfully.' : 'Added successfully.'}
   />;
 }

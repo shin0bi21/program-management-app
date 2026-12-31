@@ -1,11 +1,10 @@
 import type { ComponentProps } from 'react';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 
 import type { PreferenceValue } from '../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
-import type { SessionRosterMember } from '../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import Sessions from './Sessions';
 import { getCycleReferences } from '../../../common/features/referenceData/api/referenceData.api';
 import { referenceDataKeys } from '../../../common/features/referenceData/hooks/useReferenceData';
@@ -13,7 +12,7 @@ import { makeCycle } from '../../../tests/factories/cycle';
 import { makeProgram } from '../../../tests/factories/program';
 import { makeProgramSession } from '../../../tests/factories/session';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
-import { getSessionReferenceData, setSession } from './api/sessions.api';
+import { getSessionReferenceData } from './api/sessions.api';
 import type SessionCalendar from './components/SessionCalendar/SessionCalendar';
 import type SessionTable from './components/SessionTable/SessionTable';
 import type SessionAttendanceDashboard from './components/SessionDashboard/SessionAttendanceDashboard/SessionAttendanceDashboard';
@@ -61,7 +60,7 @@ vi.mock('./components/SessionDashboard/SessionAttachmentsDashboard/SessionAttach
   default: () => null,
 }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({ getCycleReferences: vi.fn() }));
-vi.mock('./api/sessions.api', () => ({ getSessionReferenceData: vi.fn(), setSession: vi.fn(), deleteSession: vi.fn() }));
+vi.mock('./api/sessions.api', () => ({ getSessionReferenceData: vi.fn() }));
 const auth = vi.hoisted(() => ({ user: { id: 'user-1' }, permissions: [] as string[] }));
 vi.mock('../../../auth/session', () => ({ useAuth: () => auth }));
 const preferences = vi.hoisted(() => ({
@@ -73,9 +72,6 @@ vi.mock('../../../common/features/Preferences/account/api/preferences.api', () =
 
 const program = { ...makeProgram(), nextSessionDate: '2026-07-28' };
 const session = makeProgramSession({ programId: program.id, program: program.title });
-const roster: SessionRosterMember[] = [
-  { youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson', status: null, notes: null },
-];
 
 describe('Sessions', () => {
   beforeEach(() => {
@@ -116,7 +112,6 @@ describe('Sessions', () => {
 
     expect(children.notes?.session).toBe(session);
     expect(screen.queryByTestId('session-attendance')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
     expect(children.calendar?.canWrite).toBe(false);
     expect(children.calendar?.dateRange).toEqual({ start: '2026-07-01', end: '2026-12-01' });
   });
@@ -180,58 +175,19 @@ describe('Sessions', () => {
     expect(children.attendance?.session).toBe(session);
   });
 
-  // Commands and dialogs.
-  it('selects a session from the table and opens attendance with its dashboard context', async () => {
+  it('updates the selected session in every dashboard after it is saved, then clears it once deleted', async () => {
+    const saved = { ...session, date: '2026-08-11' };
     renderPage();
     await screen.findByTestId('sessions-table');
     act(() => children.table!.selection.selectSession(session));
     expect(children.table?.selection.selectedSessionId).toBe(session.id);
 
-    act(() => children.attendance!.onManage(session, roster));
-
-    expect(screen.getByRole('dialog', { name: 'Attendance' })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Attendance for Maya Thompson' })).toBeInTheDocument();
-  });
-
-  it('opens the add-session dialog with optional selected program or calendar cell context', async () => {
-    localStorage.setItem('device-preferences:v1:user-1:view:session-preferences', JSON.stringify({ view: 'calendar' }));
-    renderPage();
-    await screen.findByTestId('sessions-calendar');
-
-    act(() => children.calendar!.selection.selectProgram(program));
-    fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
-    expect(await screen.findByRole('combobox', { name: 'Program' })).toHaveValue(program.title);
-    expect(screen.getByLabelText('Session Date')).toHaveValue(program.nextSessionDate);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    act(() => children.calendar!.actions.add({ programId: program.id, date: '2026-07-29' }));
-    expect(await screen.findByRole('combobox', { name: 'Program' })).toHaveValue(program.title);
-    expect(screen.getByLabelText('Session Date')).toHaveValue('2026-07-29');
-  });
-
-  it('updates the selected session in every dashboard after it is moved', async () => {
-    const saved = { ...session, date: '2026-08-11' };
-    vi.mocked(setSession).mockResolvedValue(saved);
-    localStorage.setItem('device-preferences:v1:user-1:view:session-preferences', JSON.stringify({ view: 'calendar' }));
-    renderPage();
-    await screen.findByTestId('sessions-calendar');
-    act(() => children.calendar!.selection.selectSession(session));
-
-    await act(() => children.calendar!.actions.move(session, saved.date));
-
+    act(() => children.table!.selection.syncSelectedSession(saved));
     expect(children.attendance?.session).toBe(saved);
     expect(children.notes?.session).toBe(saved);
-  });
 
-  it('clears the selected session from every dashboard after it is deleted', async () => {
-    renderPage();
-    await screen.findByTestId('sessions-table');
-    act(() => children.table!.selection.selectSession(session));
-
-    act(() => children.table!.actions.delete(session));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
-
-    await waitFor(() => expect(children.attendance?.session).toBeNull());
+    act(() => children.table!.selection.removeSelectedSession(session.id));
+    expect(children.attendance?.session).toBeNull();
     expect(children.notes?.session).toBeNull();
   });
 });

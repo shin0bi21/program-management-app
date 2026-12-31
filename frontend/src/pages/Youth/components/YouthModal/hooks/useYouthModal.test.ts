@@ -38,19 +38,6 @@ describe('useYouthModal', () => {
       contacts: [{ id: contactId, phoneNumber: '4165550100', type: 'parent' }],
     });
   });
-
-  it('submits legacy contacts without validating other profile fields', async () => {
-    const legacy = makeYouthProfile({
-      addresses: [{ id: addressId, address: '' }],
-      contacts: [{ id: contactId, phoneNumber: '4165550100', type: 'parent' }],
-    });
-    const onSave = vi.fn().mockResolvedValue(undefined);
-    const { result } = renderHook(() => useYouthModal({ youthData: legacy, mode: 'contact' }), { wrapper: wrapper() });
-
-    await act(() => result.current.handleSubmit(input => onSave(input))());
-
-    expect(onSave).toHaveBeenCalledExactlyOnceWith({ contacts: [{ id: contactId, phoneNumber: '4165550100', type: 'parent' }] });
-  });
 });
 
 function wrapper() {

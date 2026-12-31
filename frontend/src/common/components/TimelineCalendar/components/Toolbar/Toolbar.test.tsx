@@ -47,6 +47,12 @@ describe('Toolbar', () => {
     expect(screen.getByRole('button', { name: 'Today' })).toHaveProperty('disabled', disabled);
   });
 
+  it('shows the actions it is given', () => {
+    renderToolbar({ actions: <button type="button">+ Add</button> });
+
+    expect(screen.getByRole('button', { name: '+ Add' })).toBeInTheDocument();
+  });
+
   it('shows the visible year', () => {
     renderToolbar({ year: 2027 });
 

@@ -4,12 +4,12 @@ import ActionsMenu from '../../../../../common/components/ActionsMenu/ActionsMen
 import { formatShortDate } from '../../../../../common/utils/date';
 import type { TableColumnDef } from '../../../../../common/components/Table/Table';
 import { ACTIONS_COLUMN } from '../../../../../common/components/Table/table.utils';
-import type { useYouthActions } from '../../../hooks/actions/useYouthActions';
 import type { YouthProfile } from '../../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 
-export interface UseYouthTableOptions {
+interface UseYouthTableOptions {
   canWrite: boolean;
-  actions: Pick<ReturnType<typeof useYouthActions>, 'editYouth'> & {
+  actions: {
+    editYouth: (profile: YouthProfile) => void;
     addNote: (youthId: YouthProfile['id']) => void;
   };
 }
@@ -29,6 +29,8 @@ export default function useYouthTable({
     { id: 'lastName', header: 'Last Name', accessorFn: profile => profile.lastName },
     { id: 'dateOfBirth', header: 'Date of Birth', accessorFn: profile => profile.dateOfBirth ? formatShortDate(profile.dateOfBirth) : '—', size: 150 },
     { id: 'school', header: 'School', accessorFn: profile => profile.schoolName ?? '—' },
+    { id: 'contact', header: 'Primary Contact', accessorFn: profile => profile.contacts?.[0]?.phoneNumber || '—' },
+    { id: 'relationship', header: 'Relationship', accessorFn: formatRelationship },
     ...(canWrite ? [{
       ...ACTIONS_COLUMN,
       cell: ({ row: { original: profile } }) => <ActionsMenu
@@ -40,4 +42,13 @@ export default function useYouthTable({
       />,
     } satisfies TableColumnDef<YouthProfile>] : []),
   ], [addNote, canWrite, editYouth]);
+}
+
+/**
+ * Names the primary contact's relationship to the youth, or shows a dash when there is no contact.
+ * @example formatRelationship(profile) // 'Parent'
+ */
+function formatRelationship({ contacts }: YouthProfile) {
+  const type = contacts?.[0]?.type;
+  return type ? `${type[0].toUpperCase()}${type.slice(1)}` : '—';
 }

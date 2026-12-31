@@ -1,5 +1,5 @@
 import type { SetYouthProfileNoteInput, YouthProfileNote, YouthProfileNoteReferenceData } from '../../../../../backend/src/features/youth/notes/contracts/youthProfileNotes.schemas';
-import type { SetYouthContactsInput, SetYouthInput, YouthProfile } from '../../../../../backend/src/features/youth/common/contracts/youth.schemas';
+import type { SetYouthInput, YouthProfile } from '../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 import { apiClient } from '../../../http/client';
 import type { RequestOptions } from '../../../http/client';
 
@@ -12,16 +12,6 @@ import type { RequestOptions } from '../../../http/client';
  */
 export function setYouth(input: SetYouthInput, id?: YouthProfile['id']): Promise<YouthProfile> {
   return id ? apiClient.put<YouthProfile>(`/youth/${id}`, input) : apiClient.post<YouthProfile>('/youth', input);
-}
-
-/**
- * Replaces only a saved profile's contacts and returns the saved profile.
- * @param id - Youth whose contacts are replaced.
- * @param contacts - Complete contact list; omitted saved contacts are removed.
- * @example setYouthContacts('youth-1', [{ phoneNumber: '4165550100', type: 'parent' }])
- */
-export function setYouthContacts(id: YouthProfile['id'], contacts: SetYouthContactsInput['contacts']): Promise<YouthProfile> {
-  return apiClient.put<YouthProfile>(`/youth/${id}/contacts`, { contacts });
 }
 
 /**

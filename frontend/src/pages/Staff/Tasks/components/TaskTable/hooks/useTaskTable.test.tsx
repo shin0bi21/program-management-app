@@ -13,12 +13,7 @@ describe('useTaskTable', () => {
     expect(rendered.result.current.some(column => column.id === 'actions')).toBe(false);
     expect(renderTableCell(rendered.result.current.find(column => column.id === 'program')!, task)).toBe('Operations');
     expect(renderTableCell(rendered.result.current.find(column => column.id === 'startDate')!, task)).toBe('Aug 10, 2026');
-    const due = rendered.result.current.find(column => column.id === 'dueDate')!;
-    expect(renderTableCell(due, task)).toBe('Aug 12, 2026');
-    const overdue = render(<>{renderTableCell(due, makeTask({ schedule: 'overdue', scheduleLabel: 'Overdue' }))}</>);
-    expect(overdue.getByText('Overdue')).toHaveClass('text-danger');
-    expect(overdue.container).toHaveTextContent('Aug 12, 2026');
-    expect(renderTableCell(due, makeTask({ status: 'closed' }))).toBe('Aug 12, 2026');
+    expect(renderTableCell(rendered.result.current.find(column => column.id === 'dueDate')!, task)).toBe('Aug 12, 2026');
   });
 
   it('adds the row actions for writers', () => {

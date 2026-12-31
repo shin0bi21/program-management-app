@@ -1,50 +1,59 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+
+import Button from '../../../../../common/components/Button/Button';
+import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
+import MessageOverlay from '../../../../../common/components/MessageOverlay/MessageOverlay';
+import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import useCalendarPreference from '../../../../../common/features/Preferences/device/calendar/useCalendarPreference';
-import type {
-  CalendarCellContext,
-  ItemMoveContext,
-  ItemResizeContext,
-  RenderRowContext,
-} from '../../../../../common/components/TimelineCalendar/types';
+import type { ItemMoveContext, RenderRowContext } from '../../../../../common/components/TimelineCalendar/types';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
 import type { StaffReference } from '../../../../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';
+import TaskModal, { type TaskModalProps } from '../TaskModal/TaskModal';
 import buildTaskItem from './TaskItem/TaskItem';
 import useTaskCalendarData from './hooks/useTaskCalendarData';
+import { deleteTask, setTask, setTaskStatus } from '../../api/tasks.api';
 import type { Task, TaskFilters } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
-import type useTaskActions from '../../hooks/actions/useTaskActions';
 import type useTaskSelection from '../../hooks/selection/useTaskSelection';
 
 interface TaskCalendarProps {
+  queryKey: readonly unknown[];
   ready?: boolean;
   staff: StaffReference[];
   filters: TaskFilters;
   dateRange?: DateRange;
   canWrite: boolean;
-  actions: Pick<ReturnType<typeof useTaskActions>, 'add' | 'edit' | 'delete' | 'setStatus' | 'setTaskRange'>;
-  selection: Pick<ReturnType<typeof useTaskSelection>, 'selectedStaffId' | 'selectedTaskId' | 'selectTask' | 'selectStaff'>;
-  calendarCacheRef: ReturnType<typeof useTaskActions>['calendarCacheRef'];
+  selection: Pick<
+    ReturnType<typeof useTaskSelection>,
+    'selectedStaffId' | 'selectedTaskId' | 'selectTask' | 'selectStaff' | 'onTaskSynced' | 'removeSelectedTask'
+  >;
 }
 
 /**
- * Displays buffered task records and inclusive date placement.
+ * Displays tasks by staff member and date, and saves the changes made on the calendar.
+ * @param props.queryKey - Page namespace for task queries.
+ * @param props.selection - Shared staff and task selection, told about each saved or deleted task.
  * @example <TaskCalendar ready={preferences.ready} filters={filters} {...viewProps} />
  */
 export default function TaskCalendar({
+  queryKey,
   ready = true,
   staff,
   filters,
   dateRange,
   canWrite,
-  actions,
   selection,
-  calendarCacheRef,
 }: TaskCalendarProps) {
-  const { add, edit, delete: deleteTask, setStatus, setTaskRange } = actions;
+  const { onTaskSynced, removeSelectedTask, selectTask } = selection;
   const { staffIds } = filters;
+  const queryClient = useQueryClient();
+  const openModal = useOpenModal();
+  const [actionError, setActionError] = useState<string | null>(null);
   const { position, setPosition } = useCalendarPreference('task-preferences');
-  const calendar = useTaskCalendarData(filters, calendarCacheRef, ready, dateRange);
+  const calendar = useTaskCalendarData(filters, ready, dateRange);
+  const { upsertRecord, removeRecord } = calendar;
 
   const visibleStaff = useMemo(() => {
     if (!dateRange) return [];
@@ -53,6 +62,77 @@ export default function TaskCalendar({
     return staff.filter(staffMember => staffIds.includes(staffMember.id));
   }, [dateRange, staffIds, staff]);
 
+  // Cache synchronization.
+  const refreshTaskOverview = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: [...queryKey, 'overview'] });
+  }, [queryClient, queryKey]);
+
+  const syncTask = useCallback((task: Task) => {
+    upsertRecord(task);
+    onTaskSynced(task);
+    refreshTaskOverview();
+  }, [onTaskSynced, refreshTaskOverview, upsertRecord]);
+
+  // Add and edit workflows.
+  const openAddTaskModal = useCallback((context?: TaskModalProps['context']) => {
+    openModal(TaskModal, { context, onSaved: syncTask });
+  }, [openModal, syncTask]);
+
+  const openEditTaskModal = useCallback((task: Task) => {
+    openModal(TaskModal, { task, onSaved: syncTask });
+  }, [openModal, syncTask]);
+
+  // Placement and status workflows.
+  const setTaskRange = useCallback(async (
+    task: Task,
+    nextRange: DateRange,
+    action: 'move' | 'resize',
+    staffId: Task['staffId'] = task.staffId,
+  ) => {
+    setActionError(null);
+
+    try {
+      const updatedTask = await setTask({
+        title: task.title,
+        details: task.details,
+        programId: task.programId,
+        category: task.category,
+        staffId,
+        startDate: nextRange.start,
+        dueDate: nextRange.end,
+      }, task.id);
+
+      syncTask(updatedTask);
+      selectTask(updatedTask);
+    } catch {
+      setActionError(`Unable to ${action} task.`);
+    }
+  }, [selectTask, syncTask]);
+
+  const setStatus = useCallback(async (task: Task, status: Task['status']) => {
+    setActionError(null);
+
+    try {
+      syncTask(await setTaskStatus(task.id, status));
+    } catch {
+      setActionError('Unable to update task status.');
+    }
+  }, [syncTask]);
+
+  // Delete workflow (confirmation and removal).
+  const requestDelete = useCallback((task: Task) => openModal(ConfirmModal, {
+    title: 'Delete Task',
+    message: `Delete “${task.title}”?`,
+    action: 'delete',
+    onConfirm: async () => {
+      await deleteTask(task.id);
+
+      removeRecord(task);
+      removeSelectedTask(task.id);
+      refreshTaskOverview();
+    },
+  }), [openModal, refreshTaskOverview, removeRecord, removeSelectedTask]);
+
   const getItem = useCallback((task: Task) => {
     const writable = canWrite && task.writable;
 
@@ -60,45 +140,19 @@ export default function TaskCalendar({
       ...buildTaskItem(task, {
         onCloseTask: writable && task.status === 'open' ? () => void setStatus(task, 'closed') : undefined,
         onReopenTask: writable && task.status === 'closed' ? () => void setStatus(task, 'open') : undefined,
-        onEdit: writable ? () => edit(task) : undefined,
-        onDelete: writable ? () => deleteTask(task) : undefined,
+        onEdit: writable ? () => openEditTaskModal(task) : undefined,
+        onDelete: writable ? () => requestDelete(task) : undefined,
       }),
       draggable: writable,
       resizable: writable,
     };
-  }, [canWrite, deleteTask, edit, setStatus]);
+  }, [canWrite, openEditTaskModal, requestDelete, setStatus]);
 
-  /**
-   * Saves the requested task dates and assignee, then selects a successful result.
-   * @example moveTask(context) // reports a move to the page action owner
-   */
-  async function moveTask({ record: task, nextRange, destinationRow }: ItemMoveContext<StaffReference, Task>) {
-    const updatedTask = await setTaskRange(task, nextRange, 'move', destinationRow.id);
-
-    if (updatedTask) selection.selectTask(updatedTask);
-  }
-
-  /**
-   * Saves a changed task range and selects the successful result.
-   * @example resizeTask(context) // reports a resize to the page action owner
-   */
-  async function resizeTask({ record: task, nextRange }: ItemResizeContext<StaffReference, Task>) {
-    const updatedTask = await setTaskRange(task, nextRange, 'resize');
-
-    if (updatedTask) selection.selectTask(updatedTask);
-  }
-
-  /**
-   * Opens task creation for the selected staff row and day.
-   * @example addTask(context) // adds a task scoped to this staff member
-   */
-  function addTask({ row, period }: CalendarCellContext<StaffReference>) {
-    add({ startDate: period.key, dueDate: period.key, staffId: row.id });
-  }
-
-  return (
+  return <>
+    <MessageOverlay messages={[actionError]} />
     <TimelineCalendar
       ariaLabel="Task calendar"
+      actions={canWrite && <Button onClick={() => openAddTaskModal()}>+ Add</Button>}
       dateRange={dateRange}
       position={position}
       onPositionChange={setPosition}
@@ -120,15 +174,17 @@ export default function TaskCalendar({
       getItem={getItem}
       selectedItemId={selection.selectedTaskId}
 
-      onItemActivate={({ record: task }) => selection.selectTask(task)}
-      onItemMove={moveTask}
+      onItemActivate={({ record: task }) => selectTask(task)}
+      onItemMove={({ record, nextRange, destinationRow }) => setTaskRange(record, nextRange, 'move', destinationRow.id)}
       canItemMove={canMoveToStaff}
-      onItemResize={resizeTask}
+      onItemResize={({ record, nextRange }) => setTaskRange(record, nextRange, 'resize')}
 
-      onCellActivate={canWrite ? addTask : undefined}
+      onCellActivate={canWrite
+        ? ({ row, period }) => openAddTaskModal({ startDate: period.key, dueDate: period.key, staffId: row.id })
+        : undefined}
       canActivateRowCells={isWritableStaff}
     />
-  );
+  </>;
 }
 
 /**

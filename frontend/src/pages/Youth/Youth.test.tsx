@@ -16,9 +16,6 @@ vi.mock('../../common/components/PageContainer/PageContainer', async importOrigi
 const youthApi = vi.hoisted(() => ({
   getYouthProfileNoteReferenceData: vi.fn(),
   getYouthProfileNotes: vi.fn(),
-  setYouthProfileNote: vi.fn(),
-  deleteYouthProfileNote: vi.fn(),
-  setYouthContacts: vi.fn(),
 }));
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 const authState = vi.hoisted(() => ({
@@ -110,42 +107,13 @@ describe('Youth', () => {
   });
 
   // Selection and coordination.
-  it('shows the selected profile contact', async () => {
-    vi.mocked(getYouthTableData).mockResolvedValue({ rows: [makeYouthProfile({
-      contacts: [{ id: 'contact-1', phoneNumber: '416-555-0101', type: 'parent' }],
-    })], nextCursor: null });
+  it('shows the selected youth in the notes card', async () => {
     render(<Youth />);
 
     const row = await screen.findByRole('row', { name: /Jamie Test/ });
-    expect(screen.getByRole('button', { name: 'Manage primary contact' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add profile note' })).toBeDisabled();
     fireEvent.click(row);
 
-    expect(screen.getByText('416-555-0101')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Manage primary contact' })).toBeEnabled();
-  });
-
-  // Commands and dialogs.
-  it('opens the note editor from the row action without selecting the youth', async () => {
-    render(<Youth />);
-
-    fireEvent.click(await screen.findByRole('button', { name: 'More actions for Jamie Test' }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Add Note' }));
-
-    expect(screen.getByRole('dialog', { name: 'Add Profile Note' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Manage primary contact' })).toBeDisabled();
-  });
-
-  it('shows the saved contact in the selected dashboard', async () => {
-    youthApi.setYouthContacts.mockResolvedValue(makeYouthProfile({
-      contacts: [{ id: 'contact-1', phoneNumber: '416-555-0199', type: 'parent' }],
-    }));
-    render(<Youth />);
-
-    fireEvent.click(await screen.findByRole('row', { name: /Jamie Test/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Manage primary contact' }));
-    fireEvent.change(screen.getByLabelText('Phone Number *'), { target: { value: '416-555-0199' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(await screen.findByText('416-555-0199')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add profile note' })).toBeEnabled();
   });
 });

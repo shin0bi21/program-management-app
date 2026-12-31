@@ -6,13 +6,13 @@ import type { TableSortState } from '../../../../../common/features/Preferences/
 
 /**
  * Loads paginated lead rows for the applied filters and sorting.
- * @param queryKey - Leads table query prefix shared with the page's save reconciliation.
+ * @param leadsQueryKey - Page namespace for lead queries.
  * @param filters - Applied search and filter selections.
  * @param sorting - Selected TanStack sorting state.
- * @example useLeadTableData(['leads', 'table'], filters, sorting)
+ * @example useLeadTableData(['leads'], filters, sorting)
  */
 export default function useLeadTableData(
-  queryKey: readonly unknown[],
+  leadsQueryKey: readonly unknown[],
   filters: LeadFilters,
   sorting: TableSortState<LeadSortKey>,
   enabled = true,
@@ -23,7 +23,7 @@ export default function useLeadTableData(
   return useInfiniteListQuery<Lead>({
     enabled,
     ordering: { direction, getValue: lead => getLeadSortValue(lead, sort) },
-    queryKey: [...queryKey, filters, sorting],
+    queryKey: [...leadsQueryKey, 'table', filters, sorting],
     queryFn: ({ signal, pageParam }) => getLeadTableData(
       { ...filters, sort, direction, cursor: pageParam ?? undefined },
       { signal },
@@ -42,8 +42,8 @@ function getLeadSortValue(lead: Lead, key: LeadSortKey) {
   return {
     firstName: lead.youthFirstName.toLowerCase(),
     lastName: lead.youthLastName.toLowerCase(),
+    dateOfBirth: lead.dateOfBirth,
     school: lead.school.toLowerCase(),
-    program: lead.recommendedProgram?.toLowerCase() ?? null,
     status: lead.status,
     created: lead.createdAt,
   }[key];

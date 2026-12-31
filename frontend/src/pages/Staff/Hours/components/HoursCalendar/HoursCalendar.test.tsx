@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { act, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import HoursCalendar from './HoursCalendar';
@@ -9,16 +9,16 @@ import type {
   CalendarPeriod,
   TimelineCalendarProps,
 } from '../../../../../common/components/TimelineCalendar/types';
-import {
-  getHoursCalendarData,
-} from './api/hoursCalendar.api';
+import { deleteHours, setHours } from '../../api/hours.api';
+import type { HoursModalProps } from '../HoursModal/HoursModal';
+import { getHoursCalendarData } from './api/hoursCalendar.api';
 import type { StaffReference } from '../../../../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';
 import type { Hours, HoursFilters } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import { makeCycle } from '../../../../../tests/factories/cycle';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
+import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
 
-type HoursCalendarActions = ComponentProps<typeof HoursCalendar>['actions'];
 type HoursCalendarSelection = ComponentProps<typeof HoursCalendar>['selection'];
 
 const staffMember = makeStaffReference();
@@ -29,13 +29,21 @@ const cycles = [
 ];
 
 type CalendarProps = TimelineCalendarProps<StaffReference, Hours>;
+type RenderCalendarOptions = Partial<Pick<ComponentProps<typeof HoursCalendar>, 'staff' | 'dateRange' | 'canWrite'>> & {
+  data?: Hours[];
+  staffIds?: string[];
+  search?: string;
+  filters?: Partial<HoursFilters>;
+};
 const calendarState = vi.hoisted(() => ({ props: null as CalendarProps | null }));
+const hoursModal = vi.hoisted(() => ({ props: null as HoursModalProps | null }));
 
 vi.mock('../../../../../common/components/TimelineCalendar/TimelineCalendar', () => ({
   default: (props: CalendarProps) => {
     calendarState.props = props;
     return (
       <div aria-label="Staff hours calendar">
+        {props.actions}
         {props.rows.map(item => (
           <div key={item.id}>{props.renderRow({ row: item })}</div>
         ))}
@@ -44,14 +52,21 @@ vi.mock('../../../../../common/components/TimelineCalendar/TimelineCalendar', ()
   },
 }));
 
-vi.mock('./api/hoursCalendar.api', () => ({
-  getHoursCalendarData: vi.fn(),
+// The form and its save belong to HoursModal's own tests.
+vi.mock('../HoursModal/HoursModal', () => ({
+  default: (props: HoursModalProps) => {
+    hoursModal.props = props;
+    return null;
+  },
 }));
+vi.mock('./api/hoursCalendar.api', () => ({ getHoursCalendarData: vi.fn() }));
+vi.mock('../../api/hours.api', () => ({ deleteHours: vi.fn(), setHours: vi.fn() }));
 
 describe('HoursCalendar', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     calendarState.props = null;
+    hoursModal.props = null;
   });
 
   it('loads the initialized range with all page filters and adapts the returned records for display', async () => {
@@ -75,7 +90,7 @@ describe('HoursCalendar', () => {
       start: expect.any(String),
       end: expect.any(String),
     }, { signal: expect.any(AbortSignal) });
-    await waitFor(() => expect(calendarState.props?.records).toEqual({ 'staff-1': [item] }));
+    await waitFor(() => expect(shownHours()).toEqual([item]));
   });
 
   it('disables dragging, logging, editing, and deleting in read-only mode', () => {
@@ -84,6 +99,7 @@ describe('HoursCalendar', () => {
     const item = props.getItem(buildItem(), staffMember);
 
     expect(props.onCellActivate).toBeUndefined();
+    expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
     expect(item.draggable).toBe(false);
     expect(item.onEdit).toBeUndefined();
     expect(item.onDelete).toBeUndefined();
@@ -99,75 +115,113 @@ describe('HoursCalendar', () => {
     expect(onStaffSelect).toHaveBeenCalledWith('staff-1');
   });
 
-  it('logs hours for the clicked day only in writable staff rows', () => {
-    const { onAdd } = renderCalendar({ staff: [staffMember, coworker] });
-    const props = calendarState.props!;
+  it('logs hours for the clicked day, only in writable staff rows', async () => {
+    const entry = buildItem({ date: '2026-08-10' });
+    const { summaryReloads } = await renderLoadedCalendar(entry);
     const [period] = buildInitialDayPeriods('2026-08-10', 3);
+    const saved = buildItem({ id: 'entry-2', date: '2026-08-10' });
 
-    expect(props.canActivateRowCells?.(staffMember)).toBe(true);
-    expect(props.canActivateRowCells?.(coworker)).toBe(false);
-    props.onCellActivate?.({ row: staffMember, period });
-    expect(onAdd).toHaveBeenCalledWith({ staffId: 'staff-1', date: period.key });
+    expect(calendarState.props!.canActivateRowCells?.(staffMember)).toBe(true);
+    expect(calendarState.props!.canActivateRowCells?.(coworker)).toBe(false);
+    act(() => calendarState.props!.onCellActivate!({ row: staffMember, period }));
+    expect(hoursModal.props!.context).toEqual({ staffId: staffMember.id, date: period.key });
+    act(() => hoursModal.props!.onSaved(saved));
+
+    expect(shownHours()).toEqual([entry, saved]);
+    expect(summaryReloads()).toBe(true);
   });
 
-  it('edits and deletes only writable entries', () => {
-    const { onEdit, onDelete } = renderCalendar();
-    const props = calendarState.props!;
-    const entry = buildItem();
-    const item = props.getItem(entry, staffMember);
+  it('opens a blank entry from the toolbar, even with no staff to show', () => {
+    renderCalendar({ staff: [] });
 
-    item.onEdit!();
-    item.onDelete!();
-    expect(onEdit).toHaveBeenCalledWith(entry);
-    expect(onDelete).toHaveBeenCalledWith(entry);
+    fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
 
-    const readOnlyItem = props.getItem({ ...entry, writable: false }, staffMember);
+    expect(hoursModal.props).toEqual({ onSaved: expect.any(Function) });
+  });
+
+  it('shows an edited entry and reloads the summaries', async () => {
+    const entry = buildItem({ date: '2026-08-10' });
+    const saved = { ...entry, hours: 3 };
+    const { summaryReloads } = await renderLoadedCalendar(entry);
+
+    act(() => calendarState.props!.getItem(entry, staffMember).onEdit!());
+    expect(hoursModal.props!.entry).toEqual(entry);
+    act(() => hoursModal.props!.onSaved(saved));
+
+    expect(shownHours()).toEqual([saved]);
+    expect(summaryReloads()).toBe(true);
+  });
+
+  it('drops an entry edited to a date outside the selected cycles', async () => {
+    const entry = buildItem({ date: '2026-08-10' });
+    await renderLoadedCalendar(entry, { filters: { cycleIds: ['cycle-1', 'cycle-3'] } });
+
+    act(() => calendarState.props!.getItem(entry, staffMember).onEdit!());
+    act(() => hoursModal.props!.onSaved({ ...entry, date: '2026-08-11' }));
+
+    expect(shownHours()).toEqual([]);
+  });
+
+  it('offers no changes for a read-only entry', () => {
+    renderCalendar();
+
+    const readOnlyItem = calendarState.props!.getItem(buildItem({ writable: false }), staffMember);
+
     expect(readOnlyItem.draggable).toBe(false);
     expect(readOnlyItem.onEdit).toBeUndefined();
     expect(readOnlyItem.onDelete).toBeUndefined();
   });
 
-  it('moves an entry to another day for the same staff member', async () => {
-    const { onMove } = renderCalendar();
-    const props = calendarState.props!;
+  it('removes an entry after a confirmed delete', async () => {
+    vi.mocked(deleteHours).mockResolvedValue(undefined);
     const entry = buildItem({ date: '2026-08-10' });
-    const drop = {
-      row: staffMember,
-      destinationRow: staffMember,
-      record: entry,
-      originalRange: { start: '2026-08-10', end: '2026-08-10' },
-      nextRange: { start: '2026-08-11', end: '2026-08-11' },
-    };
+    const { summaryReloads } = await renderLoadedCalendar(entry);
 
-    expect(props.getItem(entry, staffMember).draggable).toBe(true);
-    expect(props.canItemMove?.(drop)).toBe(true);
-    expect(props.canItemMove?.({ ...drop, destinationRow: coworker })).toBe(false);
-    await act(async () => props.onItemMove?.(drop));
-    expect(onMove).toHaveBeenCalledWith(entry, '2026-08-11');
+    act(() => calendarState.props!.getItem(entry, staffMember).onDelete!());
+    expect(deleteHours).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    await waitFor(() => expect(shownHours()).toEqual([]));
+    expect(deleteHours).toHaveBeenCalledExactlyOnceWith(entry.id);
+    expect(summaryReloads()).toBe(true);
   });
 
-  it('updates its entries after saves and deletes, dropping those outside the selected cycles', () => {
-    const { calendarCacheRef, unmount } = renderCalendar({ filters: { cycleIds: ['cycle-1', 'cycle-3'] } });
+  it('moves an entry to another day for the same staff member', async () => {
     const entry = buildItem({ date: '2026-08-10' });
+    const moved = { ...entry, date: '2026-08-09' };
+    vi.mocked(setHours).mockResolvedValue(moved);
+    const { summaryReloads } = await renderLoadedCalendar(entry);
+    const drop = buildDrop(entry, moved.date);
 
-    act(() => calendarCacheRef.current!.upsert(entry));
-    expect(calendarState.props!.records).toEqual({ 'staff-1': [entry] });
+    expect(calendarState.props!.getItem(entry, staffMember).draggable).toBe(true);
+    expect(calendarState.props!.canItemMove?.(drop)).toBe(true);
+    expect(calendarState.props!.canItemMove?.({ ...drop, destinationRow: coworker })).toBe(false);
+    await act(async () => calendarState.props!.onItemMove?.(drop));
 
-    act(() => calendarCacheRef.current!.upsert({ ...entry, date: '2026-08-11' }));
-    expect(calendarState.props!.records['staff-1'] ?? []).toEqual([]);
+    expect(setHours).toHaveBeenCalledExactlyOnceWith({
+      staffId: entry.staffId, programId: entry.programId, category: entry.category,
+      date: moved.date, hours: entry.hours, note: entry.note,
+    }, entry.id);
+    expect(shownHours()).toEqual([moved]);
+    expect(summaryReloads()).toBe(true);
+  });
 
-    act(() => calendarCacheRef.current!.upsert(entry));
-    act(() => calendarCacheRef.current!.remove(entry));
-    expect(calendarState.props!.records['staff-1'] ?? []).toEqual([]);
+  it('reports a failed move and leaves the entry as it was', async () => {
+    vi.mocked(setHours).mockRejectedValue(new Error('offline'));
+    const entry = buildItem({ date: '2026-08-10' });
+    const { summaryReloads } = await renderLoadedCalendar(entry);
 
-    unmount();
-    expect(calendarCacheRef.current).toBeNull();
+    await act(async () => calendarState.props!.onItemMove?.(buildDrop(entry, '2026-08-09')));
+
+    expect(await screen.findByText('Unable to move logged hours.')).toBeInTheDocument();
+    expect(shownHours()).toEqual([entry]);
+    expect(summaryReloads()).toBe(false);
   });
 });
 
 /**
- * Mounts the Hours calendar with domain filters, staff, and command spies.
- * @example renderCalendar({ canWrite: false }) // read-only calendar and its callbacks
+ * Mounts the Hours calendar beside a cached summary to watch for reloads.
+ * @example renderCalendar({ canWrite: false }) // read-only calendar
  */
 function renderCalendar({
   data = [],
@@ -177,47 +231,49 @@ function renderCalendar({
   filters = {},
   dateRange = { start: '2026-08-01', end: '2026-08-31' },
   canWrite = true,
-}: {
-  data?: Hours[];
-  staff?: StaffReference[];
-  staffIds?: string[];
-  search?: string;
-  filters?: Partial<HoursFilters>;
-  dateRange?: ComponentProps<typeof HoursCalendar>['dateRange'];
-  canWrite?: boolean;
-} = {}) {
-  const onAdd = vi.fn<HoursCalendarActions['add']>();
-  const onEdit = vi.fn<HoursCalendarActions['edit']>();
-  const onDelete = vi.fn<HoursCalendarActions['delete']>();
-  const onMove = vi.fn<HoursCalendarActions['move']>().mockResolvedValue(undefined);
+}: RenderCalendarOptions = {}) {
   const onStaffSelect = vi.fn<HoursCalendarSelection['selectStaff']>();
   vi.mocked(getHoursCalendarData).mockResolvedValue(data);
-  const calendarCacheRef: ComponentProps<typeof HoursCalendar>['calendarCacheRef'] = { current: null };
-  const result = render(
+  const { queryClient } = renderWithQueryClient(
     <HoursCalendar
+      queryKey={['hours']}
       staff={staff}
       cycles={cycles}
       filters={{ staffIds, categories: [], programIds: [], cycleIds: ['cycle-1'], search, ...filters }}
       dateRange={dateRange}
       canWrite={canWrite}
-      actions={{
-        add: onAdd,
-        edit: onEdit,
-        delete: onDelete,
-        move: onMove,
-      }}
-      calendarCacheRef={calendarCacheRef}
       selection={{ selectedStaff: staffMember, selectStaff: onStaffSelect }}
     />,
   );
+  queryClient.setQueryData(['hours', 'dashboard'], []);
+
   return {
-    ...result,
-    calendarCacheRef,
-    onAdd,
-    onEdit,
-    onDelete,
     onStaffSelect,
-    onMove,
+    summaryReloads: () => queryClient.getQueryState(['hours', 'dashboard'])?.isInvalidated,
+  };
+}
+
+/** Renders a calendar and waits until it shows the saved entry. */
+async function renderLoadedCalendar(entry: Hours, options?: RenderCalendarOptions) {
+  const rendered = renderCalendar({ data: [entry], ...options });
+  await initializeCalendar(buildInitialDayPeriods('2026-08-10', 3));
+  await waitFor(() => expect(shownHours()).toEqual([entry]));
+  return rendered;
+}
+
+/** Reads the entries in the staff member's row. @example shownHours() // [entry] */
+function shownHours() {
+  return calendarState.props!.records[staffMember.id] ?? [];
+}
+
+/** Describes dropping an entry on another day in the same row. @example buildDrop(entry, '2026-08-09') */
+function buildDrop(entry: Hours, date: string) {
+  return {
+    row: staffMember,
+    destinationRow: staffMember,
+    record: entry,
+    originalRange: { start: entry.date, end: entry.date },
+    nextRange: { start: date, end: date },
   };
 }
 
