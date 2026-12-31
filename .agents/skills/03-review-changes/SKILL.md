@@ -19,10 +19,8 @@ diff.
 2. Verify the concern is isolated on its target branch (not mixed or still
    stashed). Inspect the branch's committed delta plus staged, unstaged, and
    untracked concern changes; exclude unrelated changes.
-3. Reuse fresh exact-diff checks. Always verify lint on the affected features,
-   and run any missing authoritative verification; do not repeat unchanged
-   suites. Flag any unapproved global config edits, ESLint `ignores`, or
-   `eslint-disable` suppressions — never add or approve them silently.
+3. Review by reading; CI runs the tests, lint, and type checks. Flag any
+   unapproved global config edits, ESLint `ignores`, or `eslint-disable` suppressions — never add or approve them silently.
 
 ## 2. Apply owner guides with evidence
 
@@ -30,14 +28,12 @@ Follow the narrowest canonical owner guide instead of duplicating its rules here
 
 | Review surface | Contract |
 |---|---|
-| Frontend structure and composition | [frontend architecture](../../../scripts/architecture/frontend.ts), [frontend scaffolds](../../../scripts/scaffold/frontend/index.ts) (`npm run scaffold:frontend -- --help`), and [ESLint rules](../../../eslint.config.js) |
+| Frontend structure and composition | [Frontend routing](../../../docs/frontend/README.md) and the affected component's guide, [frontend architecture](../../../scripts/architecture/frontend.ts), [frontend scaffolds](../../../scripts/scaffold/frontend/index.ts) (`npm run scaffold:frontend -- --help`), and [ESLint rules](../../../eslint.config.js) |
 | Backend behavior and layers | [Backend routing](../../../docs/backend/README.md) and the affected service/policy/data/API guide |
-| Naming, expressions, spacing, SQL | [Code Readability](../../../docs/coding-standards/readability.md) |
-| Boundary types and data shapes | [TypeScript Contracts](../../../docs/coding-standards/typescript-contracts.md) |
-| Function contracts and comments | [Code Documentation](../../../docs/coding-standards/documentation.md) |
-| Runnable scripts and helpers | [Script Structure](../../../docs/coding-standards/scripts.md) |
-| Tests and evidence reuse | [Testing](../../../docs/local-development/workflows/testing.md#test-ownership) |
-| Workflow or CI behavior | Affected [workflow guide](../../../docs/local-development/workflows/README.md) |
+| Types and data shapes | [Define the Contract](../../../docs/backend/02-contracts.md) |
+| Runnable scripts and helpers | The closest existing script in `scripts/` |
+| Tests | The test section of the affected layer's [frontend](../../../docs/frontend/README.md) or [backend](../../../docs/backend/README.md) guide |
+| CI behavior | [ci.yml](../../../.github/workflows/ci.yml) |
 
 Review every changed file in full (including unchanged functions, helpers, and
 tests) per [AGENTS.md](../../../AGENTS.md#canonical-documentation). Record a
@@ -56,7 +52,7 @@ canonical rule.
 Trace the changed behavior across affected callers and contracts (success,
 empty, loading, error, permission, cancellation, concurrency, cleanup paths as
 applicable). Review tests in changed files against
-[Test Ownership](../../../docs/local-development/workflows/testing.md#test-ownership)
+the affected layer's guide
 for redundant, misplaced, or implementation-coupled coverage.
 
 ## 4. Report and hand off
@@ -64,8 +60,8 @@ for redundant, misplaced, or implementation-coupled coverage.
 Lead with findings ordered by severity (file/line, violated rule or behavior,
 impact, smallest correction). Separate confirmed defects, optional suggestions,
 and genuine guidance gaps. Include branch, base, concern ID, pattern
-comparison, acceptance status, verification commands/fingerprint, and any
-unverified boundaries. Say "no findings" only for inspected scope.
+comparison, acceptance status, fingerprint, and anything only CI can confirm.
+Say "no findings" only for inspected scope.
 
 Stop here. Return clean evidence to the caller; enter
 [04-ship-changes](../04-ship-changes/SKILL.md) only with explicit user approval.

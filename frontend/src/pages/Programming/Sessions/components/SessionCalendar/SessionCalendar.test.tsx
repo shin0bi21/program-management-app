@@ -2,12 +2,13 @@ import type { ComponentProps } from 'react';
 import { act, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { makeCycle } from '../../../../../tests/factories/cycle';
+import { makeProgram } from '../../../../../tests/factories/program';
 import { makeProgramSession } from '../../../../../tests/factories/session';
 import { buildDayPeriod } from '../../../../../common/components/TimelineCalendar/utils/periods';
 import type { TimelineCalendarProps } from '../../../../../common/components/TimelineCalendar/types';
 import type { DateRange } from '../../../../../common/utils/dateRange';
 import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
-import type { CycleReference } from '../../../../../../../backend/src/common/referenceData/cycles/contracts/cycleReferenceData.schemas';
 import type { Session, SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import { getSessionCalendarData } from './api/sessionCalendar.api';
 import SessionCalendar from './SessionCalendar';
@@ -22,14 +23,9 @@ vi.mock('../../../../../common/components/TimelineCalendar/TimelineCalendar', ()
 }));
 vi.mock('./api/sessionCalendar.api', () => ({ getSessionCalendarData: vi.fn() }));
 
-const programs: Program[] = [
-  { id: 'program-1', title: 'Future Ready', enrollmentRequired: true, minAge: null, maxAge: null, defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', description: null, categoryIds: ['session', 'planning_prep'], type: 'youth' },
-  { id: 'program-2', title: 'Job Readiness', enrollmentRequired: false, minAge: null, maxAge: null, defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30', description: null, categoryIds: ['session', 'planning_prep'], type: 'youth' },
-];
+const programs = [makeProgram(), makeProgram({ id: 'program-2', title: 'Job Readiness' })];
 const session = makeProgramSession();
-const cycles: CycleReference[] = [
-  { id: 'cycle-1', title: 'Summer', startsOn: '2026-08-01', endsOn: '2026-08-20', status: 'active' },
-];
+const cycles = [makeCycle({ startsOn: '2026-08-01', endsOn: '2026-08-20' })];
 const period = buildDayPeriod('2026-08-10');
 const defaultFilters: SessionFilters = {
   programIds: [],

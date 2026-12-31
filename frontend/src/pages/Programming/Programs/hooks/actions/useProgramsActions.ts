@@ -80,7 +80,5 @@ export default function useProgramsActions({
     editProgram,
     manageProgramCycles,
     manageEnrollments,
-    saveProgram,
-    saveProgramCycles,
   };
 }

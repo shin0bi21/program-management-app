@@ -1,7 +1,7 @@
 import { Temporal } from 'temporal-polyfill';
 import Button from '../../../../../../common/components/Button/Button';
 import { formatShortDateRange, getDate } from '../../../../../../common/utils/date';
-import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
+import Dashboard from '../../../../../../common/components/Dashboard/Dashboard';
 import useOpenModal from '../../../../../../common/components/Modal/hooks/useOpenModal';
 import Modal, { type ModalContentProps } from '../../../../../../common/components/Modal/Modal';
 import type { StaffReference } from '../../../../../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';

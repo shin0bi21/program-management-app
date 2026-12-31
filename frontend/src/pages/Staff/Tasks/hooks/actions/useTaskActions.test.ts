@@ -94,6 +94,24 @@ describe('useTaskActions', () => {
     expect(returnedTask).toEqual(moved);
   });
 
+  it('removes the row and notifies the page after a confirmed delete', async () => {
+    vi.mocked(deleteTask).mockResolvedValue();
+    const rendered = renderActions();
+
+    act(() => {
+      rendered.result.current.edit(task);
+      rendered.result.current.delete(task);
+    });
+    expect(openModal).toHaveBeenLastCalledWith(ConfirmModal, expect.objectContaining({ title: 'Delete Task' }));
+
+    await act(async () => (openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>).onConfirm());
+
+    expect(deleteTask).toHaveBeenCalledWith('task-1');
+    expect(rendered.calendar.remove).toHaveBeenCalledWith(task);
+    expect(rendered.onTaskRemoved).toHaveBeenCalledWith('task-1');
+    expect(readTable(rendered.client, tableKey)).toEqual({ rows: [], reloading: false });
+  });
+
   it('reports focused action errors without synchronizing stale data', async () => {
     vi.mocked(setTask).mockRejectedValue(new Error('offline'));
     const rendered = renderActions();
@@ -111,24 +129,6 @@ describe('useTaskActions', () => {
     expect(rendered.onTaskSynced).not.toHaveBeenCalled();
     expect(returnedTask).toBeNull();
     expect(readTable(rendered.client, tableKey)).toEqual({ rows: [task], reloading: false });
-  });
-
-  it('removes the row and notifies the page after a confirmed delete', async () => {
-    vi.mocked(deleteTask).mockResolvedValue();
-    const rendered = renderActions();
-
-    act(() => {
-      rendered.result.current.edit(task);
-      rendered.result.current.delete(task);
-    });
-    expect(openModal).toHaveBeenLastCalledWith(ConfirmModal, expect.objectContaining({ title: 'Delete Task' }));
-
-    await act(async () => (openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>).onConfirm());
-
-    expect(deleteTask).toHaveBeenCalledWith('task-1');
-    expect(rendered.calendar.remove).toHaveBeenCalledWith(task);
-    expect(rendered.onTaskRemoved).toHaveBeenCalledWith('task-1');
-    expect(readTable(rendered.client, tableKey)).toEqual({ rows: [], reloading: false });
   });
 
   it('does not reconcile failed status or deletion actions', async () => {

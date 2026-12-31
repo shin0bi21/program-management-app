@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getProgramCycleAssignments } from '../../../Programming/Programs/api/programCycleAssignments.api';
 import SignUpLeadModal from './SignUpLeadModal';
+import { makeProgramCycle } from '../../../../tests/factories/programCycle';
 import { makeLead } from '../../../../tests/factories/lead';
 import { renderOpenModal } from '../../../../tests/queryClientTestUtils';
 
@@ -14,20 +15,7 @@ vi.mock('../../../Programming/Programs/api/programCycleAssignments.api', () => (
 
 const lead = makeLead();
 
-const programCycle = {
-  programId: 'program-1',
-  program: 'Future Ready',
-  enrollmentRequired: true,
-  minAge: 12,
-  maxAge: 15,
-  cycleId: 'cycle-summer-2026',
-  cycle: 'Summer 2026',
-  startsOn: '2026-06-30',
-  endsOn: '2026-08-31',
-  status: 'active' as const,
-  enrolledCount: 10,
-  uniqueAttendeeCount: 0,
-};
+const programCycle = makeProgramCycle({ program: 'Future Ready' });
 
 describe('SignUpLeadModal', () => {
   beforeEach(() => {

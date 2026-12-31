@@ -17,17 +17,16 @@ export default function useLeadTableData(
   sorting: TableSortState<LeadSortKey>,
   enabled = true,
 ) {
-  const [{ id: key, desc }] = sorting;
+  const [{ id: sort, desc }] = sorting;
   const direction = desc ? 'desc' : 'asc';
 
   return useInfiniteListQuery<Lead>({
     enabled,
-    ordering: { direction, getValue: lead => getLeadSortValue(lead, key) },
+    ordering: { direction, getValue: lead => getLeadSortValue(lead, sort) },
     queryKey: [...queryKey, filters, sorting],
     queryFn: ({ signal, pageParam }) => getLeadTableData(
-      filters,
+      { ...filters, sort, direction, cursor: pageParam ?? undefined },
       { signal },
-      { key, direction, cursor: pageParam },
     ),
     errorMessage: 'Could not load leads',
   });

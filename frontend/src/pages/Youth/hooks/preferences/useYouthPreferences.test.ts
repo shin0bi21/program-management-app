@@ -1,8 +1,8 @@
 import { renderHook as renderHookBase, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CycleReference } from '../../../../../../backend/src/common/referenceData/cycles/contracts/cycleReferenceData.schemas';
 import type { ProgramReference } from '../../../../../../backend/src/common/referenceData/programs/contracts/programReferenceData.schemas';
 import useYouthPreferences from './useYouthPreferences';
+import { makeCycle } from '../../../../tests/factories/cycle';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
 
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
@@ -20,9 +20,7 @@ const renderHook: typeof renderHookBase = (callback, options) => renderHookBase(
 });
 
 const programs: ProgramReference[] = [{ id: 'program-1', title: 'Soft Skills' }];
-const cycles: CycleReference[] = [{
-  id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active',
-}];
+const cycles = [makeCycle()];
 const schools = [{ id: 'school-1', name: 'Central School' }, { id: 'school-2', name: 'West School' }];
 const references = {
   programData: { data: programs, isLoading: false, error: null },

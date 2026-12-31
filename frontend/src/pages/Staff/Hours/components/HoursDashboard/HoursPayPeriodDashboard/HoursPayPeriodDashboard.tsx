@@ -1,6 +1,6 @@
 import type { StaffReference } from '../../../../../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';
 import { formatShortDateRange } from '../../../../../../common/utils/date';
-import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
+import Dashboard from '../../../../../../common/components/Dashboard/Dashboard';
 import HoursBreakdownAction from '../HoursBreakdownAction/HoursBreakdownAction';
 import useHoursPayPeriodData from './hooks/useHoursPayPeriodData';
 import '../HoursDashboard.css';

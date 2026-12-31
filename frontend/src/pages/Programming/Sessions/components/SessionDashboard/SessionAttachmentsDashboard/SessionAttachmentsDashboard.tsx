@@ -1,6 +1,6 @@
 import Button from '../../../../../../common/components/Button/Button';
 import ConfirmModal from '../../../../../../common/components/ConfirmModal/ConfirmModal';
-import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
+import Dashboard from '../../../../../../common/components/Dashboard/Dashboard';
 import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import type { SessionAttachment } from '../../../../../../../../backend/src/features/programming/sessions/attachments/contracts/sessionAttachments.schemas';
 import SessionAttachmentModal from './SessionAttachmentModal/SessionAttachmentModal';

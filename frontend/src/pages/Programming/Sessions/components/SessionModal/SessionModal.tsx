@@ -1,6 +1,7 @@
 import type { Session, SessionReferenceData, SetSessionInput } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import FloatingSelect from '../../../../../common/components/FloatingSelect/FloatingSelect';
 import FormField from '../../../../../common/components/FormField/FormField';
+import LoadingSpinner from '../../../../../common/components/LoadingSpinner/LoadingSpinner';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import MessageOverlay from '../../../../../common/components/MessageOverlay/MessageOverlay';
 import { useSessionSchedulingReferences } from '../../hooks/data/useSessionReferenceData';
@@ -28,7 +29,7 @@ function SessionContent(props: ModalContentProps<SessionModalProps, SetSessionIn
     message: 'Could not load Sessions reference data.',
     action: { label: 'Retry', onClick: references.refetch },
   }]} />;
-  if (!references.data) return <p role="status">Loading session options…</p>;
+  if (!references.data) return <LoadingSpinner label="Loading session options…" />;
 
   return <SessionForm {...props} data={{ session: props.data.session, context: props.data.context, ...references.data }} />;
 }

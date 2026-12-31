@@ -17,17 +17,16 @@ export default function useSessionTableData(
   sorting: TableSortState<SessionSortKey>,
   enabled = true,
 ) {
-  const [{ id: key, desc }] = sorting;
+  const [{ id: sort, desc }] = sorting;
   const direction = desc ? 'desc' : 'asc';
 
   return useInfiniteListQuery<Session>({
     enabled,
-    ordering: { direction, getValue: session => getSessionSortValue(session, key) },
+    ordering: { direction, getValue: session => getSessionSortValue(session, sort) },
     queryKey: [...queryKey, filters, sorting],
     queryFn: ({ signal, pageParam }) => getSessionTableData(
-      filters,
+      { ...filters, sort, direction, cursor: pageParam ?? undefined },
       { signal },
-      { key, direction, cursor: pageParam },
     ),
     errorMessage: 'Could not load sessions',
   });

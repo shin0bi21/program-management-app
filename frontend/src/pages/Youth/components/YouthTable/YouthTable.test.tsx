@@ -37,9 +37,8 @@ describe('YouthTable', () => {
 
     expect(await screen.findByRole('row', { name: /Jamie Test/ })).toBeInTheDocument();
     expect(getYouthTableData).toHaveBeenCalledExactlyOnceWith(
-      filters,
+      { ...filters, sort: 'firstName', direction: 'desc' },
       { signal: expect.any(AbortSignal) },
-      { key: 'firstName', direction: 'desc', cursor: null },
     );
   });
 

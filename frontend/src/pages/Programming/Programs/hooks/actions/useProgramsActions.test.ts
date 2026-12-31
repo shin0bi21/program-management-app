@@ -2,29 +2,22 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setProgram, setProgramCycles } from '../../api/programs.api';
+import { makeProgram } from '../../../../../tests/factories/program';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { readTable, seedTableRows } from '../../../../../tests/tableTestUtils';
-import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
+import ProgramCyclesModal, { type ProgramCyclesModalProps } from '../../components/ProgramCyclesModal/ProgramCyclesModal';
+import ProgramModal, { type ProgramModalProps } from '../../components/ProgramModal/ProgramModal';
 import useProgramsActions from './useProgramsActions';
+
+const openModal = vi.hoisted(() => vi.fn());
+vi.mock('../../../../../common/components/Modal/hooks/useOpenModal', () => ({ default: () => openModal }));
 
 vi.mock('../../api/programs.api', () => ({
   setProgram: vi.fn(),
   setProgramCycles: vi.fn(),
 }));
 
-const program: Program = {
-  id: 'program-1',
-  title: 'Alpha',
-  description: null,
-  enrollmentRequired: true,
-  minAge: 12,
-  maxAge: 15,
-  defaultDayOfWeek: 'tuesday',
-  defaultStartTime: '17:00',
-  defaultEndTime: '19:30',
-  categoryIds: ['session', 'planning_prep'],
-  type: 'youth',
-};
+const program = makeProgram({ title: 'Alpha' });
 const programInput = {
   title: 'Alpha', description: null, enrollmentRequired: true,
   defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null, categoryIds: ['session' as const, 'planning_prep' as const],
@@ -44,7 +37,9 @@ describe('useProgramsActions', () => {
       programTableQueryKey: tableKey, onProgramSynced,
     }), { wrapper: createQueryClientWrapper(client) });
 
-    await act(() => result.current.saveProgram(programInput));
+    act(() => result.current.addProgram());
+    expect(openModal).toHaveBeenLastCalledWith(ProgramModal, expect.any(Object));
+    await act(() => (openModal.mock.lastCall?.[1] as ProgramModalProps).onSave(programInput));
 
     expect(setProgram).toHaveBeenCalledWith(programInput, undefined);
     expect(readTable(client, tableKey)).toEqual({ rows: [], reloading: true });
@@ -63,7 +58,9 @@ describe('useProgramsActions', () => {
       programTableQueryKey: tableKey, onProgramSynced,
     }), { wrapper: createQueryClientWrapper(client) });
 
-    await act(() => result.current.saveProgram(programInput, program));
+    act(() => result.current.editProgram(program));
+    expect(openModal).toHaveBeenLastCalledWith(ProgramModal, expect.objectContaining({ program }));
+    await act(() => (openModal.mock.lastCall?.[1] as ProgramModalProps).onSave(programInput, program));
 
     expect(setProgram).toHaveBeenCalledWith(programInput, program.id);
     expect(onProgramSynced).toHaveBeenCalledWith(saved);
@@ -78,7 +75,9 @@ describe('useProgramsActions', () => {
       programTableQueryKey: ['programs', 'table'], onProgramSynced: vi.fn(),
     }), { wrapper: createQueryClientWrapper(client) });
 
-    await act(() => result.current.saveProgramCycles(program, ['cycle-2']));
+    act(() => result.current.manageProgramCycles(program));
+    expect(openModal).toHaveBeenLastCalledWith(ProgramCyclesModal, expect.objectContaining({ program }));
+    await act(() => (openModal.mock.lastCall?.[1] as ProgramCyclesModalProps).onSave(program, ['cycle-2']));
 
     expect(setProgramCycles).toHaveBeenCalledWith(program.id, ['cycle-2']);
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([

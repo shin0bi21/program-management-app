@@ -33,8 +33,8 @@ describe('ProgramTable', () => {
 
     expect(await screen.findByText('Operations')).toBeInTheDocument();
     expect(getProgramTableData).toHaveBeenCalledExactlyOnceWith(
+      { sort: 'title', direction: 'desc' },
       { signal: expect.any(AbortSignal) },
-      { key: 'title', direction: 'desc', cursor: null },
     );
   });
 

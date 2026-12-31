@@ -9,6 +9,7 @@ import {
   getStaffReferences,
 } from '../../../common/features/referenceData/api/referenceData.api';
 import { getPreference, setPreference } from '../../../common/features/Preferences/account/api/preferences.api';
+import { makeCycle } from '../../../tests/factories/cycle';
 import { makeStaffReference } from '../../../tests/factories/staff';
 import { makeTask } from '../../../tests/factories/task';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
@@ -81,9 +82,9 @@ describe('Tasks', () => {
     localStorage.setItem(`device-preferences:v1:${staffMember.id}:view:task-preferences`, JSON.stringify({ view: 'table' }));
     vi.mocked(getPreference).mockImplementation(async () => preferenceState.value);
     vi.mocked(setPreference).mockImplementation(async (_key, value) => value);
-    vi.mocked(getCycleReferences).mockResolvedValue([{
-      id: 'cycle-1', title: 'Long cycle', startsOn: '2025-01-01', endsOn: '2027-12-31', status: 'active',
-    }]);
+    vi.mocked(getCycleReferences).mockResolvedValue([
+      makeCycle({ startsOn: '2025-01-01', endsOn: '2027-12-31' }),
+    ]);
     vi.mocked(getStaffReferences).mockResolvedValue([staffMember]);
     vi.mocked(getProgramReferences).mockResolvedValue([]);
     vi.mocked(getTaskReferenceData).mockResolvedValue({

@@ -36,9 +36,8 @@ describe('UserTable', () => {
 
     expect(await screen.findByText('Alice Admin')).toBeInTheDocument();
     expect(getUserTableData).toHaveBeenCalledExactlyOnceWith(
-      filters,
+      { ...filters, sort: 'name', direction: 'desc' },
       { signal: expect.any(AbortSignal) },
-      { key: 'name', direction: 'desc', cursor: null },
     );
   });
 

@@ -205,7 +205,7 @@ for (const width of [390, 1280]) {
     const area = component.getByRole('region', { name: 'Loading table area' });
     const container = area.locator('.table-container');
     const table = area.getByRole('table', { name: 'Loading example' });
-    const spinner = table.getByRole('status', { name: 'Loading rows' });
+    const spinner = table.getByRole('status');
     await expect(table.getByRole('columnheader', { name: 'Name' })).toBeVisible();
     await expect(spinner).toBeVisible();
     await expect(table).toHaveAttribute('aria-busy', 'true');
@@ -213,7 +213,7 @@ for (const width of [390, 1280]) {
     const areaBox = await area.boundingBox();
     const containerBox = await container.boundingBox();
     const bodyBox = await table.locator('tbody').boundingBox();
-    const spinnerBox = await spinner.locator('.loading-spinner').boundingBox();
+    const spinnerBox = await spinner.boundingBox();
     if (!areaBox || !containerBox || !bodyBox || !spinnerBox) throw new Error('Table geometry unavailable');
     expect(Math.abs(areaBox.height - containerBox.height)).toBeLessThanOrEqual(2);
     expect(Math.abs(spinnerBox.y + spinnerBox.height / 2 - bodyBox.y - bodyBox.height / 2)).toBeLessThanOrEqual(2);

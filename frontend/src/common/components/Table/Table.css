@@ -298,11 +298,8 @@
 }
 
 .table-refresh-status {
-  align-items: center;
   background: var(--color-white);
-  display: flex;
   inset: 2.75rem 0 0;
-  justify-content: center;
   cursor: wait;
   pointer-events: auto;
   position: absolute;
@@ -316,13 +313,6 @@
 
 .table.loading thead {
   height: 1px;
-}
-
-.table-loading-status {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-body);
 }
 
 .table th:not(:last-child),

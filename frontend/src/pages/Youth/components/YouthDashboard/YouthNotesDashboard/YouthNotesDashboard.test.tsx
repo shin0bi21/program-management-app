@@ -55,7 +55,7 @@ describe('YouthNotesDashboard', () => {
     api.getYouthProfileNotes.mockResolvedValue([]);
     render(<YouthNotesDashboard youth={youth} canWrite />);
 
-    expect(screen.getByRole('status', { name: 'Loading profile notes…' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading profile notes…');
     expect(await screen.findByText('No profile notes recorded.')).toBeInTheDocument();
     expect(api.getYouthProfileNotes).toHaveBeenCalledWith(youth.id, { signal: expect.any(AbortSignal) });
   });

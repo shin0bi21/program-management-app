@@ -75,7 +75,7 @@ describe('SessionAttachmentsDashboard', () => {
   it('shows loading, then the empty message', async () => {
     renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite />);
 
-    expect(screen.getByRole('status', { name: 'Loading attachments…' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading attachments…');
     expect(await screen.findByText('No attachments.')).toBeInTheDocument();
   });
 

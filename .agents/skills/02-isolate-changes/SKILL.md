@@ -19,8 +19,8 @@ clean diff.
 3. Assign each changed file or hunk to the fewest standalone concerns (keeping
    behavior, tests, migrations, and contract docs together). Flag shared-file
    hunks, dependencies, generated files, and unrelated work explicitly.
-4. Record the safest shipping order, acceptance scope, authoritative tests,
-   reusable evidence, and any existing issue/branch identifiers.
+4. Record the safest shipping order, acceptance scope, and any existing
+   issue/branch identifiers.
 
 ## 2. Isolate stashes (multi-concern or requested splits only)
 
@@ -46,7 +46,7 @@ alone on its branch. When isolating multiple concerns:
 
 ## 4. Hand off
 
-Return the isolated branch, issue number, concern map, dependencies, test
-plan/evidence, stash IDs (if created), retained edits, and current
-fingerprint. Stop here for `03-review-changes` — do not commit or ship without
-explicit user approval.
+Return the isolated branch, issue number, concern map, dependencies, stash IDs
+(if created), retained edits, and current fingerprint.
+Stop here for `03-review-changes` — do not commit or ship without explicit user
+approval.

@@ -47,7 +47,7 @@ describe('LeadNotesDashboard', () => {
 
     rerender(<LeadNotesDashboard lead={{ ...lead, id: 'lead-2' }} canWrite />);
 
-    expect(screen.getByRole('status', { name: 'Loading follow-up notes…' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading follow-up notes…');
     expect(screen.queryByRole('button', { name: 'View follow-up note' })).not.toBeInTheDocument();
     expect(screen.queryByText('No follow-up notes recorded.')).not.toBeInTheDocument();
 

@@ -1,21 +1,17 @@
-# 4. Expose the Route
+# 5. Expose the Route
 
 The service works. Now add the routes that let the frontend call it. A route
 checks who is calling, validates what they sent, and hands the request to one
 service function.
 
-This guide walks you through choosing the URL, adding each route, and registering
-it. The scaffold already created a route stub that registers the feature's
-capabilities and names the Tasks routes to build it like.
+## Scaffold
 
-:::note[Common patterns]
-This guide covers the common patterns: read, write, and upload routes. Your
-feature may need something outside them. When it does, start from the closest
-pattern here and keep its rules, and check with the team before adding a new
-one.
-:::
+The `feature` command already created a route stub, which registers the feature's
+capabilities and names the Tasks routes to build it like, and its test file.
 
-## Step 1: Choose the Method and Path
+## Implement
+
+### Step 1: Choose the Method and Path
 
 Match each service function to a route:
 
@@ -37,7 +33,7 @@ Match each service function to a route:
   sending it twice has the same result.
 - In nested paths, name the parameter after its record, such as `/:programId`.
 
-## Step 2: Add the Route
+### Step 2: Add the Route
 
 Every route runs through the same stages, in this order:
 
@@ -69,19 +65,19 @@ const taskRoutes: FastifyPluginAsyncZod = async app => {
 - Public routes, such as the homepage, leave out `authenticate` but keep a rate
   limit.
 
-**Paths that start with `/:programId` or `/:sessionId`** also check that the user
-can reach that record, with its guard as their `preHandler`:
+**When the path starts with a program or session,** check that the user can reach
+that record before the handler runs. Pass its guard as the `preHandler`:
 
 ```ts
 app.put('/:programId/cycles/:cycleId/enrollments', { preValidation: write, preHandler: programAccessRouteGuard, schema }, handler);
 ```
 
 **Upload routes** call `readUpload(request, schema.body)` from
-`common/http/fileUpload.ts` in the handler. It reads the multipart `file` field, rejects files over 15 MB, and
-validates the other form fields. Create the upload with a multipart `POST` and
+`common/http/fileUpload.ts` in the handler. It reads the multipart `file` field,
+rejects files over 15 MB, and validates the other form fields. Create the upload with a multipart `POST` and
 edit its details with a JSON `PUT`, as `homepage.routes.ts` does.
 
-## Step 3: Register the Routes
+### Step 3: Register the Routes
 
 1. **A new feature:** register its route plugin in `backend/src/app.ts` with its
    URL prefix, such as `/api/budgets`.
@@ -90,3 +86,25 @@ edit its details with a JSON `PUT`, as `homepage.routes.ts` does.
 
 To find an existing route, look up its prefix in `app.ts` and follow the
 registrations down to the method and path.
+
+## Lint
+
+- `preValidation` checks sign-in before permission, and ends with a rate limit.
+- Every route has a schema, except `DELETE`.
+- A `DELETE` returns 204 with no body.
+
+## Test
+
+Build the app with `buildApp()` and send requests with `app.inject()`, in
+`<feature>.routes.test.ts` beside the routes.
+
+| Stage | Check |
+|---|---|
+| Permission | A user without it is rejected |
+| Validation | A malformed ID and an invalid body are rejected |
+| Guard | One request each guard should reject |
+| Response | The status code and body |
+
+The auth route tests already check that every route rejects signed-out users.
+
+**Example:** [task.routes.test.ts](../../backend/src/features/staff/tasks/common/routes/task.routes.test.ts)

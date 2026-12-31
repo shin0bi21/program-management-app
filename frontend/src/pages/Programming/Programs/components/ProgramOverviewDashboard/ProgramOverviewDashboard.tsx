@@ -1,5 +1,5 @@
 import Button from '../../../../../common/components/Button/Button';
-import { Dashboard } from '../../../../../common/components/Dashboard/Dashboard';
+import Dashboard from '../../../../../common/components/Dashboard/Dashboard';
 import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import type { ProgramTableRow } from '../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
 import ProgramAttendanceModal from '../ProgramAttendanceModal/ProgramAttendanceModal';

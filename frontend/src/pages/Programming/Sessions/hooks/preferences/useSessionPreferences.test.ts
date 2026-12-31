@@ -1,7 +1,8 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { CycleReference } from '../../../../../../../backend/src/common/referenceData/cycles/contracts/cycleReferenceData.schemas';
+import { makeCycle } from '../../../../../tests/factories/cycle';
+import { makeProgram } from '../../../../../tests/factories/program';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import type { SessionReferenceData } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import useSessionPreferences from './useSessionPreferences';
@@ -10,14 +11,10 @@ const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference:
 vi.mock('../../../../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);
 vi.mock('../../../../../auth/session', () => ({ useAuth: () => ({ user: { id: 'user-1' } }) }));
 
-const programs: SessionReferenceData['programs'] = [{
-  id: 'program-1', title: 'Soft Skills', description: null, defaultDayOfWeek: 'tuesday',
-  defaultStartTime: '17:00', defaultEndTime: '19:30', nextSessionDate: '2026-07-28', type: 'youth',
-  enrollmentRequired: true, minAge: 12, maxAge: 15, categoryIds: ['session', 'planning_prep'],
-}];
-const cycles: CycleReference[] = [
-  { id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active' },
-  { id: 'cycle-2', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2026-12-01', status: 'upcoming' },
+const programs = [{ ...makeProgram(), nextSessionDate: '2026-07-28' }];
+const cycles = [
+  makeCycle(),
+  makeCycle({ id: 'cycle-2', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2026-12-01', status: 'upcoming' }),
 ];
 const sessionTypes: SessionReferenceData['sessionTypes'] = [{ id: 'Regular', name: 'Regular' }];
 const statuses: SessionReferenceData['statuses'] = [

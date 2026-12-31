@@ -17,18 +17,20 @@ export default function useUserTableData(
   sorting: TableSortState<AccountSortKey>,
   enabled = true,
 ) {
-  const [{ id: key, desc }] = sorting;
+  const [{ id: sort, desc }] = sorting;
   const direction = desc ? 'desc' : 'asc';
 
   return useInfiniteListQuery<Account>({
     enabled,
     ordering: {
       direction,
-      getValue: account => getUserSortValue(account, key),
+      getValue: account => getUserSortValue(account, sort),
     },
     queryKey: [...queryKey, filters, sorting],
-    queryFn: ({ signal, pageParam }) =>
-      getUserTableData(filters, { signal }, { key, direction, cursor: pageParam }),
+    queryFn: ({ signal, pageParam }) => getUserTableData(
+      { ...filters, sort, direction, cursor: pageParam ?? undefined },
+      { signal },
+    ),
     errorMessage: 'Could not load accounts',
   });
 }

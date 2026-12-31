@@ -39,9 +39,8 @@ describe('TaskTable', () => {
 
     expect(await screen.findByText('Prepare workshop')).toBeInTheDocument();
     expect(getTaskTableData).toHaveBeenCalledExactlyOnceWith(
-      filters,
+      { ...filters, sort: 'dueDate', direction: 'desc' },
       { signal: expect.any(AbortSignal) },
-      { key: 'dueDate', direction: 'desc', cursor: null },
     );
   });
 

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { Dashboard } from './Dashboard';
+import Dashboard from './Dashboard';
 
 describe('Dashboard', () => {
   it('keeps the dashboard and header mounted while only its data region loads', () => {
@@ -8,7 +8,7 @@ describe('Dashboard', () => {
     const heading = screen.getByRole('heading', { name: 'Notes' });
     const dashboard = heading.closest('article');
 
-    expect(screen.getByRole('status', { name: 'Loading notes…' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading notes…');
     expect(dashboard).toHaveAttribute('aria-busy', 'true');
     expect(screen.queryByText('Old record notes')).not.toBeInTheDocument();
 
@@ -38,7 +38,7 @@ describe('Dashboard', () => {
     >Hours unavailable</Dashboard>);
 
     expect(screen.getByRole('article', { name: 'Hours summary' })).toHaveAttribute('aria-busy', 'true');
-    expect(screen.getByRole('status', { name: 'Loading hours summary…' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading hours summary…');
     expect(screen.queryByText('Cycle')).not.toBeInTheDocument();
     expect(screen.queryByText('Hours')).not.toBeInTheDocument();
     expect(screen.queryByText('Summer')).not.toBeInTheDocument();

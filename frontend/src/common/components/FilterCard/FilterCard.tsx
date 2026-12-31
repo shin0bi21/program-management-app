@@ -66,11 +66,7 @@ export default function FilterCard({ categories, values, loading = false, onAppl
 
   let menuContent;
   if (loading) {
-    menuContent = (
-      <div className="filter-card-loading" role="status">
-        <LoadingSpinner size="sm" label="Loading…" />
-      </div>
-    );
+    menuContent = <LoadingSpinner />;
   } else if (activeCategory) {
     menuContent = (
       <FilterCategoryCard
