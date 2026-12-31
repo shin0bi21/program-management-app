@@ -1,6 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
 
-import Button from '../../../../../../common/components/Button/Button';
 import Dashboard from '../../../../../../common/components/Dashboard/Dashboard';
 import useOpenModal from '../../../../../../common/components/Modal/hooks/useOpenModal';
 import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
@@ -29,6 +28,10 @@ export default function SessionAttendanceDashboard({
   const query = useSessionRoster(session?.id, queryKey);
   const summary = session && query.data ? getAttendanceSummary(query.data, session.enrollmentRequired) : null;
 
+  let emptyMessage: string | undefined;
+  if (!session) emptyMessage = 'Select a session to view attendance.';
+  else if (!summary) emptyMessage = 'No attendance.';
+
   /** Opens the attendance editor with the loaded roster. */
   function openAttendance() {
     if (!session || !query.data) return;
@@ -46,17 +49,15 @@ export default function SessionAttendanceDashboard({
     loading={query.isLoading}
     loadingLabel="Loading attendance…"
     error={{ message: 'Session attendance unavailable', cause: query.error, retry: query.refetch }}
-    emptyMessage={session ? 'No attendance.' : 'Select a session to view attendance.'}
-    action={canWrite ? <Button
-      size="sm"
-      variant="secondary"
-      disabled={!session || !query.data || query.isLoading || Boolean(query.error)}
-      aria-label="Manage attendance"
-      onClick={openAttendance}
-    >Manage</Button> : undefined}
-  >
-    {summary ? <p>{summary}</p> : undefined}
-  </Dashboard>;
+    emptyMessage={emptyMessage}
+    details={[{ label: 'Attendance', value: summary }]}
+    actions={[canWrite && {
+      label: 'Manage',
+      ariaLabel: 'Manage attendance',
+      disabled: !session || !query.data || query.isLoading || Boolean(query.error),
+      onClick: openAttendance,
+    }]}
+  />;
 }
 
 /**

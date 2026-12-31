@@ -67,7 +67,7 @@ const WIDGETS = {
     reference: 'frontend/src/pages/Programming/Programs/components/ProgramOverviewDashboard',
     typed: false,
     stubs: (prefix, camelPrefix) => [
-      { path: `${prefix}Dashboard.tsx`, name: `${prefix}Dashboard`, summary: 'Shows more about the selected record.', reference: 'ProgramOverviewDashboard.tsx' },
+      { path: `${prefix}Dashboard.tsx`, name: `${prefix}Dashboard`, summary: 'Sums up the selected record.', reference: 'ProgramOverviewDashboard.tsx' },
       { path: `api/${camelPrefix}.api.ts`, name: `get${prefix}`, summary: "Loads the selected record's details.", reference: 'api/programOverview.api.ts' },
       { path: `hooks/use${prefix}Data.ts`, name: `use${prefix}Data`, summary: 'Loads the details once a record is selected.', reference: 'hooks/useProgramOverviewData.ts' },
     ],

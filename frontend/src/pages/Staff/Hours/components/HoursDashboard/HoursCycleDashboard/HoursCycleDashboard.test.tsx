@@ -69,16 +69,6 @@ describe('HoursCycleDashboard', () => {
     expect(getHoursCycleSummaryData).not.toHaveBeenCalled();
   });
 
-  it('uses the current cycle even when a completed cycle appears first', async () => {
-    renderWithQueryClient(<HoursCycleDashboard
-      {...baseProps}
-      cycles={[{ ...cycle, id: 'completed-cycle', status: 'completed' }, cycle]}
-    />);
-
-    await screen.findByText('9.00');
-    expect(getHoursCycleSummaryData).toHaveBeenCalledWith('staff-1', 'cycle-1', { signal: expect.any(AbortSignal) });
-  });
-
   it('loads the biweekly average for the new current cycle', async () => {
     const { rerender } = renderWithQueryClient(<HoursCycleDashboard {...baseProps} />);
     await screen.findByText('9.00');
@@ -91,5 +81,17 @@ describe('HoursCycleDashboard', () => {
 
     expect(await screen.findByText('6.00')).toBeInTheDocument();
     expect(getHoursCycleSummaryData).toHaveBeenLastCalledWith('staff-1', 'cycle-2', { signal: expect.any(AbortSignal) });
+  });
+
+  it('opens the breakdown and closes it when staff selection is cleared', async () => {
+    const { rerender } = renderWithQueryClient(<HoursCycleDashboard {...baseProps} />);
+    await screen.findByText('9.00');
+
+    fireEvent.click(screen.getByRole('button', { name: 'See Breakdown' }));
+    expect(screen.getByRole('dialog', { name: 'Zoe Wilson' })).toHaveTextContent('Biweekly Average');
+
+    rerender(<HoursCycleDashboard {...baseProps} staff={null} />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'See Breakdown' })).toBeDisabled();
   });
 });

@@ -79,7 +79,7 @@ describe('Leads', () => {
     renderPage();
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
 
-    expect(screen.getByText('No intake information recorded.')).toBeInTheDocument();
+    expect(screen.getByText('Not provided')).toBeInTheDocument();
     expect(await screen.findByText('No follow-up notes recorded.')).toBeInTheDocument();
   });
 });

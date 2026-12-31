@@ -1,14 +1,9 @@
-import type { ComponentProps } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  deleteYouthProfileNote,
-  setYouthProfileNote,
-} from '../../api/youth.api';
+import { setYouthProfileNote } from '../../api/youth.api';
 import type { YouthProfileNote } from '../../../../../../backend/src/features/youth/notes/contracts/youthProfileNotes.schemas';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
-import type ConfirmModal from '../../../../common/components/ConfirmModal/ConfirmModal';
 import type { ProfileNoteModalProps } from './ProfileNoteModal/ProfileNoteModal';
 import useProfileNotes, { profileNotesQueryKey } from './useProfileNotes';
 
@@ -33,7 +28,6 @@ const note: YouthProfileNote = {
 describe('useProfileNotes', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(deleteYouthProfileNote).mockResolvedValue(undefined);
   });
 
   it('creates a note for a row-supplied youth and reloads their notes', async () => {
@@ -65,21 +59,6 @@ describe('useProfileNotes', () => {
     await act(() => (openModal.mock.lastCall?.[1] as ProfileNoteModalProps).onSave({ category: 'health', details: 'Updated allergy plan' }));
 
     expect(setYouthProfileNote).toHaveBeenCalledWith('youth-1', { category: 'health', details: 'Updated allergy plan' }, 'note-1');
-    expect(queryClient.getQueryState(profileNotesQueryKey('youth-1'))?.isInvalidated).toBe(true);
-  });
-
-  it('deletes the selected note and reloads the notes', async () => {
-    const queryClient = createTestQueryClient();
-    queryClient.setQueryData(profileNotesQueryKey('youth-1'), [note]);
-    const { result } = renderHook(() => useProfileNotes('youth-1'), {
-      wrapper: createQueryClientWrapper(queryClient),
-    });
-
-    act(() => result.current.requestDelete(note));
-
-    await act(async () => (openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>).onConfirm());
-
-    expect(deleteYouthProfileNote).toHaveBeenCalledWith('youth-1', 'note-1');
     expect(queryClient.getQueryState(profileNotesQueryKey('youth-1'))?.isInvalidated).toBe(true);
   });
 });

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeProgram } from '../../../../../tests/factories/program';
 import { makeProgramCycle } from '../../../../../tests/factories/programCycle';
@@ -29,7 +29,7 @@ describe('ProgramOverviewDashboard', () => {
   it('asks for a program before loading its overview', () => {
     render(<ProgramOverviewDashboard {...makeProps()} program={null} />);
 
-    expect(screen.getByRole('heading', { name: 'Program Overview' })).toBeInTheDocument();
+    expect(screen.getByRole('article', { name: 'Program Overview' })).toBeInTheDocument();
     expect(screen.getByText('Select a program to view its overview.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Manage Enrollments' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Attendance Report' })).toBeDisabled();
@@ -59,7 +59,7 @@ describe('ProgramOverviewDashboard', () => {
     expect(screen.getByRole('button', { name: 'Attendance Report' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
-    expect(await screen.findByRole('heading', { name: 'Art - Fall Overview' })).toBeInTheDocument();
+    expect(await screen.findByText('75%')).toBeInTheDocument();
   });
 
   it('shows the empty message without a current cycle', async () => {
@@ -79,7 +79,7 @@ describe('ProgramOverviewDashboard', () => {
       }}
     />);
 
-    expect(screen.getByRole('heading', { name: 'Operations Overview' })).toBeInTheDocument();
+    expect(screen.getByRole('article', { name: 'Operations Overview' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Manage Enrollments' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Attendance Report' })).not.toBeInTheDocument();
     expect(getProgramOverview).not.toHaveBeenCalled();
@@ -88,10 +88,10 @@ describe('ProgramOverviewDashboard', () => {
   it('shows enrollment and average attendance for the current cycle', async () => {
     render(<ProgramOverviewDashboard {...makeProps()} />);
 
-    const cycle = within(await screen.findByRole('region', { name: 'Fall' }));
-    expect(screen.getByRole('heading', { name: 'Art - Fall Overview' })).toBeInTheDocument();
-    expect(cycle.getByText('Enrollment').nextElementSibling).toHaveTextContent('12');
-    expect(cycle.getByText('Average attendance').nextElementSibling).toHaveTextContent('75%');
+    expect((await screen.findByText('Cycle')).nextElementSibling).toHaveTextContent('Fall');
+    expect(screen.getByRole('article', { name: 'Art Overview' })).toBeInTheDocument();
+    expect(screen.getByText('Enrollment').nextElementSibling).toHaveTextContent('12');
+    expect(screen.getByText('Average attendance').nextElementSibling).toHaveTextContent('75%');
     expect(getProgramOverview).toHaveBeenCalledExactlyOnceWith(program.id, { signal: expect.any(AbortSignal) });
   });
 
@@ -108,7 +108,7 @@ describe('ProgramOverviewDashboard', () => {
     const props = makeProps();
     const { rerender } = render(<ProgramOverviewDashboard {...props} canViewYouthReport={false} />);
 
-    await screen.findByRole('heading', { name: 'Art - Fall Overview' });
+    await screen.findByText('75%');
     expect(screen.queryByRole('button', { name: 'Attendance Report' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Manage Enrollments' })).toBeInTheDocument();
 

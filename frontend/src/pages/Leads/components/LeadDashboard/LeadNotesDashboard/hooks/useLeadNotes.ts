@@ -36,7 +36,7 @@ export default function useLeadNotes(leadId: Lead['id'] | null) {
   };
 
   return {
-    notes: query.data ?? [],
+    notes: query.data,
     loading: query.isLoading,
     error: query.error,
     retry: query.refetch,

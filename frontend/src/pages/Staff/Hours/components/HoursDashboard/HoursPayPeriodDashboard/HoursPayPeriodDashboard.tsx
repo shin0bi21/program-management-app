@@ -1,9 +1,9 @@
 import type { StaffReference } from '../../../../../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';
 import { formatShortDateRange } from '../../../../../../common/utils/date';
 import Dashboard from '../../../../../../common/components/Dashboard/Dashboard';
-import HoursBreakdownAction from '../HoursBreakdownAction/HoursBreakdownAction';
+import useOpenModal from '../../../../../../common/components/Modal/hooks/useOpenModal';
+import HoursBreakdownModal from '../HoursBreakdownModal/HoursBreakdownModal';
 import useHoursPayPeriodData from './hooks/useHoursPayPeriodData';
-import '../HoursDashboard.css';
 
 interface HoursPayPeriodDashboardProps {
   queryKey: readonly unknown[];
@@ -30,6 +30,7 @@ export default function HoursPayPeriodDashboard({
     subtitle: payPeriodLabel,
     breakdown: payPeriod.breakdown,
   } : null;
+  const openModal = useOpenModal(breakdownData ? JSON.stringify([staff?.id, payPeriod?.periodStart]) : undefined);
 
   return <Dashboard
     title="Hours This Pay Period"
@@ -37,14 +38,14 @@ export default function HoursPayPeriodDashboard({
     loadingLabel="Loading pay-period hours…"
     error={{ message: 'Pay-period hours unavailable', cause: query.error, retry: query.refetch }}
     emptyMessage={staff ? undefined : 'Select a staff member to view their pay-period hours.'}
-    className="hours-summary"
     details={[
       { label: 'Current Pay Period', value: payPeriodLabel },
       { label: 'Hours', value: payPeriod?.totalHours.toFixed(2) },
     ]}
-    action={<HoursBreakdownAction
-      data={breakdownData}
-      scopeKey={JSON.stringify([staff?.id, payPeriod?.periodStart])}
-    />}
+    actions={[{
+      label: 'See Breakdown',
+      disabled: !breakdownData,
+      onClick: () => { if (breakdownData) openModal(HoursBreakdownModal, breakdownData); },
+    }]}
   />;
 }

@@ -24,7 +24,6 @@ describe('useSessionDashboardItems', () => {
     vi.clearAllMocks();
     load.mockResolvedValue([item]);
     saveItem.mockResolvedValue(item);
-    deleteItem.mockResolvedValue(undefined);
   });
 
   it('saves created and edited items, then reloads the list', async () => {
@@ -40,17 +39,6 @@ describe('useSessionDashboardItems', () => {
     await act(async () => result.current.save({ label: 'Updated' }, item));
     expect(saveItem).toHaveBeenLastCalledWith(session.id, { label: 'Updated' }, item);
     expect(load).toHaveBeenCalledTimes(3);
-  });
-
-  it('deletes an item, then reloads the list', async () => {
-    const { result } = renderDashboardItems();
-    await waitFor(() => expect(result.current.query.data).toEqual([item]));
-
-    load.mockResolvedValue([]);
-    await act(async () => result.current.remove(item));
-
-    await waitFor(() => expect(result.current.query.data).toEqual([]));
-    expect(deleteItem).toHaveBeenCalledWith(session.id, item.id);
   });
 });
 

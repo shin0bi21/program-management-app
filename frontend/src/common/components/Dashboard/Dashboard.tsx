@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { getErrorMessage } from '../../../http/errors';
+import Button from '../Button/Button';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import MessageOverlay, { type MessageValue } from '../MessageOverlay/MessageOverlay';
 import './Dashboard.css';
@@ -8,6 +9,16 @@ interface DashboardDetail {
   label: string;
   value: ReactNode;
   tone?: 'info' | 'warning' | 'danger';
+  /** Opens what the value sums up; leave out while there is nothing to open. */
+  onClick?: () => void;
+}
+
+interface DashboardAction {
+  label: string;
+  /** Says what a short label acts on, such as "View notes" for View. */
+  ariaLabel?: string;
+  disabled?: boolean;
+  onClick: () => void;
 }
 
 interface DashboardError {
@@ -17,47 +28,40 @@ interface DashboardError {
 }
 
 interface DashboardProps {
-  title?: string;
-  children?: ReactNode;
+  title: string;
+  details?: readonly DashboardDetail[];
   emptyMessage?: string;
-  className?: string;
-  action?: ReactNode;
+  actions?: readonly (DashboardAction | false)[];
   loading?: boolean;
   loadingLabel?: string;
   error?: DashboardError;
-  details?: readonly DashboardDetail[];
 }
 
 /**
- * Keeps the dashboard's shell and actions mounted while its data loads, fails, or changes.
- * @param props.children - Loaded content. Omit it when there is nothing to show.
- * @param props.emptyMessage - Explains missing content, such as nothing selected or no records. Hidden after a failed load.
- * @param props.loading - Replaces the content region with the loading spinner.
+ * Shows a selected record's summary values beside its actions, at one short height on every page.
+ * Keeps its shell and actions mounted while its data loads, fails, or changes.
+ * @param props.title - Names the dashboard for screen readers.
+ * @param props.details - Summary values with unique labels. A missing value displays an em dash, and `onClick` makes the label open its modal.
+ * @param props.emptyMessage - Replaces the values when nothing is selected or recorded. Hidden after a failed load.
+ * @param props.actions - Buttons with unique labels that each open a modal. Pass `false` for one the user has no permission for, and disable one whose data isn't ready.
+ * @param props.loading - Replaces the values with the loading spinner.
  * @param props.loadingLabel - What is loading, shown beside the spinner.
- * @param props.error - Failed load, shown with its reason and Retry while `cause` is set. Content already loaded stays visible.
- * @param props.details - Compact summary values with unique labels. A missing value displays an em dash.
- * @param props.action - Caller-owned actions; disable when their required data is unavailable.
- * @param props.className - Scope styles owned by the caller.
- * @example <Dashboard title="Notes" loading={query.isLoading} error={{ message: 'Notes unavailable', cause: query.error, retry: query.refetch }} emptyMessage="No notes.">{content}</Dashboard>
+ * @param props.error - Failed load, shown with its reason and Retry while `cause` is set. Values already loaded stay visible.
+ * @example <Dashboard title="Notes" details={[{ label: 'Notes', value: notes?.length }]} loading={query.isLoading} error={{ message: 'Notes unavailable', cause: query.error, retry: query.refetch }} actions={[{ label: 'View', ariaLabel: 'View notes', disabled: !notes?.length, onClick: openNotes }]} />
  */
 export default function Dashboard({
   title,
-  children,
+  details,
   emptyMessage,
-  className,
-  action,
+  actions = [],
   loading = false,
   loadingLabel,
   error,
-  details,
 }: DashboardProps) {
-  const classes = className ? `dashboard ${className}` : 'dashboard';
-  const showHeader = !details && (title || action);
-
   // Messages
   const failed = !loading && Boolean(error?.cause);
   // A failed load isn't an empty one, so "No notes." never shows next to its error.
-  const showEmptyMessage = emptyMessage && children == null && !failed;
+  const showEmptyMessage = emptyMessage && !failed;
   const messages: MessageValue[] = [
     failed && error && {
       message: error.message,
@@ -66,36 +70,34 @@ export default function Dashboard({
     },
   ];
 
-  return (
-    <article className={classes} aria-label={details ? title : undefined} aria-busy={loading}>
-      <MessageOverlay messages={messages} />
-      {showHeader && (
-        <div className="header">
-          {title && <h2>{title}</h2>}
-          {action}
+  // Actions
+  const allowedActions = actions.filter(action => action !== false);
+
+  // Content
+  let content = details && (
+    <dl className="details">
+      {details.map(({ label, value, tone, onClick }) => (
+        <div key={label}>
+          <dt className={tone ? `text-${tone}` : 'text-muted'}>
+            {onClick ? <button type="button" aria-haspopup="dialog" onClick={onClick}>{label}</button> : label}
+          </dt>
+          <dd className={tone && `text-${tone}`}>{value ?? '—'}</dd>
         </div>
-      )}
-      <div className="content">
-        {loading ? (
-          <LoadingSpinner label={loadingLabel} />
-        ) : (
-          <>
-            {details && (
-              <dl className="details">
-                {details.map(({ label, value, tone }) => (
-                  <div key={label}>
-                    <dt className={tone ? `text-${tone}` : 'text-muted'}>{label}</dt>
-                    <dd className={tone && `text-${tone}`}>{value ?? '—'}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-            {children}
-            {showEmptyMessage && <p className="empty">{emptyMessage}</p>}
-          </>
-        )}
-      </div>
-      {details && action && <div className="actions">{action}</div>}
+      ))}
+    </dl>
+  );
+  if (showEmptyMessage) content = <p className="empty">{emptyMessage}</p>;
+  if (loading) content = <LoadingSpinner label={loadingLabel} />;
+
+  return (
+    <article className="dashboard" aria-label={title} aria-busy={loading}>
+      <MessageOverlay messages={messages} />
+      <div className="content">{content}</div>
+      {allowedActions.length > 0 && <div className="actions">
+        {allowedActions.map(({ label, ariaLabel, disabled, onClick }) => <Button
+          key={label} size="sm" variant="secondary" aria-label={ariaLabel} aria-haspopup="dialog" disabled={disabled} onClick={onClick}
+        >{label}</Button>)}
+      </div>}
     </article>
   );
 }
