@@ -52,4 +52,15 @@ describe('TaskTable', () => {
 
     expect(tableProps.selection.selectTask).toHaveBeenCalledExactlyOnceWith(task);
   });
+
+  it('marks only overdue tasks red', async () => {
+    vi.mocked(getTaskTableData).mockResolvedValue({
+      rows: [task, makeTask({ id: 'task-2', title: 'Send reminder', schedule: 'overdue', scheduleLabel: 'Overdue' })],
+      nextCursor: null,
+    });
+    renderWithQueryClient(<TaskTable {...tableProps} />);
+
+    expect(await screen.findByRole('row', { name: /Send reminder/ })).toHaveClass('danger');
+    expect(screen.getByRole('row', { name: /Prepare workshop/ })).not.toHaveClass('danger');
+  });
 });
