@@ -49,7 +49,7 @@ for (const width of [1280, 390]) {
       expect(await heading.boundingBox()).toEqual(originalHeader);
 
       await component.getByRole('button', { name: 'Toggle loading' }).click();
-      await expect(component.getByRole('status', { name: 'Loading notes…' })).toBeVisible();
+      await expect(component.getByRole('status')).toHaveText('Loading notes…');
       await expect(dashboard).toHaveCSS('height', '125px');
       expect(await heading.boundingBox()).toEqual(originalHeader);
     });

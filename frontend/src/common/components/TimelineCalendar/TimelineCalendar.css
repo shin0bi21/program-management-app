@@ -12,12 +12,8 @@
   position: absolute;
   inset: 0;
   z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   min-height: 180px;
   background: var(--color-white);
-  color: var(--color-body);
 }
 
 @media (max-width: 1000px) {

@@ -3,6 +3,7 @@ import { faGripVertical } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 import ActionsMenu from '../../../../../common/components/ActionsMenu/ActionsMenu';
+import LoadingSpinner from '../../../../../common/components/LoadingSpinner/LoadingSpinner';
 
 import type { HomepageImage } from '../../../../../../../backend/src/features/homepage/common/contracts/homepage.schemas';
 
@@ -46,7 +47,7 @@ export default function HomepageImageList({
 
   let content;
   if (loading) {
-    content = <p className="homepage-management-empty">Loading images…</p>;
+    content = <LoadingSpinner label="Loading images…" />;
   } else if (!images.length) {
     content = error ? null : <p className="homepage-management-empty">No homepage images</p>;
   } else {

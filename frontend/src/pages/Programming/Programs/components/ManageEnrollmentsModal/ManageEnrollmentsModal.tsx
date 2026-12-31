@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import Button from '../../../../../common/components/Button/Button';
 import Checklist from '../../../../../common/components/Checklist/Checklist';
+import LoadingSpinner from '../../../../../common/components/LoadingSpinner/LoadingSpinner';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import useManageEnrollmentsModal, { type UseManageEnrollmentsModalOptions } from './hooks/useManageEnrollmentsModal';
 import { useProgramEnrollments } from './hooks/useProgramEnrollments';
@@ -30,7 +31,7 @@ function ManageEnrollmentsContent({ data, formId, formRef, onSave }: ModalConten
   if (!enrollments.ready) {
     return enrollments.error
       ? <p role="alert">{enrollments.error} <Button onClick={() => { void enrollments.refresh().catch(() => undefined); }}>Retry</Button></p>
-      : <p className="empty-state">Loading youth…</p>;
+      : <LoadingSpinner label="Loading youth…" />;
   }
 
   return <ManageEnrollmentsForm assignment={data.assignment} enrollments={enrollments} formId={formId} formRef={formRef} onSave={onSave} />;

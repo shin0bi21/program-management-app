@@ -215,7 +215,7 @@ export default function Table<T extends { id: string }>({
         </table>
         {resize.guide && <div className="table-resize-guide" aria-hidden="true" style={resize.guide} />}
         {updating && data.length > 0 && (
-          <div className="table-refresh-status" role="status" aria-label="Updating rows">
+          <div className="table-refresh-status">
             <LoadingSpinner label="Updating rows…" />
           </div>
         )}

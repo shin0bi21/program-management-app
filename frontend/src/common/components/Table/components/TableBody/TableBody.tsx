@@ -65,9 +65,7 @@ export default function TableBody<T extends RowData>({
     content = (
       <tr className="table-loading-row">
         <td colSpan={visibleColumnCount} className="table-state-cell">
-          <div className="table-loading-status" role="status" aria-label="Loading rows">
-            <LoadingSpinner label="Loading…" />
-          </div>
+          <LoadingSpinner label="Loading rows…" />
         </td>
       </tr>
     );

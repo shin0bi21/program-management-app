@@ -5,7 +5,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import Button from '../../../../../../common/components/Button/Button';
 import ConfirmModal from '../../../../../../common/components/ConfirmModal/ConfirmModal';
-import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
+import Dashboard from '../../../../../../common/components/Dashboard/Dashboard';
 import Modal, { type ModalContentProps } from '../../../../../../common/components/Modal/Modal';
 import useOpenModal from '../../../../../../common/components/Modal/hooks/useOpenModal';
 import SessionNoteDetails from '../../SessionNotes/SessionNoteDetails/SessionNoteDetails';

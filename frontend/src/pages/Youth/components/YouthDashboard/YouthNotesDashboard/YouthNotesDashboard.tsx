@@ -1,6 +1,6 @@
 import type { YouthProfile } from '../../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 import Button from '../../../../../common/components/Button/Button';
-import { Dashboard } from '../../../../../common/components/Dashboard/Dashboard';
+import Dashboard from '../../../../../common/components/Dashboard/Dashboard';
 import ProfileNoteRow from '../../ProfileNotes/ProfileNoteRow';
 import useProfileNotes from '../../ProfileNotes/useProfileNotes';
 import useYouthProfileNotesData from './hooks/useYouthProfileNotesData';
