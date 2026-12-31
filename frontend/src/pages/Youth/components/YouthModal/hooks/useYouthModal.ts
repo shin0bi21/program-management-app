@@ -10,16 +10,15 @@ import { useSchoolReferences } from '../../../../../common/features/referenceDat
  * Editor mode for one opening. Full mode edits the profile with its addresses and contacts
  * (including the login email when inviting); contact mode edits only contacts.
  */
-export type UseYouthModalOptions = { youthData?: YouthProfile } & (
-  | { mode?: 'full'; inviteYouth?: boolean }
-  | { mode: 'contact' }
-);
+export type UseYouthModalOptions =
+  | { mode?: 'full'; youthData?: YouthProfile; inviteYouth?: boolean }
+  | { mode: 'contact'; youthData: YouthProfile };
 
 const resolveProfile = zodResolver(setYouthSchema.body);
 const resolveContacts = zodResolver(setYouthContactsSchema.body);
 
 /**
- * Manages the Youth form and submits either the whole profile or just its contacts through the opening owner.
+ * Manages the Youth form and submits either the whole profile or just its contacts.
  * @param options.youthData - Saved profile to edit; omit it to create a new profile.
  * @param options - Editor mode and optional invitation.
  * @returns Draft values, field bindings, school choices, validation messages, and validated submission.
