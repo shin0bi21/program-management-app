@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import Button from '../../../../../common/components/Button/Button';
 import LoadingSpinner from '../../../../../common/components/LoadingSpinner/LoadingSpinner';
 import { useHeroPhotoCarousel } from './useHeroPhotoCarousel';

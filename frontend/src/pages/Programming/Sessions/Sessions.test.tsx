@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { act, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 
@@ -197,7 +197,7 @@ describe('Sessions', () => {
  */
 function renderPage() {
   return renderWithQueryClient(
-    <MemoryRouter initialEntries={['/programming/sessions']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={['/programming/sessions']}>
       <Sessions />
     </MemoryRouter>,
   );
