@@ -46,6 +46,5 @@ function getYouthSortValue(profile: YouthProfile, key: YouthSortKey) {
     lastName: profile.lastName.toLowerCase(),
     dateOfBirth: profile.dateOfBirth,
     school: profile.schoolName?.toLowerCase() ?? null,
-    activeProgram: profile.activeProgram?.program.toLowerCase() ?? null,
   }[key];
 }

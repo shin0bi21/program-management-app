@@ -22,11 +22,12 @@ describe('HoursPayPeriodDashboard', () => {
     vi.mocked(getHoursPayPeriodData).mockResolvedValue(payPeriod);
   });
 
-  it('waits for shared staff selection and requests the current pay period', async () => {
+  it('asks for a staff member before loading the current pay period', async () => {
     const { rerender } = renderWithQueryClient(<HoursPayPeriodDashboard
       {...baseProps}
       staff={null}
     />);
+    expect(screen.getByText('Select a staff member to view their pay-period hours.')).toBeInTheDocument();
     expect(getHoursPayPeriodData).not.toHaveBeenCalled();
 
     rerender(<HoursPayPeriodDashboard {...baseProps} />);

@@ -59,9 +59,8 @@ Decide which permission each route will ask for:
 - **Several only when one action changes several features.** Signing up a lead
   creates a youth profile and can enroll them in a program, so it needs all
   three write permissions.
-- **Extra records in a response need their own check.** Saving attendance also
-  returns the updated youth profile, but only to users with
-  `read:youth_profiles`.
+- **Extra data in a response needs its own check.** A program overview includes
+  average attendance, but only for users with `read:attendance`.
 
 | Role | Can reach |
 |------|-------------|

@@ -27,7 +27,7 @@ export default function Programs() {
     sortKeys: programSortKeySchema.options,
     defaultSorting: [{ id: 'title', desc: false }],
   });
-  const assignments = useProgramCycleAssignments(undefined, true);
+  const assignments = useProgramCycleAssignments();
 
   // Selection and actions.
   const selection = useProgramSelection();

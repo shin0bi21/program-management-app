@@ -1,7 +1,6 @@
 import type { SetProgramEnrollmentsInput, ProgramEnrollmentYouth } from '../../../../../../backend/src/features/programming/programs/enrollments/contracts/programEnrollments.schemas';
 import type { ProgramCycleAssignment, ProgramCycleKey } from '../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import { apiClient, type RequestOptions } from '../../../../http/client';
-import type { Program } from '../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 
 /**
  * Loads youth who can enroll and those already enrolled for one assignment.
@@ -20,17 +19,12 @@ export function getProgramEnrollmentYouth(
 }
 
 /**
- * Loads program-cycle assignments for the user's accessible programs.
- * @param programId - Optional program to restrict the returned assignments.
+ * Loads the cycle assignments of every program the user can access.
  * @param opts - Optional cancellation and request controls.
- * @example getProgramCycleAssignments('program-1') // assignments for one program
+ * @example getProgramCycleAssignments({ signal })
  */
-export function getProgramCycleAssignments(
-  programId?: Program['id'],
-  opts?: RequestOptions,
-): Promise<ProgramCycleAssignment[]> {
-  const query = programId ? `?${new URLSearchParams({ programId })}` : '';
-  return apiClient.get<ProgramCycleAssignment[]>(`/programs/cycle-assignments${query}`, opts);
+export function getProgramCycleAssignments(opts?: RequestOptions): Promise<ProgramCycleAssignment[]> {
+  return apiClient.get<ProgramCycleAssignment[]>('/programs/cycle-assignments', opts);
 }
 
 /**

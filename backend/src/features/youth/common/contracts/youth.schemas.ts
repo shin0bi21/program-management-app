@@ -10,7 +10,7 @@ const youthContactSchema = z.object({
   type: contactRelationshipSchema.default('parent'),
 });
 
-/** A youth profile with its account, active program, addresses and contacts, as every youth read returns it. */
+/** A youth profile with its account, addresses and contacts, as every youth read returns it. */
 export const youthProfileSchema = z.object({
   id: z.string(),
   firstName: z.string(),
@@ -20,7 +20,6 @@ export const youthProfileSchema = z.object({
   schoolId: z.string().nullable(),
   schoolName: z.string().nullable(),
   account: z.object({ email: z.string(), status: accountStatusSchema }).nullable(),
-  activeProgram: z.object({ programId: z.string(), program: z.string() }).nullable(),
   addresses: z.array(z.object({ id: z.string(), address: z.string() })).nullable(),
   contacts: z.array(z.object({
     id: z.string(),

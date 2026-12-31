@@ -19,15 +19,13 @@ const youthApi = vi.hoisted(() => ({
   deleteYouthProfileNote: vi.fn(),
   setYouthContacts: vi.fn(),
 }));
-const attendanceApi = vi.hoisted(() => ({ getAttendance: vi.fn() }));
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 const authState = vi.hoisted(() => ({
-  permissions: ['read:youth_profiles', 'write:youth_profiles', 'read:programs', 'read:attendance', 'write:attendance', 'read:sessions'],
+  permissions: ['read:youth_profiles', 'write:youth_profiles', 'read:programs'],
 }));
 
 vi.mock('./components/YouthTable/api/youthTable.api', () => ({ getYouthTableData: vi.fn() }));
 vi.mock('./api/youth.api', () => youthApi);
-vi.mock('../../common/features/Attendance/api/attendance.api', () => attendanceApi);
 vi.mock('../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);
 
 vi.mock('../../common/features/referenceData/api/referenceData.api', () => ({
@@ -41,7 +39,7 @@ vi.mock('../../auth/session', () => ({
 describe('Youth', () => {
   beforeEach(() => {
     localStorage.clear();
-    authState.permissions = ['read:youth_profiles', 'write:youth_profiles', 'read:programs', 'read:attendance', 'write:attendance', 'read:sessions'];
+    authState.permissions = ['read:youth_profiles', 'write:youth_profiles', 'read:programs'];
     vi.mocked(getYouthTableData).mockReset();
     vi.mocked(getProgramReferences).mockResolvedValue([{ id: 'program-1', title: 'Soft Skills' }]);
     vi.mocked(getCycleReferences).mockResolvedValue([{
@@ -56,22 +54,12 @@ describe('Youth', () => {
       ],
     });
     youthApi.getYouthProfileNotes.mockResolvedValue([]);
-    attendanceApi.getAttendance.mockResolvedValue({ groups: [] });
     preferenceApi.getPreference.mockResolvedValue(null);
     preferenceApi.setPreference.mockImplementation((_key, value) => Promise.resolve(value));
     vi.mocked(getYouthTableData).mockResolvedValue({ rows: [makeYouthProfile()], nextCursor: null });
   });
 
   // Entry and readiness.
-  it('loads youth records without exposing attendance to youth-only readers', async () => {
-    authState.permissions = ['read:youth_profiles'];
-    render(<Youth />);
-
-    fireEvent.click((await screen.findByText('Jamie')).closest('tr')!);
-    expect(screen.queryByRole('heading', { name: 'Attendance' })).not.toBeInTheDocument();
-    expect(attendanceApi.getAttendance).not.toHaveBeenCalled();
-  });
-
   it('hides Add without youth write permission', async () => {
     authState.permissions = ['read:youth_profiles'];
 

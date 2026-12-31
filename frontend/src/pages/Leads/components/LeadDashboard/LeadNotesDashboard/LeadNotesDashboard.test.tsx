@@ -12,8 +12,6 @@ const api = vi.hoisted(() => ({
 
 vi.mock('./api/leadNotes.api', () => api);
 
-const LEADS_QUERY_KEY = ['leads'] as const;
-
 const lead = makeLead();
 
 const existingNote = {
@@ -32,14 +30,22 @@ describe('LeadNotesDashboard', () => {
     api.setLeadNote.mockResolvedValue({ ...existingNote, details: 'Reached guardian.' });
   });
 
+  it('asks for a lead before loading notes', () => {
+    render(<LeadNotesDashboard lead={null} canWrite />);
+
+    expect(screen.getByText('Select a lead to view follow-up notes.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add follow-up note' })).toBeDisabled();
+    expect(api.getLeadNotes).not.toHaveBeenCalled();
+  });
+
   it('removes previous note actions while another lead loads', async () => {
     let resolveNotes!: (notes: typeof existingNote[]) => void;
     const pendingNotes = new Promise<typeof existingNote[]>(resolve => { resolveNotes = resolve; });
     api.getLeadNotes.mockResolvedValueOnce([existingNote]).mockReturnValueOnce(pendingNotes);
-    const { rerender } = render(<LeadNotesDashboard queryKey={LEADS_QUERY_KEY} lead={lead} canWrite />);
+    const { rerender } = render(<LeadNotesDashboard lead={lead} canWrite />);
     await screen.findByText('Notes (1)');
 
-    rerender(<LeadNotesDashboard queryKey={LEADS_QUERY_KEY} lead={{ ...lead, id: 'lead-2' }} canWrite />);
+    rerender(<LeadNotesDashboard lead={{ ...lead, id: 'lead-2' }} canWrite />);
 
     expect(screen.getByRole('status', { name: 'Loading follow-up notes…' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'View follow-up note' })).not.toBeInTheDocument();
@@ -50,12 +56,22 @@ describe('LeadNotesDashboard', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
+  it('recovers when notes fail to load', async () => {
+    api.getLeadNotes.mockRejectedValueOnce(new Error('Offline'));
+    render(<LeadNotesDashboard lead={lead} canWrite />);
+    expect(await screen.findByText('Follow-up notes unavailable')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByRole('button', { name: 'View follow-up note' })).toBeInTheDocument();
+  });
+
   it('keeps cached notes visible during a same-lead background refresh', async () => {
     api.getLeadNotes.mockResolvedValueOnce([existingNote]).mockReturnValueOnce(new Promise(() => {}));
-    const { queryClient } = render(<LeadNotesDashboard queryKey={LEADS_QUERY_KEY} lead={lead} canWrite />);
+    const { queryClient } = render(<LeadNotesDashboard lead={lead} canWrite />);
     await screen.findByText('Notes (1)');
 
-    act(() => { void queryClient.invalidateQueries({ queryKey: ['leads', lead.id, 'notes'] }); });
+    act(() => { void queryClient.invalidateQueries({ queryKey: ['lead-notes', lead.id] }); });
 
     await waitFor(() => expect(api.getLeadNotes).toHaveBeenCalledTimes(2));
     expect(screen.getByRole('button', { name: 'View follow-up note' })).toBeInTheDocument();
@@ -63,7 +79,7 @@ describe('LeadNotesDashboard', () => {
   });
 
   it('opens the selected note with its saved text and author', async () => {
-    render(<LeadNotesDashboard queryKey={LEADS_QUERY_KEY} lead={lead} canWrite />);
+    render(<LeadNotesDashboard lead={lead} canWrite />);
 
     expect(await screen.findByText('Follow-up')).toBeInTheDocument();
     expect(screen.queryByText(existingNote.details)).not.toBeInTheDocument();
@@ -73,9 +89,20 @@ describe('LeadNotesDashboard', () => {
     expect(screen.getByText(existingNote.createdBy)).toBeInTheDocument();
   });
 
+  it('hides note changes without write permission', async () => {
+    render(<LeadNotesDashboard lead={lead} canWrite={false} />);
+
+    expect(await screen.findByRole('button', { name: 'View follow-up note' })).toBeInTheDocument();
+    for (const name of ['Add follow-up note', 'Edit follow-up note', 'Delete follow-up note']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+  });
+
   it('adds a follow-up note for a signed-up lead', async () => {
-    api.setLeadNote.mockResolvedValue({ ...existingNote, id: 'note-2', details: 'Confirmed attendance.' });
-    render(<LeadNotesDashboard queryKey={LEADS_QUERY_KEY} lead={{ ...lead, status: 'signed_up' }} canWrite />);
+    const addedNote = { ...existingNote, id: 'note-2', details: 'Confirmed attendance.' };
+    api.getLeadNotes.mockResolvedValueOnce([existingNote]).mockResolvedValue([addedNote, existingNote]);
+    api.setLeadNote.mockResolvedValue(addedNote);
+    render(<LeadNotesDashboard lead={{ ...lead, status: 'signed_up' }} canWrite />);
 
     await screen.findByText('Follow-up');
     fireEvent.click(screen.getByRole('button', { name: 'Add follow-up note' }));
@@ -87,7 +114,7 @@ describe('LeadNotesDashboard', () => {
   });
 
   it('edits note details without offering category changes', async () => {
-    const { queryClient } = render(<LeadNotesDashboard queryKey={LEADS_QUERY_KEY} lead={lead} canWrite />);
+    render(<LeadNotesDashboard lead={lead} canWrite />);
 
     await screen.findByText('Follow-up');
     expect(screen.getByRole('button', { name: 'Delete follow-up note' })).toBeInTheDocument();
@@ -96,14 +123,14 @@ describe('LeadNotesDashboard', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Note *' }), { target: { value: ' Reached guardian. ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(queryClient.getQueryData([...LEADS_QUERY_KEY, lead.id, 'notes']))
-      .toEqual([{ ...existingNote, details: 'Reached guardian.' }]));
+    await waitFor(() => expect(api.getLeadNotes).toHaveBeenCalledTimes(2));
     expect(api.setLeadNote).toHaveBeenCalledExactlyOnceWith(lead.id, 'Reached guardian.', existingNote.id);
   });
 
   it('confirms deletion and removes the note from the dashboard count', async () => {
+    api.getLeadNotes.mockResolvedValueOnce([existingNote]).mockResolvedValue([]);
     api.deleteLeadNote.mockResolvedValue(undefined);
-    render(<LeadNotesDashboard queryKey={LEADS_QUERY_KEY} lead={lead} canWrite />);
+    render(<LeadNotesDashboard lead={lead} canWrite />);
 
     await screen.findByText('Notes (1)');
     fireEvent.click(screen.getByRole('button', { name: 'Delete follow-up note' }));
@@ -111,15 +138,5 @@ describe('LeadNotesDashboard', () => {
 
     await waitFor(() => expect(api.deleteLeadNote).toHaveBeenCalledWith(lead.id, existingNote.id));
     expect(await screen.findByText('Notes (0)')).toBeInTheDocument();
-  });
-
-  it('recovers when notes fail to load', async () => {
-    api.getLeadNotes.mockRejectedValueOnce(new Error('Offline'));
-    render(<LeadNotesDashboard queryKey={LEADS_QUERY_KEY} lead={lead} canWrite />);
-    expect(await screen.findByText('Follow-up notes unavailable')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-
-    expect(await screen.findByRole('button', { name: 'View follow-up note' })).toBeInTheDocument();
   });
 });

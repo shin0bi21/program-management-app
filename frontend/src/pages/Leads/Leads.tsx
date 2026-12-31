@@ -66,14 +66,11 @@ export default function Leads({ origin }: LeadsProps) {
           phoneNumber: selection.selectedLead.contactPhoneNumber,
           relationship: selection.selectedLead.contactRelationship,
         } : null}
+        recordName="lead"
         selected={selection.selectedLead !== null}
       />
-      <IntakeInformationDashboard
-        notes={selection.selectedLead?.notes}
-        selected={selection.selectedLead !== null}
-      />
+      <IntakeInformationDashboard lead={selection.selectedLead} />
       <LeadNotesDashboard
-        queryKey={LEADS_QUERY_KEY}
         lead={selection.selectedLead}
         canWrite={canWrite}
       />

@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import Button from '../../../../../../common/components/Button/Button';
 import ConfirmModal from '../../../../../../common/components/ConfirmModal/ConfirmModal';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
@@ -7,7 +6,6 @@ import type { SessionAttachment } from '../../../../../../../../backend/src/feat
 import SessionAttachmentModal from './SessionAttachmentModal/SessionAttachmentModal';
 import SessionAttachmentRow from './SessionAttachmentRow/SessionAttachmentRow';
 import SessionAttachmentViewerModal from './SessionAttachmentViewerModal/SessionAttachmentViewerModal';
-import MessageOverlay from '../../../../../../common/components/MessageOverlay/MessageOverlay';
 import {
   createSessionAttachment,
   deleteSessionAttachment,
@@ -65,37 +63,24 @@ export default function SessionAttachmentsDashboard({
     });
   };
 
-  let content: ReactNode;
-  if (session) {
-    if (query.error) {
-      content = <MessageOverlay messages={[{
-        message: 'Session attachments unavailable',
-        action: { label: 'Retry', onClick: query.refetch },
-      }]} />;
-    } else if (query.data?.length) {
-      content = (
-        <div className="session-attachment-list">
-          {query.data.map(attachment => <SessionAttachmentRow
-            key={attachment.id}
-            attachment={attachment}
-            onView={() => openModal(SessionAttachmentViewerModal, { attachment })}
-            onEdit={canWrite ? () => openEditor(attachment) : undefined}
-            onDelete={canWrite ? () => requestDelete(attachment) : undefined}
-          />)}
-        </div>
-      );
-    } else {
-      content = <p className="empty">No attachments.</p>;
-    }
-  }
+  const content = query.data?.length ? <div className="session-attachment-list">
+    {query.data.map(attachment => <SessionAttachmentRow
+      key={attachment.id}
+      attachment={attachment}
+      onView={() => openModal(SessionAttachmentViewerModal, { attachment })}
+      onEdit={canWrite ? () => openEditor(attachment) : undefined}
+      onDelete={canWrite ? () => requestDelete(attachment) : undefined}
+    />)}
+  </div> : undefined;
 
   return <Dashboard
-      title="Attachments"
-      loading={Boolean(session) && query.isLoading}
-      loadingLabel="Loading attachments…"
-      emptyMessage="No session selected."
-      action={canWrite ? <Button size="sm" variant="secondary" disabled={!session} aria-label="Add attachments" onClick={() => openEditor()}>+ Add</Button> : undefined}
-    >
-      {content}
+    title="Attachments"
+    loading={query.isLoading}
+    loadingLabel="Loading attachments…"
+    error={{ message: 'Session attachments unavailable', cause: query.error, retry: query.refetch }}
+    emptyMessage={session ? 'No attachments.' : 'Select a session to view attachments.'}
+    action={canWrite ? <Button size="sm" variant="secondary" disabled={!session} aria-label="Add attachments" onClick={() => openEditor()}>+ Add</Button> : undefined}
+  >
+    {content}
   </Dashboard>;
 }

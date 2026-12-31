@@ -50,10 +50,7 @@ describe('useSignUpLeadModal', () => {
 
     await waitFor(() => expect(result.current.programCyclesLoading).toBe(false));
 
-    expect(getProgramCycleAssignments).toHaveBeenCalledWith(
-      undefined,
-      { signal: expect.any(AbortSignal) },
-    );
+    expect(getProgramCycleAssignments).toHaveBeenCalledWith({ signal: expect.any(AbortSignal) });
     expect(result.current.programCycles.map(item => item.cycleId)).toEqual([
       'cycle-summer-2026',
       'programCycle-too-old',

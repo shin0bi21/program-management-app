@@ -11,7 +11,6 @@ interface ExampleItem {
 }
 
 const session = makeProgramSession();
-const nextSession = makeProgramSession({ id: 'session-2' });
 const item: ExampleItem = { id: 'item-1', label: 'Initial' };
 
 type DashboardItemsOptions = Parameters<typeof useSessionDashboardItems<ExampleItem, { label: string }>>[0];
@@ -28,11 +27,14 @@ describe('useSessionDashboardItems', () => {
     deleteItem.mockResolvedValue(undefined);
   });
 
-  it('saves created and edited items through saveItem and reloads the active session query', async () => {
+  it('saves created and edited items, then reloads the list', async () => {
+    const added: ExampleItem = { id: 'item-2', label: 'Added' };
     const { result } = renderDashboardItems();
     await waitFor(() => expect(result.current.query.data).toEqual([item]));
 
+    load.mockResolvedValue([added, item]);
     await act(async () => result.current.save({ label: 'Added' }));
+    await waitFor(() => expect(result.current.query.data).toEqual([added, item]));
     expect(saveItem).toHaveBeenLastCalledWith(session.id, { label: 'Added' }, null);
 
     await act(async () => result.current.save({ label: 'Updated' }, item));
@@ -40,64 +42,25 @@ describe('useSessionDashboardItems', () => {
     expect(load).toHaveBeenCalledTimes(3);
   });
 
-  it('keeps a confirmed deletion out of the cache when refresh fails', async () => {
-    const other: ExampleItem = { id: 'item-2', label: 'Other' };
-    load.mockResolvedValue([item, other]);
-    const { result, client } = renderDashboardItems();
-    await waitFor(() => expect(result.current.query.data).toEqual([item, other]));
-    let failRefresh!: (error: Error) => void;
-    load.mockReturnValue(new Promise((_, reject) => { failRefresh = reject; }));
-    let deletion!: Promise<void>;
-
-    act(() => { deletion = result.current.remove(item); });
-
-    await waitFor(() => expect(result.current.query.data).toEqual([other]));
-
-    await act(async () => {
-      failRefresh(new Error('Refresh failed'));
-      await deletion;
-    });
-
-    expect(deleteItem).toHaveBeenCalledWith(session.id, item.id);
-    expect(client.getQueryState(['sessions', session.id, 'notes'])).toMatchObject({
-      data: [other],
-      error: new Error('Refresh failed'),
-      status: 'error',
-    });
-  });
-
-  it('ignores a delete completion after the selected session changes', async () => {
-    let resolveDelete!: () => void;
-    deleteItem.mockReturnValue(new Promise<void>(resolve => { resolveDelete = resolve; }));
-    const { result, rerender } = renderDashboardItems();
+  it('deletes an item, then reloads the list', async () => {
+    const { result } = renderDashboardItems();
     await waitFor(() => expect(result.current.query.data).toEqual([item]));
-    let deletion!: Promise<void>;
-    act(() => { deletion = result.current.remove(item); });
 
-    rerender({ activeSession: nextSession });
-    await waitFor(() => expect(result.current.query.isSuccess).toBe(true));
-    const readsAfterTransition = load.mock.calls.length;
+    load.mockResolvedValue([]);
+    await act(async () => result.current.remove(item));
 
-    resolveDelete();
-    await act(async () => deletion);
-
-    expect(load).toHaveBeenCalledTimes(readsAfterTransition);
+    await waitFor(() => expect(result.current.query.data).toEqual([]));
+    expect(deleteItem).toHaveBeenCalledWith(session.id, item.id);
   });
 });
 
-function renderDashboardItems(target = session, client = createTestQueryClient()) {
-  return {
-    client,
-    ...renderHook(
-      ({ activeSession }) => useSessionDashboardItems<ExampleItem, { label: string }>({
-        queryKey: ['sessions'],
-        resourceKey: 'notes',
-        session: activeSession,
-        load,
-        saveItem,
-        deleteItem,
-      }),
-      { initialProps: { activeSession: target }, wrapper: createQueryClientWrapper(client) },
-    ),
-  };
+function renderDashboardItems() {
+  return renderHook(() => useSessionDashboardItems<ExampleItem, { label: string }>({
+    queryKey: ['sessions'],
+    resourceKey: 'notes',
+    session,
+    load,
+    saveItem,
+    deleteItem,
+  }), { wrapper: createQueryClientWrapper(createTestQueryClient()) });
 }

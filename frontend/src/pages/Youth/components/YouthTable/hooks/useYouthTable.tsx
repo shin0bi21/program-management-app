@@ -29,11 +29,6 @@ export default function useYouthTable({
     { id: 'lastName', header: 'Last Name', accessorFn: profile => profile.lastName },
     { id: 'dateOfBirth', header: 'Date of Birth', accessorFn: profile => profile.dateOfBirth ? formatShortDate(profile.dateOfBirth) : '—', size: 150 },
     { id: 'school', header: 'School', accessorFn: profile => profile.schoolName ?? '—' },
-    {
-      id: 'activeProgram',
-      header: 'Active Program',
-      accessorFn: profile => profile.activeProgram?.program ?? '—',
-    },
     ...(canWrite ? [{
       ...ACTIONS_COLUMN,
       cell: ({ row: { original: profile } }) => <ActionsMenu

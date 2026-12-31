@@ -22,30 +22,22 @@ describe('SessionAttendanceDashboard', () => {
     vi.mocked(getSessionRoster).mockResolvedValue(roster);
   });
 
-  it('shows an unselected state without loading attendance and disables management', () => {
+  it('asks for a session before loading attendance', () => {
     render(<SessionAttendanceDashboard queryKey={['sessions']} session={null} canWrite onManage={vi.fn()} />);
 
-    expect(screen.getByText('No session selected.')).toBeInTheDocument();
+    expect(screen.getByText('Select a session to view attendance.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Manage attendance' })).toBeDisabled();
     expect(getSessionRoster).not.toHaveBeenCalled();
   });
 
-  it('includes unmarked roster members in the total and delegates management', async () => {
-    const onManage = vi.fn<ComponentProps<typeof SessionAttendanceDashboard>['onManage']>();
-    render(<SessionAttendanceDashboard queryKey={['sessions']} session={session} canWrite onManage={onManage} />);
+  it('keeps failures distinct from empty attendance and supports retry', async () => {
+    vi.mocked(getSessionRoster).mockRejectedValueOnce(new Error('Unavailable')).mockResolvedValueOnce([]);
+    render(<SessionAttendanceDashboard queryKey={['sessions']} session={session} canWrite onManage={vi.fn()} />);
 
-    expect(await screen.findByText('4/6')).toBeInTheDocument();
-    expect(getSessionRoster).toHaveBeenCalledWith(session.id, { signal: expect.any(AbortSignal) });
-    fireEvent.click(screen.getByRole('button', { name: 'Manage attendance' }));
-    expect(onManage).toHaveBeenCalledWith(session, roster);
-  });
-
-  it('uses check-in language for open sessions', async () => {
-    vi.mocked(getSessionRoster).mockResolvedValue(roster.slice(0, 5).map(member => ({ ...member, status: 'present' })));
-    render(<SessionAttendanceDashboard queryKey={['sessions']} session={{ ...session, enrollmentRequired: false }} canWrite={false} onManage={vi.fn()} />);
-
-    expect(await screen.findByText('5 check-ins')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Manage attendance' })).not.toBeInTheDocument();
+    expect(await screen.findByText('Session attendance unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No attendance.')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('No attendance.')).toBeInTheDocument();
   });
 
   it('counts the full roster when nobody has a recorded status', async () => {
@@ -62,13 +54,27 @@ describe('SessionAttendanceDashboard', () => {
     expect(await screen.findByText('0/5')).toBeInTheDocument();
   });
 
-  it('keeps failures distinct from empty attendance and supports retry', async () => {
-    vi.mocked(getSessionRoster).mockRejectedValueOnce(new Error('Unavailable')).mockResolvedValueOnce([]);
-    render(<SessionAttendanceDashboard queryKey={['sessions']} session={session} canWrite onManage={vi.fn()} />);
+  it('uses check-in language for open sessions', async () => {
+    vi.mocked(getSessionRoster).mockResolvedValue(roster.slice(0, 5).map(member => ({ ...member, status: 'present' })));
+    render(<SessionAttendanceDashboard queryKey={['sessions']} session={{ ...session, enrollmentRequired: false }} canWrite onManage={vi.fn()} />);
 
-    expect(await screen.findByText('Session attendance unavailable')).toBeInTheDocument();
-    expect(screen.queryByText('No attendance.')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(await screen.findByText('No attendance.')).toBeInTheDocument();
+    expect(await screen.findByText('5 check-ins')).toBeInTheDocument();
+  });
+
+  it('hides Manage without write permission', async () => {
+    render(<SessionAttendanceDashboard queryKey={['sessions']} session={session} canWrite={false} onManage={vi.fn()} />);
+
+    expect(await screen.findByText('4/6')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Manage attendance' })).not.toBeInTheDocument();
+  });
+
+  it('includes unmarked roster members in the total and passes the roster to Manage', async () => {
+    const onManage = vi.fn<ComponentProps<typeof SessionAttendanceDashboard>['onManage']>();
+    render(<SessionAttendanceDashboard queryKey={['sessions']} session={session} canWrite onManage={onManage} />);
+
+    expect(await screen.findByText('4/6')).toBeInTheDocument();
+    expect(getSessionRoster).toHaveBeenCalledWith(session.id, { signal: expect.any(AbortSignal) });
+    fireEvent.click(screen.getByRole('button', { name: 'Manage attendance' }));
+    expect(onManage).toHaveBeenCalledWith(session, roster);
   });
 });

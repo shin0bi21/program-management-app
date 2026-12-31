@@ -7,13 +7,11 @@ import {
   sessionNoteReferenceDataSchema,
   sessionNotesSchema,
   setSessionNoteSchema,
-  unlinkSessionNoteYouthSchema,
 } from '../contracts/sessionNotes.schemas.ts';
 import {
   deleteSessionNote,
   getSessionNotes,
   setSessionNote,
-  unlinkYouthFromSessionNote,
 } from '../services/sessionNotes.service.ts';
 
 /** Registers session note routes inside the Sessions plugin. */
@@ -33,11 +31,6 @@ const sessionNotesRoutes: FastifyPluginAsyncZod = async app => {
   app.put('/:sessionId/notes/:noteId', { preValidation: write, preHandler: sessionAccessRouteGuard, schema: { ...sessionNoteParamsSchema, ...setSessionNoteSchema } }, request => (
     setSessionNote(request.params.sessionId, request.body, request.user.userId, request.params.noteId)
   ));
-  app.delete('/:sessionId/notes/:noteId/youth/:youthId', { preValidation: write, preHandler: sessionAccessRouteGuard, schema: unlinkSessionNoteYouthSchema }, async (request, reply) => {
-    const { sessionId, noteId, youthId } = request.params;
-    await unlinkYouthFromSessionNote(sessionId, noteId, youthId, request.user.userId);
-    return reply.code(204).send();
-  });
   app.delete('/:sessionId/notes/:noteId', { preValidation: write, preHandler: sessionAccessRouteGuard, schema: sessionNoteParamsSchema }, async (request, reply) => {
     await deleteSessionNote(request.params.sessionId, request.params.noteId, request.user.userId);
     return reply.code(204).send();

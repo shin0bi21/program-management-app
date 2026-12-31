@@ -114,7 +114,7 @@ describe('Program cycle assignments', () => {
     await sql`UPDATE program_cycles SET starts_on = '2025-01-01' WHERE id = ${firstCycle}`;
     await setCycles(cycleIds);
 
-    const response = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', cookies: { session: staffToken }, query: { programId } });
+    const response = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', cookies: { session: staffToken } });
 
     expect(response.statusCode).toBe(200);
     expect(response.json().map((pair: { cycleId: string }) => pair.cycleId)).toEqual([secondCycle, firstCycle]);
