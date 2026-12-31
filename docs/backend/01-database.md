@@ -4,31 +4,39 @@ Every feature change or addition starts at the database. The database holds the
 rules for each record (what is required, what must be unique, what links to
 what), and the rest of the backend relies on them.
 
-This guide walks you through creating a migration, writing your change, applying
-it locally, and checking the result.
+## Scaffold
 
-## Step 1: Create a Migration File
+```bash
+npm run --silent scaffold:backend -- migration table posts
+```
+
+This creates today's next numbered file with a new table to fill in. For anything
+else, use `migration change <description>` to edit the schema or
+`migration data <description>` to change rows, with the description in snake_case.
+
+The file's first line makes it fail, so it can't run half-finished. Remove that line
+when you're done.
+
+## Implement
+
+### Step 1: Create a Migration File
 
 Migrations are SQL files that run once, in filename order. Changes to tables,
 columns, constraints, and indexes go in `backend/db/schema/migrations/`. Seed data
 and changes to existing rows go in `backend/db/data/migrations/`.
 
-Name the file `YYYY-MM-DD_#_description.sql`: today's date, a number starting at
-1 for each file you add that day, and a short snake_case description. For
-example:
+The scaffold names the file `YYYY-MM-DD_#_description.sql`, such as
+`2026-12-28_1_create_posts.sql`. The number counts up from 1 each day, across both
+folders.
 
-```text
-backend/db/schema/migrations/2026-12-28_1_create_posts.sql
-```
-
-## Step 2: Write the Change
+### Step 2: Write the Change
 
 Your change will either add a new table or edit an existing one. Use the section
 that matches.
 
-### Add a Table
+#### Add a Table
 
-Start from this template:
+A finished table looks like this:
 
 ```sql
 CREATE TABLE posts (
@@ -64,7 +72,7 @@ Then fill in your columns:
    times, and `TIMESTAMPTZ` for moments something happened.
 6. **Index** the foreign keys and columns you filter by.
 
-### Edit a Table
+#### Edit a Table
 
 **Add a column.** PostgreSQL adds new columns at the end, after `created_by` and
 `created_at`. To keep columns in record order, rebuild the table in the same
@@ -97,7 +105,7 @@ ALTER TABLE time_entries
 
 Find the constraint's name in the migration that created it.
 
-## Step 3: Apply the Migration
+### Step 3: Apply the Migration
 
 With the containers running, from the project root:
 
@@ -112,12 +120,6 @@ whenever its container starts.
 To list migrations that haven't run yet, use `npm run db:status` in place of
 `npm run db:migrate`.
 
-## Step 4: Check the Result
-
-1. Update seed data and test fixtures for any new required columns.
-2. Run the migration against a fresh test database.
-3. Query the table to confirm the constraints and data look right.
-
 :::caution[Applied migrations are locked]
 The database stores a checksum for every migration it has run, and the backend
 won't start if one of those files changes or disappears. Once a migration has
@@ -126,7 +128,7 @@ migration. A migration you haven't committed and only ran locally can still be
 edited: reset your local database and run it again.
 :::
 
-## How Changes Are Audited
+### How Changes Are Audited
 
 You don't write audit code. Every save goes through the data service's
 `transaction()`, and the database records it in `audit_log`: who made the change,
@@ -152,3 +154,16 @@ The database rejects changes to audited tables made outside `transaction()`. A
 script that writes directly must run `set_config('app.audit_writes', 'on', true)`
 first, as `backend/db/scripts/seed-admin.ts` does. Migrations handle this for you.
 :::
+
+## Lint
+
+Lint doesn't read SQL. The migration runner checks filenames and order, and refuses
+a file that changed after it ran.
+
+## Test
+
+Migrations have no test files. Check the result yourself:
+
+1. Update seed data and test fixtures for any new required columns.
+2. Run the migration against a fresh test database.
+3. Query the table to confirm the constraints and data look right.

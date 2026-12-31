@@ -30,7 +30,7 @@ Follow the narrowest canonical owner guide instead of duplicating its rules here
 |---|---|
 | Frontend structure and composition | [Frontend routing](../../../docs/frontend/README.md) and the affected component's guide, [frontend architecture](../../../scripts/architecture/frontend.ts), [frontend scaffolds](../../../scripts/scaffold/frontend/index.ts) (`npm run scaffold:frontend -- --help`), and [ESLint rules](../../../eslint.config.js) |
 | Backend behavior and layers | [Backend routing](../../../docs/backend/README.md) and the affected service/policy/data/API guide |
-| Types and data shapes | [Define the Contract](../../../docs/backend/README.md#define-the-contract) |
+| Types and data shapes | [Define the Contract](../../../docs/backend/02-contracts.md) |
 | Runnable scripts and helpers | The closest existing script in `scripts/` |
 | Tests | The test section of the affected layer's [frontend](../../../docs/frontend/README.md) or [backend](../../../docs/backend/README.md) guide |
 | CI behavior | [ci.yml](../../../.github/workflows/ci.yml) |

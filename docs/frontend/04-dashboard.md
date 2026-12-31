@@ -3,7 +3,22 @@
 A dashboard is a card above the table or calendar. It shows more about the selected
 record, such as its notes or totals.
 
-## What It Owns
+## Scaffold
+
+```bash
+npm run scaffold:frontend -- dashboard frontend/src/pages/Admin/Budgets/components BudgetOverviewDashboard
+```
+
+This creates the dashboard, its test files, and the files it uses:
+
+| File | Does |
+|---|---|
+| `api/<name>.api.ts` | Requests the selected record's details |
+| `hooks/use<Name>Data.ts` | Loads them; takes the record's ID, or `null` to load nothing |
+
+## Implement
+
+### What It Owns
 
 - Loading its own data for the selected record
 - Its title, content, and messages
@@ -12,19 +27,11 @@ record, such as its notes or totals.
 It leaves choosing the record to the page. The shared `Dashboard` decides when to
 show the spinner, failed load, empty message, or content.
 
-## Set Up
+### Set Up
 
-1. Create the dashboard:
-
-   ```bash
-   npm run scaffold:frontend -- dashboard frontend/src/pages/Admin/Budgets/components BudgetOverviewDashboard
-   ```
-
-2. Add `api/` and `hooks/` folders for its request and data hook. The hook takes the
-   record's ID, or `null` to load nothing.
-3. Take the selected record, or `null`, and `canWrite`. When its actions need
+1. Take the selected record, or `null`, and `canWrite`. When its actions need
    different permissions, take one prop for each.
-4. Pass `Dashboard` the `title`, `loading`, `error`, `emptyMessage`, and `action`,
+2. Pass `Dashboard` the `title`, `loading`, `error`, `emptyMessage`, and `action`,
    as in [ProgramOverviewDashboard.tsx](../../frontend/src/pages/Programming/Programs/components/ProgramOverviewDashboard/ProgramOverviewDashboard.tsx).
 
 Two things keep it correct when the page changes around it:
@@ -34,7 +41,7 @@ Two things keep it correct when the page changes around it:
 - **The user may select another record while a modal is open,** so open modals with
   `useOpenModal(record?.id)`. It closes them when the selection changes.
 
-## Lifecycle
+### Lifecycle
 
 1. **Nothing selected.** It asks the user to choose: "Select a program to view its
    overview." No request is sent.
@@ -46,6 +53,11 @@ Two things keep it correct when the page changes around it:
    stays visible but disabled until its data is ready.
 7. **Actions.** Each button opens its modal or report. A dashboard that saves its
    own data reloads it afterward.
+
+## Lint
+
+- The dashboard sits in its own folder, named as the scaffold names it.
+- Modals open with `useOpenModal()`.
 
 ## Test
 

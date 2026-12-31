@@ -14,8 +14,8 @@ following the guardrails in [AGENTS.md](../../../AGENTS.md#canonical-documentati
    follow its numbered development flow, the affected component's guide, the
    matching scaffold (if any), and existing sibling implementations.
 2. For backend work, start at [Backend](../../../docs/backend/README.md) and
-   follow its numbered development flow, matching scaffold (if any), and
-   existing sibling implementations.
+   follow the numbered guide for each layer you change, its scaffold (if any),
+   and existing sibling implementations.
 3. For scripts, match the closest existing one in `scripts/`.
 4. Review the full contract of every file you change, preserving behavior and
    existing conventions.

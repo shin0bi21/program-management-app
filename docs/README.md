@@ -46,6 +46,7 @@ from the public documentation site. Keep a private backup; new clones do not inc
 ## Write and Maintain a Guide
 
 - Keep each guide focused on its responsibility and link to other owners instead of repeating their rules.
+- Give each numbered guide in `backend/` and `frontend/` the same sections: Scaffold, Implement, Lint, and Test.
 - For procedures, give commands, location, prerequisites, expected results, verification, and relevant recovery.
 - Keep the tests for a layer in that layer's guide, and implementation details in source unless readers need them to act or decide.
 - Use short rules, numbered actions, and concrete examples. Explain unfamiliar terms and remove repetition and filler.

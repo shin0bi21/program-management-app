@@ -1,7 +1,7 @@
-# 2. Add Permissions and Policies
+# 3. Add Permissions and Policies
 
-The data exists. Before writing the service, decide who it serves and what they
-can do with each record. Sign-in is already handled: every protected route knows
+The contract says what the feature sends and receives. Before writing the service,
+decide who it serves and what they can do with each record. Sign-in is already handled: every protected route knows
 who the user is and which permissions they hold.
 
 Your job is to answer two questions:
@@ -12,10 +12,15 @@ Your job is to answer two questions:
 - **Which records may they see or change?** A **policy** decides, such as "only
   hours they logged themselves".
 
-This guide walks you through planning access, adding the permission, and applying
-the policies.
+## Scaffold
 
-## Step 1: Plan Who Can Do What
+The `feature` command already created `common/policies/<domain>.policies.ts`, where
+the feature's permissions and any policies of its own go. It has no test file, because
+most features only use the shared policies.
+
+## Implement
+
+### Step 1: Plan Who Can Do What
 
 Before writing code, answer these questions for your feature. Ask the product
 owner when an answer isn't obvious.
@@ -31,7 +36,7 @@ owner when an answer isn't obvious.
 The first answer becomes a permission, which you add in Step 2. The rest become
 policies, which you apply in Steps 3 to 5.
 
-## Step 2: Add the Permission
+### Step 2: Add the Permission
 
 Most features need two permissions: one to read and one to write. A route
 generally asks for one of them. It asks for more when it changes several features
@@ -42,8 +47,7 @@ A response can also include data with its own permission. A program overview sho
 average attendance only to users with `read:attendance`, so the service checks for
 it before adding that field.
 
-1. List the permissions in the policy file the scaffold created,
-   `common/policies/<domain>.policies.ts`:
+1. List the permissions in the policy file:
 
    ```ts
    export type BudgetPermission = 'read:budgets' | 'write:budgets';
@@ -60,7 +64,7 @@ it before adding that field.
 **You're done when** a user with the permission can open the page and one without
 it can't.
 
-## Step 3: Limit Which Records They Reach
+### Step 3: Limit Which Records They Reach
 
 A permission opens the feature, but it doesn't say which records the user can work
 with. Staff with `read:hours` still shouldn't see hours from programs they have
@@ -95,7 +99,7 @@ export function budgetWriteScope(user: SessionUser, createdBy: SqlFragment) {
 }
 ```
 
-## Step 4: Check What They Pick in a Form
+### Step 4: Check What They Pick in a Form
 
 A user might be allowed to edit a task, but not to move it to a program they
 aren't in. So a save also checks the program and staff member they picked:
@@ -118,7 +122,7 @@ Hidden buttons, IDs in the request, and filters can all be faked. Only the
 user's permissions and the policies decide what they can do.
 :::
 
-## Step 5: Check Records Named in the URL
+### Step 5: Check Records Named in the URL
 
 Some paths start with a program or session, such as
 `/:programId/cycles/:cycleId/enrollments`. Anyone can type another ID there, so
@@ -130,7 +134,7 @@ If your feature's paths start with a different record, write
 `<domain>AccessRouteGuard`, an async function that throws when the user can't
 reach it.
 
-## Step 6: Choose Between 403 and 404
+### Step 6: Choose Between 403 and 404
 
 When a request is rejected, the status code tells the caller what went wrong. One
 question decides it: can the user see the record?
@@ -145,9 +149,17 @@ question decides it: can the user see the record?
 An administrator who picks a deactivated staff member gets a 404, because access
 isn't the problem.
 
-## Step 7: Test the Policy
+## Lint
+
+- A route that asks for a permission checks sign-in first.
+- Policy files sit in `policies/`, named `<name>.policies.ts`.
+
+Lint can't tell whether a route is missing its permission or uses the wrong scope,
+so check both against your plan from Step 1.
+
+## Test
 
 Shared policies already have tests. When you wrote your own, test it in
-`<feature>.policies.test.ts` beside it: who it lets through, and who it stops.
+`<name>.policies.test.ts` beside it: who it lets through, and who it stops.
 
 **Example:** [staff.policies.test.ts](../../backend/src/common/policies/staff.policies.test.ts)

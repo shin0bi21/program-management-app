@@ -56,7 +56,8 @@ function usage(): string {
   return `Usage: npx tsx integrations/google/sheets/test-connection.ts [SPREADSHEET_ID]
 
 The positional ID overrides SPREADSHEET_ID from the environment.
-Requires GOOGLE_SERVICE_ACCOUNT_JSON (base64-encoded service account JSON).
+Requires GOOGLE_SERVICE_ACCOUNT_JSON (base64-encoded service account JSON) and a
+spreadsheet shared with that service account's email.
 Reads spreadsheet metadata and prints its title and tabs; does not change cells.
   -h, --help  Show help without contacting Google Sheets.`;
 }
