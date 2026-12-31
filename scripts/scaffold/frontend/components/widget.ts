@@ -17,8 +17,8 @@ interface Widget {
   reference: string;
   /** Whether the widget is typed from the backend contract named after it. */
   typed: boolean;
-  stubs: (Domain: string, domain: string) => (WidgetFile & { summary: string })[];
-  tests: (Domain: string) => (WidgetFile & { sections: readonly string[] })[];
+  stubs: (prefix: string, camelPrefix: string) => (WidgetFile & { summary: string })[];
+  tests: (prefix: string) => (WidgetFile & { sections: readonly string[] })[];
 }
 
 const TASK_COMPONENTS = 'frontend/src/pages/Staff/Tasks/components';
@@ -29,52 +29,52 @@ const WIDGETS = {
     suffix: 'Table',
     reference: `${TASK_COMPONENTS}/TaskTable`,
     typed: true,
-    stubs: (Domain, domain) => [
-      { path: `${Domain}Table.tsx`, name: `${Domain}Table`, summary: 'Displays filtered rows in the selected server sort order.', reference: 'TaskTable.tsx' },
-      { path: `api/${domain}Table.api.ts`, name: `get${Domain}TableData`, summary: 'Loads one page of rows.', reference: 'api/taskTable.api.ts' },
-      { path: `hooks/use${Domain}TableData.ts`, name: `use${Domain}TableData`, summary: 'Loads the rows for the applied filters and order.', reference: 'hooks/useTaskTableData.ts' },
-      { path: `hooks/use${Domain}Table.tsx`, name: `use${Domain}Table`, summary: 'Defines the columns.', reference: 'hooks/useTaskTable.tsx' },
-      { path: `${Domain}ActionsMenu.tsx`, name: `${Domain}ActionsMenu`, summary: "Lists a row's actions.", reference: 'TaskActionsMenu.tsx' },
+    stubs: (prefix, camelPrefix) => [
+      { path: `${prefix}Table.tsx`, name: `${prefix}Table`, summary: 'Displays filtered rows in the selected server sort order.', reference: 'TaskTable.tsx' },
+      { path: `api/${camelPrefix}Table.api.ts`, name: `get${prefix}TableData`, summary: 'Loads one page of rows.', reference: 'api/taskTable.api.ts' },
+      { path: `hooks/use${prefix}TableData.ts`, name: `use${prefix}TableData`, summary: 'Loads the rows for the applied filters and order.', reference: 'hooks/useTaskTableData.ts' },
+      { path: `hooks/use${prefix}Table.tsx`, name: `use${prefix}Table`, summary: 'Defines the columns.', reference: 'hooks/useTaskTable.tsx' },
+      { path: `${prefix}ActionsMenu.tsx`, name: `${prefix}ActionsMenu`, summary: "Lists a row's actions.", reference: 'TaskActionsMenu.tsx' },
     ],
-    tests: Domain => [
-      { path: `${Domain}Table.test.tsx`, name: `${Domain}Table`, sections: ['Load', 'Select'], reference: 'TaskTable.test.tsx' },
-      { path: `hooks/use${Domain}Table.test.tsx`, name: `use${Domain}Table`, sections: ['Show values', 'Read-only', 'Row actions'], reference: 'hooks/useTaskTable.test.tsx' },
-      { path: `${Domain}ActionsMenu.test.tsx`, name: `${Domain}ActionsMenu`, sections: ['Read-only', 'Row actions'], reference: 'TaskActionsMenu.test.tsx' },
+    tests: prefix => [
+      { path: `${prefix}Table.test.tsx`, name: `${prefix}Table`, sections: ['Load', 'Select'], reference: 'TaskTable.test.tsx' },
+      { path: `hooks/use${prefix}Table.test.tsx`, name: `use${prefix}Table`, sections: ['Show values', 'Read-only', 'Row actions'], reference: 'hooks/useTaskTable.test.tsx' },
+      { path: `${prefix}ActionsMenu.test.tsx`, name: `${prefix}ActionsMenu`, sections: ['Read-only', 'Row actions'], reference: 'TaskActionsMenu.test.tsx' },
     ],
   },
   calendar: {
     suffix: 'Calendar',
     reference: `${TASK_COMPONENTS}/TaskCalendar`,
     typed: true,
-    stubs: (Domain, domain) => [
-      { path: `${Domain}Calendar.tsx`, name: `${Domain}Calendar`, summary: 'Displays records by date.', reference: 'TaskCalendar.tsx' },
-      { path: `api/${domain}Calendar.api.ts`, name: `get${Domain}CalendarData`, summary: 'Loads the records in a date range.', reference: 'api/taskCalendar.api.ts' },
-      { path: `hooks/use${Domain}CalendarData.ts`, name: `use${Domain}CalendarData`, summary: 'Loads date ranges and applies saved changes.', reference: 'hooks/useTaskCalendarData.ts' },
-      { path: `${Domain}Item/${Domain}Item.tsx`, name: `build${Domain}Item`, summary: 'Builds the calendar item for one record.', reference: 'TaskItem/TaskItem.tsx' },
+    stubs: (prefix, camelPrefix) => [
+      { path: `${prefix}Calendar.tsx`, name: `${prefix}Calendar`, summary: 'Displays records by date.', reference: 'TaskCalendar.tsx' },
+      { path: `api/${camelPrefix}Calendar.api.ts`, name: `get${prefix}CalendarData`, summary: 'Loads the records in a date range.', reference: 'api/taskCalendar.api.ts' },
+      { path: `hooks/use${prefix}CalendarData.ts`, name: `use${prefix}CalendarData`, summary: 'Loads date ranges and applies saved changes.', reference: 'hooks/useTaskCalendarData.ts' },
+      { path: `${prefix}Item/${prefix}Item.tsx`, name: `build${prefix}Item`, summary: 'Builds the calendar item for one record.', reference: 'TaskItem/TaskItem.tsx' },
     ],
-    tests: Domain => [
+    tests: prefix => [
       {
-        path: `${Domain}Calendar.test.tsx`,
-        name: `${Domain}Calendar`,
+        path: `${prefix}Calendar.test.tsx`,
+        name: `${prefix}Calendar`,
         sections: ['Load', 'Read-only', 'Select', 'Add', 'Edit and delete', 'Move and resize', 'Update after a save'],
         reference: 'TaskCalendar.test.tsx',
       },
-      { path: `${Domain}Item/${Domain}Item.test.tsx`, name: `${Domain}Item`, sections: ['Show values', 'Item actions'], reference: 'TaskItem/TaskItem.test.tsx' },
+      { path: `${prefix}Item/${prefix}Item.test.tsx`, name: `${prefix}Item`, sections: ['Show values', 'Item actions'], reference: 'TaskItem/TaskItem.test.tsx' },
     ],
   },
   dashboard: {
     suffix: 'Dashboard',
     reference: 'frontend/src/pages/Programming/Programs/components/ProgramOverviewDashboard',
     typed: false,
-    stubs: (Domain, domain) => [
-      { path: `${Domain}Dashboard.tsx`, name: `${Domain}Dashboard`, summary: 'Shows more about the selected record.', reference: 'ProgramOverviewDashboard.tsx' },
-      { path: `api/${domain}.api.ts`, name: `get${Domain}`, summary: "Loads the selected record's details.", reference: 'api/programOverview.api.ts' },
-      { path: `hooks/use${Domain}Data.ts`, name: `use${Domain}Data`, summary: 'Loads the details once a record is selected.', reference: 'hooks/useProgramOverviewData.ts' },
+    stubs: (prefix, camelPrefix) => [
+      { path: `${prefix}Dashboard.tsx`, name: `${prefix}Dashboard`, summary: 'Shows more about the selected record.', reference: 'ProgramOverviewDashboard.tsx' },
+      { path: `api/${camelPrefix}.api.ts`, name: `get${prefix}`, summary: "Loads the selected record's details.", reference: 'api/programOverview.api.ts' },
+      { path: `hooks/use${prefix}Data.ts`, name: `use${prefix}Data`, summary: 'Loads the details once a record is selected.', reference: 'hooks/useProgramOverviewData.ts' },
     ],
-    tests: Domain => [
+    tests: prefix => [
       {
-        path: `${Domain}Dashboard.test.tsx`,
-        name: `${Domain}Dashboard`,
+        path: `${prefix}Dashboard.test.tsx`,
+        name: `${prefix}Dashboard`,
         sections: ['Nothing selected', 'Loading', 'Failed load and retry', 'Empty', 'Data', 'Read-only', 'Actions'],
         reference: 'ProgramOverviewDashboard.test.tsx',
       },
@@ -84,12 +84,12 @@ const WIDGETS = {
     suffix: 'Modal',
     reference: `${TASK_COMPONENTS}/TaskModal`,
     typed: true,
-    stubs: Domain => [
-      { path: `${Domain}Modal.tsx`, name: `${Domain}Modal`, summary: 'Adds or edits one record in a validated form.', reference: 'TaskModal.tsx' },
-      { path: `hooks/use${Domain}Modal.ts`, name: `use${Domain}Modal`, summary: 'Sets up the form and the logic between its fields.', reference: 'hooks/useTaskModal.ts' },
+    stubs: prefix => [
+      { path: `${prefix}Modal.tsx`, name: `${prefix}Modal`, summary: 'Adds or edits one record in a validated form.', reference: 'TaskModal.tsx' },
+      { path: `hooks/use${prefix}Modal.ts`, name: `use${prefix}Modal`, summary: 'Sets up the form and the logic between its fields.', reference: 'hooks/useTaskModal.ts' },
     ],
-    tests: Domain => [
-      { path: `hooks/use${Domain}Modal.test.ts`, name: `use${Domain}Modal`, sections: ['Open', 'Save', 'Form logic'], reference: 'hooks/useTaskModal.test.ts' },
+    tests: prefix => [
+      { path: `hooks/use${prefix}Modal.test.ts`, name: `use${prefix}Modal`, sections: ['Open', 'Save', 'Form logic'], reference: 'hooks/useTaskModal.test.ts' },
     ],
   },
 } satisfies Record<string, Widget>;
@@ -117,15 +117,15 @@ export function widgetPlan(
   if (!typed && backendPath !== undefined) throw new Error(`--backend is not used by the ${kind} preset.`);
 
   const directory = join(context.owner(ownerPath, `${suffix} owner`), name);
-  const Domain = name.slice(0, -suffix.length);
-  const contract = typed ? context.contract(ownerPath, Domain, backendPath) : undefined;
+  const prefix = name.slice(0, -suffix.length);
+  const contract = typed ? context.contract(ownerPath, prefix, backendPath) : undefined;
   const plan = createEmptyPlan();
 
-  for (const file of stubs(Domain, toCamelCase(Domain))) {
+  for (const file of stubs(prefix, toCamelCase(prefix))) {
     const path = join(directory, file.path);
     plan.set(path, context.stub(path, { ...file, reference: `${reference}/${file.reference}`, contract }));
   }
-  for (const file of tests(Domain)) {
+  for (const file of tests(prefix)) {
     const path = join(directory, file.path);
     plan.set(path, testOutline(context.workspace, path, file.name, file.sections, `${reference}/${file.reference}`));
   }
