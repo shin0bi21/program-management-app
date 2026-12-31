@@ -1,9 +1,9 @@
 import { lazy, Suspense, useEffect, type ReactElement } from 'react';
-import { BrowserRouter, Navigate, Outlet, Route, Routes, matchPath, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Outlet, Route, Routes, matchPath, useLocation } from 'react-router';
 import { useAuth } from '../auth/session';
 import { rememberAuthPath } from '../auth/storage';
 import ModalProvider from '../common/components/Modal/ModalProvider';
-import RouteLoading from '../common/components/RouteLoading/RouteLoading';
+import LoadingSpinner from '../common/components/LoadingSpinner/LoadingSpinner';
 import PublicHomepage from '../pages/Homepage/PublicHomepage/PublicHomepage';
 import { HOMEPAGE_ROUTE_PATHS } from '../pages/Homepage/PublicHomepage/utils/homepageSections';
 import AppNavigation from './components/AppNavigation/AppNavigation';
@@ -54,7 +54,7 @@ function AuthenticatedLayout() {
     if (user && allowed) rememberAuthPath(user.id, `${location.pathname}${location.search}`);
   }, [allowed, user, location.pathname, location.search]);
 
-  if (loading) return <RouteLoading />;
+  if (loading) return <LoadingSpinner label="Loading page…" />;
 
   if (!user) {
     return <Navigate to="/login" replace />;
@@ -74,9 +74,10 @@ function AuthenticatedLayout() {
 
 function App() {
   return (
-    <BrowserRouter>
+    // Show the loading page during a page change; otherwise the homepage stays active and scrolling it can cancel the change.
+    <BrowserRouter useTransitions={false}>
       <ModalProvider>
-        <Suspense fallback={<RouteLoading />}>
+        <Suspense fallback={<LoadingSpinner label="Loading page…" />}>
           <Routes>
             {HOMEPAGE_ROUTE_PATHS.map(path => (
               <Route key={path} path={path} element={<PublicHomepage />} />

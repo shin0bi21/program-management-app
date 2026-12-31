@@ -21,6 +21,12 @@ body {
   min-height: 100vh;
 }
 
+/* While a page loads, its spinner is all there is, so it fills the screen. */
+#root > .loading-spinner {
+  min-height: 100dvh;
+  background: var(--color-white);
+}
+
 button:not(:disabled) {
   cursor: pointer;
 }

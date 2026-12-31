@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { lazy, Suspense, type ReactElement } from 'react';
-import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSectionRouting } from './useSectionRouting';
 
@@ -61,7 +61,7 @@ describe('useSectionRouting', () => {
       finishLoading = resolve;
     }));
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/']} useTransitions={false}>
         <Suspense fallback={<p>Loading account</p>}>
           <Routes>
             <Route path="/" element={<><SectionRoutingHarness /><Link to="/settings/account">My Account</Link></>} />

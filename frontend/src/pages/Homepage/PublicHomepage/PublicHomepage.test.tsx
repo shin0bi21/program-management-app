@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import { renderWithQueryClient as render } from '../../../tests/queryClientTestUtils';
 import PublicHomepage from './PublicHomepage';
 import { getPublicHomepageImages, getPublicHomepagePrograms, getPublicHomepageTeam } from './api/publicHomepage.api';

@@ -1,6 +1,0 @@
-.route-loading {
-  display: grid;
-  min-height: 100dvh;
-  place-items: center;
-  background: var(--color-white);
-}

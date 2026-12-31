@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { act, fireEvent, screen } from '@testing-library/react';
-import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { resetPassword } from '../../../auth/api/auth.api';
@@ -74,10 +74,7 @@ describe('ResetPassword', () => {
  */
 function renderPage(path = '/reset-password?token=reset-token') {
   return render(
-    <StrictMode><MemoryRouter
-      initialEntries={[path]}
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-    >
+    <StrictMode><MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/login" element={<>Login page <Link to="/forgot-password">Forgot password?</Link></>} />
