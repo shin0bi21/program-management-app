@@ -42,8 +42,8 @@ describe('dataService', () => {
   const auditRows = (recordId: string) => sql<AuditRow[]>`
     SELECT created_by, changes
     FROM audit_log
-    WHERE changes @> ${sql.json([{ new: { id: recordId } }])}
-      OR changes @> ${sql.json([{ old: { id: recordId } }])}
+    WHERE changes::jsonb @> ${sql.json([{ new: { id: recordId } }])}
+      OR changes::jsonb @> ${sql.json([{ old: { id: recordId } }])}
     ORDER BY created_at
   `;
   const stamps = async (id: string) => {
@@ -115,6 +115,7 @@ describe('dataService', () => {
       { table: 'schools', old: null, new: { ...second } },
       { table: 'schools', old: { ...second }, new: null },
     ]);
+    expect(row?.changes.map(change => Object.keys(change))).toEqual(Array(3).fill(['table', 'old', 'new']));
   });
 
   it('audits composite-key link tables without requiring a surrogate id column', async () => {
@@ -139,8 +140,8 @@ describe('dataService', () => {
       const linkAudits = await sql<AuditRow[]>`
         SELECT created_by, changes
         FROM audit_log
-        WHERE changes @> ${sql.json([{ table: 'user_program_assignments', new: { program_id: program.id } }])}
-          OR changes @> ${sql.json([{ table: 'user_program_assignments', old: { program_id: program.id } }])}
+        WHERE changes::jsonb @> ${sql.json([{ table: 'user_program_assignments', new: { program_id: program.id } }])}
+          OR changes::jsonb @> ${sql.json([{ table: 'user_program_assignments', old: { program_id: program.id } }])}
         ORDER BY created_at
       `;
       expect(linkAudits).toEqual([
@@ -263,7 +264,7 @@ describe('dataService', () => {
     })).rejects.toBeInstanceOf(ConflictError);
 
     expect(await sql`SELECT id FROM schools WHERE name = ${name}`).toEqual([]);
-    expect(await sql`SELECT id FROM audit_log WHERE changes @> ${sql.json([{ table: 'schools', new: { name } }])}`).toEqual([]);
+    expect(await sql`SELECT id FROM audit_log WHERE changes::jsonb @> ${sql.json([{ table: 'schools', new: { name } }])}`).toEqual([]);
   });
 
   it('keeps credential secrets and login bookkeeping out of the audit', async () => {
@@ -272,7 +273,7 @@ describe('dataService', () => {
       SELECT created_by, changes
       FROM audit_log
       WHERE created_by = ${accountId}
-        AND changes @> ${sql.json([{ table: 'user_credentials', new: { user_id: accountId } }])}
+        AND changes::jsonb @> ${sql.json([{ table: 'user_credentials', new: { user_id: accountId } }])}
     `;
 
     try {
