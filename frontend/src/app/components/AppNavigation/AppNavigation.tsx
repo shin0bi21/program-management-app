@@ -120,11 +120,8 @@ export default function AppNavigation({ canOpen }: { canOpen: (path: string) => 
 
               {canViewLeads && (
                 <button
-                  ref={refs.leads}
-                  onClick={() => toggleMenu('leads')}
-                  aria-haspopup="menu"
-                  aria-expanded={menus.leads.isOpen}
-                  className={`sidebar-link${active.leads || menus.leads.isOpen ? ' active' : ''}`}
+                  onClick={() => go('/leads')}
+                  className={`sidebar-link${active.leads ? ' active' : ''}`}
                 >
                   <span className="sidebar-link-icon"><FontAwesomeIcon icon={faBullhorn} /></span>
                   <span>Leads</span>
@@ -178,30 +175,6 @@ export default function AppNavigation({ canOpen }: { canOpen: (path: string) => 
           )}
         </div>
       </aside>
-
-      {canViewLeads && menus.leads.position && (
-        <FloatingMenuPanel
-          menuRef={menus.leads.menuRef}
-          position={menus.leads.position}
-          onClose={menus.leads.close}
-          className="settings-flyout"
-        >
-          <button
-            role="menuitem"
-            onClick={() => go('/leads/external')}
-            className={`settings-flyout-item${isActive('/leads/external') ? ' active' : ''}`}
-          >
-            External Leads
-          </button>
-          <button
-            role="menuitem"
-            onClick={() => go('/leads/internal')}
-            className={`settings-flyout-item${isActive('/leads/internal') ? ' active' : ''}`}
-          >
-            Internal Leads
-          </button>
-        </FloatingMenuPanel>
-      )}
 
       {canViewStaff && menus.staff.position && (
         <FloatingMenuPanel

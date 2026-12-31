@@ -9,60 +9,43 @@ import {
   availableIds,
   preferenceList,
 } from '../../../../common/features/Preferences/preferences.utils';
-import { externalLeadSubmitterRoleSchema, leadStatusSchema, type LeadOrigin, type LeadSubmitterRole, type LeadFilters } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+import { leadStatusSchema, leadSubmitterRoleSchema, type LeadFilters } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import { leadSortKeySchema } from '../../../../../../backend/src/features/outreach/leads/table/contracts/leadTable.schemas';
-import type { PreferenceKey } from '../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
 import { formatLeadLabel } from '../../utils/leadLabels';
 
-interface LeadPreferencesOptions {
-  origin: LeadOrigin;
-  preferenceKey: PreferenceKey;
-  programData: ReferenceDataQuery<ProgramReference[]>;
-}
-
 /**
- * Restores lead preferences and supplies applied filters restricted to the selected origin.
- * @param options - Lead collection origin, preference key, and program reference query.
- * @example Internal leads discard saved external submitter-role filters.
+ * Restores lead preferences and supplies applied filters.
+ * @param programData - Available programs and their request status.
+ * @example useLeadPreferences(programData)
  */
-export default function useLeadPreferences({
-  origin,
-  preferenceKey,
-  programData,
-}: LeadPreferencesOptions) {
+export default function useLeadPreferences(programData: ReferenceDataQuery<ProgramReference[]>) {
   const availableProgramIds = availableIds(programData.data, programData);
 
   const table = useTablePreferences({
-    key: preferenceKey,
+    key: 'lead-preferences',
     sortKeys: leadSortKeySchema.options,
     defaultSorting: [{ id: 'created', desc: true }],
   });
-  const search = useSearchPreference(preferenceKey);
+  const search = useSearchPreference('lead-preferences');
   const filters = useFilterPreferences({
-    key: preferenceKey,
+    key: 'lead-preferences',
     waiting: programData.isLoading,
     filters: {
       statuses: preferenceList({ allowed: leadStatusSchema.options }),
       programIds: preferenceList({ available: availableProgramIds }),
-      submitterRoles: preferenceList<LeadSubmitterRole>({
-        allowed: origin === 'external' ? externalLeadSubmitterRoleSchema.options : [],
-      }),
+      submitterRoles: preferenceList({ allowed: leadSubmitterRoleSchema.options }),
     },
   });
 
   const filterDefinitions = useMemo(() => [
     programFilter(programData.data),
     { id: 'statuses' as const, label: 'Status', options: leadStatusSchema.options.map(status => ({ id: status, label: formatLeadLabel(status) })) },
-    ...(origin === 'external' ? [{
-      id: 'submitterRoles' as const,
-      label: 'Filled Out By',
-      options: externalLeadSubmitterRoleSchema.options.map(role => ({ id: role, label: formatLeadLabel(role) })),
-    }] : []),
-  ], [origin, programData.data]);
+    { id: 'submitterRoles' as const, label: 'Filled Out By', options: leadSubmitterRoleSchema.options.map(role => ({ id: role, label: formatLeadLabel(role) })) },
+  ], [programData.data]);
 
   const appliedFilters = useMemo<LeadFilters>(
-    () => ({ search: search.appliedValue, origins: [origin], ...filters.values }),
-    [filters.values, origin, search.appliedValue],
+    () => ({ search: search.appliedValue, ...filters.values }),
+    [filters.values, search.appliedValue],
   );
 
   return {

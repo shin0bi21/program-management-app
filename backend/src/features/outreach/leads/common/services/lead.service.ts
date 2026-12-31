@@ -2,7 +2,7 @@ import { sql, type QuerySql, type TransactionSql } from '../../../../../common/d
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../../common/errors.ts';
-import type { Lead, LeadFilters, SetLeadInput, SetLeadStatusInput, SignUpLeadInput } from '../contracts/lead.schemas.ts';
+import type { Lead, LeadFilters, LeadSubmitterRole, SetLeadInput, SetLeadStatusInput, SignUpLeadInput } from '../contracts/lead.schemas.ts';
 import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { getYouthRoleId, setContacts } from '../../../../youth/common/services/youth.service.ts';
 
@@ -13,14 +13,38 @@ const LEAD_CONSTRAINTS: ConstraintErrors = {
 };
 
 /**
- * Creates a lead or replaces its details.
+ * Creates a lead from the public form, with no signed-in user.
+ * @param data - Validated lead fields from the public form.
+ * @param submittedByRole - Public submitter's relationship to the youth.
+ * @example await createLead(data, 'parent') // the saved lead
+ */
+export async function createLead(data: SetLeadInput, submittedByRole: LeadSubmitterRole) {
+  const values = {
+    youthFirstName: data.youthFirstName,
+    youthLastName: data.youthLastName,
+    school: data.school,
+    dateOfBirth: data.dateOfBirth,
+    contactPhoneNumber: data.contactPhoneNumber,
+    contactRelationship: data.contactRelationship,
+    discoverySource: data.discoverySource,
+    notes: data.notes ?? null,
+    submittedByRole,
+  };
+
+  return transaction(null, async trx => {
+    const row = await setRow(trx, LEAD_TABLE, values);
+    return validateRow(await getLeadRows(trx`lead.id = ${row.id}`, trx), LEAD_TABLE);
+  });
+}
+
+/**
+ * Replaces a lead's details. Its submitter and status keep their saved values.
  * @param data - Validated lead fields; omitted notes are stored as null.
  * @param user - Staff user recorded on the save.
- * @param id - Existing lead to replace; omit to create. Unknown IDs are 404; a signed-up lead stays editable.
+ * @param id - Lead ID; unknown IDs are 404, and a signed-up lead stays editable.
  * @example setLead(data, user, id) // the saved lead
  */
-export async function setLead(data: SetLeadInput, user: SessionUser, id?: string) {
-  // An edit changes only these fields; origin, submitter and status keep their saved values.
+export async function setLead(data: SetLeadInput, user: SessionUser, id: string) {
   const values = {
     youthFirstName: data.youthFirstName,
     youthLastName: data.youthLastName,
@@ -33,39 +57,9 @@ export async function setLead(data: SetLeadInput, user: SessionUser, id?: string
   };
 
   return transaction(user.userId, async trx => {
-    if (id) await lockLead(trx, id);
-
-    const payload = id
-      ? values
-      : { ...values, submittedByRole: 'staff' as const, origin: 'internal' as const };
-    const row = await setRow(trx, LEAD_TABLE, payload, id);
-    return validateRow(await getLeadRows(trx`lead.id = ${row.id}`, trx), LEAD_TABLE);
-  });
-}
-
-/**
- * Creates a lead from the public form, with no signed-in user.
- * @param data - Validated lead fields from the public form.
- * @param submittedByRole - Public submitter's relationship to the youth.
- * @example await setExternalLead(data, 'parent') // saved external lead
- */
-export async function setExternalLead(data: SetLeadInput, submittedByRole: 'youth' | 'parent' | 'guardian') {
-  const values = {
-    youthFirstName: data.youthFirstName,
-    youthLastName: data.youthLastName,
-    school: data.school,
-    dateOfBirth: data.dateOfBirth,
-    contactPhoneNumber: data.contactPhoneNumber,
-    contactRelationship: data.contactRelationship,
-    discoverySource: data.discoverySource,
-    notes: data.notes ?? null,
-    submittedByRole,
-    origin: 'external' as const,
-  };
-
-  return transaction(null, async trx => {
-    const row = await setRow(trx, LEAD_TABLE, values);
-    return validateRow(await getLeadRows(trx`lead.id = ${row.id}`, trx), LEAD_TABLE);
+    await lockLead(trx, id);
+    await setRow(trx, LEAD_TABLE, values, id);
+    return validateRow(await getLeadRows(trx`lead.id = ${id}`, trx), LEAD_TABLE);
   });
 }
 
@@ -292,7 +286,6 @@ export function getLeadRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) {
       lead.contact_relationship,
       lead.discovery_source,
       lead.notes,
-      lead.origin,
       lead.converted_youth_id,
       lead.created_at,
 
@@ -328,9 +321,6 @@ export function buildLeadFilters(filterValues: LeadFilters) {
   }
   if (filterValues.programIds.length) {
     filters.push(sql`recommended_program.id = ANY(${sql.array(filterValues.programIds)}::uuid[])`);
-  }
-  if (filterValues.origins.length) {
-    filters.push(sql`lead.origin = ANY(${sql.array(filterValues.origins)}::lead_origin[])`);
   }
   if (filterValues.submitterRoles.length) {
     filters.push(sql`lead.submitted_by_role = ANY(${sql.array(filterValues.submitterRoles)}::lead_submitter_role[])`);

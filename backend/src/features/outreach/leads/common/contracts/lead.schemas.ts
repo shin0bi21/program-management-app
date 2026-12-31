@@ -14,9 +14,7 @@ export const leadStatusSchema = z.enum([
   'signed_up',
 ]);
 export const editableLeadStatusSchema = leadStatusSchema.exclude(['new', 'signed_up']);
-export const leadOriginSchema = z.enum(['external', 'internal']);
-export const leadSubmitterRoleSchema = z.enum(['youth', 'parent', 'guardian', 'staff']);
-export const externalLeadSubmitterRoleSchema = leadSubmitterRoleSchema.exclude(['staff'], { error: 'Submitter is required' });
+export const leadSubmitterRoleSchema = z.enum(['youth', 'parent', 'guardian'], { error: 'Submitter is required' });
 export const discoverySourceSchema = z.enum(['online', 'friend_family', 'school', 'community_outreach', 'other'], {
   error: 'Discovery source is required',
 });
@@ -35,7 +33,6 @@ export const leadSchema = z.object({
   contactRelationship: contactRelationshipSchema,
   discoverySource: discoverySourceSchema,
   notes: z.string().nullable(),
-  origin: leadOriginSchema,
   convertedYouthId: z.string().nullable(),
   createdAt: z.string(),
   age: z.number().nullable(),
@@ -47,11 +44,10 @@ export const leadFiltersSchema = z.object({
   search: z.string().trim().max(120).optional().default(''),
   statuses: commaSeparated(leadStatusSchema, 10),
   programIds: commaSeparated(z.string().uuid('Invalid program ID'), 20),
-  origins: commaSeparated(leadOriginSchema, 2),
-  submitterRoles: commaSeparated(leadSubmitterRoleSchema, 4),
+  submitterRoles: commaSeparated(leadSubmitterRoleSchema, 3),
 });
 
-/** Lead intake fields shared by staff entry and the public signup form. */
+/** Lead intake fields shared by the public signup form and staff edits. */
 export const leadDataSchema = z.object({
   youthFirstName: z.string().trim().min(1, 'Youth first name is required').max(120, 'Youth first name is too long'),
   youthLastName: z.string().trim().min(1, 'Youth last name is required').max(120, 'Youth last name is too long'),
@@ -66,7 +62,7 @@ export const leadDataSchema = z.object({
 
 export const setLeadSchema = {
   body: leadDataSchema,
-  response: { 200: leadSchema, 201: leadSchema },
+  response: { 200: leadSchema },
 };
 
 export const signUpLeadSchema = {
@@ -96,7 +92,6 @@ export const setLeadStatusSchema = {
 
 export type LeadStatus = z.infer<typeof leadStatusSchema>;
 export type EditableLeadStatus = z.infer<typeof editableLeadStatusSchema>;
-export type LeadOrigin = z.infer<typeof leadOriginSchema>;
 export type LeadSubmitterRole = z.infer<typeof leadSubmitterRoleSchema>;
 export type DiscoverySource = z.infer<typeof discoverySourceSchema>;
 export type SetLeadInput = z.infer<typeof setLeadSchema.body>;

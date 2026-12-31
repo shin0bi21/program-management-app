@@ -7,7 +7,7 @@ import type {
   SetHomepageImageInput,
 } from '../contracts/homepage.schemas.ts';
 import type { HomepageProgram, HomepageTeamMember, PublicLeadInput } from '../contracts/public.schemas.ts';
-import { setExternalLead } from '../../../outreach/leads/common/services/lead.service.ts';
+import { createLead } from '../../../outreach/leads/common/services/lead.service.ts';
 import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
 import {
   createStorageKey,
@@ -143,7 +143,7 @@ export async function getHomepageImageFile(
  * @example await submitPublicLead(data) // saves the youth details and contact
  */
 export async function submitPublicLead({ submittedByRole, website: _website, ...lead }: PublicLeadInput) {
-  return setExternalLead(lead, submittedByRole);
+  return createLead(lead, submittedByRole);
 }
 
 /**

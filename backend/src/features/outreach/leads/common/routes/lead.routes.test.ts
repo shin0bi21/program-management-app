@@ -2,6 +2,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../../../../../app.ts';
 import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db.ts';
 import { createTestSession } from '../../../../../common/test/fixtures/authFixtures.ts';
+import type { SetLeadInput } from '../contracts/lead.schemas.ts';
+import { createLead } from '../services/lead.service.ts';
 
 const app = buildApp();
 
@@ -11,9 +13,10 @@ describe('Lead routes HTTP boundary', () => {
   let readOnlyToken: string;
   let youthUserId: string;
   let youthToken: string;
+  const createdLeadIds: string[] = [];
   const createdYouthIds: string[] = [];
 
-  const payload = {
+  const payload: SetLeadInput = {
     youthFirstName: 'Route',
     youthLastName: 'Prospect',
     dateOfBirth: '2012-01-01',
@@ -41,8 +44,9 @@ describe('Lead routes HTTP boundary', () => {
       await sql`DELETE FROM youth_profile_notes WHERE youth_id = ${youthId}`;
       await sql`DELETE FROM users WHERE id = ${youthId}`;
     }
-    await sql`DELETE FROM lead_notes WHERE lead_id IN (SELECT id FROM leads WHERE created_by = ${staffUserId})`;
-    await sql`DELETE FROM leads WHERE created_by = ${staffUserId}`;
+    await sql`DELETE FROM lead_notes WHERE lead_id = ANY(${sql.array(createdLeadIds)}::uuid[])`;
+    await sql`DELETE FROM leads WHERE id = ANY(${sql.array(createdLeadIds)}::uuid[])`;
+    createdLeadIds.length = 0;
   });
 
   afterAll(async () => {
@@ -52,17 +56,16 @@ describe('Lead routes HTTP boundary', () => {
 
   it('enforces outreach permissions across lead and note endpoints', async () => {
     expect((await app.inject({ method: 'GET', url: '/api/leads', cookies: { session: youthToken } })).statusCode).toBe(403);
-    expect((await app.inject({ method: 'POST', url: '/api/leads', cookies: { session: youthToken }, payload: payload })).statusCode).toBe(403);
     expect((await app.inject({ method: 'PUT', url: '/api/leads/00000000-0000-4000-8000-000000000000', cookies: { session: youthToken }, payload: payload })).statusCode).toBe(403);
     expect((await app.inject({ method: 'GET', url: '/api/leads/00000000-0000-4000-8000-000000000000/notes', cookies: { session: youthToken } })).statusCode).toBe(403);
 
-    const created = await app.inject({ method: 'POST', url: '/api/leads', cookies: { session: staffToken }, payload: payload });
-    const note = await app.inject({ method: 'POST', url: `/api/leads/${created.json().id}/notes`, cookies: { session: staffToken }, payload: { details: 'Protected note.' } });
-    expect((await app.inject({ method: 'DELETE', url: `/api/leads/${created.json().id}/notes/${note.json().id}`, cookies: { session: readOnlyToken } })).statusCode).toBe(403);
+    const lead = await seedLead();
+    const note = await app.inject({ method: 'POST', url: `/api/leads/${lead.id}/notes`, cookies: { session: staffToken }, payload: { details: 'Protected note.' } });
+    expect((await app.inject({ method: 'DELETE', url: `/api/leads/${lead.id}/notes/${note.json().id}`, cookies: { session: readOnlyToken } })).statusCode).toBe(403);
   });
 
   it('validates lead payloads, filters, status transitions, and note inputs at the HTTP boundary', async () => {
-    const emergency = await app.inject({ method: 'POST', url: '/api/leads', cookies: { session: staffToken }, payload: { ...payload, contactRelationship: 'emergency' } });
+    const emergency = await app.inject({ method: 'PUT', url: '/api/leads/00000000-0000-4000-8000-000000000000', cookies: { session: staffToken }, payload: { ...payload, contactRelationship: 'emergency' } });
     expect(emergency.statusCode).toBe(400);
     expect(emergency.json().details).toEqual(expect.arrayContaining([
       expect.objectContaining({ field: 'body.contactRelationship' }),
@@ -71,44 +74,50 @@ describe('Lead routes HTTP boundary', () => {
     expect((await app.inject({ method: 'GET', url: '/api/leads?statuses=reviewed', cookies: { session: staffToken } })).statusCode).toBe(400);
     expect((await app.inject({ method: 'GET', url: '/api/leads?submitterRoles=teacher', cookies: { session: staffToken } })).statusCode).toBe(400);
 
-    const created = await app.inject({ method: 'POST', url: '/api/leads', cookies: { session: staffToken }, payload: payload });
-    expect((await app.inject({ method: 'PATCH', url: `/api/leads/${created.json().id}/status`, cookies: { session: staffToken }, payload: { status: 'new' } })).statusCode).toBe(400);
-    expect((await app.inject({ method: 'PATCH', url: `/api/leads/${created.json().id}/status`, cookies: { session: staffToken }, payload: { status: 'signed_up' } })).statusCode).toBe(400);
-    expect((await app.inject({ method: 'POST', url: `/api/leads/${created.json().id}/notes`, cookies: { session: staffToken }, payload: { details: '   ' } })).statusCode).toBe(400);
-    expect((await app.inject({ method: 'DELETE', url: `/api/leads/${created.json().id}/notes/not-a-uuid`, cookies: { session: staffToken } })).statusCode).toBe(400);
+    const lead = await seedLead();
+    expect((await app.inject({ method: 'PATCH', url: `/api/leads/${lead.id}/status`, cookies: { session: staffToken }, payload: { status: 'new' } })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'PATCH', url: `/api/leads/${lead.id}/status`, cookies: { session: staffToken }, payload: { status: 'signed_up' } })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'POST', url: `/api/leads/${lead.id}/notes`, cookies: { session: staffToken }, payload: { details: '   ' } })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'DELETE', url: `/api/leads/${lead.id}/notes/not-a-uuid`, cookies: { session: staffToken } })).statusCode).toBe(400);
   });
 
-  it('wires lead CRUD, status updates, notes, and signup routes with expected status codes', async () => {
-    const created = await app.inject({ method: 'POST', url: '/api/leads', cookies: { session: staffToken }, payload: payload });
-    expect(created.statusCode).toBe(201);
+  it('wires lead lists, edits, status updates, notes, and signup routes with expected status codes', async () => {
+    const lead = await seedLead();
 
     const listed = await app.inject({ method: 'GET', url: '/api/leads', cookies: { session: staffToken } });
     expect(listed.statusCode).toBe(200);
-    expect(listed.json().rows).toEqual(expect.arrayContaining([expect.objectContaining({ id: created.json().id })]));
+    expect(listed.json().rows).toEqual(expect.arrayContaining([expect.objectContaining({ id: lead.id })]));
 
-    const updated = await app.inject({ method: 'PUT', url: `/api/leads/${created.json().id}`, cookies: { session: staffToken }, payload: { ...payload, school: 'Updated School' } });
+    const updated = await app.inject({ method: 'PUT', url: `/api/leads/${lead.id}`, cookies: { session: staffToken }, payload: { ...payload, school: 'Updated School' } });
     expect(updated.statusCode).toBe(200);
     expect(updated.json().school).toBe('Updated School');
 
-    const status = await app.inject({ method: 'PATCH', url: `/api/leads/${created.json().id}/status`, cookies: { session: staffToken }, payload: { status: 'contacted' } });
+    const status = await app.inject({ method: 'PATCH', url: `/api/leads/${lead.id}/status`, cookies: { session: staffToken }, payload: { status: 'contacted' } });
     expect(status.statusCode).toBe(200);
     expect(status.json().status).toBe('contacted');
 
-    const note = await app.inject({ method: 'POST', url: `/api/leads/${created.json().id}/notes`, cookies: { session: staffToken }, payload: { details: 'Called family.' } });
+    const note = await app.inject({ method: 'POST', url: `/api/leads/${lead.id}/notes`, cookies: { session: staffToken }, payload: { details: 'Called family.' } });
     expect(note.statusCode).toBe(201);
-    expect((await app.inject({ method: 'PUT', url: `/api/leads/${created.json().id}/notes/${note.json().id}`, cookies: { session: staffToken }, payload: { details: 'Updated note.' } })).statusCode).toBe(200);
-    const deletedNote = await app.inject({ method: 'DELETE', url: `/api/leads/${created.json().id}/notes/${note.json().id}`, cookies: { session: staffToken } });
+    expect((await app.inject({ method: 'PUT', url: `/api/leads/${lead.id}/notes/${note.json().id}`, cookies: { session: staffToken }, payload: { details: 'Updated note.' } })).statusCode).toBe(200);
+    const deletedNote = await app.inject({ method: 'DELETE', url: `/api/leads/${lead.id}/notes/${note.json().id}`, cookies: { session: staffToken } });
     expect(deletedNote.statusCode).toBe(204);
     expect(deletedNote.body).toBe('');
 
-    const signedUp = await app.inject({ method: 'POST', url: `/api/leads/${created.json().id}/sign-up`, cookies: { session: staffToken }, payload: { programId: null, cycleId: null } });
+    const signedUp = await app.inject({ method: 'POST', url: `/api/leads/${lead.id}/sign-up`, cookies: { session: staffToken }, payload: { programId: null, cycleId: null } });
     expect(signedUp.statusCode).toBe(201);
     createdYouthIds.push(signedUp.json().convertedYouthId);
     expect(signedUp.json().status).toBe('signed_up');
 
-    const removable = await app.inject({ method: 'POST', url: '/api/leads', cookies: { session: staffToken }, payload: { ...payload, youthFirstName: 'Removable' } });
-    const deletedLead = await app.inject({ method: 'DELETE', url: `/api/leads/${removable.json().id}`, cookies: { session: staffToken } });
+    const removable = await seedLead();
+    const deletedLead = await app.inject({ method: 'DELETE', url: `/api/leads/${removable.id}`, cookies: { session: staffToken } });
     expect(deletedLead.statusCode).toBe(204);
     expect(deletedLead.body).toBe('');
   });
+
+  /** Creates a lead as the public form does; it is removed after the test. */
+  async function seedLead() {
+    const lead = await createLead(payload, 'guardian');
+    createdLeadIds.push(lead.id);
+    return lead;
+  }
 });
