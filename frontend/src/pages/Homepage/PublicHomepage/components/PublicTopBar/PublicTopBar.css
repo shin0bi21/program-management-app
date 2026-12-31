@@ -6,7 +6,7 @@
   background: var(--color-white);
   display: flex;
   align-items: center;
-  padding: 0 var(--home-pad-x, 44px);
+  padding: 0 var(--home-pad-x);
   z-index: 1000;
   transition: box-shadow 0.2s ease;
 }
