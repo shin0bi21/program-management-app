@@ -30,8 +30,7 @@ scripts locally.
 
 ## Maintain Content and Navigation
 
-Edit the source guides in `backend/`, `coding-standards/`,
-and `local-development/`. Do not edit or commit the generated copies in
+Edit the source guides in `backend/`, `frontend/`, and `local-development/`. Do not edit or commit the generated copies in
 `src/content/docs/`. The sidebar follows the source directories and headings;
 folder README files appear first, and other entries are alphabetical.
 
@@ -48,7 +47,7 @@ from the public documentation site. Keep a private backup; new clones do not inc
 
 - Keep each guide focused on its responsibility and link to other owners instead of repeating their rules.
 - For procedures, give commands, location, prerequisites, expected results, verification, and relevant recovery.
-- Keep testing boundaries in the testing guides and implementation details in source unless readers need them to act or decide.
+- Keep the tests for a layer in that layer's guide, and implementation details in source unless readers need them to act or decide.
 - Use short rules, numbered actions, and concrete examples. Explain unfamiliar terms and remove repetition and filler.
 - Use the site's Previous and Next links for sequential navigation.
 - Update the owning guide when its contract or procedure changes.

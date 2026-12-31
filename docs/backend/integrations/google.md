@@ -68,9 +68,6 @@ Use `getSheetsClient()` from the same module for operations outside these helper
 
 ### Add a Script
 
-Follow [Script Structure](../../coding-standards/scripts.md) for workflow placement,
-CLI help, helper order, and the runtime entrypoint guard.
-
 Place Sheets scripts under `backend/integrations/google/sheets/`. For example,
 `backend/integrations/google/sheets/read-roster.ts`:
 

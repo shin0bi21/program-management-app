@@ -6,9 +6,7 @@ description: Commit, push, open a PR to develop, wait for required checks, and s
 # 04 Ship Changes
 
 Ship one reviewed, explicitly approved concern into `develop`.
-Follow [Testing](../../../docs/local-development/workflows/testing.md) for local
-verification and [CI](../../../docs/local-development/workflows/ci.md) when
-changing CI topology or required checks.
+The required checks are in [ci.yml](../../../.github/workflows/ci.yml).
 
 Keep all Git and GitHub mutations serial in one workflow.
 
@@ -22,16 +20,11 @@ Keep all Git and GitHub mutations serial in one workflow.
    `develop` and matches the isolated concern from
    [02-isolate-changes](../02-isolate-changes/SKILL.md).
 
-## 2. Verify, commit, and open PR
+## 2. Commit and open PR
 
-1. Run `npm run lint`, plus `node scripts/ci/check-migrations.ts` when changing
-   `backend/db/`, and the concern's narrow authoritative test suites (reuse
-   exact-diff evidence where valid).
-2. Fix or route branch-introduced failures; re-review changed behavior and
-   rerun only affected checks.
-3. Check `git diff --check`, the final diff, and `git status`. Commit concisely
+1. Check `git diff --check`, the final diff, and `git status`. Commit concisely
    referencing the issue.
-4. Push and open a PR targeting `develop` with `Closes #<issue-number>`. For
+2. Push and open a PR targeting `develop` with `Closes #<issue-number>`. For
    multiline Markdown bodies, write to a temp file and use
    `gh pr create --body-file <path>`, then remove the temp file.
 
@@ -43,9 +36,11 @@ Keep all Git and GitHub mutations serial in one workflow.
    `gh pr checks <number> --watch --interval 15` with a timeout). If a check
    stalls or Actions is degraded, inspect the run and report the blocker instead
    of bypassing branch protection.
-3. Squash-merge into `develop`: `gh pr merge <number> --squash --delete-branch`.
+3. If a check fails, read its log, fix the cause, re-review any changed
+   behavior, and push again.
+4. Squash-merge into `develop`: `gh pr merge <number> --squash --delete-branch`.
    Never use regular merge or rebase merge for feature PRs into `develop`.
-4. Return the main checkout to `develop`, fast-forward from `origin/develop`,
+5. Return the main checkout to `develop`, fast-forward from `origin/develop`,
    and confirm it is clean and synced.
 
 ## 4. Hand off to completion

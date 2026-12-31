@@ -2,25 +2,18 @@
 
 The data exists. Before writing the service, decide who it serves and what they
 can do with each record. Sign-in is already handled: every protected route knows
-who the user is and which permissions they hold. Your job is to give the feature
-its permissions and policies:
+who the user is and which permissions they hold.
 
-| Term | What it decides | Where it lives |
-|---|---|---|
-| Permission | Whether a user may attempt an operation at all | The feature's permission type, checked on each route |
-| Role | Which permissions a user holds | The database, granted by migration |
-| Policy | Which records a user may see or change | Scopes and guards in the feature's `policies/` file |
+Your job is to answer two questions:
 
-This guide walks you through planning access, adding the permission, and picking
-the policies. The scaffold already created a stub at
-`common/policies/<domain>.policies.ts`.
+- **May this user use the feature at all?** A **permission** decides, such as
+  `read:hours`. The user's role, such as admin or staff, sets which permissions
+  they have.
+- **Which records may they see or change?** A **policy** decides, such as "only
+  hours they logged themselves".
 
-:::note[Common patterns]
-This guide covers the common patterns: permissions, record guards, and read and
-write scopes. Your feature may need something outside them. When it does, start
-from the closest pattern here and keep its rules, and check with the team before
-adding a new one.
-:::
+This guide walks you through planning access, adding the permission, and applying
+the policies.
 
 ## Step 1: Plan Who Can Do What
 
@@ -35,86 +28,62 @@ owner when an answer isn't obvious.
 | Which records can they change? | Lines they created, unless they're an administrator |
 | Which buttons should each record show? | Edit and delete only on lines they can change |
 
-The first answer becomes a **permission**. The rest become **policies**.
+The first answer becomes a permission, which you add in Step 2. The rest become
+policies, which you apply in Steps 3 to 5.
 
 ## Step 2: Add the Permission
 
-Start the policy file with the feature's permission type:
+Most features need two permissions: one to read and one to write. A route
+generally asks for one of them. It asks for more when it changes several features
+at once: signing up a lead can also create a youth profile and enroll them, so it
+needs all three write permissions.
 
-```ts
-export type BudgetPermission = 'read:budgets' | 'write:budgets';
-```
+A response can also include data with its own permission. A program overview shows
+average attendance only to users with `read:attendance`, so the service checks for
+it before adding that field.
 
-1. Add the type to `Permission` in `backend/src/common/types/auth.ts`. Until you
-   do, the generated routes won't typecheck.
-2. Create a migration that inserts the permissions into `user_permissions` and
-   grants them to roles in `user_role_has_permissions`.
-3. Set the page's read permission on its `PROTECTED_ROUTES` entry in
-   `frontend/src/app/App.tsx`. The route guard and sidebar both use it.
+1. List the permissions in the policy file the scaffold created,
+   `common/policies/<domain>.policies.ts`:
 
-Decide which permission each route will ask for:
+   ```ts
+   export type BudgetPermission = 'read:budgets' | 'write:budgets';
+   ```
 
-- **One permission per route.** `read:hours` covers everything the hours query
-  returns, including the program and staff names on each entry.
-- **Several only when one action changes several features.** Signing up a lead
-  creates a youth profile and can enroll them in a program, so it needs all
-  three write permissions.
-- **Extra data in a response needs its own check.** A program overview includes
-  average attendance, but only for users with `read:attendance`.
+2. Add that type to `Permission` in `backend/src/common/types/auth.ts`. The
+   generated routes won't typecheck until you do.
+3. Create a migration that adds the permissions to `user_permissions` and gives
+   them to roles in `user_role_has_permissions`. Administrators get every
+   permission, staff get what they need for daily work, and youth accounts get none.
+4. Set the page's read permission on its `PROTECTED_ROUTES` entry in
+   `frontend/src/app/App.tsx`, which controls who can open the page.
 
-| Role | Can reach |
-|------|-------------|
-| `admin` | Everything; manages all accounts |
-| `staff` | Day-to-day work in the programs they're assigned to |
-| `youth` | Nothing in the staff app |
+**You're done when** a user with the permission can open the page and one without
+it can't.
 
-## Step 3: Pick the Policies
+## Step 3: Limit Which Records They Reach
 
-A permission opens the feature. Policies then decide which records the user can
-work with. Find what your record belongs to, and use the policies in that row:
+A permission opens the feature, but it doesn't say which records the user can work
+with. Staff with `read:hours` still shouldn't see hours from programs they have
+nothing to do with. A **scope** handles this: it's a condition you add to the
+query, so the database returns only the records the user can reach.
 
-| Record belongs to | See it | Change it | Pick it in a form |
-|---|---|---|---|
-| A staff member (tasks, hours) | `staffReadScope`: their own, and coworkers' in a shared youth program | `staffWriteScope`: only their own | `assertStaffChoice`: only themselves |
-| A program (sessions, attendance) | `programAccessScope`: their assigned programs | `programAccessScope`: the same programs | `assertProgramChoice`: the same programs |
-| Neither (youth profiles, leads) | The read permission is enough | The write permission is enough | None |
+Pick the scopes by what the record belongs to:
 
-- **Administrators** can see and change everything, and pick any program or
-  active staff member.
-- **A task or hours entry also names a program**, so its save checks both choices.
-- **Paths that start with `/:programId` or `/:sessionId`** also use
-  `programAccessRouteGuard` or `sessionAccessRouteGuard`.
-- **Cycles and filters are not policies.** They only narrow what the user can
-  already see.
-
-A record keeps its saved program and staff member, even after the user leaves
-that program or the account is deactivated. Only a different choice is checked:
-
-| Someone leaves a program, then | Result |
-|---|---|
-| Opens an old entry for it | The form still shows the program |
-| Changes the note and saves | Saved |
-| Moves the entry to another program they have | Saved |
-| Picks the old program on another entry | Rejected |
-
-:::danger[Never trust the browser]
-Hidden buttons, IDs in the request, and filters can all be faked. Only the
-user's permissions and the policies decide what they can do.
-:::
-
-## Step 4: Add Your Own Policy
-
-Skip this step if the shared policies fit. Otherwise, write yours in the
-feature's policy file. What it checks decides its kind:
-
-| It checks | Name it | Write it as |
+| Record belongs to | Who can see it | Who can change it |
 |---|---|---|
-| Saved records | `<domain>ReadScope`, `<domain>WriteScope`, or `<domain>AccessScope` when one rule covers both | A SQL condition |
-| A value picked in a form | `assert<Domain>Choice` | A function that throws |
-| A record named in the URL | `<domain>AccessRouteGuard` | An async function that throws |
+| A staff member (tasks, hours) | `staffReadScope`: that person, and anyone who shares a youth program with them | `staffWriteScope`: only that person |
+| A program (sessions, attendance) | `programAccessScope`: anyone assigned to the program | `programAccessScope`: the same people |
+| Neither (youth profiles, leads) | Anyone with the read permission | Anyone with the write permission |
 
-For example, budget lines can be changed only by the person who created them, or
-by an administrator:
+Scopes don't limit administrators, but their requests still need the permission.
+
+Filters aren't scopes. Choosing a program or cycle in a filter only narrows what
+the user can already see.
+
+**If none of these fit,** write your own in the policy file. Name it
+`<domain>ReadScope` or `<domain>WriteScope`, or `<domain>AccessScope` when one
+rule covers both. For example, budget lines can be changed only by the person who
+created them, or by an administrator:
 
 ```ts
 /** Limits rows to budget lines the user can change: their own, or everyone's for administrators. */
@@ -126,7 +95,42 @@ export function budgetWriteScope(user: SessionUser, createdBy: SqlFragment) {
 }
 ```
 
-## Step 5: Choose Between 403 and 404
+## Step 4: Check What They Pick in a Form
+
+A user might be allowed to edit a task, but not to move it to a program they
+aren't in. So a save also checks the program and staff member they picked:
+
+- `assertProgramChoice` allows programs they're assigned to. Administrators can
+  pick any program.
+- `assertStaffChoice` allows only themselves. Administrators can pick any active
+  staff member.
+
+A task or hours entry has both, so its save calls both. If your form picks
+something else that needs a check, write `assert<Domain>Choice`, which throws when
+the choice isn't allowed.
+
+**Only a new choice is checked.** Otherwise, someone who leaves a program couldn't
+fix a typo in an old entry. They can still open that entry, edit it, and save it
+with the old program. They can't pick that program on a different entry.
+
+:::danger[Never trust the browser]
+Hidden buttons, IDs in the request, and filters can all be faked. Only the
+user's permissions and the policies decide what they can do.
+:::
+
+## Step 5: Check Records Named in the URL
+
+Some paths start with a program or session, such as
+`/:programId/cycles/:cycleId/enrollments`. Anyone can type another ID there, so
+check that the user can reach that record before the route does any work. A
+**route guard** does this: `programAccessRouteGuard` for `/:programId` and
+`sessionAccessRouteGuard` for `/:sessionId`.
+
+If your feature's paths start with a different record, write
+`<domain>AccessRouteGuard`, an async function that throws when the user can't
+reach it.
+
+## Step 6: Choose Between 403 and 404
 
 When a request is rejected, the status code tells the caller what went wrong. One
 question decides it: can the user see the record?
@@ -140,3 +144,10 @@ question decides it: can the user see the record?
 
 An administrator who picks a deactivated staff member gets a 404, because access
 isn't the problem.
+
+## Step 7: Test the Policy
+
+Shared policies already have tests. When you wrote your own, test it in
+`<feature>.policies.test.ts` beside it: who it lets through, and who it stops.
+
+**Example:** [staff.policies.test.ts](../../backend/src/common/policies/staff.policies.test.ts)
