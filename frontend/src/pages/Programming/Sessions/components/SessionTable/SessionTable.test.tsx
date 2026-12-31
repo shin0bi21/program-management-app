@@ -98,14 +98,18 @@ describe('SessionTable', () => {
     expect(getSessionTableData).toHaveBeenCalledOnce();
   });
 
-  it('reloads the table and roster when an edit changes the date', async () => {
+  it('keeps the row in place, warns about the order and reloads the roster when an edit changes the date', async () => {
+    const earlier = makeProgramSession({ id: 'session-2', title: 'Teamwork', date: '2026-08-09' });
+    vi.mocked(getSessionTableData).mockResolvedValue({ rows: [session, earlier], nextCursor: null });
     const { rosterReloads } = await renderLoadedTable();
 
     chooseAction('Edit');
-    act(() => sessionModal.props!.onSaved({ ...session, date: '2026-08-11' }));
+    act(() => sessionModal.props!.onSaved({ ...session, date: '2026-08-08' }));
 
-    await waitFor(() => expect(getSessionTableData).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('This table’s data is out of order.')).toBeInTheDocument();
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('Communication');
     expect(rosterReloads()).toBe(true);
+    expect(getSessionTableData).toHaveBeenCalledOnce();
   });
 
   it('removes the row and clears its selection after a confirmed delete', async () => {

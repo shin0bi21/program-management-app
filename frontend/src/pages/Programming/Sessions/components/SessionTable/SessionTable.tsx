@@ -59,7 +59,6 @@ export default function SessionTable({
     replaceInfiniteListRow(queryClient, [...queryKey, 'table'], session);
     syncSelectedSession(session);
     if (session.date !== previousDate) {
-      void queryClient.invalidateQueries({ queryKey: [...queryKey, 'table'] });
       void queryClient.invalidateQueries({ queryKey: [...queryKey, session.id, 'roster'] });
     }
   }, [queryClient, queryKey, syncSelectedSession]);
