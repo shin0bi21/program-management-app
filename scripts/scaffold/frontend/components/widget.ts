@@ -1,17 +1,98 @@
-// Plans a table, calendar, modal, or dashboard stub that points at the matching Tasks widget as its live reference.
+// Plans a table, calendar, modal, or dashboard with its supporting files and test outlines, each pointing at a live reference.
 import { join } from 'node:path';
-import { createEmptyPlan, type ScaffoldPlan } from '../../shared/workspace.ts';
+import { createEmptyPlan, testOutline, toCamelCase, type ScaffoldPlan } from '../../shared/workspace.ts';
 import type { ScaffoldContext } from '../context.ts';
 
-const REFERENCE_COMPONENTS = 'frontend/src/pages/Staff/Tasks/components';
+interface WidgetFile {
+  /** Path inside the widget's folder. */
+  path: string;
+  /** Export name, or the subject of a test. */
+  name: string;
+  /** Live file to build this one like. */
+  reference: string;
+}
 
-/** Each widget kind's summary, live reference, and whether it is typed from a backend contract. */
+interface Widget {
+  suffix: string;
+  reference: string;
+  /** Whether the widget is typed from the backend contract named after it. */
+  typed: boolean;
+  stubs: (prefix: string, camelPrefix: string) => (WidgetFile & { summary: string })[];
+  tests: (prefix: string) => (WidgetFile & { sections: readonly string[] })[];
+}
+
+const TASK_COMPONENTS = 'frontend/src/pages/Staff/Tasks/components';
+
+/** Each widget's files and the test sections its guide lists. The domain is the widget's name without its suffix. */
 const WIDGETS = {
-  table: { suffix: 'Table', summary: 'Displays filtered rows in the selected server sort order.', reference: 'TaskTable/TaskTable.tsx', typed: true },
-  calendar: { suffix: 'Calendar', summary: 'Displays buffered records across calendar periods.', reference: 'TaskCalendar/TaskCalendar.tsx', typed: true },
-  modal: { suffix: 'Modal', summary: 'Adds or edits one record in a validated form.', reference: 'TaskModal/TaskModal.tsx', typed: true },
-  dashboard: { suffix: 'Dashboard', summary: 'Displays a summary dashboard.', reference: 'TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard.tsx', typed: false },
-} as const;
+  table: {
+    suffix: 'Table',
+    reference: `${TASK_COMPONENTS}/TaskTable`,
+    typed: true,
+    stubs: (prefix, camelPrefix) => [
+      { path: `${prefix}Table.tsx`, name: `${prefix}Table`, summary: 'Displays filtered rows in the selected server sort order.', reference: 'TaskTable.tsx' },
+      { path: `api/${camelPrefix}Table.api.ts`, name: `get${prefix}TableData`, summary: 'Loads one page of rows.', reference: 'api/taskTable.api.ts' },
+      { path: `hooks/use${prefix}TableData.ts`, name: `use${prefix}TableData`, summary: 'Loads the rows for the applied filters and order.', reference: 'hooks/useTaskTableData.ts' },
+      { path: `hooks/use${prefix}Table.tsx`, name: `use${prefix}Table`, summary: 'Defines the columns.', reference: 'hooks/useTaskTable.tsx' },
+      { path: `${prefix}ActionsMenu.tsx`, name: `${prefix}ActionsMenu`, summary: "Lists a row's actions.", reference: 'TaskActionsMenu.tsx' },
+    ],
+    tests: prefix => [
+      { path: `${prefix}Table.test.tsx`, name: `${prefix}Table`, sections: ['Load', 'Select'], reference: 'TaskTable.test.tsx' },
+      { path: `hooks/use${prefix}Table.test.tsx`, name: `use${prefix}Table`, sections: ['Show values', 'Read-only', 'Row actions'], reference: 'hooks/useTaskTable.test.tsx' },
+      { path: `${prefix}ActionsMenu.test.tsx`, name: `${prefix}ActionsMenu`, sections: ['Read-only', 'Row actions'], reference: 'TaskActionsMenu.test.tsx' },
+    ],
+  },
+  calendar: {
+    suffix: 'Calendar',
+    reference: `${TASK_COMPONENTS}/TaskCalendar`,
+    typed: true,
+    stubs: (prefix, camelPrefix) => [
+      { path: `${prefix}Calendar.tsx`, name: `${prefix}Calendar`, summary: 'Displays records by date.', reference: 'TaskCalendar.tsx' },
+      { path: `api/${camelPrefix}Calendar.api.ts`, name: `get${prefix}CalendarData`, summary: 'Loads the records in a date range.', reference: 'api/taskCalendar.api.ts' },
+      { path: `hooks/use${prefix}CalendarData.ts`, name: `use${prefix}CalendarData`, summary: 'Loads date ranges and applies saved changes.', reference: 'hooks/useTaskCalendarData.ts' },
+      { path: `${prefix}Item/${prefix}Item.tsx`, name: `build${prefix}Item`, summary: 'Builds the calendar item for one record.', reference: 'TaskItem/TaskItem.tsx' },
+    ],
+    tests: prefix => [
+      {
+        path: `${prefix}Calendar.test.tsx`,
+        name: `${prefix}Calendar`,
+        sections: ['Load', 'Read-only', 'Select', 'Add', 'Edit and delete', 'Move and resize', 'Update after a save'],
+        reference: 'TaskCalendar.test.tsx',
+      },
+      { path: `${prefix}Item/${prefix}Item.test.tsx`, name: `${prefix}Item`, sections: ['Show values', 'Item actions'], reference: 'TaskItem/TaskItem.test.tsx' },
+    ],
+  },
+  dashboard: {
+    suffix: 'Dashboard',
+    reference: 'frontend/src/pages/Programming/Programs/components/ProgramOverviewDashboard',
+    typed: false,
+    stubs: (prefix, camelPrefix) => [
+      { path: `${prefix}Dashboard.tsx`, name: `${prefix}Dashboard`, summary: 'Shows more about the selected record.', reference: 'ProgramOverviewDashboard.tsx' },
+      { path: `api/${camelPrefix}.api.ts`, name: `get${prefix}`, summary: "Loads the selected record's details.", reference: 'api/programOverview.api.ts' },
+      { path: `hooks/use${prefix}Data.ts`, name: `use${prefix}Data`, summary: 'Loads the details once a record is selected.', reference: 'hooks/useProgramOverviewData.ts' },
+    ],
+    tests: prefix => [
+      {
+        path: `${prefix}Dashboard.test.tsx`,
+        name: `${prefix}Dashboard`,
+        sections: ['Nothing selected', 'Loading', 'Failed load and retry', 'Empty', 'Data', 'Read-only', 'Actions'],
+        reference: 'ProgramOverviewDashboard.test.tsx',
+      },
+    ],
+  },
+  modal: {
+    suffix: 'Modal',
+    reference: `${TASK_COMPONENTS}/TaskModal`,
+    typed: true,
+    stubs: prefix => [
+      { path: `${prefix}Modal.tsx`, name: `${prefix}Modal`, summary: 'Adds or edits one record in a validated form.', reference: 'TaskModal.tsx' },
+      { path: `hooks/use${prefix}Modal.ts`, name: `use${prefix}Modal`, summary: 'Sets up the form and the logic between its fields.', reference: 'hooks/useTaskModal.ts' },
+    ],
+    tests: prefix => [
+      { path: `hooks/use${prefix}Modal.test.ts`, name: `use${prefix}Modal`, sections: ['Open', 'Save', 'Form logic'], reference: 'hooks/useTaskModal.test.ts' },
+    ],
+  },
+} satisfies Record<string, Widget>;
 
 type WidgetKind = keyof typeof WIDGETS;
 
@@ -21,7 +102,7 @@ export function isWidgetKind(kind: string): kind is WidgetKind {
 }
 
 /**
- * Plans `<owner>/<Name>/<Name>.tsx`; table, calendar, and modal stubs name the backend contract they are typed from.
+ * Plans `<owner>/<Name>/` with the widget's stubs and test outlines; typed widgets name their backend contract.
  * @example widgetPlan(context, 'table', 'frontend/src/pages/Admin/Budgets/components', 'BudgetTable')
  */
 export function widgetPlan(
@@ -31,15 +112,22 @@ export function widgetPlan(
   name: string,
   backendPath?: string,
 ): ScaffoldPlan {
-  const { suffix, summary, reference, typed } = WIDGETS[kind];
+  const { suffix, reference, typed, stubs, tests }: Widget = WIDGETS[kind];
   context.assertName(name, `${suffix} name`, suffix);
   if (!typed && backendPath !== undefined) throw new Error(`--backend is not used by the ${kind} preset.`);
 
-  const owner = context.owner(ownerPath, `${suffix} owner`);
-  const filePath = join(owner, name, `${name}.tsx`);
-  const contract = typed ? context.contract(ownerPath, name.slice(0, -suffix.length), backendPath) : undefined;
-
+  const directory = join(context.owner(ownerPath, `${suffix} owner`), name);
+  const prefix = name.slice(0, -suffix.length);
+  const contract = typed ? context.contract(ownerPath, prefix, backendPath) : undefined;
   const plan = createEmptyPlan();
-  plan.set(filePath, context.stub(filePath, { name, summary, reference: `${REFERENCE_COMPONENTS}/${reference}`, contract }));
+
+  for (const file of stubs(prefix, toCamelCase(prefix))) {
+    const path = join(directory, file.path);
+    plan.set(path, context.stub(path, { ...file, reference: `${reference}/${file.reference}`, contract }));
+  }
+  for (const file of tests(prefix)) {
+    const path = join(directory, file.path);
+    plan.set(path, testOutline(context.workspace, path, file.name, file.sections, `${reference}/${file.reference}`));
+  }
   return plan;
 }

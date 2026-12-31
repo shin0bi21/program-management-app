@@ -1,5 +1,4 @@
 // Plans a backend feature's `common/` layers and optional capabilities without editing existing files.
-import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   BACKEND_FEATURE_ROOT,
@@ -8,12 +7,21 @@ import {
 } from '../../architecture/backend.ts';
 import {
   createEmptyPlan,
+  liveReference,
+  testOutline,
   toKebabCase,
   toPascalCase,
   type ScaffoldPlan,
   type ScaffoldWorkspace,
 } from '../shared/workspace.ts';
 import { addCapabilityFiles } from './capabilities.ts';
+
+/** Each shared layer's test file, named as in Tasks, with the sections its guide lists. */
+const COMMON_TESTS = [
+  { file: 'contracts/task.schemas.test.ts', subject: 'contract', sections: ['Accepted values', 'Rejected values', 'Cleaned-up values'] },
+  { file: 'services/task.service.test.ts', subject: 'service', sections: ['Row query and list', 'Save', 'Single-part change', 'Delete'] },
+  { file: 'routes/task.routes.test.ts', subject: 'routes', sections: ['Permission', 'Validation', 'Guard', 'Response'] },
+] as const;
 
 export interface BackendFeatureSpec {
   featurePath: string;
@@ -69,17 +77,6 @@ export function validateCapabilities(capabilities: string[]): string[] {
 }
 
 /**
- * Returns a repository-relative live reference path for a stub's JSDoc, failing when the file has moved.
- * @example liveReference(workspace, 'backend/src/features/staff/tasks/common/services/task.service.ts')
- */
-export function liveReference(workspace: ScaffoldWorkspace, path: string): string {
-  if (!existsSync(join(workspace.repoRoot, path))) {
-    throw new Error(`Scaffold reference ${path} no longer exists; point the preset at its new location.`);
-  }
-  return path;
-}
-
-/**
  * Plans a new backend feature (`common/` plus optional capabilities).
  * @example planBackendFeature(workspace, 'admin/budgets', 'budget', ['table'])
  */
@@ -101,7 +98,7 @@ export function planBackendFeature(
   return plan;
 }
 
-/** Populates `common/` with contract, policy, and service stubs, plus a route stub that registers the capabilities. */
+/** Populates `common/` with contract, policy, service, and route stubs and test outlines; the route stub registers the capabilities. */
 function addCommonFiles(
   workspace: ScaffoldWorkspace,
   spec: BackendFeatureSpec,
@@ -147,4 +144,9 @@ function addCommonFiles(
 
     export default ${domain}Routes;
   `));
+
+  for (const { file, subject, sections } of COMMON_TESTS) {
+    const path = join(commonDir, file.replace('task', domain));
+    plan.set(path, testOutline(workspace, path, `${Domain} ${subject}`, sections, `${referenceDir}/${file}`));
+  }
 }
