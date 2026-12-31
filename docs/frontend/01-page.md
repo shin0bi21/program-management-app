@@ -79,6 +79,7 @@ The table, calendar, and dashboards load data the same way:
 - Requests go through an `api/<name>.api.ts` file, which takes its types from the
   backend contract and states what each function returns.
 - Shared code never imports from a page.
+- The page has no `hooks/actions/` folder; the component that starts a save runs it.
 
 ## Test
 
