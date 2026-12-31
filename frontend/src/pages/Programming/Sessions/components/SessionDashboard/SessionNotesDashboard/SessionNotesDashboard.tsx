@@ -1,6 +1,6 @@
 import type { SetSessionNoteInput, SessionNote } from '../../../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
 import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import Button from '../../../../../../common/components/Button/Button';
@@ -11,7 +11,6 @@ import useOpenModal from '../../../../../../common/components/Modal/hooks/useOpe
 import SessionNoteDetails from '../../SessionNotes/SessionNoteDetails/SessionNoteDetails';
 import SessionNoteModal from '../../SessionNotes/SessionNoteModal/SessionNoteModal';
 import SessionNoteRow from '../../SessionNotes/SessionNoteRow/SessionNoteRow';
-import MessageOverlay from '../../../../../../common/components/MessageOverlay/MessageOverlay';
 import {
   deleteSessionNote,
   getSessionNotes,
@@ -63,37 +62,24 @@ export default function SessionNotesDashboard({
     });
   };
 
-  let content: ReactNode;
-  if (session) {
-    if (query.error) {
-      content = <MessageOverlay messages={[{
-        message: 'Session notes unavailable',
-        action: { label: 'Retry', onClick: query.refetch },
-      }]} />;
-    } else if (query.data?.length) {
-      const notes = query.data;
-      content = (
-        <div className="note-list">
-          {notes.map((note, index) => <SessionNoteRow
-            key={note.id}
-            note={note}
-            date={note.createdAt}
-            onView={() => openModal(SessionNoteDetailsModal, { notes, index })}
-            onEdit={canWrite ? openEditor : undefined}
-            onDelete={canWrite ? requestDelete : undefined}
-          />)}
-        </div>
-      );
-    } else {
-      content = <p className="empty">No notes.</p>;
-    }
-  }
+  const notes = query.data;
+  const content = notes?.length ? <div className="note-list">
+    {notes.map((note, index) => <SessionNoteRow
+      key={note.id}
+      note={note}
+      date={note.createdAt}
+      onView={() => openModal(SessionNoteDetailsModal, { notes, index })}
+      onEdit={canWrite ? openEditor : undefined}
+      onDelete={canWrite ? requestDelete : undefined}
+    />)}
+  </div> : undefined;
 
   return <Dashboard
     title="Notes"
-    loading={Boolean(session) && query.isLoading}
+    loading={query.isLoading}
     loadingLabel="Loading notes…"
-    emptyMessage="No session selected."
+    error={{ message: 'Session notes unavailable', cause: query.error, retry: query.refetch }}
+    emptyMessage={session ? 'No notes.' : 'Select a session to view notes.'}
     action={canWrite ? <Button size="sm" variant="secondary" disabled={!session} aria-label="Add notes" onClick={() => openEditor()}>+ Add</Button> : undefined}
   >
     {content}

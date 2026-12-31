@@ -1,18 +1,16 @@
 import Table from '../../../../../common/components/Table/Table';
-import type { ProgramSortKey, ProgramTableRow } from '../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
+import type { ProgramSortKey } from '../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
 import useProgramTableData from './hooks/useProgramTableData';
 import useProgramTable, { type UseProgramTableOptions } from './hooks/useProgramTable';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
+import type useProgramSelection from '../../hooks/selection/useProgramSelection';
 
-interface ProgramTableProps {
+interface ProgramTableProps extends Omit<UseProgramTableOptions, 'status'> {
   assignments: ReturnType<typeof useProgramCycleAssignments>;
   queryKey: readonly unknown[];
   preferences: ReturnType<typeof useTablePreferences<ProgramSortKey>>;
-  canWrite: boolean;
-  actions: UseProgramTableOptions['actions'];
-  selectedProgramId: string | undefined;
-  onProgramSelect: (program: ProgramTableRow) => void;
+  selection: Pick<ReturnType<typeof useProgramSelection>, 'selectedProgramId' | 'selectProgram'>;
 }
 
 /**
@@ -26,8 +24,7 @@ export default function ProgramTable({
   preferences,
   canWrite,
   actions,
-  selectedProgramId,
-  onProgramSelect,
+  selection,
 }: ProgramTableProps) {
   const query = useProgramTableData(queryKey, preferences.sorting);
   const columns = useProgramTable({ actions, canWrite, status: assignments });
@@ -36,8 +33,8 @@ export default function ProgramTable({
     label="Programs"
     columns={columns}
     query={query}
-    selectedKey={selectedProgramId}
-    onRowSelect={onProgramSelect}
+    selectedKey={selection.selectedProgramId}
+    onRowSelect={selection.selectProgram}
     state={preferences}
   />;
 }

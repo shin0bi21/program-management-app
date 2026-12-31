@@ -16,13 +16,13 @@ interface LeadTableProps extends UseLeadTableOptions {
 
 /**
  * Displays paginated lead rows and their loading and retry states.
- * @param props - Applied filters, origin, row actions, table preferences, and row selection.
+ * @param props - Applied filters, row actions, table preferences, and row selection.
  * @example <LeadTable {...tableProps} filters={filters} />
  */
 export default function LeadTable({
-  queryKey, origin, canWrite, actions, filters, preferences, selection, ready = true,
+  queryKey, canWrite, actions, filters, preferences, selection, ready = true,
 }: LeadTableProps) {
-  const columns = useLeadTable({ origin, canWrite, actions });
+  const columns = useLeadTable({ canWrite, actions });
   const query = useLeadTableData(queryKey, filters, preferences.sorting, ready);
   const hasFilters = Boolean(
     filters.search.trim()

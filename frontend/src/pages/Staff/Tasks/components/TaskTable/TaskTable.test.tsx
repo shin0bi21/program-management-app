@@ -1,5 +1,5 @@
-import { screen } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeTask } from '../../../../../tests/factories/task';
 import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
@@ -10,6 +10,7 @@ import TaskTable from './TaskTable';
 
 vi.mock('./api/taskTable.api', () => ({ getTaskTableData: vi.fn() }));
 
+const task = makeTask();
 const filters: TaskFilters = {
   search: 'Prepare', cycleIds: ['cycle-1'], staffIds: ['staff-1'], programIds: ['program-1'],
   categories: ['planning_prep'], statuses: ['open'],
@@ -21,20 +22,35 @@ const tableProps = {
   preferences: makeTablePreferences('dueDate', true),
   canWrite: false,
   actions: { setStatus: vi.fn(), edit: vi.fn(), delete: vi.fn() },
-  selection: { selectedTaskId: null, selectTask: vi.fn() },
+  selection: { selectedTaskId: task.id, selectTask: vi.fn() },
 };
 
-it('waits for restored preferences, then requests tasks with the applied filters and order', async () => {
-  vi.mocked(getTaskTableData).mockResolvedValue({ rows: [makeTask()], nextCursor: null });
-  const { rerender } = renderWithQueryClient(<TaskTable {...tableProps} ready={false} />);
-  expect(getTaskTableData).not.toHaveBeenCalled();
+describe('TaskTable', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getTaskTableData).mockResolvedValue({ rows: [task], nextCursor: null });
+  });
 
-  rerender(<TaskTable {...tableProps} />);
+  it('waits for restored preferences, then requests tasks with the applied filters and order', async () => {
+    const { rerender } = renderWithQueryClient(<TaskTable {...tableProps} ready={false} />);
+    expect(getTaskTableData).not.toHaveBeenCalled();
 
-  expect(await screen.findByText('Prepare workshop')).toBeInTheDocument();
-  expect(getTaskTableData).toHaveBeenCalledExactlyOnceWith(
-    filters,
-    { signal: expect.any(AbortSignal) },
-    { key: 'dueDate', direction: 'desc', cursor: null },
-  );
+    rerender(<TaskTable {...tableProps} />);
+
+    expect(await screen.findByText('Prepare workshop')).toBeInTheDocument();
+    expect(getTaskTableData).toHaveBeenCalledExactlyOnceWith(
+      filters,
+      { signal: expect.any(AbortSignal) },
+      { key: 'dueDate', direction: 'desc', cursor: null },
+    );
+  });
+
+  it('marks the selected task and selects the clicked row', async () => {
+    renderWithQueryClient(<TaskTable {...tableProps} />);
+    const row = await screen.findByRole('row', { name: /Prepare workshop/, selected: true });
+
+    fireEvent.click(row);
+
+    expect(tableProps.selection.selectTask).toHaveBeenCalledExactlyOnceWith(task);
+  });
 });

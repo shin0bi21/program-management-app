@@ -1,26 +1,11 @@
-import type { ComponentProps } from 'react';
-import { render, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
-import type { ActionItem } from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import { makeProgramSession } from '../../../../../../tests/factories/session';
 import { renderTableCell } from '../../../../../../tests/tableTestUtils';
 import useSessionTable from './useSessionTable';
 
-const menu = vi.hoisted<{ items: ActionItem[] }>(() => ({ items: [] }));
-vi.mock('../../../../../../common/components/ActionsMenu/ActionsMenu', () => ({
-  default: ({ items }: ComponentProps<typeof import('../../../../../../common/components/ActionsMenu/ActionsMenu').default>) => {
-    menu.items = items;
-    return <div />;
-  },
-}));
-
 describe('useSessionTable', () => {
-  beforeEach(() => {
-    menu.items = [];
-    vi.clearAllMocks();
-  });
-
   it('displays start time and end time in separate columns', () => {
     const session = makeProgramSession({ startTime: '17:00', endTime: '19:30' });
     const { result } = renderHook(() => useSessionTable({
@@ -53,7 +38,11 @@ describe('useSessionTable', () => {
 
     render(<>{renderTableCell(result.current.find(column => column.id === 'actions')!, session)}</>);
 
-    menu.items.forEach(item => item.onClick());
+    const trigger = screen.getByRole('button', { name: 'More actions for Communication' });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
     expect(actions.edit).toHaveBeenCalledWith(session);
     expect(actions.delete).toHaveBeenCalledWith(session);
   });

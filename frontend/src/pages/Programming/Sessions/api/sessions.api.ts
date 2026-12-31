@@ -99,17 +99,6 @@ export function deleteSessionNote(sessionId: string, noteId: string): Promise<vo
 }
 
 /**
- * Removes one youth link from a saved session note without deleting the note.
- * @param sessionId - Session owning the note.
- * @param noteId - Saved note ID to unlink.
- * @param youthId - Linked youth ID to remove.
- * @example unlinkSessionNoteYouth('session-1', 'note-1', 'youth-1')
- */
-export function unlinkSessionNoteYouth(sessionId: string, noteId: string, youthId: string): Promise<void> {
-  return apiClient.delete<void>(`/sessions/${sessionId}/notes/${noteId}/youth/${youthId}`);
-}
-
-/**
  * Serializes applied session controls for table and calendar requests.
  * @param params - Request parameters to extend with nonempty filters.
  * @param filters - Applied page search and selected filter IDs.

@@ -87,6 +87,7 @@ describe('useManagedHomepage', () => {
     vi.mocked(createHomepageImage).mockResolvedValue(createdImage);
     await act(() => result.current.saveImage({ caption: createdImage.caption, image: file }));
 
+    expect(createHomepageImage).toHaveBeenCalledWith({ caption: createdImage.caption, image: file });
     expect(result.current.images).toEqual([savedImage, images[1], createdImage]);
     expect(result.current.images[1]).toBe(untouched);
     expect(getManagedHomepage).toHaveBeenCalledTimes(1);

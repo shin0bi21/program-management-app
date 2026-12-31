@@ -8,29 +8,21 @@ interface ContactDashboardProps {
     phoneNumber?: string | null;
     relationship?: ContactRelationship | null;
   } | null;
+  recordName: 'lead' | 'youth';
   selected: boolean;
   action?: ReactNode;
 }
 
 /**
- * Formats a contact relationship key for display.
- * @param value - Stored relationship value, or empty/null when unrecorded.
- * @example formatRelationship('guardian') // 'Guardian'
- */
-function formatRelationship(value?: ContactRelationship | null) {
-  return value ? value.charAt(0).toUpperCase() + value.slice(1).replace(/_/g, ' ') : '—';
-}
-
-/**
  * Displays the selected record's primary contact phone number and relationship.
- * @param props - Primary contact summary, selection state, and optional header action.
- * @example <ContactDashboard contact={{ phoneNumber: '555-0100', relationship: 'parent' }} selected />
+ * @param props - Primary contact summary, the page's record name, selection state, and optional header action.
+ * @example <ContactDashboard contact={{ phoneNumber: '555-0100', relationship: 'parent' }} recordName="youth" selected />
  */
-export default function ContactDashboard({ contact, selected, action }: ContactDashboardProps) {
+export default function ContactDashboard({ contact, recordName, selected, action }: ContactDashboardProps) {
   return (
     <Dashboard
       title="Primary Contact"
-      emptyMessage={selected ? 'No primary contact recorded.' : 'Select a row to view the primary contact.'}
+      emptyMessage={selected ? 'No primary contact recorded.' : `Select a ${recordName} to view the primary contact.`}
       className="contact-dashboard"
       action={action}
     >
@@ -42,4 +34,13 @@ export default function ContactDashboard({ contact, selected, action }: ContactD
       ) : undefined}
     </Dashboard>
   );
+}
+
+/**
+ * Formats a contact relationship key for display.
+ * @param value - Stored relationship value, or empty/null when unrecorded.
+ * @example formatRelationship('guardian') // 'Guardian'
+ */
+function formatRelationship(value?: ContactRelationship | null) {
+  return value ? value.charAt(0).toUpperCase() + value.slice(1).replace(/_/g, ' ') : '—';
 }

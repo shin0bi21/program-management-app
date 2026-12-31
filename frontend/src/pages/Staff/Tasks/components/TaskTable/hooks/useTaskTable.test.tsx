@@ -1,24 +1,11 @@
-import type { ComponentProps } from 'react';
-import { render, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { makeTask } from '../../../../../../tests/factories/task';
 import { renderTableCell } from '../../../../../../tests/tableTestUtils';
-import type TaskActionsMenu from '../TaskActionsMenu';
 import useTaskTable from './useTaskTable';
 
-const taskActionsMenu = vi.hoisted(() => vi.fn());
-
-vi.mock('../TaskActionsMenu', () => ({
-  default: (props: ComponentProps<typeof TaskActionsMenu>) => {
-    taskActionsMenu(props);
-    return <div data-testid="task-actions-menu" />;
-  },
-}));
-
 describe('useTaskTable', () => {
-  beforeEach(() => vi.clearAllMocks());
-
   it('returns data columns only for read-only users', () => {
     const rendered = renderTable(false);
     const task = makeTask();
@@ -34,16 +21,15 @@ describe('useTaskTable', () => {
     expect(renderTableCell(due, makeTask({ status: 'closed' }))).toBe('Aug 12, 2026');
   });
 
-  it('adds the action column for writers and wires its task and action contract', () => {
+  it('adds the row actions for writers', () => {
     const task = makeTask();
     const rendered = renderTable(true);
     const actionColumn = rendered.result.current.find(column => column.id === 'actions')!;
 
     render(<>{renderTableCell(actionColumn, task)}</>);
-    expect(taskActionsMenu).toHaveBeenCalledWith({
-      task,
-      actions: rendered.actions,
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Prepare workshop' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
+    expect(rendered.actions.edit).toHaveBeenCalledWith(task);
   });
 });
 

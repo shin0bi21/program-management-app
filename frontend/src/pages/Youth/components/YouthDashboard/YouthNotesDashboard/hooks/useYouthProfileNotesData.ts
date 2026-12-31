@@ -20,7 +20,7 @@ export default function useYouthProfileNotesData(youthId: string | null) {
   return {
     notes: query.data ?? [],
     loading: query.isLoading,
-    error: query.error ? 'Could not load profile notes' : null,
+    error: query.error,
     retry: query.refetch,
   };
 }

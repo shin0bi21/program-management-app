@@ -160,7 +160,7 @@ describe('homepageService', () => {
   });
 
   describe('Public lead submission', () => {
-    it('persists an external lead with submitter role', async () => {
+    it('saves the lead with its submitter', async () => {
       await submitPublicLead({
         youthFirstName: 'Cohort',
         youthLastName: leadLastName,
@@ -174,7 +174,6 @@ describe('homepageService', () => {
       });
 
       const rows = await sql<{
-        origin: string;
         youthFirstName: string;
         youthLastName: string;
         school: string | null;
@@ -185,7 +184,6 @@ describe('homepageService', () => {
         dateOfBirth: string;
       }[]>`
         SELECT
-          origin,
           youth_first_name AS "youthFirstName",
           youth_last_name AS "youthLastName",
           school,
@@ -199,7 +197,6 @@ describe('homepageService', () => {
       `;
 
       expect(rows).toEqual([expect.objectContaining({
-        origin: 'external',
         youthFirstName: 'Cohort',
         youthLastName: leadLastName,
         school: 'Test Secondary',

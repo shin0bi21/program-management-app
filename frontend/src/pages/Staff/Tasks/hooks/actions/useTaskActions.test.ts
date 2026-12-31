@@ -1,11 +1,11 @@
 import type { ComponentProps } from 'react';
-import type { QueryClient } from '@tanstack/react-query';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { deleteTask, setTask, setTaskStatus } from '../../api/tasks.api';
 import { makeTask } from '../../../../../tests/factories/task';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
+import { readTable, seedTableRows } from '../../../../../tests/tableTestUtils';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
 import type { TaskModalProps } from '../../components/TaskModal/TaskModal';
 import useTaskActions from './useTaskActions';
@@ -19,17 +19,55 @@ vi.mock('../../api/tasks.api', () => ({
 }));
 
 const task = makeTask();
+const input = {
+  title: task.title, details: task.details, category: task.category, programId: task.programId,
+  startDate: task.startDate, dueDate: task.dueDate, staffId: task.staffId,
+};
+const tableKey = ['tasks', 'table', { statuses: [] }];
+const openTableKey = ['tasks', 'table', { statuses: ['open'] }];
+const closedTableKey = ['tasks', 'table', { statuses: ['closed'] }];
+const overviewKey = ['tasks', 'overview'];
 
 describe('useTaskActions', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('saves the full task on a move, changes status, and synchronizes task consumers', async () => {
+  it('reloads the table and overview after a task is created', async () => {
+    vi.mocked(setTask).mockResolvedValue(task);
+    const rendered = renderActions();
+
+    act(() => rendered.result.current.add({}));
+    await act(async () => (openModal.mock.lastCall?.[1] as TaskModalProps).onSave(input));
+
+    expect(setTask).toHaveBeenCalledWith(input, undefined);
+    expect(readTable(rendered.client, tableKey).reloading).toBe(true);
+    expect(rendered.client.getQueryState(overviewKey)?.isInvalidated).toBe(true);
+  });
+
+  it('updates the row and reloads the overview after a task is edited', async () => {
+    const saved = { ...task, title: 'Updated workshop' };
+    vi.mocked(setTask).mockResolvedValue(saved);
+    const rendered = renderActions();
+
+    act(() => rendered.result.current.edit(task));
+    await act(async () => {
+      const opening = openModal.mock.lastCall?.[1] as TaskModalProps;
+      await opening.onSave(input, opening.task);
+    });
+
+    expect(setTask).toHaveBeenCalledWith(input, task.id);
+    expect(rendered.onTaskSynced).toHaveBeenLastCalledWith(saved);
+    expect(readTable(rendered.client, tableKey)).toEqual({ rows: [saved], reloading: false });
+    expect(rendered.client.getQueryState(overviewKey)?.isInvalidated).toBe(true);
+  });
+
+  it('saves the full task on a move, then updates its rows and reloads the filtered tables on a status change', async () => {
     const moved = { ...task, startDate: '2026-08-11', dueDate: '2026-08-13' };
     vi.mocked(setTask).mockResolvedValue(moved);
     const closed = { ...moved, status: 'closed' as const, schedule: null, scheduleLabel: null, statusLabel: 'Closed' };
     vi.mocked(setTaskStatus).mockResolvedValue(closed);
     const rendered = renderActions();
-    const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
+    seedTableRows(rendered.client, openTableKey, [task]);
+    seedTableRows(rendered.client, closedTableKey, []);
 
     let returnedTask: Task | null = null;
     await act(async () => {
@@ -37,6 +75,7 @@ describe('useTaskActions', () => {
         task, { start: '2026-08-11', end: '2026-08-13' }, 'move', 'staff-2',
       );
     });
+    expect(readTable(rendered.client, tableKey)).toEqual({ rows: [moved], reloading: false });
     await act(async () => rendered.result.current.setStatus(moved, 'closed'));
 
     expect(setTask).toHaveBeenCalledWith({
@@ -48,9 +87,10 @@ describe('useTaskActions', () => {
     expect(rendered.onTaskSynced).toHaveBeenCalledTimes(2);
     expect(rendered.calendar.upsert).toHaveBeenLastCalledWith(closed);
     expect(rendered.calendar.upsert).toHaveBeenCalledTimes(2);
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tasks', 'overview'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tasks', 'table', { statuses: ['open'] }] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tasks', 'table', { statuses: ['closed'] }] });
+    expect(readTable(rendered.client, tableKey)).toEqual({ rows: [closed], reloading: false });
+    expect(readTable(rendered.client, openTableKey).reloading).toBe(true);
+    expect(readTable(rendered.client, closedTableKey).reloading).toBe(true);
+    expect(rendered.client.getQueryState(overviewKey)?.isInvalidated).toBe(true);
     expect(returnedTask).toEqual(moved);
   });
 
@@ -70,12 +110,12 @@ describe('useTaskActions', () => {
     expect(rendered.result.current.actionError).toBe('Unable to resize task.');
     expect(rendered.onTaskSynced).not.toHaveBeenCalled();
     expect(returnedTask).toBeNull();
+    expect(readTable(rendered.client, tableKey)).toEqual({ rows: [task], reloading: false });
   });
 
-  it('deletes the task after confirmation and notifies the page', async () => {
+  it('removes the row and notifies the page after a confirmed delete', async () => {
     vi.mocked(deleteTask).mockResolvedValue();
     const rendered = renderActions();
-    const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
 
     act(() => {
       rendered.result.current.edit(task);
@@ -88,7 +128,7 @@ describe('useTaskActions', () => {
     expect(deleteTask).toHaveBeenCalledWith('task-1');
     expect(rendered.calendar.remove).toHaveBeenCalledWith(task);
     expect(rendered.onTaskRemoved).toHaveBeenCalledWith('task-1');
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['tasks', 'table'] });
+    expect(readTable(rendered.client, tableKey)).toEqual({ rows: [], reloading: false });
   });
 
   it('does not reconcile failed status or deletion actions', async () => {
@@ -105,44 +145,15 @@ describe('useTaskActions', () => {
       await expect((openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>).onConfirm()).rejects.toThrow('delete failed');
     });
     expect(rendered.onTaskRemoved).not.toHaveBeenCalled();
+    expect(readTable(rendered.client, tableKey)).toEqual({ rows: [task], reloading: false });
   });
-
-  it('saves created and edited tasks through the page action owner and invalidates or replaces accordingly', async () => {
-    vi.mocked(setTask).mockResolvedValue(task);
-    const rendered = renderActions();
-    const invalidate = vi.spyOn(rendered.client, 'invalidateQueries');
-    const input = {
-      title: task.title, details: task.details, category: task.category, programId: task.programId,
-      startDate: task.startDate, dueDate: task.dueDate, staffId: task.staffId,
-    };
-
-    act(() => rendered.result.current.add({}));
-    await act(async () => {
-      const opening = openModal.mock.lastCall?.[1] as TaskModalProps;
-      await opening.onSave(input, opening.task);
-    });
-
-    expect(setTask).toHaveBeenLastCalledWith(input, undefined);
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tasks', 'table'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tasks', 'overview'] });
-
-    invalidate.mockClear();
-    act(() => rendered.result.current.edit(task));
-    await act(async () => {
-      const opening = openModal.mock.lastCall?.[1] as TaskModalProps;
-      await opening.onSave(input, opening.task);
-    });
-
-    expect(setTask).toHaveBeenLastCalledWith(input, task.id);
-    expect(rendered.onTaskSynced).toHaveBeenLastCalledWith(task);
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: ['tasks', 'table'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tasks', 'overview'] });
-  });
-
 });
 
-/** Renders actions with a fresh account cache, mounted calendar spy, and selection callbacks. @example renderActions() // isolated mutation owner */
-function renderActions(client: QueryClient = createTestQueryClient()) {
+/** Renders actions with the task loaded in the table, a mounted calendar spy, and selection callbacks. @example renderActions() // isolated mutation owner */
+function renderActions() {
+  const client = createTestQueryClient();
+  seedTableRows(client, tableKey, [task]);
+  client.setQueryData(overviewKey, {});
   const onTaskRemoved = vi.fn<Parameters<typeof useTaskActions>[0]['onTaskRemoved']>();
   const onTaskSynced = vi.fn<Parameters<typeof useTaskActions>[0]['onTaskSynced']>();
   const calendar = { upsert: vi.fn(), remove: vi.fn() };

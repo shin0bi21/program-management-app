@@ -3,7 +3,6 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
-import Modal from '../../../common/components/Modal/Modal';
 
 import type { SavedSessionPreferences } from './hooks/preferences/useSessionPreferences';
 import type { SessionReferenceData } from '../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
@@ -13,13 +12,11 @@ import { getCycleReferences } from '../../../common/features/referenceData/api/r
 import { referenceDataKeys } from '../../../common/features/referenceData/hooks/useReferenceData';
 import { makeProgramSession } from '../../../tests/factories/session';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
-import { getSessionReferenceData } from './api/sessions.api';
+import { getSessionReferenceData, setSession } from './api/sessions.api';
 import type SessionCalendar from './components/SessionCalendar/SessionCalendar';
 import type SessionTable from './components/SessionTable/SessionTable';
 import type SessionAttendanceDashboard from './components/SessionDashboard/SessionAttendanceDashboard/SessionAttendanceDashboard';
 import type SessionNotesDashboard from './components/SessionDashboard/SessionNotesDashboard/SessionNotesDashboard';
-import type SessionModal from './components/SessionModal/SessionModal';
-import type SessionAttendanceModal from './components/SessionAttendanceModal/SessionAttendanceModal';
 
 // Observe the public preferences while retaining the real container's rendering and readiness behavior.
 vi.mock('../../../common/components/PageContainer/PageContainer', async importOriginal => {
@@ -32,11 +29,9 @@ const children = vi.hoisted(() => ({
   table: null as ComponentProps<typeof SessionTable> | null,
   attendance: null as ComponentProps<typeof SessionAttendanceDashboard> | null,
   notes: null as ComponentProps<typeof SessionNotesDashboard> | null,
-  editor: null as ComponentProps<typeof SessionModal> | null,
-  attendanceModal: null as ComponentProps<typeof SessionAttendanceModal> | null,
 }));
 
-// Child stubs expose only page inputs and events; their queries and form behavior stay with their owners.
+// Child stubs expose only page inputs and events; their queries stay with their owners.
 vi.mock('./components/SessionCalendar/SessionCalendar', () => ({
   default: (props: ComponentProps<typeof SessionCalendar>) => {
     children.calendar = props;
@@ -64,20 +59,8 @@ vi.mock('./components/SessionDashboard/SessionNotesDashboard/SessionNotesDashboa
 vi.mock('./components/SessionDashboard/SessionAttachmentsDashboard/SessionAttachmentsDashboard', () => ({
   default: () => null,
 }));
-vi.mock('./components/SessionModal/SessionModal', () => ({
-  default: (props: ComponentProps<typeof SessionModal>) => {
-    children.editor = props;
-    return <Modal title="Session editor" data={undefined} content={() => null} />;
-  },
-}));
-vi.mock('./components/SessionAttendanceModal/SessionAttendanceModal', () => ({
-  default: (props: ComponentProps<typeof SessionAttendanceModal>) => {
-    children.attendanceModal = props;
-    return props.session ? <div role="dialog" aria-label="Attendance" /> : null;
-  },
-}));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({ getCycleReferences: vi.fn() }));
-vi.mock('./api/sessions.api', () => ({ getSessionReferenceData: vi.fn() }));
+vi.mock('./api/sessions.api', () => ({ getSessionReferenceData: vi.fn(), setSession: vi.fn(), deleteSession: vi.fn() }));
 const auth = vi.hoisted(() => ({ user: { id: 'user-1' }, permissions: [] as string[] }));
 vi.mock('../../../auth/session', () => ({ useAuth: () => auth }));
 const preferences = vi.hoisted(() => ({
@@ -102,7 +85,7 @@ describe('Sessions', () => {
     vi.resetAllMocks();
     localStorage.clear();
     Object.assign(children, {
-      calendar: null, table: null, attendance: null, notes: null, editor: null, attendanceModal: null,
+      calendar: null, table: null, attendance: null, notes: null,
     });
     auth.permissions = ['read:programs', 'read:sessions', 'write:sessions', 'read:attendance', 'write:attendance'];
     localStorage.setItem('device-preferences:v1:user-1:view:session-preferences', JSON.stringify({ view: 'table' }));
@@ -210,8 +193,7 @@ describe('Sessions', () => {
     act(() => children.attendance!.onManage(session, roster));
 
     expect(screen.getByRole('dialog', { name: 'Attendance' })).toBeInTheDocument();
-    expect(children.attendanceModal?.session).toBe(session);
-    expect(children.attendanceModal?.roster).toBe(roster);
+    expect(screen.getByRole('combobox', { name: 'Attendance for Maya Thompson' })).toBeInTheDocument();
   });
 
   it('opens the add-session dialog with optional selected program or calendar cell context', async () => {
@@ -221,12 +203,39 @@ describe('Sessions', () => {
 
     act(() => children.calendar!.selection.selectProgram(program));
     fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
-    expect(screen.getByRole('dialog', { name: 'Session editor' })).toBeInTheDocument();
-    expect(children.editor?.context).toEqual({ programId: program.id });
+    expect(await screen.findByRole('combobox', { name: 'Program' })).toHaveValue(program.title);
+    expect(screen.getByLabelText('Session Date')).toHaveValue(program.nextSessionDate);
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     act(() => children.calendar!.actions.add({ programId: program.id, date: '2026-07-29' }));
-    expect(children.editor?.context).toEqual({ programId: program.id, date: '2026-07-29' });
+    expect(await screen.findByRole('combobox', { name: 'Program' })).toHaveValue(program.title);
+    expect(screen.getByLabelText('Session Date')).toHaveValue('2026-07-29');
+  });
+
+  it('updates the selected session in every dashboard after it is moved', async () => {
+    const saved = { ...session, date: '2026-08-11' };
+    vi.mocked(setSession).mockResolvedValue(saved);
+    localStorage.setItem('device-preferences:v1:user-1:view:session-preferences', JSON.stringify({ view: 'calendar' }));
+    renderPage();
+    await screen.findByTestId('sessions-calendar');
+    act(() => children.calendar!.selection.selectSession(session));
+
+    await act(() => children.calendar!.actions.move(session, saved.date));
+
+    expect(children.attendance?.session).toBe(saved);
+    expect(children.notes?.session).toBe(saved);
+  });
+
+  it('clears the selected session from every dashboard after it is deleted', async () => {
+    renderPage();
+    await screen.findByTestId('sessions-table');
+    act(() => children.table!.selection.selectSession(session));
+
+    act(() => children.table!.actions.delete(session));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    await waitFor(() => expect(children.attendance?.session).toBeNull());
+    expect(children.notes?.session).toBeNull();
   });
 });
 

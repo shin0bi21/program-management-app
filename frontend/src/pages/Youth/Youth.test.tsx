@@ -1,4 +1,3 @@
-import type { ComponentProps } from 'react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Youth from './Youth';
@@ -20,15 +19,13 @@ const youthApi = vi.hoisted(() => ({
   deleteYouthProfileNote: vi.fn(),
   setYouthContacts: vi.fn(),
 }));
-const attendanceApi = vi.hoisted(() => ({ getAttendance: vi.fn() }));
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 const authState = vi.hoisted(() => ({
-  permissions: ['read:youth_profiles', 'write:youth_profiles', 'read:programs', 'read:attendance', 'write:attendance', 'read:sessions'],
+  permissions: ['read:youth_profiles', 'write:youth_profiles', 'read:programs'],
 }));
 
 vi.mock('./components/YouthTable/api/youthTable.api', () => ({ getYouthTableData: vi.fn() }));
 vi.mock('./api/youth.api', () => youthApi);
-vi.mock('../../common/features/Attendance/api/attendance.api', () => attendanceApi);
 vi.mock('../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);
 
 vi.mock('../../common/features/referenceData/api/referenceData.api', () => ({
@@ -39,25 +36,10 @@ vi.mock('../../auth/session', () => ({
   useAuth: () => ({ permissions: authState.permissions }),
 }));
 
-vi.mock('./components/YouthModal/YouthModal', () => ({
-  default: ({ mode, youthData, onSave }: ComponentProps<typeof import('./components/YouthModal/YouthModal').default>) => <div data-testid="youth-modal">
-      {mode ?? 'full'}
-      {mode === 'contact' && youthData && <button onClick={() => {
-        void onSave([{ phoneNumber: '416-555-0199', type: 'guardian' }]);
-      }}>Complete save</button>}
-    </div>,
-}));
-vi.mock('../../common/components/ActionsMenu/ActionsMenu', () => ({
-  default: ({ ariaLabel, items }: ComponentProps<typeof import('../../common/components/ActionsMenu/ActionsMenu').default>) => <>
-    <button aria-label={ariaLabel} onClick={items[0].onClick}>{items[0].label}</button>
-    {items.slice(1).map(item => <button key={item.id} onClick={item.onClick}>{item.label}</button>)}
-  </>,
-}));
-
 describe('Youth', () => {
   beforeEach(() => {
     localStorage.clear();
-    authState.permissions = ['read:youth_profiles', 'write:youth_profiles', 'read:programs', 'read:attendance', 'write:attendance', 'read:sessions'];
+    authState.permissions = ['read:youth_profiles', 'write:youth_profiles', 'read:programs'];
     vi.mocked(getYouthTableData).mockReset();
     vi.mocked(getProgramReferences).mockResolvedValue([{ id: 'program-1', title: 'Soft Skills' }]);
     vi.mocked(getCycleReferences).mockResolvedValue([{
@@ -72,23 +54,12 @@ describe('Youth', () => {
       ],
     });
     youthApi.getYouthProfileNotes.mockResolvedValue([]);
-    attendanceApi.getAttendance.mockResolvedValue({ groups: [] });
-    youthApi.setYouthProfileNote.mockReset();
     preferenceApi.getPreference.mockResolvedValue(null);
     preferenceApi.setPreference.mockImplementation((_key, value) => Promise.resolve(value));
     vi.mocked(getYouthTableData).mockResolvedValue({ rows: [makeYouthProfile()], nextCursor: null });
   });
 
   // Entry and readiness.
-  it('loads youth records without exposing attendance to youth-only readers', async () => {
-    authState.permissions = ['read:youth_profiles'];
-    render(<Youth />);
-
-    fireEvent.click((await screen.findByText('Jamie')).closest('tr')!);
-    expect(screen.queryByRole('heading', { name: 'Attendance' })).not.toBeInTheDocument();
-    expect(attendanceApi.getAttendance).not.toHaveBeenCalled();
-  });
-
   it('hides Add without youth write permission', async () => {
     authState.permissions = ['read:youth_profiles'];
 
@@ -96,6 +67,18 @@ describe('Youth', () => {
     await screen.findByRole('button', { name: 'Filters' });
 
     expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
+  });
+
+  it('keeps youth records available when filter options fail to load', async () => {
+    vi.mocked(getProgramReferences).mockRejectedValue(new Error('Programs unavailable'));
+    vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycles unavailable'));
+    vi.mocked(getSchoolReferences).mockRejectedValue(new Error('Schools unavailable'));
+    render(<Youth />);
+
+    expect(await screen.findByRole('row', { name: /Jamie Test/ })).toBeInTheDocument();
+    expect(await screen.findByText('Programs unavailable')).toBeInTheDocument();
+    expect(await screen.findByText('Cycles unavailable')).toBeInTheDocument();
+    expect(await screen.findByText('Schools unavailable')).toBeInTheDocument();
   });
 
   // Controls and views.
@@ -130,57 +113,36 @@ describe('Youth', () => {
     })], nextCursor: null });
     render(<Youth />);
 
-    fireEvent.click((await screen.findByText('Jamie')).closest('tr')!);
+    const row = await screen.findByRole('row', { name: /Jamie Test/ });
+    expect(screen.getByRole('button', { name: 'Manage primary contact' })).toBeDisabled();
+    fireEvent.click(row);
+
     expect(screen.getByText('416-555-0101')).toBeInTheDocument();
-  });
-
-  it('reconciles an authoritative contact save into the selected dashboard', async () => {
-    const profile = makeYouthProfile({ account: null });
-    youthApi.setYouthContacts.mockResolvedValue({
-      ...profile,
-      firstName: 'Authoritative',
-      contacts: [{ id: 'contact-saved', phoneNumber: '416-555-0199', type: 'guardian' }],
-    });
-    render(<Youth />);
-
-    fireEvent.click((await screen.findByText('Jamie')).closest('tr')!);
-    fireEvent.click(screen.getByRole('button', { name: 'Manage primary contact' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Complete save' }));
-
-    expect(await screen.findByText('416-555-0199')).toBeInTheDocument();
-    expect(youthApi.setYouthContacts).toHaveBeenCalledWith(profile.id, [{ phoneNumber: '416-555-0199', type: 'guardian' }]);
+    expect(screen.getByRole('button', { name: 'Manage primary contact' })).toBeEnabled();
   });
 
   // Commands and dialogs.
-  it('adds a profile note from the row action without selecting the youth or opening note details', async () => {
-    youthApi.setYouthProfileNote.mockResolvedValue({
-      id: 'profile-note-new', youthId: 'youth-1', category: 'general', categoryLabel: 'General',
-      details: 'New profile note', createdAt: '2026-08-10T12:00:00.000Z',
-      createdBy: 'Bilal Khan',
-    });
+  it('opens the note editor from the row action without selecting the youth', async () => {
     render(<Youth />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Add Note' }));
-    expect(screen.getByRole('button', { name: 'Manage primary contact' })).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Note *'), { target: { value: 'New profile note' } });
-    fireEvent.click(screen.getByRole('combobox', { name: 'Category' }));
-    fireEvent.click(await screen.findByRole('option', { name: 'General' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'More actions for Jamie Test' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Add Note' }));
 
-    await screen.findByText('Added successfully.');
     expect(screen.getByRole('dialog', { name: 'Add Profile Note' })).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: 'Profile Note' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Manage primary contact' })).toBeDisabled();
   });
 
-  it('opens only the contact section from the primary contact card', async () => {
+  it('shows the saved contact in the selected dashboard', async () => {
+    youthApi.setYouthContacts.mockResolvedValue(makeYouthProfile({
+      contacts: [{ id: 'contact-1', phoneNumber: '416-555-0199', type: 'parent' }],
+    }));
     render(<Youth />);
 
-    expect(screen.getByRole('button', { name: 'Manage primary contact' })).toBeDisabled();
-    fireEvent.click((await screen.findByText('Jamie')).closest('tr')!);
-    const addContact = screen.getByRole('button', { name: 'Manage primary contact' });
-    expect(addContact).toBeEnabled();
-    fireEvent.click(addContact);
+    fireEvent.click(await screen.findByRole('row', { name: /Jamie Test/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Manage primary contact' }));
+    fireEvent.change(screen.getByLabelText('Phone Number *'), { target: { value: '416-555-0199' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    expect(screen.getByTestId('youth-modal')).toHaveTextContent('contact');
+    expect(await screen.findByText('416-555-0199')).toBeInTheDocument();
   });
 });

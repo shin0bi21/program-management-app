@@ -17,6 +17,12 @@ const programs = [
 ] satisfies HomepageProgram[];
 
 describe('ProgrammingSection', () => {
+  it('shows one loading state while programs load', () => {
+    render(<ProgrammingSection programs={[]} loading />);
+
+    expect(screen.getByText('Loading programs…')).toBeInTheDocument();
+  });
+
   it('renders the grouped programs returned by the public API', () => {
     render(<ProgrammingSection programs={programs} />);
 
@@ -26,12 +32,6 @@ describe('ProgrammingSection', () => {
   it('shows the empty state when the API has no programs', () => {
     render(<ProgrammingSection programs={[]} />);
     expect(screen.getByText('No programs available.')).toBeInTheDocument();
-  });
-
-  it('shows one loading state while programs load', () => {
-    render(<ProgrammingSection programs={[]} loading />);
-
-    expect(screen.getByText('Loading programs…')).toBeInTheDocument();
   });
 
   it('shows one retry action when schedules fail', () => {

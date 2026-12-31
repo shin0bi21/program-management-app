@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../auth/session';
 import { useFloatingMenu } from '../../../common/components/FloatingMenu/hooks/useFloatingMenu';
 
-type MenuName = 'staff' | 'leads' | 'admin' | 'programming';
+type MenuName = 'staff' | 'admin' | 'programming';
 
 /**
  * Supplies the user's visible sidebar groups, active destinations, and menu controls.
@@ -19,16 +19,10 @@ export function useAppNavigation(canOpen: (path: string) => boolean) {
   const { isAuthenticated, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [logoutFailed, setLogoutFailed] = useState(false);
-  const leadsRef = useRef<HTMLButtonElement>(null);
   const staffRef = useRef<HTMLButtonElement>(null);
   const programmingRef = useRef<HTMLButtonElement>(null);
   const adminRef = useRef<HTMLButtonElement>(null);
 
-  const leads = useFloatingMenu(
-    leadsRef,
-    { side: 'right', align: 'start' },
-    { widthEstimate: 160, heightEstimate: 120 },
-  );
   const staff = useFloatingMenu(staffRef, { side: 'right', align: 'start' }, { widthEstimate: 160, heightEstimate: 100 });
   const admin = useFloatingMenu(
     adminRef,
@@ -37,21 +31,19 @@ export function useAppNavigation(canOpen: (path: string) => boolean) {
   );
   const programming = useFloatingMenu(programmingRef, { side: 'right', align: 'start' }, { widthEstimate: 160, heightEstimate: 100 });
   const closeProgramming = programming.close;
-  const closeLeads = leads.close;
   const closeStaff = staff.close;
   const closeAdmin = admin.close;
 
   /**
    * Closes every flyout except an optional menu about to be toggled.
    * @param except - Flyout to leave unchanged; omit to close all flyouts.
-   * @example closeAllMenus('staff') dismisses Leads, Programming, and Admin.
+   * @example closeAllMenus('staff') dismisses Programming and Admin.
    */
   const closeAllMenus = useCallback((except?: MenuName) => {
-    if (except !== 'leads') closeLeads();
     if (except !== 'staff') closeStaff();
     if (except !== 'admin') closeAdmin();
     if (except !== 'programming') closeProgramming();
-  }, [closeLeads, closeAdmin, closeStaff, closeProgramming]);
+  }, [closeAdmin, closeStaff, closeProgramming]);
 
   /**
    * Toggles one flyout after dismissing all siblings.
@@ -60,7 +52,7 @@ export function useAppNavigation(canOpen: (path: string) => boolean) {
    */
   const toggleMenu = (menu: MenuName) => {
     closeAllMenus(menu);
-    ({ staff, leads, admin, programming })[menu].toggle();
+    ({ staff, admin, programming })[menu].toggle();
   };
 
   /**
@@ -99,12 +91,12 @@ export function useAppNavigation(canOpen: (path: string) => boolean) {
     logoutFailed,
     mobileOpen,
     setMobileOpen,
-    refs: { staff: staffRef, leads: leadsRef, admin: adminRef, programming: programmingRef },
-    menus: { staff, leads, admin, programming },
+    refs: { staff: staffRef, admin: adminRef, programming: programmingRef },
+    menus: { staff, admin, programming },
     permissions: {
       canManageHomepage: canOpen('/homepage/images'),
       canViewYouth: canOpen('/youth/profiles'),
-      canViewLeads: canOpen('/leads/external'),
+      canViewLeads: canOpen('/leads'),
       canViewProgramming: canViewSessions || canViewPrograms,
       canViewSessions,
       canViewPrograms,

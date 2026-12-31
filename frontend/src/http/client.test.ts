@@ -2,6 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from './client';
 import { authSession } from '../auth/session';
 
+const session = {
+  user: { id: 'user-1', firstName: 'Test', lastName: 'User', email: 'test@example.com' },
+  role: 'staff',
+  permissions: [],
+};
+
 let unsubscribePromptListener: (() => void) | undefined;
 
 describe('apiClient re-authentication', () => {
@@ -102,12 +108,6 @@ describe('apiClient re-authentication', () => {
     expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/remaining$/), expect.anything());
   });
 });
-
-const session = {
-  user: { id: 'user-1', firstName: 'Test', lastName: 'User', email: 'test@example.com' },
-  role: 'staff',
-  permissions: [],
-};
 
 /**
  * Creates a fetch response with the supplied status and JSON body.

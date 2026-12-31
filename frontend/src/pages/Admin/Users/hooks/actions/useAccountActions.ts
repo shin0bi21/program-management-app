@@ -13,27 +13,38 @@ import type { SetYouthInput } from '../../../../../../../backend/src/features/yo
 
 interface UseAccountActionsOptions {
   accountTableQueryKey: readonly unknown[];
+  onAccountRemoved?: (accountId: Account['id']) => void;
+  onAccountSynced?: (account: Account) => void;
 }
 
 /**
  * Owns account editor, youth-invitation, and confirmation workflows with cache reconciliation.
- * @param options - Table cache prefix updated after account mutations.
+ * @param options - Table cache prefix and selected-account callbacks updated after account mutations.
  * @example const actions = useAccountActions({ accountTableQueryKey })
  */
-export default function useAccountActions({ accountTableQueryKey }: UseAccountActionsOptions) {
+export default function useAccountActions({
+  accountTableQueryKey,
+  onAccountRemoved,
+  onAccountSynced,
+}: UseAccountActionsOptions) {
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
+
+  const syncAccount = useCallback((account: Account) => {
+    onAccountSynced?.(account);
+    replaceInfiniteListRow(queryClient, accountTableQueryKey, account);
+  }, [accountTableQueryKey, onAccountSynced, queryClient]);
 
   const saveAccount = useCallback(async (data: SetAccountInput, account?: Account) => {
     const savedAccount = account ? await setAccount(data, account.id) : await setAccount(data);
 
     if (account) {
-      replaceInfiniteListRow(queryClient, accountTableQueryKey, savedAccount);
+      syncAccount(savedAccount);
       return;
     }
 
     void queryClient.invalidateQueries({ queryKey: accountTableQueryKey });
-  }, [accountTableQueryKey, queryClient]);
+  }, [accountTableQueryKey, queryClient, syncAccount]);
 
   const saveYouthInvitation = useCallback(async (input: SetYouthInput) => {
     await setYouth(input);
@@ -56,8 +67,9 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
     onConfirm: async () => {
       await revokeAccountInvite(account.id);
       removeInfiniteListRow(queryClient, accountTableQueryKey, account.id);
+      onAccountRemoved?.(account.id);
     },
-  }), [accountTableQueryKey, openModal, queryClient]);
+  }), [accountTableQueryKey, onAccountRemoved, openModal, queryClient]);
 
   const setStatus = useCallback((account: Account, status: SetAccountStatusInput['status']) => {
     const activating = status === 'active';
@@ -67,11 +79,10 @@ export default function useAccountActions({ accountTableQueryKey }: UseAccountAc
       confirmVariant: activating ? 'primary' : 'danger',
       successMessage: activating ? 'Account activated' : 'Account deactivated',
       onConfirm: async () => {
-        const savedAccount = await setAccountStatus(account.id, status);
-        replaceInfiniteListRow(queryClient, accountTableQueryKey, savedAccount);
+        syncAccount(await setAccountStatus(account.id, status));
       },
     });
-  }, [accountTableQueryKey, openModal, queryClient]);
+  }, [openModal, syncAccount]);
 
   return {
     add,

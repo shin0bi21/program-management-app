@@ -6,10 +6,10 @@ import type { TableSortState } from '../../../../../common/features/Preferences/
 
 /**
  * Loads paginated lead rows for the applied filters and sorting.
- * @param queryKey - List-only scope for this outreach collection.
+ * @param queryKey - Leads table query prefix shared with the page's save reconciliation.
  * @param filters - Applied search and filter selections.
  * @param sorting - Selected TanStack sorting state.
- * @example useLeadTableData(['leads', 'table', 'external'], filters, sorting)
+ * @example useLeadTableData(['leads', 'table'], filters, sorting)
  */
 export default function useLeadTableData(
   queryKey: readonly unknown[],

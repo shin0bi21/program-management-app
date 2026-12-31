@@ -1,10 +1,8 @@
-import type { ReactNode } from 'react';
 import Button from '../../../../../../common/components/Button/Button';
 import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
 import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import type { SessionRosterMember } from '../../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import useSessionRoster from '../../../hooks/data/useSessionRoster';
-import MessageOverlay from '../../../../../../common/components/MessageOverlay/MessageOverlay';
 
 interface SessionAttendanceDashboardProps {
   queryKey: readonly unknown[];
@@ -26,23 +24,13 @@ export default function SessionAttendanceDashboard({
 }: SessionAttendanceDashboardProps) {
   const query = useSessionRoster(session?.id, queryKey);
   const summary = session && query.data ? getAttendanceSummary(query.data, session.enrollmentRequired) : null;
-  let content: ReactNode;
-  if (session) {
-    if (query.error) {
-      content = <MessageOverlay messages={[{
-        message: 'Session attendance unavailable',
-        action: { label: 'Retry', onClick: query.refetch },
-      }]} />;
-    } else if (query.data) {
-      content = <p className={summary ? undefined : 'empty'}>{summary ?? 'No attendance.'}</p>;
-    }
-  }
 
   return <Dashboard
     title="Attendance"
-    loading={session !== null && query.isLoading}
+    loading={query.isLoading}
     loadingLabel="Loading attendance…"
-    emptyMessage="No session selected."
+    error={{ message: 'Session attendance unavailable', cause: query.error, retry: query.refetch }}
+    emptyMessage={session ? 'No attendance.' : 'Select a session to view attendance.'}
     action={canWrite ? <Button
       size="sm"
       variant="secondary"
@@ -51,7 +39,7 @@ export default function SessionAttendanceDashboard({
       onClick={() => { if (session && query.data) onManage(session, query.data); }}
     >Manage</Button> : undefined}
   >
-    {content}
+    {summary ? <p>{summary}</p> : undefined}
   </Dashboard>;
 }
 

@@ -7,7 +7,7 @@ import { leadParamsSchema, setLeadSchema, setLeadStatusSchema, signUpLeadSchema 
 import { leadNoteParamsSchema, leadNotesSchema, setLeadNoteSchema } from '../../notes/contracts/leadNote.schemas.ts';
 
 /**
- * Internal lead intake, follow-up status, notes, sign-up conversion, and deletion under `/api/leads`.
+ * Staff lead edits, follow-up status, notes, sign-up conversion, and deletion under `/api/leads`.
  * @example await app.register(leadRoutes, { prefix: '/api/leads' });
  */
 const leadRoutes: FastifyPluginAsyncZod = async app => {
@@ -21,9 +21,6 @@ const leadRoutes: FastifyPluginAsyncZod = async app => {
 
   app.register(leadTableRoutes);
 
-  app.post('/', { preValidation: write, schema: setLeadSchema }, async (request, reply) => (
-    reply.code(201).send(await setLead(request.body, request.user))
-  ));
   app.put('/:id', { preValidation: write, schema: { ...leadParamsSchema, ...setLeadSchema } }, request => (
     setLead(request.body, request.user, request.params.id)
   ));

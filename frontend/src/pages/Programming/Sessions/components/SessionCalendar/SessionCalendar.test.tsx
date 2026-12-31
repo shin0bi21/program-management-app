@@ -70,26 +70,6 @@ describe('SessionCalendar', () => {
     expect(buildSessionItem()).toMatchObject({ id: session.id, start: '2026-08-10', end: '2026-08-10' });
   });
 
-  it('keeps selected program rows and connects program/session selection and edit/delete actions', () => {
-    const rendered = renderCalendar({ programIds: ['program-1'] });
-    const calendar = calendarState.props!;
-    const item = buildSessionItem();
-
-    expect(calendar.rows).toEqual([programs[0]]);
-    expect(calendar.selectedItemId).toBe(session.id);
-    calendar.onCellActivate!({ row: programs[0], period });
-    expect(rendered.actions.add).toHaveBeenCalledWith({ programId: programs[0].id, date: period.key });
-    calendar.onRowSelect!(programs[0]);
-    calendar.onItemActivate!({ row: programs[0], record: session, item });
-    item.onEdit!();
-    item.onDelete!();
-
-    expect(rendered.selection.selectProgram).toHaveBeenCalledWith(programs[0]);
-    expect(rendered.selection.selectSession).toHaveBeenCalledWith(session);
-    expect(rendered.actions.edit).toHaveBeenCalledWith(session);
-    expect(rendered.actions.delete).toHaveBeenCalledWith(session);
-  });
-
   it('omits write actions for a read-only consumer', () => {
     renderCalendar({}, { canWrite: false });
     const item = buildSessionItem();
@@ -98,6 +78,38 @@ describe('SessionCalendar', () => {
     expect(item.draggable).toBe(false);
     expect(item.onEdit).toBeUndefined();
     expect(item.onDelete).toBeUndefined();
+  });
+
+  it('shows only the filtered programs and selects the clicked program or session', () => {
+    const { selection } = renderCalendar({ programIds: ['program-1'] });
+    const calendar = calendarState.props!;
+
+    expect(calendar.rows).toEqual([programs[0]]);
+    expect(calendar.selectedRowId).toBe('program-1');
+    expect(calendar.selectedItemId).toBe(session.id);
+    calendar.onRowSelect!(programs[0]);
+    calendar.onItemActivate!({ row: programs[0], record: session, item: buildSessionItem() });
+    expect(selection.selectProgram).toHaveBeenCalledWith(programs[0]);
+    expect(selection.selectSession).toHaveBeenCalledWith(session);
+  });
+
+  it('adds a session for the clicked program and day', () => {
+    const { actions } = renderCalendar();
+
+    calendarState.props!.onCellActivate!({ row: programs[0], period });
+
+    expect(actions.add).toHaveBeenCalledWith({ programId: 'program-1', date: period.key });
+  });
+
+  it('edits and deletes the clicked session', () => {
+    const { actions } = renderCalendar();
+    const item = buildSessionItem();
+
+    item.onEdit!();
+    item.onDelete!();
+
+    expect(actions.edit).toHaveBeenCalledWith(session);
+    expect(actions.delete).toHaveBeenCalledWith(session);
   });
 
   it('allows cancelled sessions to move within the same program', async () => {
@@ -118,7 +130,7 @@ describe('SessionCalendar', () => {
     expect(rendered.actions.move).toHaveBeenCalledWith(cancelled, '2026-08-09');
   });
 
-  it('reconciles saved rows against the selected cycle dates', async () => {
+  it('updates its sessions after saves and deletes, dropping those outside the selected cycles', async () => {
     const { calendarCacheRef, unmount } = renderCalendar({ cycleIds: ['cycle-1'] });
     act(() => calendarState.props!.onInitialPeriods!([period]));
     await waitFor(() => expect(calendarState.props!.records['program-1']).toEqual([session]));

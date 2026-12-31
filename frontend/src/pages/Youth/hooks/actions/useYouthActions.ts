@@ -5,25 +5,22 @@ import {
   setYouth,
   setYouthContacts,
 } from '../../api/youth.api';
-import { setAttendance } from '../../components/YouthAttendanceModal/api/youthAttendance.api';
 import useOpenModal from '../../../../common/components/Modal/hooks/useOpenModal';
 import YouthModal from '../../components/YouthModal/YouthModal';
 import { replaceInfiniteListRow } from '../../../../query/infiniteListCache';
 
 interface UseYouthActionsOptions {
-  youthQueryKey: readonly unknown[];
   youthTableQueryKey: readonly unknown[];
   onYouthSynced: (profile: YouthProfile) => void;
 }
 
 /**
- * Owns Youth profile, primary-contact and attendance writes and reconciles their cached results.
- * @param options.youthQueryKey - Youth query prefix shared with the attendance dashboard.
+ * Owns Youth profile and primary-contact writes and reconciles their cached results.
  * @param options.youthTableQueryKey - Youth table query prefix.
  * @param options.onYouthSynced - Updates the selected profile when its saved response arrives.
- * @example useYouthActions({ youthQueryKey, youthTableQueryKey, onYouthSynced: selection.updateSelectedProfile })
+ * @example useYouthActions({ youthTableQueryKey, onYouthSynced: selection.updateSelectedProfile })
  */
-export function useYouthActions({ youthQueryKey, youthTableQueryKey, onYouthSynced }: UseYouthActionsOptions) {
+export function useYouthActions({ youthTableQueryKey, onYouthSynced }: UseYouthActionsOptions) {
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
 
@@ -57,18 +54,9 @@ export function useYouthActions({ youthQueryKey, youthTableQueryKey, onYouthSync
     },
   }), [openModal, syncSavedYouth]);
 
-  // Attendance workflow.
-  const saveAttendance = useCallback(async (...args: Parameters<typeof setAttendance>) => {
-    const [youthId] = args;
-    await setAttendance(...args);
-    // Wait for the saved marks, so reopening the editor cannot start from the old ones.
-    await queryClient.invalidateQueries({ queryKey: [...youthQueryKey, 'attendance', youthId] });
-  }, [queryClient, youthQueryKey]);
-
   return {
     addYouth,
     editYouth,
     editContact,
-    saveAttendance,
   };
 }

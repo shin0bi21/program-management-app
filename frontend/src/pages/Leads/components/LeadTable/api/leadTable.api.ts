@@ -20,7 +20,6 @@ export function getLeadTableData(
   if (filters.search.trim()) params.set('search', filters.search.trim());
   if (filters.statuses.length) params.set('statuses', filters.statuses.join(','));
   if (filters.programIds.length) params.set('programIds', filters.programIds.join(','));
-  if (filters.origins.length) params.set('origins', filters.origins.join(','));
   if (filters.submitterRoles.length) params.set('submitterRoles', filters.submitterRoles.join(','));
 
   params.set('sort', pagination.key);

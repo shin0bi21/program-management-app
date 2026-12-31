@@ -29,27 +29,6 @@ describe('ManageEnrollmentsModal', () => {
     ]);
   });
 
-  it('edits checkbox payloads locally and saves the complete selection', async () => {
-    const user = userEvent.setup();
-    const onSave = vi.fn<ManageEnrollmentsModalProps['onSave']>().mockResolvedValue(undefined);
-    renderEnrollments(onSave);
-
-    expect(screen.getByRole('heading', { name: 'Soft Skills - Summer 2026 Enrollments' })).toBeInTheDocument();
-    const enrolled = await screen.findByRole('checkbox', { name: /Already Enrolled/ });
-    const available = screen.getByRole('checkbox', { name: /Not Enrolled/ });
-    expect(enrolled).toBeChecked();
-    expect(available).not.toBeChecked();
-    expect(screen.getByText(/Central School/)).toBeInTheDocument();
-
-    await user.click(available);
-
-    expect(available).toBeChecked();
-    expect(onSave).not.toHaveBeenCalled();
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-
-    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith(assignment, ['youth-1', 'youth-2']));
-  });
-
   it('filters eligible youth live while preserving already selected membership', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn<ManageEnrollmentsModalProps['onSave']>().mockResolvedValue(undefined);

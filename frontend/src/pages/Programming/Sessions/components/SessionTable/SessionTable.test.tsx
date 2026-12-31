@@ -1,5 +1,5 @@
-import { screen } from '@testing-library/react';
-import { expect, it, vi } from 'vitest';
+import { fireEvent, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeProgramSession } from '../../../../../tests/factories/session';
 import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
@@ -10,6 +10,7 @@ import SessionTable from './SessionTable';
 
 vi.mock('./api/sessionTable.api', () => ({ getSessionTableData: vi.fn() }));
 
+const session = makeProgramSession();
 const filters: SessionFilters = {
   search: 'Comm', programIds: ['program-1'], cycleIds: ['cycle-1'], sessionTypes: ['Regular'], statuses: ['upcoming'],
 };
@@ -19,20 +20,35 @@ const tableProps = {
   preferences: makeTablePreferences('date', true),
   canWrite: false,
   actions: { edit: vi.fn(), delete: vi.fn() },
-  selection: { selectedSessionId: null, selectSession: vi.fn() },
+  selection: { selectedSessionId: session.id, selectSession: vi.fn() },
 };
 
-it('waits for restored preferences, then requests sessions with the applied filters and order', async () => {
-  vi.mocked(getSessionTableData).mockResolvedValue({ rows: [makeProgramSession()], nextCursor: null });
-  const { rerender } = renderWithQueryClient(<SessionTable {...tableProps} ready={false} />);
-  expect(getSessionTableData).not.toHaveBeenCalled();
+describe('SessionTable', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getSessionTableData).mockResolvedValue({ rows: [session], nextCursor: null });
+  });
 
-  rerender(<SessionTable {...tableProps} />);
+  it('waits for restored preferences, then requests sessions with the applied filters and order', async () => {
+    const { rerender } = renderWithQueryClient(<SessionTable {...tableProps} ready={false} />);
+    expect(getSessionTableData).not.toHaveBeenCalled();
 
-  expect(await screen.findByText('Communication')).toBeInTheDocument();
-  expect(getSessionTableData).toHaveBeenCalledExactlyOnceWith(
-    filters,
-    { signal: expect.any(AbortSignal) },
-    { key: 'date', direction: 'desc', cursor: null },
-  );
+    rerender(<SessionTable {...tableProps} />);
+
+    expect(await screen.findByText('Communication')).toBeInTheDocument();
+    expect(getSessionTableData).toHaveBeenCalledExactlyOnceWith(
+      filters,
+      { signal: expect.any(AbortSignal) },
+      { key: 'date', direction: 'desc', cursor: null },
+    );
+  });
+
+  it('marks the selected session and selects the clicked row', async () => {
+    renderWithQueryClient(<SessionTable {...tableProps} />);
+    const row = await screen.findByRole('row', { name: /Communication/, selected: true });
+
+    fireEvent.click(row);
+
+    expect(tableProps.selection.selectSession).toHaveBeenCalledExactlyOnceWith(session);
+  });
 });

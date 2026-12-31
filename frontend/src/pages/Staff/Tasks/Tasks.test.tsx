@@ -16,7 +16,7 @@ import Tasks from './Tasks';
 import type TaskCalendar from './components/TaskCalendar/TaskCalendar';
 import type TaskTable from './components/TaskTable/TaskTable';
 import type TaskOverviewDashboard from './components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard';
-import { getTaskReferenceData } from './api/tasks.api';
+import { getTaskReferenceData, setTask } from './api/tasks.api';
 import type { PreferenceValue } from '../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
 
 // Observe the public preferences while retaining the real container's rendering and readiness behavior.
@@ -157,15 +157,30 @@ describe('Tasks', () => {
     expect(screen.getByRole('dialog', { name: 'Add Task' })).toBeInTheDocument();
   });
 
-  it('opens the delete confirmation from the calendar', async () => {
+  it('follows the selected task to its new staff member after it is reassigned', async () => {
+    const reassigned = makeTask({ staffId: coworker.id });
+    vi.mocked(getStaffReferences).mockResolvedValue([staffMember, coworker]);
+    vi.mocked(setTask).mockResolvedValue(reassigned);
     localStorage.setItem(`device-preferences:v1:${staffMember.id}:view:task-preferences`, JSON.stringify({ view: 'calendar' }));
     renderTasks();
     await screen.findByTestId('task-calendar');
-    const calendar = children.calendar!;
+    act(() => children.calendar!.selection.selectTask(task));
 
-    act(() => calendar.actions.delete(task));
+    await act(() => children.calendar!.actions.setTaskRange(task, { start: task.startDate, end: task.dueDate }, 'move', coworker.id));
 
-    expect(screen.getByRole('dialog', { name: 'Delete Task' })).toBeInTheDocument();
+    expect(children.overview?.staff?.id).toBe(coworker.id);
+  });
+
+  it('clears the selected task after it is deleted', async () => {
+    renderTasks();
+    await screen.findByTestId('task-table');
+    act(() => children.table!.selection.selectTask(task));
+    expect(children.table?.selection.selectedTaskId).toBe(task.id);
+
+    act(() => children.table!.actions.delete(task));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
+    await waitFor(() => expect(children.table?.selection.selectedTaskId).toBeNull());
   });
 });
 

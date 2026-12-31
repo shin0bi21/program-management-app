@@ -36,38 +36,7 @@ describe('useProfileNotes', () => {
     vi.mocked(deleteYouthProfileNote).mockResolvedValue(undefined);
   });
 
-  it('deletes the selected note and removes it from the cache', async () => {
-    const queryClient = createTestQueryClient();
-    queryClient.setQueryData(profileNotesQueryKey('youth-1'), [note]);
-    const { result } = renderHook(() => useProfileNotes('youth-1'), {
-      wrapper: createQueryClientWrapper(queryClient),
-    });
-
-    act(() => result.current.requestDelete(note));
-
-    await act(async () => (openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>).onConfirm());
-
-    expect(deleteYouthProfileNote).toHaveBeenCalledWith('youth-1', 'note-1');
-    expect(queryClient.getQueryData(profileNotesQueryKey('youth-1'))).toEqual([]);
-  });
-
-  it('replaces the saved note in the dashboard cache after an edit', async () => {
-    const queryClient = createTestQueryClient();
-    queryClient.setQueryData(profileNotesQueryKey('youth-1'), [note]);
-    const { result } = renderHook(() => useProfileNotes('youth-1'), {
-      wrapper: createQueryClientWrapper(queryClient),
-    });
-
-    const savedNote = { ...note, details: 'Updated allergy plan' };
-    vi.mocked(setYouthProfileNote).mockResolvedValue(savedNote);
-    act(() => result.current.openEditor(note));
-    await act(() => (openModal.mock.lastCall?.[1] as ProfileNoteModalProps).onSave({ category: 'health', details: 'Updated allergy plan' }));
-
-    expect(setYouthProfileNote).toHaveBeenCalledWith('youth-1', { category: 'health', details: 'Updated allergy plan' }, 'note-1');
-    expect(queryClient.getQueryData(profileNotesQueryKey('youth-1'))).toEqual([savedNote]);
-  });
-
-  it('creates a note for a row-supplied youth and adds it first', async () => {
+  it('creates a note for a row-supplied youth and reloads their notes', async () => {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(profileNotesQueryKey('youth-2'), [note]);
     const { result } = renderHook(() => useProfileNotes('youth-1'), {
@@ -80,6 +49,37 @@ describe('useProfileNotes', () => {
     await act(() => (openModal.mock.lastCall?.[1] as ProfileNoteModalProps).onSave({ category: 'general', details: 'Allergy plan' }));
 
     expect(setYouthProfileNote).toHaveBeenCalledWith('youth-2', { category: 'general', details: 'Allergy plan' }, undefined);
-    expect(queryClient.getQueryData(profileNotesQueryKey('youth-2'))).toEqual([createdNote, note]);
+    expect(queryClient.getQueryState(profileNotesQueryKey('youth-2'))?.isInvalidated).toBe(true);
+  });
+
+  it('saves an edited note and reloads the notes', async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(profileNotesQueryKey('youth-1'), [note]);
+    const { result } = renderHook(() => useProfileNotes('youth-1'), {
+      wrapper: createQueryClientWrapper(queryClient),
+    });
+
+    const savedNote = { ...note, details: 'Updated allergy plan' };
+    vi.mocked(setYouthProfileNote).mockResolvedValue(savedNote);
+    act(() => result.current.openEditor(note));
+    await act(() => (openModal.mock.lastCall?.[1] as ProfileNoteModalProps).onSave({ category: 'health', details: 'Updated allergy plan' }));
+
+    expect(setYouthProfileNote).toHaveBeenCalledWith('youth-1', { category: 'health', details: 'Updated allergy plan' }, 'note-1');
+    expect(queryClient.getQueryState(profileNotesQueryKey('youth-1'))?.isInvalidated).toBe(true);
+  });
+
+  it('deletes the selected note and reloads the notes', async () => {
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(profileNotesQueryKey('youth-1'), [note]);
+    const { result } = renderHook(() => useProfileNotes('youth-1'), {
+      wrapper: createQueryClientWrapper(queryClient),
+    });
+
+    act(() => result.current.requestDelete(note));
+
+    await act(async () => (openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>).onConfirm());
+
+    expect(deleteYouthProfileNote).toHaveBeenCalledWith('youth-1', 'note-1');
+    expect(queryClient.getQueryState(profileNotesQueryKey('youth-1'))?.isInvalidated).toBe(true);
   });
 });

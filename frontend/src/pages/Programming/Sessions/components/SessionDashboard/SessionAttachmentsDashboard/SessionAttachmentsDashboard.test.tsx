@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SessionAttachment } from '../../../../../../../../backend/src/features/programming/sessions/attachments/contracts/sessionAttachments.schemas';
@@ -54,26 +54,29 @@ describe('SessionAttachmentsDashboard', () => {
     api.deleteSessionAttachment.mockResolvedValue({});
   });
 
-  it('owns unselected, empty, and add-attachment states', async () => {
-    const view = renderWithQueryClient(
-      <SessionAttachmentsDashboard queryKey={queryKey} session={null} canWrite />,
-    );
-    expect(screen.getByText('No session selected.')).toBeInTheDocument();
+  it('asks for a session before loading attachments', () => {
+    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={null} canWrite />);
+
+    expect(screen.getByText('Select a session to view attachments.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add attachments' })).toBeDisabled();
     expect(api.getSessionAttachments).not.toHaveBeenCalled();
+  });
 
-    view.unmount();
-    renderWithQueryClient(
-      <SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite />,
-    );
+  it('recovers when attachments fail to load', async () => {
+    api.getSessionAttachments.mockRejectedValueOnce(new Error('Offline')).mockResolvedValue([attachment]);
+    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite />);
+    expect(await screen.findByText('Session attachments unavailable')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByText(attachment.title)).toBeInTheDocument();
+  });
+
+  it('shows loading, then the empty message', async () => {
+    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite />);
+
     expect(screen.getByRole('status', { name: 'Loading attachments…' })).toBeInTheDocument();
     expect(await screen.findByText('No attachments.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Add attachments' }));
-    expect(screen.getByRole('dialog', { name: 'Attachment editor' })).toBeInTheDocument();
-    expect(childProps.editor).toMatchObject({
-      session,
-      queryKey,
-    });
   });
 
   it('lists attachments and passes the selected attachment to the viewer', async () => {
@@ -86,6 +89,31 @@ describe('SessionAttachmentsDashboard', () => {
     expect(vi.mocked(SessionAttachmentViewerModal).mock.lastCall?.[0]).toEqual({ attachment });
   });
 
+  it('hides attachment changes without write permission', async () => {
+    api.getSessionAttachments.mockResolvedValue([attachment]);
+    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite={false} />);
+
+    expect(await screen.findByRole('button', { name: `View ${attachment.title}` })).toBeInTheDocument();
+    for (const name of ['Add attachments', `Edit ${attachment.title}`, `Delete ${attachment.title}`]) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+  });
+
+  it('uploads a new attachment and lists it', async () => {
+    api.getSessionAttachments.mockResolvedValueOnce([]).mockResolvedValue([attachment]);
+    api.createSessionAttachment.mockResolvedValue(attachment);
+    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite />);
+
+    await screen.findByText('No attachments.');
+    fireEvent.click(screen.getByRole('button', { name: 'Add attachments' }));
+    expect(childProps.editor).toMatchObject({ session, queryKey, attachment: undefined });
+    const input = { title: attachment.title, description: null, youthIds: [], file: new File(['photo'], attachment.filename) };
+    await act(() => childProps.editor!.onSave(input));
+
+    expect(await screen.findByText(attachment.title)).toBeInTheDocument();
+    expect(api.createSessionAttachment).toHaveBeenCalledExactlyOnceWith(session.id, input);
+  });
+
   it('passes the selected attachment to the editor', async () => {
     api.getSessionAttachments.mockResolvedValue([attachment]);
     renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite />);
@@ -96,19 +124,15 @@ describe('SessionAttachmentsDashboard', () => {
     expect(childProps.editor).toMatchObject({ session, attachment });
   });
 
-  it('deletes through the dashboard-owned confirmation and refreshes the list', async () => {
+  it('confirms deletion and removes the attachment from the list', async () => {
     api.getSessionAttachments.mockResolvedValueOnce([attachment]).mockResolvedValue([]);
     renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite />);
 
-    await screen.findByText(attachment.title);
-    fireEvent.click(screen.getByRole('button', { name: `Delete ${attachment.title}` }));
+    fireEvent.click(await screen.findByRole('button', { name: `Delete ${attachment.title}` }));
     const deleteModal = screen.getByRole('dialog', { name: 'Delete Attachment' });
     fireEvent.click(within(deleteModal).getByRole('button', { name: 'Confirm' }));
 
-    await waitFor(() => expect(api.deleteSessionAttachment).toHaveBeenCalledWith(
-      session.id,
-      attachment.id,
-    ));
-    await waitFor(() => expect(screen.queryByText(attachment.title)).not.toBeInTheDocument());
+    expect(await screen.findByText('No attachments.')).toBeInTheDocument();
+    expect(api.deleteSessionAttachment).toHaveBeenCalledWith(session.id, attachment.id);
   });
 });

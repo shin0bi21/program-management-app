@@ -1,6 +1,5 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, requirePermission } from '../../../../common/http/authHooks.ts';
-import youthAttendanceRoutes from '../../attendance/routes/youthAttendance.routes.ts';
 import youthProfileNotesRoutes from '../../notes/routes/youthProfileNotes.routes.ts';
 import youthTableRoutes from '../../table/routes/youthTable.routes.ts';
 import { setYouthContactsSchema, setYouthSchema, youthParamsSchema } from '../contracts/youth.schemas.ts';
@@ -13,7 +12,6 @@ import { setYouth, setYouthContacts } from '../services/youth.service.ts';
 const youthRoutes: FastifyPluginAsyncZod = async app => {
   const write = [authenticate, requirePermission('write:youth_profiles'), app.limits.general];
 
-  app.register(youthAttendanceRoutes);
   app.register(youthProfileNotesRoutes);
   app.register(youthTableRoutes);
 

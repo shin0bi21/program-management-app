@@ -40,6 +40,13 @@ describe('Youth API', () => {
       await deleteTestUser(youth.userId);
     });
 
+    it.each(['cycleIds', 'schoolIds'])('rejects malformed %s and more than 20 selections', async field => {
+      for (const value of ['invalid', Array.from({ length: 21 }, () => randomUUID()).join(',')]) {
+        const response = await app.inject({ method: 'GET', url: '/api/youth', cookies: { session: adminToken }, query: { [field]: value } });
+        expect(response.statusCode).toBe(400);
+      }
+    });
+
     it('should filter youth by search and comma-separated school selections', async () => {
       const surname = `SchoolList${Date.now()}`;
       const schoolIds: string[] = [];
@@ -67,13 +74,6 @@ describe('Youth API', () => {
         for (const id of schoolIds) await sql`DELETE FROM schools WHERE id = ${id}`;
       }
     });
-
-    it.each(['cycleIds', 'schoolIds'])('rejects malformed %s and more than 20 selections', async field => {
-      for (const value of ['invalid', Array.from({ length: 21 }, () => randomUUID()).join(',')]) {
-        const response = await app.inject({ method: 'GET', url: '/api/youth', cookies: { session: adminToken }, query: { [field]: value } });
-        expect(response.statusCode).toBe(400);
-      }
-    });
   });
 
   // POST /api/youth (Create)
@@ -85,6 +85,31 @@ describe('Youth API', () => {
       for (const id of createdIds) {
         await deleteTestYouth(id);
       }
+    });
+
+    it('should reject youth user from creating (403)', async () => {
+      const youth = await seedTestUser({ email: `youth-create-block-${Date.now()}@test.local`, role: 'youth' });
+      const youthToken = await createTestSession(youth.userId);
+
+      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: youthToken }, payload: baseYouth });
+      expect(res.statusCode).toBe(403);
+
+      await deleteTestUser(youth.userId);
+    });
+
+    it('should reject missing firstName (400)', async () => {
+      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, firstName: undefined } });
+      expect(res.statusCode).toBe(400);
+    });
+
+    it('should reject missing lastName (400)', async () => {
+      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, lastName: undefined } });
+      expect(res.statusCode).toBe(400);
+    });
+
+    it('should reject an invalid login email (400)', async () => {
+      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, email: 'not-an-email' } });
+      expect(res.statusCode).toBe(400);
     });
 
     it('should create youth with required fields only (201)', async () => {
@@ -120,31 +145,6 @@ describe('Youth API', () => {
       expect(res.json().addresses).toEqual([expect.objectContaining({ address: '123 Main St' })]);
       expect(res.json().contacts).toEqual([expect.objectContaining({ phoneNumber: '4165551234', type: 'parent' })]);
     });
-
-    it('should reject missing firstName (400)', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, firstName: undefined } });
-      expect(res.statusCode).toBe(400);
-    });
-
-    it('should reject missing lastName (400)', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, lastName: undefined } });
-      expect(res.statusCode).toBe(400);
-    });
-
-    it('should reject an invalid login email (400)', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, email: 'not-an-email' } });
-      expect(res.statusCode).toBe(400);
-    });
-
-    it('should reject youth user from creating (403)', async () => {
-      const youth = await seedTestUser({ email: `youth-create-block-${Date.now()}@test.local`, role: 'youth' });
-      const youthToken = await createTestSession(youth.userId);
-
-      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: youthToken }, payload: baseYouth });
-      expect(res.statusCode).toBe(403);
-
-      await deleteTestUser(youth.userId);
-    });
   });
 
   // PUT /api/youth/:id
@@ -159,6 +159,11 @@ describe('Youth API', () => {
 
     afterEach(async () => {
       await deleteTestYouth(youthId);
+    });
+
+    it('rejects a create request that names an existing youth', async () => {
+      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, id: youthId } });
+      expect(res.statusCode).toBe(400);
     });
 
     it('should update an existing youth profile (200)', async () => {
@@ -204,11 +209,6 @@ describe('Youth API', () => {
       const updateRes = await app.inject({ method: 'PUT', url: `/api/youth/${youthId}`, cookies: { session: adminToken }, payload: { ...baseYouth, addresses: [] } });
       expect(updateRes.statusCode).toBe(200);
       expect(updateRes.json().addresses).toBeNull();
-    });
-
-    it('rejects a create request that names an existing youth', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, id: youthId } });
-      expect(res.statusCode).toBe(400);
     });
   });
 
