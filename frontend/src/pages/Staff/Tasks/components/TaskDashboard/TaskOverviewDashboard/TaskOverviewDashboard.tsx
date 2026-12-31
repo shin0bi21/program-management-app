@@ -1,5 +1,4 @@
 import { Temporal } from 'temporal-polyfill';
-import Button from '../../../../../../common/components/Button/Button';
 import { formatShortDateRange, getDate } from '../../../../../../common/utils/date';
 import Dashboard from '../../../../../../common/components/Dashboard/Dashboard';
 import useOpenModal from '../../../../../../common/components/Modal/hooks/useOpenModal';
@@ -68,7 +67,6 @@ export default function TaskOverviewDashboard({
 
   return <Dashboard
     title="Task Overview"
-    className="task-overview"
     loading={loading}
     loadingLabel="Loading tasks…"
     error={taskError
@@ -76,19 +74,17 @@ export default function TaskOverviewDashboard({
       : { message: 'Task schedule labels unavailable', cause: scheduleError, retry: taskData.refetch }}
     emptyMessage={staffId ? undefined : 'Select a staff member to view their tasks.'}
     details={details}
-    action={<Button
-      size="sm"
-      variant="secondary"
-      aria-haspopup="dialog"
-      disabled={unavailable}
-      onClick={() => {
+    actions={[{
+      label: 'See Breakdown',
+      disabled: unavailable,
+      onClick: () => {
         if (staff && tasks) openModal(TaskBreakdownModal, {
           title: `${staff.firstName} ${staff.lastName}`,
           openCount: tasks.length,
           sections,
         });
-      }}
-    >See Breakdown</Button>}
+      },
+    }]}
   />;
 }
 

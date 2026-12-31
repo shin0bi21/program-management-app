@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SessionAttachment } from '../../../../../../../../backend/src/features/programming/sessions/attachments/contracts/sessionAttachments.schemas';
@@ -58,6 +58,7 @@ describe('SessionAttachmentsDashboard', () => {
     renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={null} canWrite />);
 
     expect(screen.getByText('Select a session to view attachments.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View attachments' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Add attachments' })).toBeDisabled();
     expect(api.getSessionAttachments).not.toHaveBeenCalled();
   });
@@ -69,7 +70,7 @@ describe('SessionAttachmentsDashboard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
-    expect(await screen.findByText(attachment.title)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('Attachments').nextSibling).toHaveTextContent('1'));
   });
 
   it('shows loading, then the empty message', async () => {
@@ -83,8 +84,8 @@ describe('SessionAttachmentsDashboard', () => {
     api.getSessionAttachments.mockResolvedValue([attachment]);
     renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite />);
 
-    expect(await screen.findByText(attachment.title)).toBeInTheDocument();
-    expect(screen.queryByText(attachment.filename)).not.toBeInTheDocument();
+    const list = await openList();
+    expect(within(list).getByText(attachment.title)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: `View ${attachment.title}` }));
     expect(vi.mocked(SessionAttachmentViewerModal).mock.lastCall?.[0]).toEqual({ attachment });
   });
@@ -93,24 +94,26 @@ describe('SessionAttachmentsDashboard', () => {
     api.getSessionAttachments.mockResolvedValue([attachment]);
     renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite={false} />);
 
-    expect(await screen.findByRole('button', { name: `View ${attachment.title}` })).toBeInTheDocument();
+    await openList();
+    expect(screen.getByRole('button', { name: `View ${attachment.title}` })).toBeInTheDocument();
     for (const name of ['Add attachments', `Edit ${attachment.title}`, `Delete ${attachment.title}`]) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     }
   });
 
-  it('uploads a new attachment and lists it', async () => {
+  it('uploads a new attachment and counts it', async () => {
     api.getSessionAttachments.mockResolvedValueOnce([]).mockResolvedValue([attachment]);
     api.createSessionAttachment.mockResolvedValue(attachment);
     renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite />);
 
     await screen.findByText('No attachments.');
     fireEvent.click(screen.getByRole('button', { name: 'Add attachments' }));
-    expect(childProps.editor).toMatchObject({ session, queryKey, attachment: undefined });
+    expect(childProps.editor).toMatchObject({ session, queryKey });
+    expect(childProps.editor!.attachment).toBeUndefined();
     const input = { title: attachment.title, description: null, youthIds: [], file: new File(['photo'], attachment.filename) };
     await act(() => childProps.editor!.onSave(input));
 
-    expect(await screen.findByText(attachment.title)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('Attachments').nextSibling).toHaveTextContent('1'));
     expect(api.createSessionAttachment).toHaveBeenCalledExactlyOnceWith(session.id, input);
   });
 
@@ -118,21 +121,32 @@ describe('SessionAttachmentsDashboard', () => {
     api.getSessionAttachments.mockResolvedValue([attachment]);
     renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite />);
 
-    await screen.findByText(attachment.title);
+    await openList();
     fireEvent.click(screen.getByRole('button', { name: `Edit ${attachment.title}` }));
     expect(screen.getByRole('dialog', { name: 'Attachment editor' })).toBeInTheDocument();
     expect(childProps.editor).toMatchObject({ session, attachment });
   });
 
-  it('confirms deletion and removes the attachment from the list', async () => {
-    api.getSessionAttachments.mockResolvedValueOnce([attachment]).mockResolvedValue([]);
+  it('confirms deletion and removes the attachment from the dashboard', async () => {
+    api.getSessionAttachments.mockResolvedValue([attachment]);
     renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite />);
 
-    fireEvent.click(await screen.findByRole('button', { name: `Delete ${attachment.title}` }));
+    await openList();
+    api.getSessionAttachments.mockResolvedValue([]);
+    fireEvent.click(screen.getByRole('button', { name: `Delete ${attachment.title}` }));
     const deleteModal = screen.getByRole('dialog', { name: 'Delete Attachment' });
     fireEvent.click(within(deleteModal).getByRole('button', { name: 'Confirm' }));
 
-    expect(await screen.findByText('No attachments.')).toBeInTheDocument();
+    const dashboard = screen.getByRole('article', { name: 'Attachments' });
+    expect(await within(dashboard).findByText('No attachments.')).toBeInTheDocument();
     expect(api.deleteSessionAttachment).toHaveBeenCalledWith(session.id, attachment.id);
   });
 });
+
+/** Opens the full list once its records load. @example await openList() // the list's dialog */
+async function openList() {
+  const view = screen.getByRole('button', { name: 'View attachments' });
+  await waitFor(() => expect(view).toBeEnabled());
+  fireEvent.click(view);
+  return screen.getByRole('dialog', { name: 'Session Attachments' });
+}

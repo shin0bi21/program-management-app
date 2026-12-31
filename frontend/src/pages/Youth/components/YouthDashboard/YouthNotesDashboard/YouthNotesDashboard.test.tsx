@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeYouthProfile } from '../../../../../tests/factories/youth';
 import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
@@ -28,7 +28,13 @@ const note: YouthProfileNote = {
 describe('YouthNotesDashboard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    api.getYouthProfileNoteReferenceData.mockResolvedValue({ categories: [{ id: 'general', name: 'General' }] });
+    api.getYouthProfileNoteReferenceData.mockResolvedValue({
+      categories: [
+        { id: 'general', name: 'General' },
+        { id: 'health', name: 'Health' },
+        { id: 'preference', name: 'Preference' },
+      ],
+    });
     api.getYouthProfileNotes.mockResolvedValue([note]);
     api.deleteYouthProfileNote.mockResolvedValue(undefined);
   });
@@ -37,6 +43,7 @@ describe('YouthNotesDashboard', () => {
     render(<YouthNotesDashboard youth={null} canWrite />);
 
     expect(screen.getByText('Select a youth to view notes.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View profile notes' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Add profile note' })).toBeDisabled();
     expect(api.getYouthProfileNotes).not.toHaveBeenCalled();
   });
@@ -48,7 +55,7 @@ describe('YouthNotesDashboard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
-    expect(await screen.findByRole('button', { name: 'View profile note' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('General').closest('dt')!.nextSibling).toHaveTextContent('1'));
   });
 
   it('shows loading, then the empty message', async () => {
@@ -60,20 +67,50 @@ describe('YouthNotesDashboard', () => {
     expect(api.getYouthProfileNotes).toHaveBeenCalledWith(youth.id, { signal: expect.any(AbortSignal) });
   });
 
-  it('keeps note details out of the dashboard until the note is opened', async () => {
+  it('recovers when note categories fail to load', async () => {
+    api.getYouthProfileNoteReferenceData.mockRejectedValueOnce(new Error('Offline'));
+    render(<YouthNotesDashboard youth={youth} canWrite />);
+    expect(await screen.findByText('Profile notes unavailable')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect((await screen.findByText('General')).closest('dt')!.nextSibling).toHaveTextContent('1');
+    expect(api.getYouthProfileNotes).toHaveBeenCalledOnce();
+  });
+
+  it('counts notes by category, including categories without any', async () => {
+    api.getYouthProfileNotes.mockResolvedValue([
+      note,
+      { ...note, id: 'profile-note-2' },
+      { ...note, id: 'profile-note-3', category: 'health', categoryLabel: 'Health' },
+    ]);
     render(<YouthNotesDashboard youth={youth} canWrite />);
 
-    const viewNote = await screen.findByRole('button', { name: 'View profile note' });
-    expect(screen.queryByText(note.details)).not.toBeInTheDocument();
-    fireEvent.click(viewNote);
+    expect((await screen.findByText('General')).closest('dt')!.nextSibling).toHaveTextContent('2');
+    expect(screen.getByText('Health').closest('dt')!.nextSibling).toHaveTextContent('1');
+    expect(screen.getByText('Preference').closest('dt')!.nextSibling).toHaveTextContent('0');
+  });
 
-    expect(screen.getByText(note.details)).toBeInTheDocument();
+  it('lists only the notes in the category whose label is chosen', async () => {
+    api.getYouthProfileNotes.mockResolvedValue([
+      note,
+      { ...note, id: 'profile-note-2', category: 'health', categoryLabel: 'Health', details: 'Carries an inhaler.' },
+    ]);
+    render(<YouthNotesDashboard youth={youth} canWrite />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Health' }));
+
+    const list = within(screen.getByRole('dialog', { name: 'Health Notes' }));
+    expect(list.getByText('Carries an inhaler.')).toBeInTheDocument();
+    expect(list.queryByText(note.details)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Preference' })).not.toBeInTheDocument();
   });
 
   it('hides note changes without write permission', async () => {
     render(<YouthNotesDashboard youth={youth} canWrite={false} />);
 
-    expect(await screen.findByRole('button', { name: 'View profile note' })).toBeInTheDocument();
+    const list = await openList();
+    expect(within(list).getByText(note.details)).toBeInTheDocument();
     for (const name of ['Add profile note', 'Edit profile note', 'Delete profile note']) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     }
@@ -82,7 +119,7 @@ describe('YouthNotesDashboard', () => {
   it('opens a blank editor from Add', async () => {
     render(<YouthNotesDashboard youth={youth} canWrite />);
 
-    await screen.findByRole('button', { name: 'View profile note' });
+    await screen.findByText('General');
     fireEvent.click(screen.getByRole('button', { name: 'Add profile note' }));
 
     expect(screen.getByRole('dialog', { name: 'Add Profile Note' })).toBeInTheDocument();
@@ -91,21 +128,33 @@ describe('YouthNotesDashboard', () => {
   it('opens the saved note from Edit', async () => {
     render(<YouthNotesDashboard youth={youth} canWrite />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit profile note' }));
+    await openList();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit profile note' }));
 
     const editor = screen.getByRole('dialog', { name: 'Edit Profile Note' });
     expect(within(editor).getByDisplayValue(note.details)).toBeInTheDocument();
   });
 
-  it('confirms deletion and removes the note from the list', async () => {
-    api.getYouthProfileNotes.mockResolvedValueOnce([note]).mockResolvedValue([]);
+  it('confirms deletion and removes the note from its category list and the dashboard', async () => {
     render(<YouthNotesDashboard youth={youth} canWrite />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete profile note' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'General' }));
+    api.getYouthProfileNotes.mockResolvedValue([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete profile note' }));
     const deleteModal = screen.getByRole('dialog', { name: 'Delete Profile Note' });
     fireEvent.click(within(deleteModal).getByRole('button', { name: 'Confirm' }));
 
-    expect(await screen.findByText('No profile notes recorded.')).toBeInTheDocument();
+    expect(await screen.findByText('No general notes recorded.')).toBeInTheDocument();
+    const dashboard = screen.getByRole('article', { name: 'Profile Notes' });
+    expect(await within(dashboard).findByText('No profile notes recorded.')).toBeInTheDocument();
     expect(api.deleteYouthProfileNote).toHaveBeenCalledWith(youth.id, note.id);
   });
 });
+
+/** Opens the full list once its records load. @example await openList() // the list's dialog */
+async function openList() {
+  const view = screen.getByRole('button', { name: 'View profile notes' });
+  await waitFor(() => expect(view).toBeEnabled());
+  fireEvent.click(view);
+  return screen.getByRole('dialog', { name: 'Profile Notes' });
+}

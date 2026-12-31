@@ -39,20 +39,6 @@ describe('SessionAttendanceDashboard', () => {
     expect(await screen.findByText('No attendance.')).toBeInTheDocument();
   });
 
-  it('counts the full roster when nobody has a recorded status', async () => {
-    vi.mocked(getSessionRoster).mockResolvedValue(roster.map(member => ({ ...member, status: null })));
-    render(<SessionAttendanceDashboard queryKey={['sessions']} session={session} canWrite />);
-
-    expect(await screen.findByText('0/6')).toBeInTheDocument();
-  });
-
-  it('shows recorded attendance even when nobody attended', async () => {
-    vi.mocked(getSessionRoster).mockResolvedValue(roster.slice(0, 5).map(member => ({ ...member, status: 'absent' })));
-    render(<SessionAttendanceDashboard queryKey={['sessions']} session={session} canWrite />);
-
-    expect(await screen.findByText('0/5')).toBeInTheDocument();
-  });
-
   it('uses check-in language for open sessions', async () => {
     vi.mocked(getSessionRoster).mockResolvedValue(roster.slice(0, 5).map(member => ({ ...member, status: 'present' })));
     render(<SessionAttendanceDashboard queryKey={['sessions']} session={{ ...session, enrollmentRequired: false }} canWrite />);

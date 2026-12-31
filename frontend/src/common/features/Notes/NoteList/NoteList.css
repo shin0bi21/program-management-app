@@ -1,0 +1,52 @@
+.note-list {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.note-list > section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.note-list h3 {
+  margin: 0;
+  color: var(--color-body);
+  font-size: 0.85rem;
+}
+
+.note-list .note {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-line-soft);
+  border-radius: var(--radius-sm);
+  background: var(--color-page-surface);
+}
+
+.note-list .meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-body);
+  font-size: 0.8rem;
+}
+
+.note-list .actions {
+  display: flex;
+  flex: none;
+  gap: 1px;
+  margin-left: auto;
+}
+
+.note-list p {
+  margin: 0;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.note-list .footer {
+  color: var(--color-body);
+  font-size: 0.85rem;
+}

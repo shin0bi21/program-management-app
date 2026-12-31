@@ -8,7 +8,6 @@ import {
 import ConfirmModal from '../../../../common/components/ConfirmModal/ConfirmModal';
 import useOpenModal from '../../../../common/components/Modal/hooks/useOpenModal';
 import ProfileNoteModal, { type ProfileNoteModalProps } from './ProfileNoteModal/ProfileNoteModal';
-import ProfileNoteDetailsModal from './ProfileNoteDetailsModal/ProfileNoteDetailsModal';
 
 /**
  * Identifies the saved profile notes for one youth.
@@ -35,14 +34,14 @@ export default function useProfileNotes(selectedYouthId: string | null) {
     },
   }), [queryClient]);
 
-  /** Opens a blank or saved note from the page or dashboard row. */
+  /** Opens a blank or saved note from the page, dashboard, or note list. */
   const openEditor = useCallback((note: YouthProfileNote | 'new', youthId = selectedYouthId) => {
     if (!youthId) throw new Error('A selected youth profile is required to edit profile notes');
 
     openModal(ProfileNoteModal, editorProps(youthId, note === 'new' ? undefined : note));
   }, [editorProps, openModal, selectedYouthId]);
 
-  /** Confirms deletion from the dashboard row and reloads the youth's notes. */
+  /** Confirms deletion and reloads the youth's notes. */
   const requestDelete = (note: YouthProfileNote) => {
     openModal(ConfirmModal, {
       title: 'Delete Profile Note',
@@ -57,7 +56,6 @@ export default function useProfileNotes(selectedYouthId: string | null) {
 
   return {
     openEditor,
-    openDetails: (note: YouthProfileNote) => openModal(ProfileNoteDetailsModal, note),
     requestDelete,
   };
 }

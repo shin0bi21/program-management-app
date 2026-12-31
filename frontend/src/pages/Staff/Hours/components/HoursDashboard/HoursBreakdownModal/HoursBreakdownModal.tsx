@@ -1,9 +1,7 @@
-import Button from '../../../../../../common/components/Button/Button';
-import useOpenModal from '../../../../../../common/components/Modal/hooks/useOpenModal';
 import Modal, { type ModalContentProps } from '../../../../../../common/components/Modal/Modal';
 import type { HoursPayPeriod } from '../../../../../../../../backend/src/features/staff/hours/dashboard/contracts/hoursDashboard.schemas';
 import '../../../utils/hoursCategoryColors.css';
-import './HoursBreakdownAction.css';
+import './HoursBreakdownModal.css';
 
 interface HoursBreakdownData {
   total: number;
@@ -12,31 +10,12 @@ interface HoursBreakdownData {
   breakdown: HoursPayPeriod['breakdown'];
 }
 
-type HoursBreakdownActionProps = {
-  data: HoursBreakdownData | null;
-  scopeKey: string;
-};
-
 /**
- * Opens a staff summary's category breakdown and closes it when its selection or availability changes.
- * @param props.data - The current summary's decimal hours and breakdown; null disables the action.
- * @param props.scopeKey - Staff and period/cycle identity, used to discard a departing breakdown.
- * @example <HoursBreakdownAction data={summary} scopeKey="staff-1:cycle-1" />
+ * Shows one staff member's hours for a period, split by category.
+ * @param data - Staff name, period, total decimal hours, and hours by category.
+ * @example openModal(HoursBreakdownModal, summary)
  */
-export default function HoursBreakdownAction({ data, scopeKey }: HoursBreakdownActionProps) {
-  const openModal = useOpenModal(data ? scopeKey : undefined);
-
-  return <Button
-      size="sm"
-      variant="secondary"
-      aria-haspopup="dialog"
-      disabled={!data}
-      onClick={() => { if (data) openModal(HoursBreakdownModal, data); }}
-    >See Breakdown</Button>
-}
-
-/** Presents the staff summary supplied when the breakdown opens. */
-function HoursBreakdownModal(data: HoursBreakdownData) {
+export default function HoursBreakdownModal(data: HoursBreakdownData) {
   return <Modal data={data} title={data.title} maxWidth="440px" content={HoursBreakdown} />;
 }
 

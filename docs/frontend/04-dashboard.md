@@ -1,7 +1,7 @@
 # 4. Add the Dashboards
 
-A dashboard is a card above the table or calendar. It shows more about the selected
-record, such as its notes or totals.
+A dashboard is a short card above the table or calendar. It sums up the selected
+record in a few values, such as its totals or number of notes, beside its actions.
 
 ## Scaffold
 
@@ -21,18 +21,23 @@ This creates the dashboard, its test files, and the files it uses:
 ### What It Owns
 
 - Loading its own data for the selected record
-- Its title, content, and messages
+- Its title, values, and messages
 - Saves only it uses, such as adding a note
 
 It leaves choosing the record to the page. The shared `Dashboard` decides when to
-show the spinner, failed load, empty message, or content.
+show the spinner, failed load, empty message, or values. It also draws the buttons and
+sets the layout and height, which are the same on every page.
 
 ### Set Up
 
 1. Take the selected record, or `null`, and `canWrite`. When its actions need
    different permissions, take one prop for each.
-2. Pass `Dashboard` the `title`, `loading`, `error`, `emptyMessage`, and `action`,
-   as in [ProgramOverviewDashboard.tsx](../../frontend/src/pages/Programming/Programs/components/ProgramOverviewDashboard/ProgramOverviewDashboard.tsx).
+2. Pass `Dashboard` the `title`, `details`, `loading`, `error`, `emptyMessage`, and
+   `actions`, as in [ProgramOverviewDashboard.tsx](../../frontend/src/pages/Programming/Programs/components/ProgramOverviewDashboard/ProgramOverviewDashboard.tsx).
+3. Open anything longer than a value, such as a list or paragraph, in a modal from a
+   View button. Give a value an `onClick` only when its label opens something
+   the button doesn't, such as one type of note, as in [YouthNotesDashboard.tsx](../../frontend/src/pages/Youth/components/YouthDashboard/YouthNotesDashboard/YouthNotesDashboard.tsx).
+   The modal's content loads the list itself, so it updates after a save.
 
 Two things keep it correct when the page changes around it:
 
@@ -45,10 +50,10 @@ Two things keep it correct when the page changes around it:
 
 1. **Nothing selected.** It asks the user to choose: "Select a program to view its
    overview." No request is sent.
-2. **Loading.** The spinner replaces the previous record's content.
+2. **Loading.** The spinner replaces the previous record's values.
 3. **Failed load and retry.** It shows what failed, with Retry.
 4. **Empty.** It says there's nothing yet: "No follow-up notes recorded."
-5. **Data.** It shows the record's content.
+5. **Data.** It shows the record's values.
 6. **Read-only.** Write buttons are hidden. A button the user has permission for
    stays visible but disabled until its data is ready.
 7. **Actions.** Each button opens its modal or report. A dashboard that saves its
@@ -64,11 +69,11 @@ Two things keep it correct when the page changes around it:
 | Step | Check |
 |---|---|
 | Nothing selected | The message shows and nothing is requested |
-| Loading | The previous record's content is gone |
+| Loading | The previous record's values are gone |
 | Failed load and retry | The message shows, and Retry loads the data |
 | Empty | The empty message shows |
-| Data | The content matches the response |
+| Data | The values match the response |
 | Read-only | Write buttons are hidden |
-| Actions | Each button does its job; a save or delete updates the content |
+| Actions | Each button does its job; a save or delete updates the values |
 
 **Example:** [ProgramOverviewDashboard.test.tsx](../../frontend/src/pages/Programming/Programs/components/ProgramOverviewDashboard/ProgramOverviewDashboard.test.tsx)
