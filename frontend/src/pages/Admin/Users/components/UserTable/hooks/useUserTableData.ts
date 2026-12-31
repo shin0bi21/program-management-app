@@ -6,13 +6,13 @@ import { getUserTableData } from '../api/userTable.api';
 
 /**
  * Loads account rows for the selected filters and server-compatible order.
- * @param queryKey - List-only cache scope for the account table.
+ * @param accountsQueryKey - Page namespace for account queries.
  * @param filters - Applied account filters.
  * @param sorting - Selected TanStack sorting state.
- * @example useUserTableData(['accounts', 'table'], filters, sorting) // paginated account rows
+ * @example useUserTableData(['accounts'], filters, sorting) // paginated account rows
  */
 export default function useUserTableData(
-  queryKey: readonly unknown[],
+  accountsQueryKey: readonly unknown[],
   filters: AccountFilters,
   sorting: TableSortState<AccountSortKey>,
   enabled = true,
@@ -26,7 +26,7 @@ export default function useUserTableData(
       direction,
       getValue: account => getUserSortValue(account, sort),
     },
-    queryKey: [...queryKey, filters, sorting],
+    queryKey: [...accountsQueryKey, 'table', filters, sorting],
     queryFn: ({ signal, pageParam }) => getUserTableData(
       { ...filters, sort, direction, cursor: pageParam ?? undefined },
       { signal },
