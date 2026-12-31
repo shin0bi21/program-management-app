@@ -85,7 +85,7 @@ for (const width of [1280, 390]) {
       for (const [name, background] of [
         ['Upcoming', 'rgb(227, 242, 253)'],
         ['In Progress', 'rgb(254, 243, 199)'],
-        ['Overdue', 'rgb(254, 242, 242)'],
+        ['Overdue', 'rgb(245, 196, 192)'],
       ]) {
         const section = dialog.getByRole('region', { name });
         await expect(section).toHaveCSS('border-left-width', '4px');

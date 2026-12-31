@@ -1,5 +1,5 @@
 // This suite owns the React buffer adapter's gating, lifecycle, loading, retry, record identity, and mutation wiring.
-import { StrictMode, createElement, useEffect, useRef } from 'react';
+import { StrictMode, useEffect, useRef } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { buildInitialDayPeriods } from '../../utils/periods';
@@ -83,7 +83,7 @@ describe('useDataBuffer', () => {
         initialize!(buildInitialDayPeriods('2026-08-09', 1));
       }, [initialize]);
       return buffer;
-    }, { wrapper: ({ children }) => createElement(StrictMode, null, children) });
+    }, { wrapper: StrictMode });
 
     await waitFor(() => expect(result.current.records.staff).toEqual([makeRecord('current')]));
     expect(load).toHaveBeenCalledTimes(2);

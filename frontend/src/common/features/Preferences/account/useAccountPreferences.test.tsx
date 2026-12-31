@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PreferenceKey, PreferenceValue } from '../../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../tests/queryClientTestUtils';
+import { normalizePreferences, preferenceList } from '../preferences.utils';
 import { getPreference, setPreference } from './api/preferences.api';
 import useAccountPreferences from './useAccountPreferences';
 
@@ -103,7 +104,7 @@ describe('useAccountPreferences', () => {
       filters: useAccountPreferences({
         key: 'task-preferences',
         field: 'filters',
-        rule: (value: unknown) => (value && typeof value === 'object' ? { statuses: ['active'] } : { statuses: [] }),
+        rule: (value: unknown) => normalizePreferences({ statuses: preferenceList({ allowed: ['active'] }) }, value),
       }),
     }), { wrapper: createQueryClientWrapper(client) });
 
@@ -149,6 +150,8 @@ describe('useAccountPreferences', () => {
     put.mockRejectedValueOnce(new Error('offline'));
     act(() => result.current.apply('fail-hours'));
     await tick(100);
+    // The save fails on this tick; React Query reports it on the next one.
+    await tick();
     expect(result.current).toMatchObject({ error: 'offline', saveError: 'offline', loadError: null });
 
     put.mockResolvedValueOnce({ search: 'flushed' });

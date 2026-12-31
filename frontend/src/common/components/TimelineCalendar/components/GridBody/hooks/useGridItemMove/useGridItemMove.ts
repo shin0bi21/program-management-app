@@ -7,7 +7,7 @@ import { createItemPreview } from '../../utils/itemPreview';
 
 interface UseGridItemMoveOptions<TRow extends CalendarRecord, TRecord extends CalendarRecord>
   extends Pick<TimelineCalendarProps<TRow, TRecord>, 'rows' | 'canItemMove' | 'onItemMove'> {
-  viewportRef: RefObject<HTMLElement>;
+  viewportRef: RefObject<HTMLElement | null>;
   pointer: Pick<ReturnType<typeof usePointerSession>, 'startPointerSession' | 'suppressNextClick'>;
 }
 
