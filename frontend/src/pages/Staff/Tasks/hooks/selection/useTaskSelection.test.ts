@@ -20,10 +20,10 @@ describe('useTaskSelection', () => {
     );
 
     act(() => result.current.selectTask(task));
-    expect(result.current.selectedTask).toEqual(task);
+    expect(result.current.selectedTaskId).toBe(task.id);
 
     rerender({ currentStaff: staff, ready: true });
-    expect(result.current.selectedTask).toEqual(task);
+    expect(result.current.selectedTaskId).toBe(task.id);
     expect(result.current.selectedStaff?.id).toBe('staff-1');
   });
 
@@ -34,13 +34,11 @@ describe('useTaskSelection', () => {
     await waitFor(() => expect(result.current.selectedStaffId).toBe('staff-1'));
 
     act(() => result.current.selectTask(task));
-    expect(result.current.selectedTask).toEqual(task);
     expect(result.current.selectedTaskId).toBe(task.id);
     expect(result.current.selectedStaff?.id).toBe('staff-1');
 
     act(() => result.current.selectStaff('staff-2'));
     expect(result.current.selectedTaskId).toBeNull();
-    expect(result.current.selectedTask).toBeNull();
     expect(result.current.selectedStaff?.id).toBe('staff-2');
   });
 
@@ -56,11 +54,11 @@ describe('useTaskSelection', () => {
 
     act(() => result.current.selectTask(task));
     act(() => result.current.onTaskSynced(updated));
-    await waitFor(() => expect(result.current.selectedTask).toEqual(updated));
-    expect(result.current.selectedStaff?.id).toBe('staff-2');
+    await waitFor(() => expect(result.current.selectedStaff?.id).toBe('staff-2'));
+    expect(result.current.selectedTaskId).toBe(task.id);
 
     act(() => result.current.removeSelectedTask(task.id));
-    expect(result.current.selectedTask).toBeNull();
+    expect(result.current.selectedTaskId).toBeNull();
   });
 
   it('falls back to a valid readable staff member when options change', async () => {
@@ -76,6 +74,6 @@ describe('useTaskSelection', () => {
 
     await waitFor(() => expect(result.current.selectedStaffId).toBe('staff-read'));
     expect(result.current.selectedStaff?.firstName).toBe('Read');
-    expect(result.current.selectedTask).toBeNull();
+    expect(result.current.selectedTaskId).toBeNull();
   });
 });

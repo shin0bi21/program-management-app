@@ -92,7 +92,6 @@ export const setLeadStatusSchema = {
 export type LeadStatus = z.infer<typeof leadStatusSchema>;
 export type EditableLeadStatus = z.infer<typeof editableLeadStatusSchema>;
 export type LeadSubmitterRole = z.infer<typeof leadSubmitterRoleSchema>;
-export type DiscoverySource = z.infer<typeof discoverySourceSchema>;
 export type SetLeadInput = z.infer<typeof setLeadSchema.body>;
 export type SetLeadStatusInput = z.infer<typeof setLeadStatusSchema.body>;
 export type SignUpLeadInput = z.infer<typeof signUpLeadSchema.body>;
