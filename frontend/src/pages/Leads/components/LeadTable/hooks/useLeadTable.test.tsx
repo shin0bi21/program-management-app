@@ -8,20 +8,16 @@ import useLeadTable from './useLeadTable';
 const lead = makeLead();
 
 describe('useLeadTable', () => {
-  it('owns origin-specific data columns without actions for read-only users', () => {
+  it('omits actions for read-only users', () => {
     const actions = { edit: vi.fn(), delete: vi.fn(), signUp: vi.fn(), setStatus: vi.fn() };
-    const external = renderHook(() => useLeadTable({ origin: 'external', canWrite: false, actions }));
-    const internal = renderHook(() => useLeadTable({ origin: 'internal', canWrite: false, actions }));
+    const { result } = renderHook(() => useLeadTable({ canWrite: false, actions }));
 
-    expect(external.result.current.some(column => column.id === 'submittedByRole')).toBe(true);
-    expect(internal.result.current.some(column => column.id === 'submittedByRole')).toBe(false);
-    expect(external.result.current.some(column => column.id === 'actions')).toBe(false);
-    expect(internal.result.current.some(column => column.id === 'actions')).toBe(false);
+    expect(result.current.some(column => column.id === 'actions')).toBe(false);
   });
 
   it('maps writable row actions and emits exact lead commands', () => {
     const actions = { edit: vi.fn(), delete: vi.fn(), signUp: vi.fn(), setStatus: vi.fn() };
-    const { result } = renderHook(() => useLeadTable({ origin: 'external', canWrite: true, actions }));
+    const { result } = renderHook(() => useLeadTable({ canWrite: true, actions }));
     const actionsColumn = result.current.find(column => column.id === 'actions')!;
 
     render(<>{renderTableCell(actionsColumn, lead)}</>);
@@ -41,7 +37,7 @@ describe('useLeadTable', () => {
     { ...lead, convertedYouthId: 'youth-1' },
   ])('offers only intake editing for converted lead $id with status $status', converted => {
     const actions = { edit: vi.fn(), delete: vi.fn(), signUp: vi.fn(), setStatus: vi.fn() };
-    const { result } = renderHook(() => useLeadTable({ origin: 'external', canWrite: true, actions }));
+    const { result } = renderHook(() => useLeadTable({ canWrite: true, actions }));
     const actionsColumn = result.current.find(column => column.id === 'actions')!;
 
     render(<>{renderTableCell(actionsColumn, converted)}</>);
@@ -59,7 +55,7 @@ describe('useLeadTable', () => {
     'offers a %s lead every status it can move to',
     (status, labels) => {
       const actions = { edit: vi.fn(), delete: vi.fn(), signUp: vi.fn(), setStatus: vi.fn() };
-      const { result } = renderHook(() => useLeadTable({ origin: 'external', canWrite: true, actions }));
+      const { result } = renderHook(() => useLeadTable({ canWrite: true, actions }));
       const actionsColumn = result.current.find(column => column.id === 'actions')!;
 
       render(<>{renderTableCell(actionsColumn, { ...lead, status })}</>);

@@ -1,15 +1,13 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db.ts';
-import type { SessionUser } from '../../../../../common/types/auth.ts';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { sql } from '../../../../../common/test/db.ts';
 import type { SetLeadInput } from '../../common/contracts/lead.schemas.ts';
 import type { LeadTableQuery } from '../contracts/leadTable.schemas.ts';
 import { getLeadTableData } from './leadTable.service.ts';
-import { setLead } from '../../common/services/lead.service.ts';
+import { createLead } from '../../common/services/lead.service.ts';
 import { birthDateForAge } from '../../../../../common/test/fixtures/dateFixtures.ts';
 
 const baseQuery: LeadTableQuery = {
   search: '',
-  origins: [],
   submitterRoles: [],
   statuses: [],
   programIds: [],
@@ -18,7 +16,7 @@ const baseQuery: LeadTableQuery = {
 };
 
 describe('getLeadTableData', () => {
-  let staffUser: SessionUser;
+  const createdLeadIds: string[] = [];
   let eligibleProgramId: string;
 
   const baseInput: SetLeadInput = {
@@ -33,13 +31,6 @@ describe('getLeadTableData', () => {
   };
 
   beforeAll(async () => {
-    const staff = await seedTestUser({ email: `lead-list-staff-${Date.now()}@test.local`, role: 'staff' });
-    staffUser = {
-      userId: staff.userId,
-      email: staff.email,
-      role: 'staff',
-      permissions: ['read:outreach', 'write:outreach'],
-    };
     const [program] = await sql<{ id: string }[]>`
       SELECT id
       FROM programs
@@ -53,19 +44,17 @@ describe('getLeadTableData', () => {
   });
 
   afterEach(async () => {
-    await sql`DELETE FROM leads WHERE created_by = ${staffUser.userId}`;
+    await sql`DELETE FROM leads WHERE id = ANY(${sql.array(createdLeadIds)}::uuid[])`;
+    createdLeadIds.length = 0;
   });
 
-  afterAll(async () => {
-    await deleteTestUser(staffUser.userId);
-  });
-
-  it('lists a page of leads and filters by status, search, program UUID, origin, and submitter role', async () => {
-    const created = await setLead(baseInput, staffUser);
+  it('lists a page of leads and filters by status, search, program UUID, and submitter role', async () => {
+    const created = await createLead(baseInput, 'guardian');
+    createdLeadIds.push(created.id);
 
     const { rows } = await getLeadTableData(baseQuery);
     expect(rows).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: created.id, contactPhoneNumber: baseInput.contactPhoneNumber, origin: 'internal' }),
+      expect.objectContaining({ id: created.id, contactPhoneNumber: baseInput.contactPhoneNumber }),
     ]));
 
     const { rows: byStatusAndSearch } = await getLeadTableData({
@@ -83,19 +72,19 @@ describe('getLeadTableData', () => {
     ]));
     expect(byProgram.every(lead => lead.recommendedProgramId === eligibleProgramId)).toBe(true);
 
-    const { rows: byOriginAndSubmitter } = await getLeadTableData({
+    const { rows: bySubmitter } = await getLeadTableData({
       ...baseQuery,
-      origins: ['internal'],
-      submitterRoles: ['staff'],
+      submitterRoles: ['guardian'],
     });
-    expect(byOriginAndSubmitter).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: created.id, submittedByRole: 'staff' }),
+    expect(bySubmitter).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: created.id, submittedByRole: 'guardian' }),
     ]));
-    expect(byOriginAndSubmitter.every(lead => lead.submittedByRole === 'staff')).toBe(true);
+    expect(bySubmitter.every(lead => lead.submittedByRole === 'guardian')).toBe(true);
   });
 
   it('projects legacy null DOB with null age and recommended program', async () => {
-    const created = await setLead({ ...baseInput, youthFirstName: 'LegacyNullDob' }, staffUser);
+    const created = await createLead({ ...baseInput, youthFirstName: 'LegacyNullDob' }, 'guardian');
+    createdLeadIds.push(created.id);
     await sql`UPDATE leads SET date_of_birth = NULL WHERE id = ${created.id}`;
 
     const { rows } = await getLeadTableData({ ...baseQuery, search: 'LegacyNullDob' });

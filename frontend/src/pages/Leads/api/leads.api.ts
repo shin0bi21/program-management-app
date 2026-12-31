@@ -7,13 +7,13 @@ import type {
 } from '../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 
 /**
- * Creates a new internal lead or updates an existing lead and returns the saved record.
+ * Replaces a lead's intake details and returns the saved record.
  * @param data - Normalized lead intake fields.
- * @param id - Existing lead ID; omit to create a new lead.
- * @example setLead(input, 'lead-1') // updates an existing lead
+ * @param id - Saved lead ID to update.
+ * @example setLead(input, 'lead-1')
  */
-export function setLead(data: SetLeadInput, id?: Lead['id']): Promise<Lead> {
-  return id ? apiClient.put<Lead>(`/leads/${id}`, data) : apiClient.post<Lead>('/leads', data);
+export function setLead(data: SetLeadInput, id: Lead['id']): Promise<Lead> {
+  return apiClient.put<Lead>(`/leads/${id}`, data);
 }
 
 /**

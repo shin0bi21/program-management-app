@@ -31,8 +31,7 @@ const PROTECTED_ROUTES: ReadonlyArray<{ path: string; permission?: string; eleme
   { path: '/programming/sessions', permission: 'read:sessions', element: <Sessions /> },
   { path: '/staff/tasks', permission: 'read:tasks', element: <Tasks /> },
   { path: '/staff/hours', permission: 'read:hours', element: <Hours /> },
-  { path: '/leads/external', permission: 'read:outreach', element: <Leads key="external" origin="external" /> },
-  { path: '/leads/internal', permission: 'read:outreach', element: <Leads key="internal" origin="internal" /> },
+  { path: '/leads', permission: 'read:outreach', element: <Leads /> },
   { path: '/admin/users', permission: 'read:accounts', element: <Users /> },
 ];
 
@@ -84,7 +83,7 @@ function App() {
             ))}
             {/* Shortcuts, not pages: each lands on a protected route, whose guard decides access. */}
             <Route path="/youth" element={<Navigate to="/youth/profiles" replace />} />
-            <Route path="/leads" element={<Navigate to="/leads/external" replace />} />
+            <Route path="/leads/*" element={<Navigate to="/leads" replace />} />
             <Route element={<AuthenticatedLayout />}>
               {PROTECTED_ROUTES.map(route => (
                 <Route key={route.path} path={route.path} element={route.element} />

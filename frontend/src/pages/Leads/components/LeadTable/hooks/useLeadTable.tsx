@@ -5,7 +5,7 @@ import ActionsMenu, { type ActionItem } from '../../../../../common/components/A
 import type { TableColumnDef } from '../../../../../common/components/Table/Table';
 import { ACTIONS_COLUMN } from '../../../../../common/components/Table/table.utils';
 import { formatShortDate } from '../../../../../common/utils/date';
-import { editableLeadStatusSchema, type LeadOrigin, type LeadStatus, type Lead } from '../../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
+import { editableLeadStatusSchema, type LeadStatus, type Lead } from '../../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import { formatLeadLabel } from '../../../utils/leadLabels';
 import type useLeadActions from '../../../hooks/actions/useLeadActions';
 
@@ -20,18 +20,16 @@ const statusTones = {
 } as const satisfies Record<LeadStatus, LabelTone>;
 
 export interface UseLeadTableOptions {
-  origin: LeadOrigin;
   canWrite: boolean;
   actions: Pick<ReturnType<typeof useLeadActions>, 'edit' | 'delete' | 'signUp' | 'setStatus'>;
 }
 
 /**
  * Supplies lead columns and permitted intake, signup, and lifecycle actions.
- * @param options - Origin, write capability, and page-coordinated lead commands.
- * @example useLeadTable({ origin, canWrite, actions }) // converted leads offer Edit only
+ * @param options - Write capability, and page-coordinated lead commands.
+ * @example useLeadTable({ canWrite, actions }) // converted leads offer Edit only
  */
 export default function useLeadTable({
-  origin,
   canWrite,
   actions,
 }: UseLeadTableOptions) {
@@ -40,11 +38,7 @@ export default function useLeadTable({
   return useMemo<TableColumnDef<Lead>[]>(() => [
     { id: 'firstName', header: 'First Name', accessorFn: lead => lead.youthFirstName },
     { id: 'lastName', header: 'Last Name', accessorFn: lead => lead.youthLastName },
-    ...(origin === 'external' ? [{
-      id: 'submittedByRole',
-      header: 'Filled Out By',
-      accessorFn: (lead: Lead) => formatLeadLabel(lead.submittedByRole),
-    }] : []),
+    { id: 'submittedByRole', header: 'Filled Out By', accessorFn: lead => formatLeadLabel(lead.submittedByRole) },
     { id: 'school', header: 'School', accessorFn: lead => lead.school },
     { id: 'program', header: 'Eligible Program', accessorFn: lead => lead.recommendedProgram ?? '—' },
     {
@@ -83,5 +77,5 @@ export default function useLeadTable({
         />;
       },
     } satisfies TableColumnDef<Lead>] : []),
-  ], [canWrite, deleteLead, edit, origin, setStatus, signUp]);
+  ], [canWrite, deleteLead, edit, setStatus, signUp]);
 }

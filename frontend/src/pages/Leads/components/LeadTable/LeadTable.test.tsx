@@ -12,11 +12,10 @@ vi.mock('./api/leadTable.api', () => ({ getLeadTableData: vi.fn() }));
 
 const lead = makeLead();
 const filters: LeadFilters = {
-  search: 'Avery', statuses: ['new'], programIds: ['program-1'], origins: ['external'], submitterRoles: ['parent'],
+  search: 'Avery', statuses: ['new'], programIds: ['program-1'], submitterRoles: ['parent'],
 };
 const tableProps = {
-  queryKey: ['leads', 'table', 'external'],
-  origin: 'external' as const,
+  queryKey: ['leads', 'table'],
   filters,
   preferences: makeTablePreferences('created', true),
   canWrite: false,

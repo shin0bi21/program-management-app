@@ -37,22 +37,16 @@ export default function useLeadActions({
   const openModal = useOpenModal();
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const syncLead = useCallback((lead: Lead, operation: 'create' | 'update' = 'update') => {
+  const syncLead = useCallback((lead: Lead) => {
     setActionError(null);
     onLeadSynced?.(lead);
-    if (operation === 'create') {
-      void queryClient.invalidateQueries({ queryKey: tableQueryKey });
-    } else {
-      replaceInfiniteListRow(queryClient, tableQueryKey, lead);
-    }
+    replaceInfiniteListRow(queryClient, tableQueryKey, lead);
   }, [onLeadSynced, queryClient, tableQueryKey]);
 
-  const saveLead = useCallback(async (input: SetLeadInput, leadId?: Lead['id']) => {
-    const saved = await setLead(input, leadId);
-    syncLead(saved, leadId ? 'update' : 'create');
+  const saveLead = useCallback(async (input: SetLeadInput, leadId: Lead['id']) => {
+    syncLead(await setLead(input, leadId));
   }, [syncLead]);
 
-  const addLead = useCallback(() => openModal(LeadModal, { onSave: saveLead }), [openModal, saveLead]);
   const editLead = useCallback((lead: Lead) => openModal(LeadModal, {
     lead, onSave: input => saveLead(input, lead.id),
   }), [openModal, saveLead]);
@@ -90,7 +84,6 @@ export default function useLeadActions({
   }), [onLeadRemoved, openModal, queryClient, tableQueryKey]);
 
   return {
-    add: addLead,
     edit: editLead,
     delete: requestDelete,
     signUp: openSignUp,

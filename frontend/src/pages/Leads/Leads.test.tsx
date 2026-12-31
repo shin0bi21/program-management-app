@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import { getProgramReferences } from '../../common/features/referenceData/api/referenceData.api';
 import Leads from './Leads';
-import type { LeadOrigin, Lead } from '../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import { getLeadTableData } from './components/LeadTable/api/leadTable.api';
 import { getLeadNotes } from './components/LeadDashboard/LeadNotesDashboard/api/leadNotes.api';
 import { deleteLead, setLead } from './api/leads.api';
@@ -55,10 +54,9 @@ describe('Leads', () => {
   // Entry and readiness.
   it('hides write controls for read-only users', async () => {
     auth.permissions = ['read:outreach'];
-    renderPage('internal');
+    renderPage();
 
     await screen.findByRole('row', { name: /Avery Outreach/ });
-    expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'More actions for Avery Outreach' })).not.toBeInTheDocument();
   });
 
@@ -71,31 +69,14 @@ describe('Leads', () => {
   });
 
   // Controls and views.
-  it('queries internal leads with the internal origin', async () => {
-    const internalLead: Lead = {
-      ...lead,
-      origin: 'internal',
-      submittedByRole: 'staff',
-    };
-    vi.mocked(getLeadTableData).mockResolvedValueOnce({ rows: [internalLead], nextCursor: null });
-    renderPage('internal');
-
-    await screen.findByRole('row', { name: /Avery Outreach/ });
-    expect(getLeadTableData).toHaveBeenLastCalledWith(
-      expect.objectContaining({ origins: ['internal'] }),
-      { signal: expect.any(AbortSignal) },
-      expect.any(Object),
-    );
-  });
-
-  it('filters external leads by who filled out the form', async () => {
+  it('filters leads by who filled out the form', async () => {
     renderPage();
     await screen.findByRole('row', { name: /Avery Outreach/ });
 
     act(() => pagePreferences().filters!.apply({ submitterRoles: ['parent'] }));
 
     await waitFor(() => expect(getLeadTableData).toHaveBeenLastCalledWith(
-      expect.objectContaining({ origins: ['external'], submitterRoles: ['parent'] }),
+      expect.objectContaining({ submitterRoles: ['parent'] }),
       { signal: expect.any(AbortSignal) },
       expect.any(Object),
     ));
@@ -137,12 +118,11 @@ describe('Leads', () => {
 });
 
 /**
- * Renders the requested outreach collection with an isolated query cache.
- * @param origin - Internal or external leads collection to exercise.
- * @example renderPage('internal')
+ * Renders the page with an isolated query cache.
+ * @example renderPage() // leads load from the mocked table request
  */
-function renderPage(origin: LeadOrigin = 'external') {
-  return renderWithQueryClient(<Leads origin={origin} />);
+function renderPage() {
+  return renderWithQueryClient(<Leads />);
 }
 
 /** Returns domain preferences supplied by the route to the real shared container.
