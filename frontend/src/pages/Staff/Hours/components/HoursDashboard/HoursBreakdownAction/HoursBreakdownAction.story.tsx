@@ -1,4 +1,4 @@
-import { Dashboard } from '../../../../../../common/components/Dashboard/Dashboard';
+import Dashboard from '../../../../../../common/components/Dashboard/Dashboard';
 import HoursBreakdownAction from './HoursBreakdownAction';
 import '../HoursDashboard.css';
 

@@ -36,12 +36,7 @@ function FilePreview({ data }: ModalContentProps<ViewFileData, never>) {
 
   let previewContent = null;
   if (loading) {
-    previewContent = (
-      <div className="loading" role="status">
-        <LoadingSpinner />
-        <span>Loading preview…</span>
-      </div>
-    );
+    previewContent = <LoadingSpinner label="Loading preview…" />;
   } else if (error) {
     previewContent = <MessageOverlay inline messages={[error]} />;
   } else if (previewUrl && isImage) {

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dashboard } from './Dashboard';
+import Dashboard from './Dashboard';
 
 export function LoadingAndOverflow() {
   const [loading, setLoading] = useState(false);

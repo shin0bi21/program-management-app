@@ -3,7 +3,7 @@ import type { LeadNote } from '../../../../../../../backend/src/features/outreac
 
 import Button from '../../../../../common/components/Button/Button';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
-import { Dashboard } from '../../../../../common/components/Dashboard/Dashboard';
+import Dashboard from '../../../../../common/components/Dashboard/Dashboard';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
 import NoteDetails from '../../../../../common/features/Notes/NoteDetails/NoteDetails';

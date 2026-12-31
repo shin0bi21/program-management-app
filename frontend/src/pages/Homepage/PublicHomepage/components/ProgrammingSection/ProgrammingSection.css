@@ -5,6 +5,10 @@
   gap: 0 24px;
 }
 
+.program-grid > .loading-spinner {
+  grid-column: 1 / -1;
+}
+
 @media (max-width: 1000px) {
   .program-grid {
     grid-template-columns: 1fr;

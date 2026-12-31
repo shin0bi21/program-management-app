@@ -67,7 +67,7 @@ describe('SessionNotesDashboard', () => {
   it('shows loading, then the empty message', async () => {
     renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} canWrite />);
 
-    expect(screen.getByRole('status', { name: 'Loading notes…' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading notes…');
     expect(await screen.findByText('No notes.')).toBeInTheDocument();
   });
 

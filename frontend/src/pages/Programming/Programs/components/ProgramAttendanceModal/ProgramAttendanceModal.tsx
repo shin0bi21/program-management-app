@@ -5,6 +5,7 @@ import { sessionTypeSchema } from '../../../../../../../backend/src/common/contr
 import type { ProgramAttendanceYouth } from '../../../../../../../backend/src/features/programming/programs/attendance/contracts/programAttendance.schemas';
 import type { ProgramCycleAssignment } from '../../../../../../../backend/src/features/programming/programs/common/contracts/programCycle.schemas';
 import Button from '../../../../../common/components/Button/Button';
+import LoadingSpinner from '../../../../../common/components/LoadingSpinner/LoadingSpinner';
 import MessageOverlay from '../../../../../common/components/MessageOverlay/MessageOverlay';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import { formatCompactPersonName } from '../../../../../common/utils/name';
@@ -39,7 +40,7 @@ function ProgramAttendanceContent({ data: { programId, cycleId } }: ModalContent
       details: getErrorMessage(query.error),
       action: { label: 'Retry', onClick: query.refetch },
     }]} />}
-    {query.isLoading && <p role="status">Loading attendance report…</p>}
+    {query.isLoading && <LoadingSpinner label="Loading attendance report…" />}
     {query.data && <AttendanceSummary youth={query.data} />}
   </>;
 }

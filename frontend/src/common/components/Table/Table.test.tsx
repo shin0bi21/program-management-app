@@ -27,7 +27,7 @@ describe('Table', () => {
   it('shows a spinner instead of the empty message while loading', () => {
     render(<Table label="Accounts" columns={columns} query={makeListQuery([], { loading: true })} />);
 
-    expect(screen.getByRole('status', { name: 'Loading rows' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading rows…');
     expect(screen.queryByText('No accounts found')).not.toBeInTheDocument();
   });
 
@@ -314,9 +314,9 @@ describe('Table', () => {
 
     const existingRow = screen.getByRole('row', { name: /Jamie Active/ });
     expect(existingRow).toBeInTheDocument();
-    expect(screen.getByRole('status', { name: 'Updating rows' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Updating rows…');
     expect(existingRow.closest('tbody')).toHaveAttribute('inert');
-    expect(screen.queryByRole('status', { name: 'Loading rows' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Loading rows…')).not.toBeInTheDocument();
   });
 
   it('shows retry for a refresh failure and refresh for an out-of-order warning', () => {

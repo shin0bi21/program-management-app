@@ -41,7 +41,7 @@ describe('ProgramOverviewDashboard', () => {
     vi.mocked(getProgramOverview).mockReturnValue(new Promise(() => {}));
     rerender(<ProgramOverviewDashboard {...props} program={{ ...program, id: 'program-2', title: 'Music' }} />);
 
-    expect(screen.getByRole('status', { name: 'Loading program overview…' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading program overview…');
     expect(screen.queryByText('75%')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Manage Enrollments' })).toBeDisabled();
     expect(getProgramOverview).toHaveBeenLastCalledWith('program-2', { signal: expect.any(AbortSignal) });

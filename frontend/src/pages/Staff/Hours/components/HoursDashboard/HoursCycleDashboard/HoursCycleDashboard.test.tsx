@@ -42,7 +42,7 @@ describe('HoursCycleDashboard', () => {
       ready={false}
     />);
 
-    expect(screen.getByRole('status', { name: 'Loading cycle hours…' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Loading cycle hours…');
     expect(screen.queryByText('No current cycle is available.')).not.toBeInTheDocument();
     expect(screen.queryByText('Select a staff member to view their cycle hours.')).not.toBeInTheDocument();
     expect(getHoursCycleSummaryData).not.toHaveBeenCalled();

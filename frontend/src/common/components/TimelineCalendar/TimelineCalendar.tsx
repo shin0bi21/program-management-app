@@ -85,8 +85,8 @@ export default function TimelineCalendar<TRow extends CalendarRecord, TRecord ex
         action: onRetry ? { label: 'Retry', onClick: onRetry } : undefined,
       }]} />
       {loading && (
-        <div className="timeline-calendar-loading" role="status" aria-label="Loading calendar">
-          <LoadingSpinner label="Loading…" />
+        <div className="timeline-calendar-loading">
+          <LoadingSpinner label="Loading calendar…" />
         </div>
       )}
       <Toolbar
