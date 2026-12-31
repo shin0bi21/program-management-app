@@ -3,27 +3,15 @@ import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 
 import { getProgramCategoryReferences } from '../../../../../common/features/referenceData/api/referenceData.api';
+import { makeProgram } from '../../../../../tests/factories/program';
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
-import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import ProgramModal, { type ProgramModalProps } from './ProgramModal';
 
 vi.mock('../../../../../common/features/referenceData/api/referenceData.api', () => ({
   getProgramCategoryReferences: vi.fn(),
 }));
 
-const program: Program = {
-  id: 'program-1',
-  title: 'Soft Skills',
-  description: 'Life skills',
-  enrollmentRequired: true,
-  minAge: 12,
-  maxAge: 15,
-  defaultDayOfWeek: 'tuesday',
-  defaultStartTime: '17:00',
-  defaultEndTime: '19:30',
-  categoryIds: ['session', 'planning_prep'],
-  type: 'youth',
-};
+const program = makeProgram();
 
 it('saves No as enrollmentRequired false', async () => {
   vi.mocked(getProgramCategoryReferences).mockResolvedValue([

@@ -2,9 +2,9 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setProgram, setProgramCycles } from '../../api/programs.api';
+import { makeProgram } from '../../../../../tests/factories/program';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { readTable, seedTableRows } from '../../../../../tests/tableTestUtils';
-import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import useProgramsActions from './useProgramsActions';
 
 vi.mock('../../api/programs.api', () => ({
@@ -12,19 +12,7 @@ vi.mock('../../api/programs.api', () => ({
   setProgramCycles: vi.fn(),
 }));
 
-const program: Program = {
-  id: 'program-1',
-  title: 'Alpha',
-  description: null,
-  enrollmentRequired: true,
-  minAge: 12,
-  maxAge: 15,
-  defaultDayOfWeek: 'tuesday',
-  defaultStartTime: '17:00',
-  defaultEndTime: '19:30',
-  categoryIds: ['session', 'planning_prep'],
-  type: 'youth',
-};
+const program = makeProgram({ title: 'Alpha' });
 const programInput = {
   title: 'Alpha', description: null, enrollmentRequired: true,
   defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null, categoryIds: ['session' as const, 'planning_prep' as const],

@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { makeProgramCycle } from '../../../../../tests/factories/programCycle';
 import { makeLead } from '../../../../../tests/factories/lead';
 import { getProgramCycleAssignments } from '../../../../Programming/Programs/api/programCycleAssignments.api';
 import {
@@ -17,20 +18,7 @@ vi.mock('../../../../Programming/Programs/api/programCycleAssignments.api', () =
 
 const lead = makeLead();
 
-const programCycle = {
-  programId: 'program-1',
-  program: 'Future Ready',
-  enrollmentRequired: true,
-  minAge: 12,
-  maxAge: 15,
-  cycleId: 'cycle-summer-2026',
-  cycle: 'Summer 2026',
-  startsOn: '2026-06-30',
-  endsOn: '2026-08-31',
-  status: 'active' as const,
-  enrolledCount: 10,
-  uniqueAttendeeCount: 0,
-};
+const programCycle = makeProgramCycle();
 
 const queryKey = ['lead-signup-programCycles'] as const;
 
@@ -52,10 +40,10 @@ describe('useSignUpLeadModal', () => {
 
     expect(getProgramCycleAssignments).toHaveBeenCalledWith({ signal: expect.any(AbortSignal) });
     expect(result.current.programCycles.map(item => item.cycleId)).toEqual([
-      'cycle-summer-2026',
+      programCycle.cycleId,
       'programCycle-too-old',
     ]);
-    expect(result.current.visibleProgramCycles.map(item => item.cycleId)).toEqual(['cycle-summer-2026']);
+    expect(result.current.visibleProgramCycles.map(item => item.cycleId)).toEqual([programCycle.cycleId]);
   });
 
   it('resolves the selected program cycle for submission', async () => {
@@ -77,8 +65,6 @@ describe('useSignUpLeadModal', () => {
     await act(() => result.current.handleSubmit(onSave)());
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(null));
   });
-
-
 });
 
 /**

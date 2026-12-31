@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import useHoursPreferences, { type SavedHoursPreferences } from './useHoursPreferences';
 
+import { makeCycle } from '../../../../../tests/factories/cycle';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { getPreference, setPreference } from '../../../../../common/features/Preferences/account/api/preferences.api';
@@ -32,8 +33,8 @@ const defaultFilters: SavedHoursPreferences['filters'] = {
 };
 
 const cycles = [
-  { id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active' as const },
-  { id: 'cycle-2', title: 'Fall 2026', startsOn: '2026-09-02', endsOn: '2026-12-31', status: 'upcoming' as const },
+  makeCycle(),
+  makeCycle({ id: 'cycle-2', title: 'Fall 2026', startsOn: '2026-09-02', endsOn: '2026-12-31', status: 'upcoming' }),
 ];
 const staff = [makeStaffReference()];
 const programs = [{ id: 'program-1', title: 'Soft Skills' }];

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import useTaskPreferences, { type SavedTaskPreferences } from './useTaskPreferences';
 
+import { makeCycle } from '../../../../../tests/factories/cycle';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { createQueryClientWrapper, createTestQueryClient } from '../../../../../tests/queryClientTestUtils';
 import { getPreference, setPreference } from '../../../../../common/features/Preferences/account/api/preferences.api';
@@ -57,9 +58,7 @@ const references = {
     error: null,
   },
   cycleData: {
-    data: [{
-      id: 'cycle-1', title: 'Long cycle', startsOn: '2025-01-01', endsOn: '2027-12-31', status: 'active',
-    }],
+    data: [makeCycle({ startsOn: '2025-01-01', endsOn: '2027-12-31' })],
     isLoading: false,
     error: null,
   },

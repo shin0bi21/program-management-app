@@ -5,11 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 
 import type { SavedSessionPreferences } from './hooks/preferences/useSessionPreferences';
-import type { SessionReferenceData } from '../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import type { SessionRosterMember } from '../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import Sessions from './Sessions';
 import { getCycleReferences } from '../../../common/features/referenceData/api/referenceData.api';
 import { referenceDataKeys } from '../../../common/features/referenceData/hooks/useReferenceData';
+import { makeCycle } from '../../../tests/factories/cycle';
+import { makeProgram } from '../../../tests/factories/program';
 import { makeProgramSession } from '../../../tests/factories/session';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import { getSessionReferenceData, setSession } from './api/sessions.api';
@@ -70,11 +71,7 @@ vi.mock('../../../common/features/Preferences/account/api/preferences.api', () =
   getPreference: preferences.getPreference, setPreference: preferences.setPreference,
 }));
 
-const program: SessionReferenceData['programs'][number] = {
-  id: 'program-1', title: 'Soft Skills', description: null, defaultDayOfWeek: 'tuesday',
-  defaultStartTime: '17:00', defaultEndTime: '19:30', nextSessionDate: '2026-07-28', type: 'youth',
-  enrollmentRequired: true, minAge: 12, maxAge: 15, categoryIds: ['session', 'planning_prep'],
-};
+const program = { ...makeProgram(), nextSessionDate: '2026-07-28' };
 const session = makeProgramSession({ programId: program.id, program: program.title });
 const roster: SessionRosterMember[] = [
   { youthId: 'youth-1', firstName: 'Maya', lastName: 'Thompson', status: null, notes: null },
@@ -103,8 +100,8 @@ describe('Sessions', () => {
       statuses: [{ id: 'upcoming', name: 'Upcoming' }, { id: 'completed', name: 'Completed' }, { id: 'cancelled', name: 'Cancelled' }],
     });
     vi.mocked(getCycleReferences).mockResolvedValue([
-      { id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active' },
-      { id: 'cycle-2', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2026-12-01', status: 'upcoming' },
+      makeCycle(),
+      makeCycle({ id: 'cycle-2', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2026-12-01', status: 'upcoming' }),
     ]);
   });
 

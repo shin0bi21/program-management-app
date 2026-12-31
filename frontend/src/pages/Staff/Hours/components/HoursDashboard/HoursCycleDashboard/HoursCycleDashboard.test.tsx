@@ -2,6 +2,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getHoursCycleSummaryData } from './api/hoursCycleSummary.api';
+import { makeCycle } from '../../../../../../tests/factories/cycle';
 import { makeStaffReference } from '../../../../../../tests/factories/staff';
 import { renderWithQueryClient } from '../../../../../../tests/queryClientTestUtils';
 import HoursCycleDashboard from './HoursCycleDashboard';
@@ -9,9 +10,7 @@ import HoursCycleDashboard from './HoursCycleDashboard';
 vi.mock('./api/hoursCycleSummary.api', () => ({ getHoursCycleSummaryData: vi.fn() }));
 
 const staff = makeStaffReference();
-const cycle = {
-  id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active',
-} as const;
+const cycle = makeCycle();
 const baseProps = { queryKey: ['hours'], staff, cycles: [cycle] };
 const cycleSummary = { periodCount: 2, averageHours: 9, breakdown: [{ category: 'meeting' as const, categoryLabel: 'Meeting', hours: 9 }] };
 

@@ -1,13 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
+import { makeProgram } from '../../../../../tests/factories/program';
 import useProgramSelection from './useProgramSelection';
 
-const program: Program = {
-  id: 'program-1', title: 'Soft Skills', description: null, type: 'youth', enrollmentRequired: true,
-  minAge: 12, maxAge: 15, defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00', defaultEndTime: '19:30',
-  categoryIds: ['session'],
-};
+const program = makeProgram();
 
 describe('useProgramSelection', () => {
   it('keeps the clicked program and updates only the selected program', () => {

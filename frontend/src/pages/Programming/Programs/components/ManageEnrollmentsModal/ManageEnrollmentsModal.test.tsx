@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { makeProgramCycle } from '../../../../../tests/factories/programCycle';
 import { makeProgramEnrollmentYouth } from '../../../../../tests/factories/programEnrollments';
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
 import ManageEnrollmentsModal, { type ManageEnrollmentsModalProps } from './ManageEnrollmentsModal';
@@ -9,13 +10,7 @@ import ManageEnrollmentsModal, { type ManageEnrollmentsModalProps } from './Mana
 const api = vi.hoisted(() => ({ getProgramEnrollmentYouth: vi.fn() }));
 vi.mock('../../api/programCycleAssignments.api', () => ({ getProgramEnrollmentYouth: api.getProgramEnrollmentYouth }));
 
-const assignment = {
-  programId: 'program-1', program: 'Soft Skills', enrollmentRequired: true,
-  minAge: 12, maxAge: 15, cycleId: 'cycle-summer-2026', cycle: 'Summer 2026',
-  startsOn: '2026-06-30', endsOn: '2026-08-31', status: 'active' as const,
-  enrolledCount: 1,
-  uniqueAttendeeCount: 0,
-};
+const assignment = makeProgramCycle();
 
 describe('ManageEnrollmentsModal', () => {
   beforeEach(() => {

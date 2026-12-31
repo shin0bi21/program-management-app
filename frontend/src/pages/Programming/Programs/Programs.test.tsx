@@ -2,11 +2,12 @@ import type { ComponentProps } from 'react';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { makeCycle } from '../../../tests/factories/cycle';
+import { makeProgram } from '../../../tests/factories/program';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import { getCycleReferences, getProgramCategoryReferences } from '../../../common/features/referenceData/api/referenceData.api';
 import { getProgramCycleAssignments } from './api/programCycleAssignments.api';
 import { setProgram } from './api/programs.api';
-import type { Program } from '../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import Programs from './Programs';
 import type ProgramTable from './components/ProgramTable/ProgramTable';
 import type ProgramOverviewDashboard from './components/ProgramOverviewDashboard/ProgramOverviewDashboard';
@@ -38,14 +39,8 @@ vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
 const auth = vi.hoisted(() => ({ permissions: [] as string[] }));
 vi.mock('../../../auth/session', () => ({ useAuth: () => auth }));
 
-const program: Program = {
-  id: 'program-1', title: 'Soft Skills', description: 'Life skills', enrollmentRequired: true,
-  minAge: 12, maxAge: 15, defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00',
-  defaultEndTime: '19:30', categoryIds: ['session', 'planning_prep'], type: 'youth',
-};
-const cycle = {
-  id: 'cycle-1', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2027-01-31', status: 'upcoming' as const,
-};
+const program = makeProgram();
+const cycle = makeCycle();
 
 describe('Programs', () => {
   beforeEach(() => {

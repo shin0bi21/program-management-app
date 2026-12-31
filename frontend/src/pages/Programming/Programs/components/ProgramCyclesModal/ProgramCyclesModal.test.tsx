@@ -1,8 +1,8 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
-import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import { getCycleReferences } from '../../../../../common/features/referenceData/api/referenceData.api';
+import { makeProgram } from '../../../../../tests/factories/program';
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
 import { getProgramCycleAssignments } from '../../api/programCycleAssignments.api';
 import ProgramCyclesModal from './ProgramCyclesModal';
@@ -10,10 +10,7 @@ import ProgramCyclesModal from './ProgramCyclesModal';
 vi.mock('../../api/programCycleAssignments.api', () => ({ getProgramCycleAssignments: vi.fn() }));
 vi.mock('../../../../../common/features/referenceData/api/referenceData.api', () => ({ getCycleReferences: vi.fn() }));
 
-const program: Program = {
-  id: 'program-1', title: 'Skills', enrollmentRequired: true, minAge: null, maxAge: null,
-  defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null, description: null, categoryIds: ['session', 'planning_prep'], type: 'youth',
-};
+const program = makeProgram();
 
 it('offers to retry a failed assignment load before displaying cycle choices', async () => {
   vi.mocked(getCycleReferences).mockResolvedValue([]);
