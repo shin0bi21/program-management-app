@@ -127,7 +127,7 @@ describe('getProgramOverview', () => {
   async function seedAttendance(date: string, status: string, cancelled = false) {
     const [session] = await sql<{ id: string }[]>`
       INSERT INTO program_sessions (program_id, title, date, start_time, end_time, cancelled_at)
-      VALUES (${programId}, 'Overview session', ${date}, TIME '10:00', TIME '11:00', ${cancelled ? sql`NOW()` : null})
+      VALUES (${programId}, ${crypto.randomUUID()}, ${date}, TIME '10:00', TIME '11:00', ${cancelled ? sql`NOW()` : null})
       RETURNING id
     `;
     if (!session) throw new Error('Expected seeded session');
