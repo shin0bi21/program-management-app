@@ -1,12 +1,12 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../common/db/client.ts';
-import { InternalServerError, NotFoundError } from '../../../../common/errors.ts';
+import { InternalServerError } from '../../../../common/errors.ts';
 import { transaction, setRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
 import type { SessionUser } from '../../../../common/types/auth.ts';
 import type { Addresses, Contacts } from '../../../../common/types/database.ts';
 import type { DbRow } from '../../../../common/types/db.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
 import { inviteYouthAccount } from '../../../admin/accounts/common/services/account.service.ts';
-import type { SetYouthContactsInput, SetYouthInput, YouthFilters, YouthProfile } from '../contracts/youth.schemas.ts';
+import type { SetYouthInput, YouthFilters, YouthProfile } from '../contracts/youth.schemas.ts';
 
 const YOUTH_TABLE = 'users';
 const YOUTH_NOT_FOUND = 'Youth profile not found';
@@ -208,38 +208,6 @@ export async function setYouth(data: SetYouthInput, user: SessionUser, id?: stri
   // Invite the supplied email after commit when the youth has no account yet.
   if (!data.email || youth.account) return youth;
   return { ...youth, account: await inviteYouthAccount(youth.id, data.email, user.userId) };
-}
-
-/**
- * Replaces a youth's contacts after checking submitted contact IDs.
- * @param id - ID of the youth whose contacts should be replaced.
- * @param data - Complete list of contacts to keep; an empty list removes all active contacts.
- * @param currentUserId - Signed-in user recorded on the change.
- * @example setYouthContacts(youthId, data, currentUserId)
- */
-export async function setYouthContacts(id: string, data: SetYouthContactsInput, currentUserId: string) {
-  const { contacts } = data;
-
-  return transaction(currentUserId, async trx => {
-    await lockYouth(trx, id);
-
-    // 1. Check that submitted contacts belong to this youth.
-    const activeContacts = await trx<{ contactId: string }[]>`
-      SELECT contact_id
-      FROM user_has_contacts
-      WHERE user_id = ${id} AND active = true
-    `;
-    const activeContactIds = new Set(activeContacts.map(contact => contact.contactId));
-    const hasUnavailableContact = contacts.some(contact => (
-      contact.id !== undefined && !activeContactIds.has(contact.id)
-    ));
-    if (hasUnavailableContact) throw new NotFoundError('One or more youth contacts were not found');
-
-    // 2. Save the replacement contacts.
-    await setContacts(trx, id, contacts);
-
-    return validateRow(await getYouthRows(trx`youth.id = ${id}`, trx), YOUTH_TABLE);
-  });
 }
 
 /**

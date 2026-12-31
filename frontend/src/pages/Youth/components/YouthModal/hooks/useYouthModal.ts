@@ -2,45 +2,36 @@ import { useController, useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { z } from 'zod';
 
-import { setYouthContactsSchema, setYouthSchema, type SetYouthContactsInput, type SetYouthInput, type YouthProfile } from '../../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
+import { setYouthSchema, type SetYouthInput, type YouthProfile } from '../../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 import { getErrorMessage } from '../../../../../http/errors';
 import { useSchoolReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 
-/**
- * Editor mode for one opening. Full mode edits the profile with its addresses and contacts
- * (including the login email when inviting); contact mode edits only contacts.
- */
-export type UseYouthModalOptions =
-  | { mode?: 'full'; youthData?: YouthProfile; inviteYouth?: boolean }
-  | { mode: 'contact'; youthData: YouthProfile };
+export interface UseYouthModalOptions {
+  youthData?: YouthProfile;
+  inviteYouth?: boolean;
+}
 
 const resolveProfile = zodResolver(setYouthSchema.body);
-const resolveContacts = zodResolver(setYouthContactsSchema.body);
 
 /**
- * Manages the Youth form and submits either the whole profile or just its contacts.
+ * Manages the Youth form and submits the whole profile with its addresses and contacts.
  * @param options.youthData - Saved profile to edit; omit it to create a new profile.
- * @param options - Editor mode and optional invitation.
+ * @param options.inviteYouth - Whether to include the login email.
  * @returns Draft values, field bindings, school choices, validation messages, and validated submission.
  * @example useYouthModal({}) // blank profile form
  */
-export default function useYouthModal(options: UseYouthModalOptions) {
-  const { youthData } = options;
-  const contactOnly = options.mode === 'contact';
-  const form = useForm<z.input<typeof setYouthSchema.body>, unknown, SetYouthInput | SetYouthContactsInput>({
-    resolver: ({ contacts, addresses, email, dateOfBirth, schoolId, ...fields }, context, resolverOptions) => {
-      const submittedContacts = contacts?.filter(contact => contact.id || contact.phoneNumber.trim()) ?? [];
-      if (contactOnly) return resolveContacts({ contacts: submittedContacts }, context, { ...resolverOptions, names: ['contacts'] });
-
-      return resolveProfile({
+export default function useYouthModal({ youthData, inviteYouth = false }: UseYouthModalOptions) {
+  const form = useForm<z.input<typeof setYouthSchema.body>, unknown, SetYouthInput>({
+    resolver: ({ contacts, addresses, email, dateOfBirth, schoolId, ...fields }, context, resolverOptions) => (
+      resolveProfile({
         ...fields,
-        ...(options.inviteYouth && email?.trim() && { email }),
+        ...(inviteYouth && email?.trim() && { email }),
         dateOfBirth: dateOfBirth || null,
         ...(schoolId && { schoolId }),
         addresses: addresses?.filter(address => address.id || address.address.trim()) ?? [],
-        contacts: submittedContacts,
-      }, context, resolverOptions);
-    },
+        contacts: contacts?.filter(contact => contact.id || contact.phoneNumber.trim()) ?? [],
+      }, context, resolverOptions)
+    ),
     defaultValues: {
       firstName: youthData?.firstName ?? '',
       lastName: youthData?.lastName ?? '',

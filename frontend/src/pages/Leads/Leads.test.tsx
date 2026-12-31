@@ -75,11 +75,12 @@ describe('Leads', () => {
   });
 
   // Selection and coordination.
-  it('shows the selected lead contact', async () => {
+  it('shows the selected lead in the dashboards', async () => {
     renderPage();
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
 
-    expect(screen.getByText('416-555-0142')).toBeInTheDocument();
+    expect(screen.getByText('No intake information recorded.')).toBeInTheDocument();
+    expect(await screen.findByText('No follow-up notes recorded.')).toBeInTheDocument();
   });
 });
 

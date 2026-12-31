@@ -42,8 +42,8 @@ function getLeadSortValue(lead: Lead, key: LeadSortKey) {
   return {
     firstName: lead.youthFirstName.toLowerCase(),
     lastName: lead.youthLastName.toLowerCase(),
+    dateOfBirth: lead.dateOfBirth,
     school: lead.school.toLowerCase(),
-    program: lead.recommendedProgram?.toLowerCase() ?? null,
     status: lead.status,
     created: lead.createdAt,
   }[key];

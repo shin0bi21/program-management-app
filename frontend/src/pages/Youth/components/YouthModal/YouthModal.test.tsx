@@ -5,7 +5,7 @@ import { makeYouthProfile } from '../../../../tests/factories/youth';
 import { renderOpenModal } from '../../../../tests/queryClientTestUtils';
 import { getSchoolReferences } from '../../../../common/features/referenceData/api/referenceData.api';
 import { setSchool } from '../../../../common/features/SchoolModal/api/schoolModal.api';
-import { setYouth, setYouthContacts } from '../../api/youth.api';
+import { setYouth } from '../../api/youth.api';
 import type { UseYouthModalOptions } from './hooks/useYouthModal';
 import YouthModal, { type YouthModalProps } from './YouthModal';
 
@@ -15,7 +15,7 @@ const authState = vi.hoisted(() => ({
   permissions: ['write:schools'] as string[],
 }));
 
-vi.mock('../../api/youth.api', () => ({ setYouth: vi.fn(), setYouthContacts: vi.fn() }));
+vi.mock('../../api/youth.api', () => ({ setYouth: vi.fn() }));
 vi.mock('../../../../common/features/SchoolModal/api/schoolModal.api', () => ({ setSchool: vi.fn() }));
 
 vi.mock('../../../../common/features/referenceData/api/referenceData.api', () => ({ getSchoolReferences: vi.fn() }));
@@ -57,18 +57,15 @@ describe('YouthModal', () => {
     expect(setYouth).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ firstName: 'Updated' }), 'youth-1');
   });
 
-  it('saves only the contacts in contact mode', async () => {
-    const saved = makeYouthProfile({ contacts: [{ id: 'contact-1', phoneNumber: '416-555-0199', type: 'parent' }] });
-    vi.mocked(setYouthContacts).mockResolvedValue(saved);
-    renderModal({ youthData: makeYouthProfile(), mode: 'contact' });
+  it('saves an edited primary contact with the profile', async () => {
+    renderModal({ youthData: makeYouthProfile() });
     fireEvent.change(screen.getByLabelText('Phone Number *'), { target: { value: '416-555-0199' } });
     submitForm();
 
-    await waitFor(() => expect(onSaved).toHaveBeenCalledExactlyOnceWith(saved));
-    expect(setYouthContacts).toHaveBeenCalledExactlyOnceWith('youth-1', [
-      expect.objectContaining({ phoneNumber: '416-555-0199', type: 'parent' }),
-    ]);
-    expect(setYouth).not.toHaveBeenCalled();
+    await waitFor(() => expect(setYouth).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      firstName: 'Jamie',
+      contacts: [expect.objectContaining({ phoneNumber: '416-555-0199', type: 'parent' })],
+    }), 'youth-1'));
   });
 
   it('keeps the form open and reports nothing when the save fails', async () => {
@@ -89,18 +86,6 @@ describe('YouthModal', () => {
     await waitFor(() => {
       expect(setYouth).toHaveBeenCalledWith(expect.objectContaining({ email: 'new-youth@example.com' }), undefined);
     });
-  });
-
-  it('shows only the primary contact section in contact mode', () => {
-    renderModal({ youthData: makeYouthProfile(), mode: 'contact' });
-
-    expect(screen.getByRole('group', { name: 'Primary Contact (optional)' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'General Information' })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/Address/)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('School')).not.toBeInTheDocument();
-    expect(screen.getByLabelText(/Phone Number/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Relationship/)).toBeInTheDocument();
   });
 
   it('shows an existing account email as read-only in account mode', () => {
@@ -149,7 +134,7 @@ describe('YouthModal', () => {
 
 /**
  * Renders one open Youth form with the supplied scenario props.
- * @param props - Initial profile, mode, or invitation for this test.
+ * @param props - Initial profile or invitation for this test.
  * @example renderModal({ youthData: profile }) // edits the supplied profile
  */
 function renderModal(props: UseYouthModalOptions = {}) {

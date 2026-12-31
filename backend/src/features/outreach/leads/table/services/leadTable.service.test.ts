@@ -82,6 +82,19 @@ describe('getLeadTableData', () => {
     expect(bySubmitter.every(lead => lead.submittedByRole === 'guardian')).toBe(true);
   });
 
+  it('orders leads by date of birth in both directions', async () => {
+    const older = await createLead({ ...baseInput, youthFirstName: 'BirthOrder', dateOfBirth: birthDateForAge(15) }, 'guardian');
+    const younger = await createLead({ ...baseInput, youthFirstName: 'BirthOrder', dateOfBirth: birthDateForAge(13) }, 'guardian');
+    createdLeadIds.push(older.id, younger.id);
+    const query = { ...baseQuery, search: 'BirthOrder', sort: 'dateOfBirth' as const };
+
+    const ascending = await getLeadTableData({ ...query, direction: 'asc' });
+    const descending = await getLeadTableData({ ...query, direction: 'desc' });
+
+    expect(ascending.rows.map(lead => lead.id)).toEqual([older.id, younger.id]);
+    expect(descending.rows.map(lead => lead.id)).toEqual([younger.id, older.id]);
+  });
+
   it('projects legacy null DOB with null age and recommended program', async () => {
     const created = await createLead({ ...baseInput, youthFirstName: 'LegacyNullDob' }, 'guardian');
     createdLeadIds.push(created.id);

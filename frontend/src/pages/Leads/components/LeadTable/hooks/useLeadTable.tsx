@@ -42,9 +42,11 @@ export default function useLeadTable({
   return useMemo<TableColumnDef<Lead>[]>(() => [
     { id: 'firstName', header: 'First Name', accessorFn: lead => lead.youthFirstName },
     { id: 'lastName', header: 'Last Name', accessorFn: lead => lead.youthLastName },
-    { id: 'submittedByRole', header: 'Filled Out By', accessorFn: lead => formatLeadLabel(lead.submittedByRole) },
+    { id: 'dateOfBirth', header: 'Date of Birth', accessorFn: lead => lead.dateOfBirth ? formatShortDate(lead.dateOfBirth) : '—', size: 150 },
     { id: 'school', header: 'School', accessorFn: lead => lead.school },
-    { id: 'program', header: 'Eligible Program', accessorFn: lead => lead.recommendedProgram ?? '—' },
+    { id: 'contact', header: 'Primary Contact', accessorFn: lead => lead.contactPhoneNumber },
+    { id: 'relationship', header: 'Relationship', accessorFn: lead => formatLeadLabel(lead.contactRelationship) },
+    { id: 'submittedByRole', header: 'Filled Out By', accessorFn: lead => formatLeadLabel(lead.submittedByRole) },
     {
       id: 'status',
       header: 'Status',
