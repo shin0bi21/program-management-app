@@ -1,8 +1,8 @@
-import type { ComponentProps } from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getProgramCycleAssignments } from '../../../Programming/Programs/api/programCycleAssignments.api';
-import SignUpLeadModal from './SignUpLeadModal';
+import { signUpLead } from '../../api/leads.api';
+import SignUpLeadModal, { type SignUpLeadModalProps } from './SignUpLeadModal';
 import { makeProgramCycle } from '../../../../tests/factories/programCycle';
 import { makeLead } from '../../../../tests/factories/lead';
 import { renderOpenModal } from '../../../../tests/queryClientTestUtils';
@@ -13,13 +13,17 @@ vi.mock('../../../Programming/Programs/api/programCycleAssignments.api', () => (
   getProgramCycleAssignments: vi.fn(),
 }));
 
+vi.mock('../../api/leads.api', () => ({ signUpLead: vi.fn() }));
+
 const lead = makeLead();
+const signedUp = makeLead({ status: 'signed_up', convertedYouthId: 'youth-1' });
 
 const programCycle = makeProgramCycle({ program: 'Future Ready' });
 
 describe('SignUpLeadModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(signUpLead).mockResolvedValue(signedUp);
     vi.mocked(getProgramCycleAssignments).mockResolvedValue([
       programCycle,
       { ...programCycle, cycleId: 'programCycle-completed', cycle: 'Spring 2026', status: 'completed' },
@@ -27,9 +31,8 @@ describe('SignUpLeadModal', () => {
     ]);
   });
 
-  it('submits the selected enrollment and names it in the success message', async () => {
-    const onSave = vi.fn<ComponentProps<typeof SignUpLeadModal>['onSave']>().mockResolvedValue(undefined);
-    renderOpenModal(SignUpLeadModal, { queryKey: LEAD_SIGNUP_COHORTS_QUERY_KEY, lead, onSave });
+  it('signs up with the selected enrollment and names it in the success message', async () => {
+    const onSaved = openSignUp();
     const picker = screen.getByRole('combobox', { name: 'Program and cycle enrollment' });
 
     await waitFor(() => expect(picker).toBeEnabled());
@@ -38,16 +41,16 @@ describe('SignUpLeadModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByText('Youth profile successfully created and added to Future Ready - Summer 2026.')).toBeVisible();
-    expect(onSave).toHaveBeenCalledExactlyOnceWith({ programId: programCycle.programId, cycleId: programCycle.cycleId });
+    expect(signUpLead).toHaveBeenCalledExactlyOnceWith(lead.id, programCycle);
+    expect(onSaved).toHaveBeenCalledExactlyOnceWith(signedUp);
   });
 
   it('explains that no program cycles match the youth age', async () => {
-    const user = {
+    openSignUp({
       ...lead,
       age: 16,
       dateOfBirth: `${new Date().getFullYear() - 16}-01-01`,
-    };
-    renderOpenModal(SignUpLeadModal, { queryKey: LEAD_SIGNUP_COHORTS_QUERY_KEY, lead: user, onSave: vi.fn() });
+    });
 
     await waitFor(() => expect(screen.getByRole('combobox', {
       name: 'Program and cycle enrollment',
@@ -59,13 +62,30 @@ describe('SignUpLeadModal', () => {
 
   it('completes signup when optional program assignments fail to load', async () => {
     vi.mocked(getProgramCycleAssignments).mockRejectedValue(new Error('ProgramCycles unavailable'));
-
-    const onSave = vi.fn<ComponentProps<typeof SignUpLeadModal>['onSave']>().mockResolvedValue(undefined);
-    renderOpenModal(SignUpLeadModal, { queryKey: LEAD_SIGNUP_COHORTS_QUERY_KEY, lead, onSave });
+    const onSaved = openSignUp();
 
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Program and cycle enrollment' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(onSave).toHaveBeenCalledExactlyOnceWith(null));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledExactlyOnceWith(signedUp));
+    expect(signUpLead).toHaveBeenCalledExactlyOnceWith(lead.id, null);
+  });
+
+  it('keeps the form open and reports nothing when the sign-up fails', async () => {
+    vi.mocked(signUpLead).mockRejectedValue(new Error('offline'));
+    const onSaved = openSignUp();
+
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Program and cycle enrollment' })).toBeEnabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(onSaved).not.toHaveBeenCalled();
   });
 });
+
+/** Opens sign-up for the supplied lead, and returns its saved callback. */
+function openSignUp(target = lead) {
+  const onSaved = vi.fn<SignUpLeadModalProps['onSaved']>();
+  renderOpenModal(SignUpLeadModal, { queryKey: LEAD_SIGNUP_COHORTS_QUERY_KEY, lead: target, onSaved });
+  return onSaved;
+}
