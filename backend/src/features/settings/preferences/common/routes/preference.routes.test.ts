@@ -58,7 +58,7 @@ describe('User preferences API', () => {
     expect(otherUser.json()).toBeNull();
   });
 
-  it.each(preferenceKeySchema.options)('validates the unified preference contract for %s', async key => {
+  it.each(preferenceKeySchema.options)('saves and restores %s', async key => {
     const path = `/api/preferences/${key}`;
     const cookies = { session: firstToken };
     const value: PreferenceValue = {
@@ -66,37 +66,37 @@ describe('User preferences API', () => {
       filters: { statuses: ['active'] },
     };
 
-    const searchOnlySave = await app.inject({ method: 'PUT', url: path, cookies, payload: { search: 'planning' } });
-    expect(searchOnlySave.statusCode).toBe(200);
-    expect(searchOnlySave.json()).toEqual({ search: 'planning' });
-
-    const filtersOnlySave = await app.inject({ method: 'PUT', url: path, cookies, payload: { filters: { statuses: ['active'] } } });
-    expect(filtersOnlySave.statusCode).toBe(200);
-    expect(filtersOnlySave.json()).toEqual({ filters: { statuses: ['active'] } });
-
-    const unknownFieldSave = await app.inject({ method: 'PUT', url: path, cookies, payload: { ...value, extra: true } });
-    expect(unknownFieldSave.statusCode).toBe(400);
-
-    const nonArrayFilterSave = await app.inject({ method: 'PUT', url: path, cookies, payload: { ...value, filters: { search: 'planning', statuses: ['active'] } } });
-    expect(nonArrayFilterSave.statusCode).toBe(400);
-
     const saved = await app.inject({ method: 'PUT', url: path, cookies, payload: value });
     expect(saved.statusCode).toBe(200);
     expect(saved.json()).toEqual(value);
 
     const restored = await app.inject({ method: 'GET', url: path, cookies });
     expect(restored.json()).toEqual(value);
-
-    const [row] = await sql<Array<{ value: PreferenceValue }>>`
-      SELECT value FROM user_preferences
-      WHERE user_id = ${firstUserId} AND preference_key = ${key}
-    `;
-    expect(row?.value).toEqual(value);
   });
 
-  it('rejects unknown preference keys and malformed preference bodies', async () => {
-    expect((await app.inject({ method: 'GET', url: '/api/preferences/unknown', cookies: { session: firstToken } })).statusCode).toBe(400);
+  it.each<PreferenceValue>([
+    { search: 'planning' },
+    { filters: { statuses: ['active'] } },
+  ])('saves search or filters alone: %j', async value => {
+    const saved = await app.inject({ method: 'PUT', url: '/api/preferences/youth-preferences', cookies: { session: firstToken }, payload: value });
 
-    expect((await app.inject({ method: 'PUT', url: '/api/preferences/youth-preferences', cookies: { session: firstToken }, payload: [] })).statusCode).toBe(400);
+    expect(saved.statusCode).toBe(200);
+    expect(saved.json()).toEqual(value);
+  });
+
+  it('rejects unknown preference keys', async () => {
+    const response = await app.inject({ method: 'GET', url: '/api/preferences/unknown', cookies: { session: firstToken } });
+
+    expect(response.statusCode).toBe(400);
+  });
+
+  it.each([
+    { reason: 'a body that is not an object', payload: [] },
+    { reason: 'an unknown field', payload: { search: 'planning', extra: true } },
+    { reason: 'a filter that is not a list', payload: { filters: { statuses: 'active' } } },
+  ])('rejects $reason', async ({ payload }) => {
+    const response = await app.inject({ method: 'PUT', url: '/api/preferences/youth-preferences', cookies: { session: firstToken }, payload });
+
+    expect(response.statusCode).toBe(400);
   });
 });

@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 
-import type { SavedSessionPreferences } from './hooks/preferences/useSessionPreferences';
+import type { PreferenceValue } from '../../../../../backend/src/features/settings/preferences/common/contracts/preference.schemas';
 import type { SessionRosterMember } from '../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import Sessions from './Sessions';
 import { getCycleReferences } from '../../../common/features/referenceData/api/referenceData.api';
@@ -65,7 +65,7 @@ vi.mock('./api/sessions.api', () => ({ getSessionReferenceData: vi.fn(), setSess
 const auth = vi.hoisted(() => ({ user: { id: 'user-1' }, permissions: [] as string[] }));
 vi.mock('../../../auth/session', () => ({ useAuth: () => auth }));
 const preferences = vi.hoisted(() => ({
-  value: null as Partial<SavedSessionPreferences> | null, getPreference: vi.fn(), setPreference: vi.fn(),
+  value: null as PreferenceValue | null, getPreference: vi.fn(), setPreference: vi.fn(),
 }));
 vi.mock('../../../common/features/Preferences/account/api/preferences.api', () => ({
   getPreference: preferences.getPreference, setPreference: preferences.setPreference,
@@ -91,7 +91,7 @@ describe('Sessions', () => {
       filters: { programIds: [], cycleIds: [], sessionTypes: [], statuses: [] },
     };
     preferences.getPreference.mockImplementation(async () => preferences.value);
-    preferences.setPreference.mockImplementation(async (_key: string, value: SavedSessionPreferences) => {
+    preferences.setPreference.mockImplementation(async (_key: string, value: PreferenceValue) => {
       preferences.value = value;
       return value;
     });

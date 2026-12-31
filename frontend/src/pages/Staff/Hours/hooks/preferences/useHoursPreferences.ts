@@ -12,16 +12,11 @@ import {
   preferenceList,
 } from '../../../../../common/features/Preferences/preferences.utils';
 import { programCategorySchema } from '../../../../../../../backend/src/common/referenceData/programs/contracts/programCategoryReferenceData.schemas';
-import type { HoursFilters, HoursReferenceData } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
+import type { HoursReferenceData } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import type { ReferenceDataQuery } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import type { StaffReference } from '../../../../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';
 import type { CycleReference } from '../../../../../../../backend/src/common/referenceData/cycles/contracts/cycleReferenceData.schemas';
 import type { ProgramReference } from '../../../../../../../backend/src/common/referenceData/programs/contracts/programReferenceData.schemas';
-
-export interface SavedHoursPreferences {
-  search: string;
-  filters: Omit<HoursFilters, 'search'>;
-}
 
 interface HoursReferences {
   hoursData: ReferenceDataQuery<HoursReferenceData>;

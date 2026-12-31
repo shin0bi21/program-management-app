@@ -34,8 +34,6 @@ interface ActivePointerSession extends PointerSessionOptions {
   captureLost: boolean;
 }
 
-export type StartPointerSession = (options: PointerSessionOptions) => boolean;
-
 /**
  * Runs one calendar move or resize from pointer-down through activation, recovery, and cleanup.
  * A session activates after 10 pixels of travel and then runs onFrame every animation frame while the

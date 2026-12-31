@@ -16,12 +16,7 @@ import {
   preferenceList,
 } from '../../../../../common/features/Preferences/preferences.utils';
 import { programCategorySchema } from '../../../../../../../backend/src/common/referenceData/programs/contracts/programCategoryReferenceData.schemas';
-import { taskStatusSchema, type TaskFilters, type TaskReferenceData } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
-
-export interface SavedTaskPreferences {
-  search: string;
-  filters: Omit<TaskFilters, 'search'>;
-}
+import { taskStatusSchema, type TaskReferenceData } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 interface TaskReferences {
   taskData: ReferenceDataQuery<TaskReferenceData>;

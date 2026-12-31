@@ -2,14 +2,14 @@
 import { createRef, type ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { StartPointerSession } from '../../hooks/usePointerSession/usePointerSession';
+import type { usePointerSession } from '../../hooks/usePointerSession/usePointerSession';
 import type { CalendarItem, CalendarRecord } from '../../types';
 import { buildDayPeriod } from '../../utils/periods';
 import GridBody from './GridBody';
 
 const pointer = vi.hoisted(() => ({
   activeType: null,
-  startPointerSession: vi.fn<StartPointerSession>(() => true),
+  startPointerSession: vi.fn<ReturnType<typeof usePointerSession>['startPointerSession']>(() => true),
   suppressNextClick: vi.fn<() => void>(),
   isClickSuppressed: vi.fn<() => boolean>(() => false),
 }));
