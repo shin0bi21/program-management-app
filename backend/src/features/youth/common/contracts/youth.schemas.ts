@@ -32,19 +32,6 @@ export const youthParamsSchema = {
   params: z.object({ id: z.string().uuid('Invalid youth ID') }),
 };
 
-export const setYouthContactsSchema = {
-  ...youthParamsSchema,
-  body: z.object({
-    contacts: z.array(youthContactSchema).refine(contacts => {
-      const ids = contacts.flatMap(contact => contact.id ? [contact.id] : []);
-      return new Set(ids).size === ids.length;
-    }, { message: 'Contacts cannot contain duplicate IDs' }),
-  }).strict(),
-  response: { 200: youthProfileSchema },
-};
-
-export type SetYouthContactsInput = z.infer<typeof setYouthContactsSchema.body>;
-
 export const youthFiltersSchema = z.object({
   search: z.string().trim().max(120).optional().default(''),
   programIds: commaSeparated(z.string().uuid('Invalid program ID'), 20),

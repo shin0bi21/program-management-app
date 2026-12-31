@@ -1,7 +1,6 @@
 import { useAuth } from '../../auth/session';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import MessageOverlay from '../../common/components/MessageOverlay/MessageOverlay';
-import ContactDashboard from '../../common/features/ContactDashboard/ContactDashboard';
 import IntakeInformationDashboard from './components/LeadDashboard/IntakeInformationDashboard/IntakeInformationDashboard';
 import LeadNotesDashboard from './components/LeadDashboard/LeadNotesDashboard/LeadNotesDashboard';
 import LeadTable from './components/LeadTable/LeadTable';
@@ -37,14 +36,6 @@ export default function Leads() {
   // Dashboard.
   const dashboardContainer = (
     <>
-      <ContactDashboard
-        contact={selection.selectedLead ? {
-          phoneNumber: selection.selectedLead.contactPhoneNumber,
-          relationship: selection.selectedLead.contactRelationship,
-        } : null}
-        recordName="lead"
-        selected={selection.selectedLead !== null}
-      />
       <IntakeInformationDashboard lead={selection.selectedLead} />
       <LeadNotesDashboard
         lead={selection.selectedLead}

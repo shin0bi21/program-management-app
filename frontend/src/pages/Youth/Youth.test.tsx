@@ -107,17 +107,13 @@ describe('Youth', () => {
   });
 
   // Selection and coordination.
-  it('shows the selected profile contact', async () => {
-    vi.mocked(getYouthTableData).mockResolvedValue({ rows: [makeYouthProfile({
-      contacts: [{ id: 'contact-1', phoneNumber: '416-555-0101', type: 'parent' }],
-    })], nextCursor: null });
+  it('shows the selected youth in the notes card', async () => {
     render(<Youth />);
 
     const row = await screen.findByRole('row', { name: /Jamie Test/ });
-    expect(screen.getByRole('button', { name: 'Manage primary contact' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add profile note' })).toBeDisabled();
     fireEvent.click(row);
 
-    expect(screen.getByText('416-555-0101')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Manage primary contact' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Add profile note' })).toBeEnabled();
   });
 });

@@ -1,6 +1,7 @@
 import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { formatShortDate } from '../../../../../common/utils/date';
 import { makeLead } from '../../../../../tests/factories/lead';
 import { renderTableCell } from '../../../../../tests/tableTestUtils';
 import useLeadTable from './useLeadTable';
@@ -8,6 +9,25 @@ import useLeadTable from './useLeadTable';
 const lead = makeLead();
 
 describe('useLeadTable', () => {
+  it('shows the primary contact phone number and relationship', () => {
+    const actions = { edit: vi.fn(), delete: vi.fn(), signUp: vi.fn(), setStatus: vi.fn() };
+    const { result } = renderHook(() => useLeadTable({ canWrite: false, actions }));
+    const columns = result.current.filter(column => ['contact', 'relationship'].includes(column.id ?? ''));
+
+    expect(columns.map(column => renderTableCell(column, lead))).toEqual(['416-555-0142', 'Guardian']);
+  });
+
+  it.each([
+    { dateOfBirth: '2012-08-19', expected: formatShortDate('2012-08-19') },
+    { dateOfBirth: null, expected: '—' },
+  ])('shows $expected for the birth date $dateOfBirth', ({ dateOfBirth, expected }) => {
+    const actions = { edit: vi.fn(), delete: vi.fn(), signUp: vi.fn(), setStatus: vi.fn() };
+    const { result } = renderHook(() => useLeadTable({ canWrite: false, actions }));
+    const birthDateColumn = result.current.find(column => column.id === 'dateOfBirth')!;
+
+    expect(renderTableCell(birthDateColumn, { ...lead, dateOfBirth })).toBe(expected);
+  });
+
   it('omits actions for read-only users', () => {
     const actions = { edit: vi.fn(), delete: vi.fn(), signUp: vi.fn(), setStatus: vi.fn() };
     const { result } = renderHook(() => useLeadTable({ canWrite: false, actions }));

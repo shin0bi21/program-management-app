@@ -1,7 +1,6 @@
 import { useAuth } from '../../auth/session';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import MessageOverlay, { type MessageValue } from '../../common/components/MessageOverlay/MessageOverlay';
-import YouthContactDashboard from './components/YouthDashboard/YouthContactDashboard/YouthContactDashboard';
 import YouthNotesDashboard from './components/YouthDashboard/YouthNotesDashboard/YouthNotesDashboard';
 import YouthTable from './components/YouthTable/YouthTable';
 import { useYouthSelection } from './hooks/selection/useYouthSelection';
@@ -26,7 +25,6 @@ export default function Youth() {
 
   // Selection.
   const selection = useYouthSelection();
-  const { selectedProfile } = selection;
 
   // Page messages.
   const pageMessages: MessageValue[] = [
@@ -38,18 +36,10 @@ export default function Youth() {
 
   // Dashboard.
   const dashboardContainer = (
-    <>
-      <YouthContactDashboard
-        queryKey={YOUTH_QUERY_KEY}
-        youth={selectedProfile}
-        canWrite={canWrite}
-        onSaved={selection.updateSelectedProfile}
-      />
-      <YouthNotesDashboard
-        youth={selectedProfile}
-        canWrite={canWrite}
-      />
-    </>
+    <YouthNotesDashboard
+      youth={selection.selectedProfile}
+      canWrite={canWrite}
+    />
   );
 
   // Page body.

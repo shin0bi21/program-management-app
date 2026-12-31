@@ -14,6 +14,19 @@ describe('useYouthTable', () => {
     expect(result.current.some(column => column.id === 'actions')).toBe(false);
   });
 
+  it.each([
+    { contacts: [{ id: 'contact-1', phoneNumber: '416-555-0101', type: 'parent' as const }], expected: ['416-555-0101', 'Parent'] },
+    { contacts: [{ id: 'contact-1', phoneNumber: null, type: 'guardian' as const }], expected: ['—', 'Guardian'] },
+    { contacts: null, expected: ['—', '—'] },
+  ])('shows $expected as the primary contact and relationship', ({ contacts, expected }) => {
+    const { result } = renderHook(() => useYouthTable({
+      canWrite: false, actions: { editYouth: vi.fn(), addNote: vi.fn() },
+    }));
+    const columns = result.current.filter(column => ['contact', 'relationship'].includes(column.id ?? ''));
+
+    expect(columns.map(column => renderTableCell(column, makeYouthProfile({ contacts })))).toEqual(expected);
+  });
+
   it('emits the profile for editing and the youth ID for adding a note', () => {
     const profile = makeYouthProfile();
     const actions = { editYouth: vi.fn(), addNote: vi.fn() };

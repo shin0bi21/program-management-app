@@ -1,4 +1,5 @@
-.actions-menu-trigger {
+/* Naming .btn.sm lets this override the shared small-button padding. */
+.btn.sm.actions-menu-trigger {
   width: 20px;
   height: 28px;
   padding: 0;

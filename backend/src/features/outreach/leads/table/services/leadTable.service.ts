@@ -18,8 +18,8 @@ export function getLeadTableData(filterValues: LeadTableQuery) {
   const sortValue = {
     firstName: sql`LOWER("row".youth_first_name)`,
     lastName: sql`LOWER("row".youth_last_name)`,
+    dateOfBirth: sql`"row".date_of_birth`,
     school: sql`LOWER("row".school)`,
-    program: sql`LOWER("row".recommended_program)`,
     status: sql`"row".status::text`,
     created: sql`"row".created_at::text`,
   }[filterValues.sort]!;
