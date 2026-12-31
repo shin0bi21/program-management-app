@@ -8,13 +8,6 @@ This guide walks you through choosing the URL, adding each route, and registerin
 it. The scaffold already created a route stub that registers the feature's
 capabilities and names the Tasks routes to build it like.
 
-:::note[Common patterns]
-This guide covers the common patterns: read, write, and upload routes. Your
-feature may need something outside them. When it does, start from the closest
-pattern here and keep its rules, and check with the team before adding a new
-one.
-:::
-
 ## Step 1: Choose the Method and Path
 
 Match each service function to a route:
@@ -69,16 +62,16 @@ const taskRoutes: FastifyPluginAsyncZod = async app => {
 - Public routes, such as the homepage, leave out `authenticate` but keep a rate
   limit.
 
-**Paths that start with `/:programId` or `/:sessionId`** also check that the user
-can reach that record, with its guard as their `preHandler`:
+**When the path starts with a program or session,** check that the user can reach
+that record before the handler runs. Pass its guard as the `preHandler`:
 
 ```ts
 app.put('/:programId/cycles/:cycleId/enrollments', { preValidation: write, preHandler: programAccessRouteGuard, schema }, handler);
 ```
 
 **Upload routes** call `readUpload(request, schema.body)` from
-`common/http/fileUpload.ts` in the handler. It reads the multipart `file` field, rejects files over 15 MB, and
-validates the other form fields. Create the upload with a multipart `POST` and
+`common/http/fileUpload.ts` in the handler. It reads the multipart `file` field,
+rejects files over 15 MB, and validates the other form fields. Create the upload with a multipart `POST` and
 edit its details with a JSON `PUT`, as `homepage.routes.ts` does.
 
 ## Step 3: Register the Routes
@@ -90,3 +83,19 @@ edit its details with a JSON `PUT`, as `homepage.routes.ts` does.
 
 To find an existing route, look up its prefix in `app.ts` and follow the
 registrations down to the method and path.
+
+## Step 4: Test the Routes
+
+Build the app with `buildApp()` and send requests with `app.inject()`, in
+`<feature>.routes.test.ts` beside the routes.
+
+| Stage | Check |
+|---|---|
+| Permission | A user without it is rejected |
+| Validation | A malformed ID and an invalid body are rejected |
+| Guard | One request each guard should reject |
+| Response | The status code and body |
+
+The auth route tests already check that every route rejects signed-out users.
+
+**Example:** [task.routes.test.ts](../../backend/src/features/staff/tasks/common/routes/task.routes.test.ts)

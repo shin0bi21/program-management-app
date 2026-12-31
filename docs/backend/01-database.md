@@ -7,21 +7,11 @@ what), and the rest of the backend relies on them.
 This guide walks you through creating a migration, writing your change, applying
 it locally, and checking the result.
 
-:::note[Common patterns]
-This guide covers the common patterns: adding and editing tables. Your feature
-may need something outside them. When it does, start from the closest pattern
-here and keep its rules, and check with the team before adding a new one.
-:::
-
 ## Step 1: Create a Migration File
 
-Migrations are SQL files that run once, in filename order. Create yours in one of
-two folders:
-
-| Folder | Use it for |
-|---|---|
-| `backend/db/schema/migrations/` | Tables, columns, constraints, and indexes |
-| `backend/db/data/migrations/` | Seed data and backfills |
+Migrations are SQL files that run once, in filename order. Changes to tables,
+columns, constraints, and indexes go in `backend/db/schema/migrations/`. Seed data
+and changes to existing rows go in `backend/db/data/migrations/`.
 
 Name the file `YYYY-MM-DD_#_description.sql`: today's date, a number starting at
 1 for each file you add that day, and a short snake_case description. For
@@ -119,12 +109,8 @@ This runs your new file and regenerates the database types in
 `backend/src/common/types/database.ts`. The backend also runs pending migrations
 whenever its container starts.
 
-Other commands you may need:
-
-| Command | Does |
-|---|---|
-| `npm run db:status` | Lists migrations that haven't run yet |
-| `npm run db:types` | Regenerates the database types without migrating |
+To list migrations that haven't run yet, use `npm run db:status` in place of
+`npm run db:migrate`.
 
 ## Step 4: Check the Result
 
@@ -144,13 +130,8 @@ edited: reset your local database and run it again.
 
 You don't write audit code. Every save goes through the data service's
 `transaction()`, and the database records it in `audit_log`: who made the change,
-when, and a before-and-after snapshot of each row.
-
-| Change | `old` | `new` |
-|---|---|---|
-| Insert | null | Inserted row |
-| Update | Previous row | Saved row |
-| Delete | Previous row | null |
+when, and each row before (`old`) and after (`new`). An insert has no `old`, and a
+delete has no `new`.
 
 To keep a sensitive or frequently changing column out of the snapshots, list it
 when enabling the audit:

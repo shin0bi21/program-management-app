@@ -53,21 +53,25 @@ return query<Task[]>`
 
 Every save, change, and delete follows these rules:
 
-1. **Run it inside `transaction()`**, from `common/services/dataService.ts`. Pass
+1. **Run it inside `transaction()`**, from `common/services/dataService.ts`, so it
+   either saves completely or not at all, and is recorded in the audit log. Pass
    the signed-in user, the account owner for self-service changes, or `null` for
-   public forms.
+   public forms. Call the signed-in account `user`. When the function also takes
+   another account's `userId`, call the signed-in one's ID `currentUserId`.
 2. **Share the transaction with nested calls.** Use `trx` for queries and pass it
    to any helper you call. Helpers that only read take `query: QuerySql = sql`.
-3. **Parameterize the SQL.** Values go in `${...}` placeholders.
+3. **Parameterize the SQL.** Values go in `${...}` placeholders. Use `CURRENT_DATE`
+   and `LOCALTIME` for today and now, and do date math in SQL.
 4. **Let the database enforce relationships and uniqueness.** Scope the write
    itself (`DELETE ... WHERE id = ${id} AND lead_id = ${leadId}`), and name
    constraint messages in a `<DOMAIN>_CONSTRAINTS` map at the top of the service.
 5. **Send emails, call external APIs, and render files after the commit**,
-   outside `transaction()`.
+   outside `transaction()`. An email can't be taken back if the save fails.
 
-Then write the lock that updates and deletes start with. It holds the row, reads
-it with the row query, and checks the write policy. A record the user can't see is
-a 404; one they can see but not change is a 403:
+Two people can also change the same record at once. To stop one from overwriting
+the other halfway through, updates and deletes start by locking the row. The lock
+reads the record with the row query, then checks the write policy. A record the
+user can't see is a 404; one they can see but not change is a 403:
 
 ```ts
 async function lockTask(trx: TransactionSql, taskId: string, user: SessionUser) {
@@ -109,12 +113,12 @@ return transaction(user.userId, async trx => {
 }, TASK_CONSTRAINTS);
 ```
 
-Passing the previous values lets a record keep its saved program and staff
-member. The form does its half by passing the saved value to `savedOption` on
+Passing the previous values means only a new choice is checked, so a record can
+keep its saved program and staff member. The form does its half by passing the saved value to `savedOption` on
 `FloatingSelect`, or `savedOptions` on a form `Checklist`.
 
-A save returns only its own record. Don't add other features' rows to the
-response; the page reloads any related data it shows. A save that only replaces
+A save returns only its own record. The page reloads any related data it shows, so
+don't add other features' rows to the response. A save that only replaces
 links or marks, such as enrollments or attendance, returns nothing.
 
 ## Step 5: Change One Part of a Record
@@ -137,3 +141,24 @@ with a short numbered comment (`// 1. Check the selected programs.`).
 
 Reports follow the same layout: a service loads the data, and a renderer in the
 same `services/` folder turns it into the file.
+
+## Step 8: Test the Service
+
+Call the functions against the test database, in `<name>.service.test.ts` beside
+the service. Check the saved data and the returned record.
+
+| Function | Check |
+|---|---|
+| Row query and list | Each filter, the sort order, and which records each user sees |
+| Save | A create, an edit, conflicts, and boundary dates |
+| Single-part change | The change, and that an edit made just before it survives |
+| Delete | The record is gone, and what happens to linked records |
+| Any change | A record that doesn't exist is a 404 |
+
+When records are limited by program or owner, run each function as an
+administrator, the owner, a coworker who can only read, and an unrelated user.
+Check `writable` too.
+
+The shared data service's tests already cover audit rows and rollback.
+
+**Example:** [task.service.test.ts](../../backend/src/features/staff/tasks/common/services/task.service.test.ts)

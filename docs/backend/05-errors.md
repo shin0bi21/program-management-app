@@ -6,13 +6,6 @@ turns it into the response. You never build an error response yourself.
 This guide walks you through choosing the error to throw, naming database
 conflicts, and tracing a failure a user reports.
 
-:::note[Common patterns]
-This guide covers the common patterns: typed errors and constraint messages.
-Your feature may need something outside them. When it does, start from the
-closest pattern here and keep its rules, and check with the team before adding a
-new one.
-:::
-
 ## Step 1: Throw the Right Error
 
 Import errors from `common/errors.ts` and throw them from the service, hook, or
@@ -34,12 +27,11 @@ throw new NotFoundError('Task not found');
 | `TooManyRequestsError` | 429 | The caller hit a rate limit |
 | `InternalServerError` | 500 | Something unexpected happened |
 
-A few rules for choosing (following [Google AIP-193](https://google.aip.dev/193)):
+Users see the message on any 4xx error, so write it in plain language. To keep the
+original error for the logs, attach it:
+`Object.assign(new ConflictError('...'), { cause })`.
 
-- An empty list is a success: return 200 with no items, not 404.
-- Users see 4xx messages, so write them in plain language.
-- To keep the original error for the logs, attach it:
-  `Object.assign(new ConflictError('...'), { cause })`.
+An empty list isn't an error. Return 200 with no items.
 
 ## Step 2: Name Database Conflicts
 
@@ -54,12 +46,9 @@ const TASK_CONSTRAINTS: ConstraintErrors = {
 ```
 
 Pass the map to `transaction()`, and those failures become 409s with your
-message. Word them like this:
-
-| Problem | Message |
-|---|---|
-| Still in use | `{Record} cannot be {deleted\|removed} because {reason}` |
-| Duplicate | `A {record} with this {field} already exists` |
+message. For a record that's still in use, say why: "This program cannot be deleted
+because it has sessions." For a duplicate, name the field: "A school with this name
+already exists."
 
 Anything not in the map is handled automatically:
 
