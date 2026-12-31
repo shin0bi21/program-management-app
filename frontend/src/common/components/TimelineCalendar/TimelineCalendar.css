@@ -243,7 +243,6 @@
 }
 
 .timeline-calendar-portal .item-preview {
-  position: absolute;
   z-index: 1;
   margin: 0;
   overflow: hidden;
@@ -257,7 +256,6 @@
   background: var(--accent-20);
   box-shadow: 0 8px 24px var(--ink-20);
   opacity: 0.82;
-  pointer-events: none;
 }
 
 .timeline-calendar-portal .item-resize-preview .resize-handle {
