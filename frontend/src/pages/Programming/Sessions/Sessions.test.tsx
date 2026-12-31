@@ -197,7 +197,7 @@ describe('Sessions', () => {
  */
 function renderPage() {
   return renderWithQueryClient(
-    <MemoryRouter initialEntries={['/programming/sessions']} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={['/programming/sessions']}>
       <Sessions />
     </MemoryRouter>,
   );

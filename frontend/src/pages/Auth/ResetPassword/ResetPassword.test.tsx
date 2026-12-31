@@ -74,10 +74,7 @@ describe('ResetPassword', () => {
  */
 function renderPage(path = '/reset-password?token=reset-token') {
   return render(
-    <StrictMode><MemoryRouter
-      initialEntries={[path]}
-      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-    >
+    <StrictMode><MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/login" element={<>Login page <Link to="/forgot-password">Forgot password?</Link></>} />
