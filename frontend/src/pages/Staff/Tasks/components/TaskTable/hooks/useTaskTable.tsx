@@ -43,7 +43,7 @@ export default function useTaskTable({
     },
     {
       id: 'title',
-      header: 'Task',
+      header: 'Title',
       accessorFn: task => task.title,
     },
     {

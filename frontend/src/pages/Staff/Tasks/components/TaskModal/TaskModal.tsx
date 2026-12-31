@@ -35,7 +35,7 @@ function TaskForm(props: ModalContentProps<TaskModalProps, SetTaskInput>) {
 
   return (
     <form id={props.formId} ref={props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
-      <FormField id="task-title" label="Task title *" error={form.errors.title?.message}>
+      <FormField id="task-title" label="Title *" error={form.errors.title?.message}>
         <input
           id="task-title"
           {...form.register('title')}
