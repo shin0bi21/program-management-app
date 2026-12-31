@@ -3,7 +3,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { BACKEND_FEATURE_ROOT, featureStructureViolation, isCamelCase, isPascalCase } from '../../architecture/backend.ts';
 import { FRONTEND_PAGES_ROOT } from '../../architecture/frontend.ts';
-import { createWorkspace, toCamelCase, toPosix, type ScaffoldWorkspace } from '../shared/workspace.ts';
+import { createWorkspace, liveReference, toCamelCase, toPosix, type ScaffoldWorkspace } from '../shared/workspace.ts';
 
 /** A backend contract file the new frontend code is typed from. */
 export interface BackendContract {
@@ -27,7 +27,7 @@ export interface ScaffoldContext {
 }
 
 export interface Stub {
-  /** Default export name; names starting with `use` become hooks. */
+  /** Export name; API adapters export it by name and every other file exports it by default. */
   name: string;
   /** One-sentence JSDoc summary. */
   summary: string;
@@ -76,20 +76,17 @@ export function createContext(): ScaffoldContext {
       return { domain, path: repoPath(path) };
     },
     stub(filePath, { name, summary, reference, contract }) {
-      if (!existsSync(join(repoRoot, reference))) {
-        throw new Error(`Scaffold reference ${reference} no longer exists; point the preset at its new location.`);
-      }
-
-      const isHook = name.startsWith('use');
+      const isAdapter = filePath.endsWith('.api.ts');
+      const isComponent = isPascalCase(name);
       const typedFrom = contract ? `, typed from ${contract.path}` : '';
       return workspace.sourceFile(filePath, `
         /**
          * ${summary}
          * Build it like the reference${typedFrom}.
-         * @see ${reference}
-         * @example ${isHook ? `const value = ${name}()` : `<${name} />`}
+         * @see ${liveReference(workspace, reference)}
+         * @example ${isComponent ? `<${name} />` : `${name}()`}
          */
-        export default function ${name}() {
+        export ${isAdapter ? '' : 'default '}function ${name}()${isAdapter ? ': never' : ''} {
           throw new Error('${name} is not built yet.');
         }
       `);
