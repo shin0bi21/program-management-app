@@ -146,7 +146,7 @@ To look up a record's history:
 
 ```sql
 SELECT * FROM audit_log
-WHERE changes @> '[{"table": "schools", "new": {"id": "<id>"}}]';
+WHERE changes::jsonb @> '[{"table": "schools", "new": {"id": "<id>"}}]';
 ```
 
 :::caution[Writes outside the data service fail]
