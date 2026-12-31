@@ -3,7 +3,7 @@ import useTaskTable, { type UseTaskTableOptions } from './hooks/useTaskTable';
 import useTaskTableData from './hooks/useTaskTableData';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type useTaskSelection from '../../hooks/selection/useTaskSelection';
-import type { TaskFilters } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
+import type { Task, TaskFilters } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import type { TaskSortKey } from '../../../../../../../backend/src/features/staff/tasks/table/contracts/taskTable.schemas';
 
 interface TaskTableProps extends UseTaskTableOptions {
@@ -37,8 +37,14 @@ export default function TaskTable({
     columns={columns}
     query={query}
     filtered={hasFilters}
+    getRowTone={getTaskTone}
     selectedKey={selection.selectedTaskId}
     onRowSelect={selection.selectTask}
     state={preferences}
   />;
+}
+
+/** Marks overdue tasks red, as the calendar does. */
+function getTaskTone(task: Task) {
+  return task.schedule === 'overdue' ? 'danger' : undefined;
 }

@@ -166,6 +166,14 @@
   background-color: var(--ink-10);
 }
 
+.table tbody tr.danger {
+  background-color: var(--color-danger-bg);
+}
+
+.table tbody tr.danger:hover {
+  background-color: var(--color-danger-border);
+}
+
 .table tbody tr.selectable {
   cursor: pointer;
 }

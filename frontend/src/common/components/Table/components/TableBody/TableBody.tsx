@@ -13,6 +13,7 @@ interface TableBodyProps<T extends RowData> {
   emptyMessage: string;
   selectedKey?: string | null;
   onRowSelect?: (item: T) => void;
+  getRowTone?: (item: T) => 'danger' | undefined;
 }
 
 /**
@@ -30,6 +31,7 @@ export default function TableBody<T extends RowData>({
   emptyMessage,
   selectedKey,
   onRowSelect,
+  getRowTone,
 }: TableBodyProps<T>) {
   const bodyRef = useRef<HTMLTableSectionElement>(null);
   const tabbableIndex = Math.max(0, rows.findIndex(row => row.id === selectedKey));
@@ -84,6 +86,7 @@ export default function TableBody<T extends RowData>({
         row={row}
         cells={row.getVisibleCells()}
         selected={selectedKey === row.id}
+        tone={getRowTone?.(row.original)}
         tabbable={row.index === tabbableIndex}
         onSelect={onRowSelect}
         onNavigate={navigateRows}

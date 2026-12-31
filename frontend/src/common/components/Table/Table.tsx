@@ -46,6 +46,8 @@ interface TableProps<T extends { id: string }> {
   query: ReturnType<typeof useInfiniteListQuery<T>>;
   /** Search or filters are applied, so an empty list says no records match them. */
   filtered?: boolean;
+  /** Colors a row's background; 'danger' is red. */
+  getRowTone?: (item: T) => 'danger' | undefined;
 
   // Selection
   /** Selected row ID. */
@@ -82,6 +84,7 @@ export default function Table<T extends { id: string }>({
   columns,
   query,
   filtered = false,
+  getRowTone,
   selectedKey,
   onRowSelect,
   state,
@@ -211,6 +214,7 @@ export default function Table<T extends { id: string }>({
             emptyMessage={emptyMessage}
             selectedKey={selectedKey}
             onRowSelect={onRowSelect}
+            getRowTone={getRowTone}
           />
         </table>
         {resize.guide && <div className="table-resize-guide" aria-hidden="true" style={resize.guide} />}
