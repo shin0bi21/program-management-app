@@ -37,9 +37,8 @@ describe('SessionTable', () => {
 
     expect(await screen.findByText('Communication')).toBeInTheDocument();
     expect(getSessionTableData).toHaveBeenCalledExactlyOnceWith(
-      filters,
+      { ...filters, sort: 'date', direction: 'desc' },
       { signal: expect.any(AbortSignal) },
-      { key: 'date', direction: 'desc', cursor: null },
     );
   });
 

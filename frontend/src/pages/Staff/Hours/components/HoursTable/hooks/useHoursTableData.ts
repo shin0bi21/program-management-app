@@ -17,17 +17,16 @@ export default function useHoursTableData(
   sorting: TableSortState<HoursSortKey>,
   enabled = true,
 ) {
-  const [{ id: key, desc }] = sorting;
+  const [{ id: sort, desc }] = sorting;
   const direction = desc ? 'desc' : 'asc';
 
   return useInfiniteListQuery<Hours>({
     enabled,
-    ordering: { direction, getValue: entry => getHoursSortValue(entry, key) },
+    ordering: { direction, getValue: entry => getHoursSortValue(entry, sort) },
     queryKey: [...queryKey, filters, sorting],
     queryFn: ({ signal, pageParam }) => getHoursTableData(
-      filters,
+      { ...filters, sort, direction, cursor: pageParam ?? undefined },
       { signal },
-      { key, direction, cursor: pageParam },
     ),
     errorMessage: 'Could not load hours',
   });

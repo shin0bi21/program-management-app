@@ -37,9 +37,8 @@ describe('HoursTable', () => {
 
     expect(await screen.findByText('Team meeting')).toBeInTheDocument();
     expect(getHoursTableData).toHaveBeenCalledExactlyOnceWith(
-      filters,
+      { ...filters, sort: 'date', direction: 'desc' },
       { signal: expect.any(AbortSignal) },
-      { key: 'date', direction: 'desc', cursor: null },
     );
   });
 

@@ -64,9 +64,8 @@ describe('Users', () => {
     renderPage();
 
     await waitFor(() => expect(getUserTableData).toHaveBeenLastCalledWith(
-      { statuses: ['invited'], roles: [], search: 'Jamie' },
+      { statuses: ['invited'], roles: [], search: 'Jamie', sort: 'name', direction: 'asc' },
       { signal: expect.any(AbortSignal) },
-      { key: 'name', direction: 'asc', cursor: null },
     ));
   });
 

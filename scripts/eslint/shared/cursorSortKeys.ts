@@ -4,17 +4,16 @@ import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
 const SORT_KEY_SCHEMA = /^[a-z]\w*SortKeySchema$/;
 
 /**
- * Reports cursor-list sort keys not taken from the contract's <domain>SortKeySchema, so the route,
- * table preferences (which also supply Table's sortable headers), and request types share one key list.
+ * Reports cursor-list sort keys not taken from the contract's <domain>SortKeySchema, so the route
+ * and table preferences (which also supply Table's sortable headers) share one key list.
  */
-export const cursorSortKeys: TSESLint.RuleModule<'contractSortKeys' | 'untypedSort', []> = {
+export const cursorSortKeys: TSESLint.RuleModule<'contractSortKeys', []> = {
   meta: {
     type: 'problem',
     docs: { description: 'Take cursor-list sort keys from the contract <domain>SortKeySchema.' },
     schema: [],
     messages: {
       contractSortKeys: 'Cursor-list sort keys come from the contract: pass <domain>SortKeySchema.options.',
-      untypedSort: 'Type cursor-list sorting with the contract key: {{typeName}}<<Domain>SortKey>.',
     },
   },
   defaultOptions: [],
@@ -30,14 +29,6 @@ export const cursorSortKeys: TSESLint.RuleModule<'contractSortKeys' | 'untypedSo
     const check = (node: TSESTree.Node | null | undefined, reportNode: TSESTree.Node) => {
       if (!isSortKeyOptions(node)) context.report({ node: reportNode, messageId: 'contractSortKeys' });
     };
-    const reportUntypedSort = (node: TSESTree.TSTypeReference) => {
-      if (node.typeName.type !== 'Identifier') return;
-      context.report({
-        node,
-        messageId: 'untypedSort',
-        data: { typeName: node.typeName.name },
-      });
-    };
 
     return {
       'CallExpression[callee.name="cursorListFields"]'(node: TSESTree.CallExpression) {
@@ -48,8 +39,6 @@ export const cursorSortKeys: TSESLint.RuleModule<'contractSortKeys' | 'untypedSo
       ) {
         check(node.value, node.value);
       },
-      'TSTypeReference[typeName.name="CursorRequest"]:not([typeArguments])': reportUntypedSort,
-      'TSTypeReference[typeName.name="ListSort"]:not([typeArguments])': reportUntypedSort,
     };
   },
 };

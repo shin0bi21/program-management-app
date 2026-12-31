@@ -1,29 +1,23 @@
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
-import type { CursorRequest } from '../../../../../../query/types';
 import type { CursorPage } from '../../../../../../../../backend/src/common/contracts/validation/queryParams';
-import type { Account, AccountFilters } from '../../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
-import type { AccountSortKey } from '../../../../../../../../backend/src/features/admin/accounts/table/contracts/accountTable.schemas';
+import type { Account } from '../../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
+import type { AccountTableQuery } from '../../../../../../../../backend/src/features/admin/accounts/table/contracts/accountTable.schemas';
 
 /**
  * Loads one filtered account page in the requested table order.
- * @param filters - Applied account search, role, and status selections.
+ * @param query - Applied filters, sort, direction, and optional continuation cursor.
  * @param opts - Request cancellation options.
- * @param pagination - Required sort, direction, and optional continuation cursor.
- * @example getUserTableData(filters, { signal }, { key: 'name', direction: 'asc' }) // { rows, nextCursor }
+ * @example getUserTableData({ ...filters, sort: 'name', direction: 'asc' }, { signal }) // { rows, nextCursor }
  */
 export function getUserTableData(
-  filters: AccountFilters,
-  opts: RequestOptions | undefined,
-  pagination: CursorRequest<AccountSortKey>,
+  query: AccountTableQuery,
+  opts?: RequestOptions,
 ): Promise<CursorPage<Account>> {
-  const params = new URLSearchParams();
-  if (filters.search.trim()) params.set('search', filters.search.trim());
-  if (filters.roles.length) params.set('roles', filters.roles.join(','));
-  if (filters.statuses.length) params.set('statuses', filters.statuses.join(','));
-
-  params.set('sort', pagination.key);
-  params.set('direction', pagination.direction);
-  if (pagination.cursor) params.set('cursor', pagination.cursor);
+  const params = new URLSearchParams({ sort: query.sort, direction: query.direction });
+  if (query.cursor) params.set('cursor', query.cursor);
+  if (query.search.trim()) params.set('search', query.search.trim());
+  if (query.roles.length) params.set('roles', query.roles.join(','));
+  if (query.statuses.length) params.set('statuses', query.statuses.join(','));
 
   return apiClient.get<CursorPage<Account>>(`/accounts?${params}`, opts);
 }
