@@ -60,7 +60,6 @@ export const setAccountSchema = {
   response: { 200: accountSchema, 201: accountSchema },
 };
 
-export type AccountRole = z.infer<typeof accountRoleSchema>;
 export type AccountStatus = z.infer<typeof accountStatusSchema>;
 export type Account = z.infer<typeof accountSchema>;
 export type AccountFilters = z.infer<typeof accountFiltersSchema>;
