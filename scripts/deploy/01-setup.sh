@@ -79,7 +79,7 @@ load_environment() {
   mkdir -p "$STATE_DIR"
 }
 
-# Preserve exit status, attempt armed database rollback, and remove temporary snapshots.
+# Preserve exit status, attempt armed database rollback, and report the snapshot a failed deploy keeps.
 # Example: cleanup # invoked by the deployment EXIT trap
 cleanup() {
   local exit_code=$?
@@ -88,8 +88,11 @@ cleanup() {
   if [ "$ROLLBACK_NEEDED" = true ] && [ -s "$SNAPSHOT" ]; then
     restore_database
   fi
+  if [ "$exit_code" -ne 0 ] && [ -s "$SNAPSHOT" ]; then
+    echo "Database snapshot kept at $SNAPSHOT" >&2
+  fi
 
   # Keep the flock target inode intact so the OS releases the lock on process exit.
-  rm -f "$SNAPSHOT" "$SNAPSHOT_TMP"
+  rm -f "$SNAPSHOT_TMP"
   exit "$exit_code"
 }
