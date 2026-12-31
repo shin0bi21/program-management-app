@@ -1,9 +1,9 @@
-import { Link, Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router';
 import SignInForm from '../../../auth/components/SignInForm/SignInForm';
 import { useAuth } from '../../../auth/session';
 import { getLastAuthPath } from '../../../auth/storage';
 import AuthLayout from '../../../common/components/AuthLayout/AuthLayout';
-import RouteLoading from '../../../common/components/RouteLoading/RouteLoading';
+import LoadingSpinner from '../../../common/components/LoadingSpinner/LoadingSpinner';
 
 /**
  * Presents sign-in inside the auth page layout; signing in redirects to the user's last page.
@@ -12,7 +12,7 @@ import RouteLoading from '../../../common/components/RouteLoading/RouteLoading';
 export default function Login() {
   const { user, loading } = useAuth();
 
-  if (loading) return <RouteLoading />;
+  if (loading) return <LoadingSpinner label="Loading page…" />;
 
   if (user) {
     return <Navigate to={getLastAuthPath(user.id)} replace />;
