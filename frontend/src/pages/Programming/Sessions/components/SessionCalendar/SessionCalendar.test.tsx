@@ -102,11 +102,15 @@ describe('SessionCalendar', () => {
     expect(selection.selectSession).toHaveBeenCalledWith(session);
   });
 
-  it('starts a new session for the clicked program and day, or in the selected program', () => {
+  it('starts a new session for the clicked program and day', () => {
     renderCalendar();
 
     act(() => calendarState.props!.onCellActivate!({ row: programs[1], period }));
     expect(sessionModal.props!.context).toEqual({ programId: 'program-2', date: period.key });
+  });
+
+  it('starts a new session in the selected program from the toolbar', () => {
+    renderCalendar();
 
     fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
     expect(sessionModal.props!.context).toEqual({ programId: 'program-1' });

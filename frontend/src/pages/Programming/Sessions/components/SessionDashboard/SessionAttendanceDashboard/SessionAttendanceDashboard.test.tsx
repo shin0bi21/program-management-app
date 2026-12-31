@@ -97,7 +97,3 @@ describe('SessionAttendanceDashboard', () => {
     expect(getSessionRoster).toHaveBeenCalledOnce();
   });
 });
-    fireEvent.click(screen.getByRole('button', { name: 'Manage attendance' }));
-    expect(onManage).toHaveBeenCalledWith(session, roster);
-  });
-});
