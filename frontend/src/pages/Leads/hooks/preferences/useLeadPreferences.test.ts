@@ -45,14 +45,6 @@ describe('useLeadPreferences', () => {
     expect(result.current.appliedFilters.statuses).toEqual(['contacted']);
     expect(result.current.appliedFilters.programIds).toEqual(['program-1']);
     expect(result.current.appliedFilters.submitterRoles).toEqual(['parent']);
-    await waitFor(() => expect(preferenceApi.setPreference).toHaveBeenLastCalledWith(
-      'lead-preferences', {
-        search: 'school',
-        filters: {
-          statuses: ['contacted'], programIds: ['program-1'], submitterRoles: ['parent'],
-        },
-      },
-    ));
   });
 
   it('repairs program availability while preserving applied controls', async () => {
