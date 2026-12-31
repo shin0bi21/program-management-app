@@ -5,7 +5,6 @@ import Button from '../../common/components/Button/Button';
 import MessageOverlay, { type MessageValue } from '../../common/components/MessageOverlay/MessageOverlay';
 import useProfileNotes from './components/ProfileNotes/useProfileNotes';
 import ContactDashboard from '../../common/features/ContactDashboard/ContactDashboard';
-import YouthAttendanceDashboard from './components/YouthDashboard/YouthAttendanceDashboard/YouthAttendanceDashboard';
 import YouthNotesDashboard from './components/YouthDashboard/YouthNotesDashboard/YouthNotesDashboard';
 import YouthTable from './components/YouthTable/YouthTable';
 import { useYouthActions } from './hooks/actions/useYouthActions';
@@ -14,8 +13,7 @@ import useYouthPreferences from './hooks/preferences/useYouthPreferences';
 import useYouthReferenceData from './hooks/data/useYouthReferenceData';
 import { getErrorMessage } from '../../http/errors';
 
-const YOUTH_QUERY_KEY = ['youth'] as const;
-const YOUTH_TABLE_QUERY_KEY = [...YOUTH_QUERY_KEY, 'table'] as const;
+const YOUTH_TABLE_QUERY_KEY = ['youth', 'table'] as const;
 
 /**
  * Coordinates saved Youth selection, collection preferences, and profile workflows.
@@ -25,9 +23,6 @@ export default function Youth() {
   // Permissions and services.
   const { permissions } = useAuth();
   const canWrite = permissions.includes('write:youth_profiles');
-  const canReadAttendance = permissions.includes('read:attendance');
-  const canManageAttendance = permissions.includes('write:attendance');
-  const canManageSessionNotes = permissions.includes('write:sessions');
 
   // Reference data and preferences.
   const { programData, cycleData, schoolData } = useYouthReferenceData();
@@ -35,18 +30,16 @@ export default function Youth() {
 
   // Selection and selection-dependent workflow synchronization.
   const selection = useYouthSelection();
-  const { selectedProfile, selectedProfileId } = selection;
+  const { selectedProfile } = selection;
 
   // Page actions.
   const actions = useYouthActions({
-    youthQueryKey: YOUTH_QUERY_KEY,
     youthTableQueryKey: YOUTH_TABLE_QUERY_KEY,
     onYouthSynced: selection.updateSelectedProfile,
   });
 
-  // Profile-note actions.
-  const profileNotes = useProfileNotes(selectedProfileId);
-  const openProfileNoteEditor = profileNotes.openEditor;
+  // Row action: adds a note for any youth without selecting them.
+  const { openEditor: openProfileNoteEditor } = useProfileNotes(selection.selectedProfileId);
   const addProfileNote = useCallback((youthId: string) => {
     openProfileNoteEditor('new', youthId);
   }, [openProfileNoteEditor]);
@@ -67,6 +60,7 @@ export default function Youth() {
           phoneNumber: selectedProfile.contacts[0].phoneNumber,
           relationship: selectedProfile.contacts[0].type,
         } : null}
+        recordName="youth"
         selected={selectedProfile !== null}
         action={canWrite ? <Button
           size="sm"
@@ -76,21 +70,9 @@ export default function Youth() {
           onClick={() => { if (selectedProfile) actions.editContact(selectedProfile); }}
         >Manage</Button> : undefined}
       />
-      {canReadAttendance && <YouthAttendanceDashboard
-        queryKey={YOUTH_QUERY_KEY}
-        youthId={selectedProfileId}
-        canManageAttendance={canManageAttendance}
-        canManageSessionNotes={canManageSessionNotes}
-        youth={selectedProfile}
-        onSave={actions.saveAttendance}
-      />}
       <YouthNotesDashboard
-        youthId={selectedProfileId}
-        canManageProfileNotes={canWrite}
-        onSelectProfileNote={profileNotes.openDetails}
-        onAddProfileNote={() => profileNotes.openEditor('new')}
-        onEditProfileNote={profileNotes.openEditor}
-        onDeleteProfileNote={profileNotes.requestDelete}
+        youth={selectedProfile}
+        canWrite={canWrite}
       />
     </>
   );

@@ -21,6 +21,20 @@ describe('HoursCycleDashboard', () => {
     vi.mocked(getHoursCycleSummaryData).mockResolvedValue(cycleSummary);
   });
 
+  it('asks for a staff member before loading the current cycle', async () => {
+    const { rerender } = renderWithQueryClient(<HoursCycleDashboard
+      {...baseProps}
+      staff={null}
+    />);
+    expect(screen.getByText('Select a staff member to view their cycle hours.')).toBeInTheDocument();
+    expect(getHoursCycleSummaryData).not.toHaveBeenCalled();
+
+    rerender(<HoursCycleDashboard {...baseProps} />);
+
+    await screen.findByText('9.00');
+    expect(getHoursCycleSummaryData).toHaveBeenCalledWith('staff-1', 'cycle-1', { signal: expect.any(AbortSignal) });
+  });
+
   it('shows loading instead of the empty-cycle message while reference lookups load', () => {
     renderWithQueryClient(<HoursCycleDashboard
       {...baseProps}
@@ -29,23 +43,31 @@ describe('HoursCycleDashboard', () => {
       ready={false}
     />);
 
-    expect(screen.getByRole('status', { name: 'Loading dashboard data…' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Loading cycle hours…' })).toBeInTheDocument();
     expect(screen.queryByText('No current cycle is available.')).not.toBeInTheDocument();
     expect(screen.queryByText('Select a staff member to view their cycle hours.')).not.toBeInTheDocument();
     expect(getHoursCycleSummaryData).not.toHaveBeenCalled();
   });
 
-  it('waits for shared staff context before requesting the current cycle summary', async () => {
-    const { rerender } = renderWithQueryClient(<HoursCycleDashboard
+  it('keeps failed cycle requests distinct from empty results and retries', async () => {
+    vi.mocked(getHoursCycleSummaryData).mockRejectedValue(new Error('Cycle offline'));
+    renderWithQueryClient(<HoursCycleDashboard {...baseProps} />);
+    await screen.findByText('Cycle hours unavailable');
+    vi.mocked(getHoursCycleSummaryData).mockResolvedValue(cycleSummary);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByText('9.00')).toBeInTheDocument();
+  });
+
+  it('does not substitute a historical or upcoming cycle when none is active', () => {
+    renderWithQueryClient(<HoursCycleDashboard
       {...baseProps}
-      staff={null}
+      cycles={[{ ...cycle, status: 'completed' }, { ...cycle, id: 'next-cycle', status: 'upcoming' }]}
     />);
+
+    expect(screen.getByText('No current cycle is available.')).toBeInTheDocument();
     expect(getHoursCycleSummaryData).not.toHaveBeenCalled();
-
-    rerender(<HoursCycleDashboard {...baseProps} />);
-
-    await screen.findByText('9.00');
-    expect(getHoursCycleSummaryData).toHaveBeenCalledWith('staff-1', 'cycle-1', { signal: expect.any(AbortSignal) });
   });
 
   it('uses the current cycle even when a completed cycle appears first', async () => {
@@ -70,26 +92,5 @@ describe('HoursCycleDashboard', () => {
 
     expect(await screen.findByText('6.00')).toBeInTheDocument();
     expect(getHoursCycleSummaryData).toHaveBeenLastCalledWith('staff-1', 'cycle-2', { signal: expect.any(AbortSignal) });
-  });
-
-  it('does not substitute a historical or upcoming cycle when none is active', () => {
-    renderWithQueryClient(<HoursCycleDashboard
-      {...baseProps}
-      cycles={[{ ...cycle, status: 'completed' }, { ...cycle, id: 'next-cycle', status: 'upcoming' }]}
-    />);
-
-    expect(screen.getByText('No current cycle is available.')).toBeInTheDocument();
-    expect(getHoursCycleSummaryData).not.toHaveBeenCalled();
-  });
-
-  it('keeps failed cycle requests distinct from empty results and retries', async () => {
-    vi.mocked(getHoursCycleSummaryData).mockRejectedValue(new Error('Cycle offline'));
-    renderWithQueryClient(<HoursCycleDashboard {...baseProps} />);
-    await screen.findByText('Cycle hours unavailable');
-    vi.mocked(getHoursCycleSummaryData).mockResolvedValue(cycleSummary);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-
-    expect(await screen.findByText('9.00')).toBeInTheDocument();
   });
 });

@@ -36,7 +36,7 @@ function SessionNoteForm(props: ModalContentProps<SessionNoteModalProps, SetSess
     onCategoryChange={form.selectCategory}
     onSubmit={form.handleSubmit(props.onSave)}
   >
-    {!props.data.hideYouthSelection && <SessionYouthChecklist
+    <SessionYouthChecklist
       enrollmentRequired={props.data.session.enrollmentRequired}
       roster={form.roster}
       savedYouth={note?.youth}
@@ -44,6 +44,6 @@ function SessionNoteForm(props: ModalContentProps<SessionNoteModalProps, SetSess
       loading={form.rosterLoading}
       error={form.rosterError}
       onChange={form.selectYouthIds}
-    />}
+    />
   </NoteForm>;
 }

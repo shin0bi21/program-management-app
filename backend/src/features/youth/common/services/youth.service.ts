@@ -15,7 +15,7 @@ const YOUTH_NOT_FOUND = 'Youth profile not found';
  * Builds youth profiles for table lists, direct reads, and save responses.
  * @param appliedFilters - Additional SQL conditions using the youth, profile, or school aliases.
  * @param query - Database connection to use; pass trx to read inside an existing transaction.
- * @returns An unexecuted query for matching profiles, including the active program and contacts.
+ * @returns An unexecuted query for matching profiles, including their account, addresses and contacts.
  * @example getYouthRows(sql`youth.id = ${youthId}`) // query for one youth
  */
 export function getYouthRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) {
@@ -38,23 +38,6 @@ export function getYouthRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) 
           'status', credentials.status
         )
       END AS account,
-      (
-        SELECT json_build_object(
-          'programId', program.id,
-          'program', program.title
-        )
-        FROM programs program
-        WHERE program.enrollment_required = TRUE
-          AND EXISTS (
-            SELECT 1
-            FROM program_enrollments enrollment
-            INNER JOIN program_cycles cycle ON cycle.id = enrollment.cycle_id
-            WHERE enrollment.program_id = program.id AND enrollment.youth_id = youth.id
-              AND enrollment.enrolled_on <= CURRENT_DATE
-              AND (enrollment.withdrawn_on IS NULL OR enrollment.withdrawn_on > CURRENT_DATE)
-              AND CURRENT_DATE BETWEEN cycle.starts_on AND cycle.ends_on
-          )
-      ) AS active_program,
       (
         SELECT json_agg(
           json_build_object(

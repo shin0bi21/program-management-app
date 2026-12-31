@@ -30,10 +30,11 @@ export default function useProgramsActions({
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
 
-  // Cycle rows, enrollments and attendance shown on this page; other pages reload when opened.
+  // Cycle rows, enrollments, overview and attendance report shown on this page; other pages reload when opened.
   const refreshProgramCycles = useCallback(() => Promise.all([
     queryClient.invalidateQueries({ queryKey: PROGRAM_CYCLE_ASSIGNMENTS_QUERY_KEY }),
     queryClient.invalidateQueries({ queryKey: ['programs', 'enrollments'] }),
+    queryClient.invalidateQueries({ queryKey: ['programs', 'overview'] }),
     queryClient.invalidateQueries({ queryKey: ['programs', 'cycle-attendance'] }),
   ]), [queryClient]);
 

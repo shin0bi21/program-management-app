@@ -26,14 +26,13 @@ describe('SessionNoteRow', () => {
       onView={onView}
       onEdit={onEdit}
       onDelete={onDelete}
-      deleteActionLabel="Unlink session note"
     />);
 
     expect(screen.getByText('Achievement')).toBeInTheDocument();
     expect(screen.queryByText(note.details)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'View session note' }));
     fireEvent.click(screen.getByRole('button', { name: 'Edit session note' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Unlink session note' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete session note' }));
 
     expect(onView).toHaveBeenCalledWith(note);
     expect(onEdit).toHaveBeenCalledWith(note);

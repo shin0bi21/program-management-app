@@ -36,7 +36,7 @@ describe('useProfileNotes', () => {
     vi.mocked(deleteYouthProfileNote).mockResolvedValue(undefined);
   });
 
-  it('creates a note for a row-supplied youth and adds it first', async () => {
+  it('creates a note for a row-supplied youth and reloads their notes', async () => {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(profileNotesQueryKey('youth-2'), [note]);
     const { result } = renderHook(() => useProfileNotes('youth-1'), {
@@ -49,10 +49,10 @@ describe('useProfileNotes', () => {
     await act(() => (openModal.mock.lastCall?.[1] as ProfileNoteModalProps).onSave({ category: 'general', details: 'Allergy plan' }));
 
     expect(setYouthProfileNote).toHaveBeenCalledWith('youth-2', { category: 'general', details: 'Allergy plan' }, undefined);
-    expect(queryClient.getQueryData(profileNotesQueryKey('youth-2'))).toEqual([createdNote, note]);
+    expect(queryClient.getQueryState(profileNotesQueryKey('youth-2'))?.isInvalidated).toBe(true);
   });
 
-  it('replaces the saved note in the dashboard cache after an edit', async () => {
+  it('saves an edited note and reloads the notes', async () => {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(profileNotesQueryKey('youth-1'), [note]);
     const { result } = renderHook(() => useProfileNotes('youth-1'), {
@@ -65,10 +65,10 @@ describe('useProfileNotes', () => {
     await act(() => (openModal.mock.lastCall?.[1] as ProfileNoteModalProps).onSave({ category: 'health', details: 'Updated allergy plan' }));
 
     expect(setYouthProfileNote).toHaveBeenCalledWith('youth-1', { category: 'health', details: 'Updated allergy plan' }, 'note-1');
-    expect(queryClient.getQueryData(profileNotesQueryKey('youth-1'))).toEqual([savedNote]);
+    expect(queryClient.getQueryState(profileNotesQueryKey('youth-1'))?.isInvalidated).toBe(true);
   });
 
-  it('deletes the selected note and removes it from the cache', async () => {
+  it('deletes the selected note and reloads the notes', async () => {
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(profileNotesQueryKey('youth-1'), [note]);
     const { result } = renderHook(() => useProfileNotes('youth-1'), {
@@ -80,6 +80,6 @@ describe('useProfileNotes', () => {
     await act(async () => (openModal.mock.lastCall?.[1] as ComponentProps<typeof ConfirmModal>).onConfirm());
 
     expect(deleteYouthProfileNote).toHaveBeenCalledWith('youth-1', 'note-1');
-    expect(queryClient.getQueryData(profileNotesQueryKey('youth-1'))).toEqual([]);
+    expect(queryClient.getQueryState(profileNotesQueryKey('youth-1'))?.isInvalidated).toBe(true);
   });
 });

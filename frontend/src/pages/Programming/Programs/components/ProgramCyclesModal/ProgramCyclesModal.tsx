@@ -29,7 +29,7 @@ export default function ProgramCyclesModal(data: ProgramCyclesModalProps) {
 
 /** Loads the assigned rows and selectable cycles for an open editor. */
 function ProgramCyclesContent({ data, formId, formRef, onSave }: ModalContentProps<ProgramCyclesModalProps, CycleSelection>) {
-  const assignments = useProgramCycleAssignments(undefined, true);
+  const assignments = useProgramCycleAssignments();
   const cycles = useCycleReferences();
 
   if (!assignments.ready) {

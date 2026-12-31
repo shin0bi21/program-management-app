@@ -150,7 +150,7 @@ describe('Session saves', () => {
     expect(await sql`SELECT youth_id FROM session_attachment_has_youth WHERE attachment_id = ${created.json().id}`).toEqual([]);
   });
 
-  it('creates a note, updates its content and youth links, unlinks a youth, and deletes it', async () => {
+  it('creates a note, updates its content, links and unlinks a youth, and deletes it', async () => {
     await createSession();
     const rejected = await app.inject({ method: 'POST', url: `/api/sessions/${sessionId}/notes`, cookies: { session: adminToken }, payload: { category: 'general', details: 'Before attendance', youthIds: [youthId] } });
     expect(rejected.statusCode).toBe(409);
@@ -168,9 +168,8 @@ describe('Session saves', () => {
       youth: [expect.objectContaining({ youthId })],
     }));
 
-    const unlinked = await app.inject({ method: 'DELETE', url: `/api/sessions/${sessionId}/notes/${created.json().id}/youth/${youthId}`, cookies: { session: adminToken } });
-    expect(unlinked.statusCode).toBe(204);
-    expect(unlinked.body).toBe('');
+    const unlinked = await app.inject({ method: 'PUT', url: `/api/sessions/${sessionId}/notes/${created.json().id}`, cookies: { session: adminToken }, payload: { category: 'achievement', details: 'Updated note', youthIds: [] } });
+    expect(unlinked.statusCode).toBe(200);
     const listed = await app.inject({ method: 'GET', url: `/api/sessions/${sessionId}/notes`, cookies: { session: adminToken } });
     expect(listed.json()).toEqual([expect.objectContaining({ id: created.json().id, youth: [] })]);
 

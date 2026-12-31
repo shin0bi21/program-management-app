@@ -18,7 +18,7 @@ import ProfileNoteDetailsModal from './ProfileNoteDetailsModal/ProfileNoteDetail
 export const profileNotesQueryKey = (youthId: string | null) => ['youth-profile-notes', youthId] as const;
 
 /**
- * Opens profile-note dialogs and reconciles saved notes for their youth.
+ * Opens profile-note dialogs and reloads that youth's notes after a save or delete.
  * @param selectedYouthId - Current selection. A row can supply a different youth ID when adding.
  * @example useProfileNotes(selectedYouthId).openEditor('new', row.id)
  */
@@ -30,15 +30,8 @@ export default function useProfileNotes(selectedYouthId: string | null) {
   const editorProps = useCallback((youthId: string, note?: YouthProfileNote): ProfileNoteModalProps => ({
     note,
     onSave: async (input: SetYouthProfileNoteInput) => {
-      const saved = await setYouthProfileNote(youthId, input, note?.id);
-
-      queryClient.setQueryData<YouthProfileNote[]>(profileNotesQueryKey(youthId), current => {
-        const notes = current ?? [];
-        if (notes.some(item => item.id === saved.id)) {
-          return notes.map(item => (item.id === saved.id ? saved : item));
-        }
-        return [saved, ...notes];
-      });
+      await setYouthProfileNote(youthId, input, note?.id);
+      await queryClient.invalidateQueries({ queryKey: profileNotesQueryKey(youthId) });
     },
   }), [queryClient]);
 
@@ -49,7 +42,7 @@ export default function useProfileNotes(selectedYouthId: string | null) {
     openModal(ProfileNoteModal, editorProps(youthId, note === 'new' ? undefined : note));
   }, [editorProps, openModal, selectedYouthId]);
 
-  /** Confirms deletion from the dashboard row and removes the saved note from the cache. */
+  /** Confirms deletion from the dashboard row and reloads the youth's notes. */
   const requestDelete = (note: YouthProfileNote) => {
     openModal(ConfirmModal, {
       title: 'Delete Profile Note',
@@ -57,9 +50,7 @@ export default function useProfileNotes(selectedYouthId: string | null) {
       action: 'delete',
       onConfirm: async () => {
         await deleteYouthProfileNote(note.youthId, note.id);
-        queryClient.setQueryData<YouthProfileNote[]>(profileNotesQueryKey(note.youthId), current =>
-          current?.filter(candidate => candidate.id !== note.id) ?? [],
-        );
+        await queryClient.invalidateQueries({ queryKey: profileNotesQueryKey(note.youthId) });
       },
     });
   };

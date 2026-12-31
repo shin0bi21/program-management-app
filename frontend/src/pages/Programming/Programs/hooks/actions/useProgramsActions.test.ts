@@ -70,7 +70,7 @@ describe('useProgramsActions', () => {
     expect(readTable(client, tableKey)).toEqual({ rows: [saved], reloading: false });
   });
 
-  it('replaces assigned cycles for the open program and reloads its cycles, enrollments and attendance', async () => {
+  it('replaces assigned cycles for the open program and reloads its cycles, enrollments, overview and attendance', async () => {
     const client = createTestQueryClient();
     const invalidate = vi.spyOn(client, 'invalidateQueries');
     vi.mocked(setProgramCycles).mockResolvedValue(undefined);
@@ -82,7 +82,8 @@ describe('useProgramsActions', () => {
 
     expect(setProgramCycles).toHaveBeenCalledWith(program.id, ['cycle-2']);
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toEqual([
-      ['programs', 'cycle-assignments'], ['programs', 'enrollments'], ['programs', 'cycle-attendance'],
+      ['programs', 'cycle-assignments'], ['programs', 'enrollments'],
+      ['programs', 'overview'], ['programs', 'cycle-attendance'],
     ]);
   });
 });
