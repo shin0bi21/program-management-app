@@ -2,6 +2,15 @@
 
 A full-stack program management platform.
 
+## Tech Stack
+
+| Area | Built with |
+|---|---|
+| Frontend | React, TypeScript, TanStack Query, TanStack Table, React Hook Form |
+| Backend | Node.js, Fastify, TypeScript, Zod |
+| Database | PostgreSQL |
+| Local development | Docker Compose |
+
 ## Documentation
 
 | Guide | Description |
