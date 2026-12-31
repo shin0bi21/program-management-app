@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { createElement, StrictMode } from 'react';
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useToday } from './useToday';
 
@@ -41,7 +41,7 @@ describe('useToday', () => {
 
   it('cleans up its timer and resume listeners, including StrictMode replay', () => {
     const { unmount } = renderHook(() => useToday(), {
-      wrapper: ({ children }) => createElement(StrictMode, null, children),
+      wrapper: StrictMode,
     });
     expect(vi.getTimerCount()).toBe(1);
 

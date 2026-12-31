@@ -1,7 +1,9 @@
 # 1. Build the Page
 
-The page is where a feature comes together. It loads what its parts share, then
-hands each part what it needs.
+A page brings a feature's components together, such as its dashboards, table, and
+calendar. It loads what they share, then hands each one what it needs.
+
+Each page requires a read permission, such as `read:hours`, to open.
 
 ## Scaffold
 

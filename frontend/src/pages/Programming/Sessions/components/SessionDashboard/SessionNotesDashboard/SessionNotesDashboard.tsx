@@ -1,23 +1,17 @@
 import type { SetSessionNoteInput, SessionNote } from '../../../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
 import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import { useState } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
-import Button from '../../../../../../common/components/Button/Button';
 import ConfirmModal from '../../../../../../common/components/ConfirmModal/ConfirmModal';
 import Dashboard from '../../../../../../common/components/Dashboard/Dashboard';
 import Modal, { type ModalContentProps } from '../../../../../../common/components/Modal/Modal';
 import useOpenModal from '../../../../../../common/components/Modal/hooks/useOpenModal';
-import SessionNoteDetails from '../../SessionNotes/SessionNoteDetails/SessionNoteDetails';
+import NoteList from '../../../../../../common/features/Notes/NoteList/NoteList';
 import SessionNoteModal from '../../SessionNotes/SessionNoteModal/SessionNoteModal';
-import SessionNoteRow from '../../SessionNotes/SessionNoteRow/SessionNoteRow';
 import {
   deleteSessionNote,
   getSessionNotes,
   setSessionNote,
 } from '../../../api/sessions.api';
 import useSessionDashboardItems from '../hooks/useSessionDashboardItems';
-import './SessionNotesDashboard.css';
 
 interface SessionNotesDashboardProps {
   queryKey: readonly unknown[];
@@ -26,7 +20,7 @@ interface SessionNotesDashboardProps {
 }
 
 /**
- * Loads notes for the selected session and coordinates add, edit, viewer, and delete dialogs.
+ * Counts the selected session's notes, adds one, and opens the full list.
  * @param props - Query prefix, selected session, and write permission.
  * @example <SessionNotesDashboard queryKey={['sessions']} session={session} canWrite />
  */
@@ -36,21 +30,50 @@ export default function SessionNotesDashboard({
   canWrite,
 }: SessionNotesDashboardProps) {
   const openModal = useOpenModal(session?.id);
-  const { query, save, remove } = useSessionDashboardItems({
-    queryKey,
-    resourceKey: 'notes',
-    session,
-    load: getSessionNotes,
-    saveItem: (sessionId, data: SetSessionNoteInput, note) => setSessionNote(sessionId, data, note?.id),
-    deleteItem: deleteSessionNote,
-  });
+  const { query, save } = useSessionNotes(queryKey, session);
+  const count = query.data?.length;
 
-  /** Opens an editor for the current session and optional existing note. */
-  const openEditor = (note?: SessionNote) => {
-    if (!session) return;
+  let emptyMessage: string | undefined;
+  if (!session) emptyMessage = 'Select a session to view notes.';
+  else if (!count) emptyMessage = 'No notes.';
 
-    openModal(SessionNoteModal, { session, note, onSave: input => save(input, note) });
-  };
+  return <Dashboard
+    title="Notes"
+    loading={query.isLoading}
+    loadingLabel="Loading notes…"
+    error={{ message: 'Session notes unavailable', cause: query.error, retry: query.refetch }}
+    emptyMessage={emptyMessage}
+    details={[{ label: 'Notes', value: count }]}
+    actions={[
+      {
+        label: 'View',
+        ariaLabel: 'View notes',
+        disabled: !count,
+        onClick: () => { if (session) openModal(SessionNotesModal, { queryKey, session, canWrite }); },
+      },
+      canWrite && {
+        label: '+ Add',
+        ariaLabel: 'Add notes',
+        disabled: !session,
+        onClick: () => { if (session) openModal(SessionNoteModal, { session, onSave: input => save(input) }); },
+      },
+    ]}
+  />;
+}
+
+interface SessionNotesModalProps extends SessionNotesDashboardProps {
+  session: Session;
+}
+
+/** Opens the session's full list of notes. */
+function SessionNotesModal(data: SessionNotesModalProps) {
+  return <Modal data={data} title="Session Notes" content={SessionNoteList} />;
+}
+
+/** Lists the session's current notes, so it updates after a save or delete. */
+function SessionNoteList({ data: { queryKey, session, canWrite } }: ModalContentProps<SessionNotesModalProps, never>) {
+  const openModal = useOpenModal();
+  const { query, save, remove } = useSessionNotes(queryKey, session);
 
   /** Confirms deletion of the selected note. */
   const requestDelete = (note: SessionNote) => {
@@ -62,57 +85,28 @@ export default function SessionNotesDashboard({
     });
   };
 
-  const notes = query.data;
-  const content = notes?.length ? <div className="note-list">
-    {notes.map((note, index) => <SessionNoteRow
-      key={note.id}
-      note={note}
-      date={note.createdAt}
-      onView={() => openModal(SessionNoteDetailsModal, { notes, index })}
-      onEdit={canWrite ? openEditor : undefined}
-      onDelete={canWrite ? requestDelete : undefined}
-    />)}
-  </div> : undefined;
-
-  return <Dashboard
-    title="Notes"
-    loading={query.isLoading}
-    loadingLabel="Loading notes…"
-    error={{ message: 'Session notes unavailable', cause: query.error, retry: query.refetch }}
-    emptyMessage={session ? 'No notes.' : 'Select a session to view notes.'}
-    action={canWrite ? <Button size="sm" variant="secondary" disabled={!session} aria-label="Add notes" onClick={() => openEditor()}>+ Add</Button> : undefined}
-  >
-    {content}
-  </Dashboard>;
+  return <NoteList
+    notes={query.data ?? []}
+    noteLabel="session note"
+    emptyMessage="No notes."
+    onEdit={canWrite
+      ? note => openModal(SessionNoteModal, { session, note, onSave: input => save(input, note) })
+      : undefined}
+    onDelete={canWrite ? requestDelete : undefined}
+    getFooter={({ youth }) => youth.length
+      ? `Linked youth: ${youth.map(({ firstName, lastName }) => `${firstName} ${lastName}`).join(', ')}`
+      : undefined}
+  />;
 }
 
-interface SessionNoteDetailsModalProps {
-  notes: SessionNote[];
-  index: number;
-}
-
-/** Opens one session note with navigation through the notes available at opening. */
-function SessionNoteDetailsModal(data: SessionNoteDetailsModalProps) {
-  return <Modal data={data} title="Session Note" content={SessionNoteDetailsBody} />;
-}
-
-/** Shows the selected note and puts navigation above its details. */
-function SessionNoteDetailsBody({ data }: ModalContentProps<SessionNoteDetailsModalProps, never>) {
-  const [index, setIndex] = useState(data.index);
-
-  return <>
-    {data.notes.length > 1 && (
-      <div className="session-note-navigation" role="group" aria-label="Session note navigation">
-        <Button size="sm" variant="secondary" aria-label="Previous session note"
-          disabled={index === 0} onClick={() => setIndex(index - 1)}>
-          <FontAwesomeIcon icon={faChevronLeft} aria-hidden="true" />
-        </Button>
-        <Button size="sm" variant="secondary" aria-label="Next session note"
-          disabled={index === data.notes.length - 1} onClick={() => setIndex(index + 1)}>
-          <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" />
-        </Button>
-      </div>
-    )}
-    <SessionNoteDetails note={data.notes[index]!} />
-  </>;
+/** Loads and saves one session's notes for the dashboard and its list. */
+function useSessionNotes(queryKey: readonly unknown[], session: Session | null) {
+  return useSessionDashboardItems({
+    queryKey,
+    resourceKey: 'notes',
+    session,
+    load: getSessionNotes,
+    saveItem: (sessionId, data: SetSessionNoteInput, note) => setSessionNote(sessionId, data, note?.id),
+    deleteItem: deleteSessionNote,
+  });
 }

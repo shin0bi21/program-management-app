@@ -1,13 +1,20 @@
-# Youth Services Application
+# Program Management Platform
 
 A full-stack program management platform.
 
+## Tech Stack
+
+| Area | Built with |
+|---|---|
+| Frontend | React, TypeScript, TanStack Query, TanStack Table, React Hook Form |
+| Backend | Node.js, Fastify, TypeScript, Zod |
+| Database | PostgreSQL |
+| Local development | Docker Compose |
+
 ## Documentation
 
-Choose the category that matches your task. Each overview links to focused guides.
-
-| Domain | Description |
+| Guide | Description |
 |---|---|
-| [Setup Guide](docs/local-development/setup/01-tools.md) | Install tools and set up the local application |
-| [Backend](docs/backend/README.md) | Change backend APIs, services, permissions, and database behavior |
-| [Frontend](docs/frontend/README.md) | Build pages, tables, calendars, dashboards, modals, and their saves |
+| [Setup](docs/local-development/setup/01-tools.md) | Get started with local development |
+| [Backend](docs/backend/README.md) | Backend architecture and guides |
+| [Frontend](docs/frontend/README.md) | Frontend architecture and guides |

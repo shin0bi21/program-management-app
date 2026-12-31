@@ -1,16 +1,3 @@
-.dashboard.task-overview {
-  flex-direction: row;
-  gap: var(--space-4);
-  height: var(--dashboard-height-short);
-  color: var(--color-ink);
-}
-
-.task-overview > .content > .details {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
-  gap: var(--space-3);
-}
-
 .task-breakdown .report {
   display: grid;
   margin: 0;

@@ -1,14 +1,11 @@
 import type { Lead } from '../../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import type { LeadNote } from '../../../../../../../backend/src/features/outreach/leads/notes/contracts/leadNote.schemas';
 
-import Button from '../../../../../common/components/Button/Button';
 import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
 import Dashboard from '../../../../../common/components/Dashboard/Dashboard';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
-import NoteDetails from '../../../../../common/features/Notes/NoteDetails/NoteDetails';
-import NoteCategoryLabel from '../../../../../common/features/Notes/NoteCategoryLabel/NoteCategoryLabel';
-import NoteRow from '../../../../../common/features/Notes/NoteRow/NoteRow';
+import NoteList from '../../../../../common/features/Notes/NoteList/NoteList';
 import LeadNoteModal from '../../LeadNoteModal/LeadNoteModal';
 import useLeadNotes from './hooks/useLeadNotes';
 
@@ -18,7 +15,7 @@ interface LeadNotesDashboardProps {
 }
 
 /**
- * Displays the selected lead's notes and opens the requested note action.
+ * Counts the selected lead's notes, adds one, and opens the full list.
  * @param props - Selected lead, or null when no row is selected, and note write permission.
  * @example <LeadNotesDashboard lead={lead} canWrite />
  */
@@ -27,17 +24,50 @@ export default function LeadNotesDashboard({
   canWrite,
 }: LeadNotesDashboardProps) {
   const openModal = useOpenModal(lead?.id);
-  const notes = useLeadNotes(lead?.id ?? null);
-  const title = lead && !notes.loading && !notes.error
-    ? `Notes (${notes.notes.length})`
-    : 'Notes';
+  const { notes, loading, error, retry, saveNote } = useLeadNotes(lead?.id ?? null);
 
-  /** Opens an editor for a new or saved follow-up note. */
-  const openEditor = (note?: LeadNote) => {
-    if (!lead) return;
+  let emptyMessage: string | undefined;
+  if (!lead) emptyMessage = 'Select a lead to view follow-up notes.';
+  else if (!notes?.length) emptyMessage = 'No follow-up notes recorded.';
 
-    openModal(LeadNoteModal, { note, onSave: details => notes.saveNote(details, note?.id) });
-  };
+  return <Dashboard
+    title="Follow-up Notes"
+    loading={loading}
+    loadingLabel="Loading follow-up notes…"
+    error={{ message: 'Follow-up notes unavailable', cause: error, retry }}
+    emptyMessage={emptyMessage}
+    details={[{ label: 'Follow-up Notes', value: notes?.length }]}
+    actions={[
+      {
+        label: 'View',
+        ariaLabel: 'View follow-up notes',
+        disabled: !notes?.length,
+        onClick: () => { if (lead) openModal(LeadNotesModal, { leadId: lead.id, canWrite }); },
+      },
+      canWrite && {
+        label: '+ Add',
+        ariaLabel: 'Add follow-up note',
+        disabled: !lead,
+        onClick: () => openModal(LeadNoteModal, { onSave: details => saveNote(details) }),
+      },
+    ]}
+  />;
+}
+
+interface LeadNotesModalProps {
+  leadId: Lead['id'];
+  canWrite: boolean;
+}
+
+/** Opens the lead's full list of follow-up notes. */
+function LeadNotesModal(data: LeadNotesModalProps) {
+  return <Modal data={data} title="Follow-up Notes" content={LeadNoteList} />;
+}
+
+/** Lists the lead's current notes, so it updates after a save or delete. */
+function LeadNoteList({ data: { leadId, canWrite } }: ModalContentProps<LeadNotesModalProps, never>) {
+  const openModal = useOpenModal();
+  const { notes = [], saveNote, removeNote } = useLeadNotes(leadId);
 
   /** Opens confirmation for deleting the supplied follow-up note. */
   const requestDelete = (note: LeadNote) => {
@@ -45,46 +75,17 @@ export default function LeadNotesDashboard({
       title: 'Delete Follow-up Note',
       message: 'Delete this follow-up note? This cannot be undone.',
       action: 'delete',
-      onConfirm: () => notes.removeNote(note),
+      onConfirm: () => removeNote(note),
     });
   };
 
-  const content = notes.notes.length ? <div className="note-list">
-    {notes.notes.map(note => <NoteRow
-      key={note.id}
-      ariaLabel="follow-up note"
-      compact
-      categoryLabel={<NoteCategoryLabel category="follow_up" label="Follow-up" />}
-      date={note.createdAt}
-      onView={() => openModal(LeadNoteDetailsModal, { note })}
-      onEdit={canWrite ? () => openEditor(note) : undefined}
-      onDelete={canWrite ? () => requestDelete(note) : undefined}
-    />)}
-  </div> : undefined;
-
-  return <Dashboard
-    title={title}
-    loading={notes.loading}
-    loadingLabel="Loading follow-up notes…"
-    error={{ message: 'Follow-up notes unavailable', cause: notes.error, retry: notes.retry }}
-    emptyMessage={lead ? 'No follow-up notes recorded.' : 'Select a lead to view follow-up notes.'}
-    action={canWrite ? <Button size="sm" variant="secondary" aria-label="Add follow-up note" disabled={!lead} onClick={() => openEditor()}>+ Add</Button> : undefined}
-  >
-    {content}
-  </Dashboard>;
-}
-
-/** Opens a read-only view of the supplied follow-up note. */
-function LeadNoteDetailsModal({ note }: { note: LeadNote }) {
-  return <Modal data={note} title="Follow-up Note" content={LeadNoteDetails} />;
-}
-
-/** Displays the note's saved metadata and text. */
-function LeadNoteDetails({ data }: ModalContentProps<LeadNote, never>) {
-  return <NoteDetails
-    categoryLabel={<NoteCategoryLabel category="follow_up" label="Follow-up" />}
-    createdAt={data.createdAt}
-    createdBy={data.createdBy}
-    details={data.details}
+  return <NoteList
+    notes={notes}
+    noteLabel="follow-up note"
+    emptyMessage="No follow-up notes recorded."
+    onEdit={canWrite
+      ? note => openModal(LeadNoteModal, { note, onSave: details => saveNote(details, note.id) })
+      : undefined}
+    onDelete={canWrite ? requestDelete : undefined}
   />;
 }

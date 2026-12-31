@@ -47,9 +47,9 @@ interface ActivePointerSession extends PointerSessionOptions {
  */
 export function usePointerSession() {
   const sessionRef = useRef<ActivePointerSession | null>(null);
-  const animationFrameRef = useRef<number>();
+  const animationFrameRef = useRef<number | undefined>(undefined);
   const suppressClickRef = useRef(false);
-  const suppressClickTimerRef = useRef<number>();
+  const suppressClickTimerRef = useRef<number | undefined>(undefined);
 
   const [activeType, setActiveType] = useState<PointerSessionType | null>(null);
 

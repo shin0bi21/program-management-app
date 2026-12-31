@@ -5,7 +5,7 @@ import { getMenuItems } from './utils/floatingMenuUtils';
 import './FloatingMenuPanel.css';
 
 interface FloatingMenuPanelProps {
-  menuRef: RefObject<HTMLDivElement>;
+  menuRef: RefObject<HTMLDivElement | null>;
   position: FloatingPosition;
   onClose: () => void;
   children: ReactNode;

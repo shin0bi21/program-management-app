@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactElement } from 'react';
 import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSectionRouting } from './useSectionRouting';
@@ -56,8 +56,8 @@ describe('useSectionRouting', () => {
   });
 
   it('does not let homepage scrolling replace navigation while the account route loads', async () => {
-    let finishLoading!: (module: { default: () => JSX.Element }) => void;
-    const Account = lazy(() => new Promise<{ default: () => JSX.Element }>(resolve => {
+    let finishLoading!: (module: { default: () => ReactElement }) => void;
+    const Account = lazy(() => new Promise<{ default: () => ReactElement }>(resolve => {
       finishLoading = resolve;
     }));
     render(

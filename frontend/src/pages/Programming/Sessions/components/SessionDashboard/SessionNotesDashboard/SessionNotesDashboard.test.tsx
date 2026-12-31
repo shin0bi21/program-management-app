@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SessionNote } from '../../../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
@@ -50,6 +50,7 @@ describe('SessionNotesDashboard', () => {
     renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={null} canWrite />);
 
     expect(screen.getByText('Select a session to view notes.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View notes' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Add notes' })).toBeDisabled();
     expect(api.getSessionNotes).not.toHaveBeenCalled();
   });
@@ -61,7 +62,7 @@ describe('SessionNotesDashboard', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
 
-    expect(await screen.findByRole('button', { name: 'View session note' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('Notes').nextSibling).toHaveTextContent('1'));
   });
 
   it('shows loading, then the empty message', async () => {
@@ -71,51 +72,23 @@ describe('SessionNotesDashboard', () => {
     expect(await screen.findByText('No notes.')).toBeInTheDocument();
   });
 
-  it('shows note metadata and linked-youth details', async () => {
-    api.getSessionNotes.mockResolvedValue([note]);
+  it('lists notes in full with their linked youth', async () => {
+    api.getSessionNotes.mockResolvedValue([note, { ...note, id: 'note-2', details: 'No youth linked.', youth: [] }]);
     renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} canWrite />);
 
-    expect(await screen.findByRole('button', { name: 'View session note' })).toBeInTheDocument();
-    expect(screen.queryByText(note.details)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'View session note' }));
-    expect(screen.getByRole('heading', { name: 'Session Note' })).toBeInTheDocument();
-    expect(screen.getByText(note.details)).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: 'Session note navigation' })).not.toBeInTheDocument();
-  });
+    const list = within(await openList());
 
-  it('navigates between multiple note details and disables arrows at the ends', async () => {
-    const notes = [
-      { ...note, id: 'note-1', details: 'First note.' },
-      { ...note, id: 'note-2', details: 'Second note.' },
-      { ...note, id: 'note-3', details: 'Third note.' },
-    ];
-    api.getSessionNotes.mockResolvedValue(notes);
-    renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} canWrite />);
-
-    const viewButtons = await screen.findAllByRole('button', { name: 'View session note' });
-    fireEvent.click(viewButtons[1]);
-
-    const previous = screen.getByRole('button', { name: 'Previous session note' });
-    const next = screen.getByRole('button', { name: 'Next session note' });
-    expect(screen.getByText('Second note.')).toBeInTheDocument();
-    expect(previous).toBeEnabled();
-    expect(next).toBeEnabled();
-
-    fireEvent.click(next);
-    expect(screen.getByText('Third note.')).toBeInTheDocument();
-    expect(next).toBeDisabled();
-
-    fireEvent.click(previous);
-    fireEvent.click(previous);
-    expect(screen.getByText('First note.')).toBeInTheDocument();
-    expect(previous).toBeDisabled();
+    expect(list.getByText(note.details)).toBeInTheDocument();
+    expect(list.getByText('No youth linked.')).toBeInTheDocument();
+    expect(list.getAllByText('Linked youth: Maya Thompson')).toHaveLength(1);
   });
 
   it('hides note changes without write permission', async () => {
     api.getSessionNotes.mockResolvedValue([note]);
     renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} canWrite={false} />);
 
-    expect(await screen.findByRole('button', { name: 'View session note' })).toBeInTheDocument();
+    const list = await openList();
+    expect(within(list).getByText(note.details)).toBeInTheDocument();
     for (const name of ['Add notes', 'Edit session note', 'Delete session note']) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     }
@@ -134,21 +107,33 @@ describe('SessionNotesDashboard', () => {
     api.getSessionNotes.mockResolvedValue([note]);
     renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} canWrite />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit session note' }));
+    await openList();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit session note' }));
 
     expect(screen.getByRole('heading', { name: 'Edit Note' })).toBeInTheDocument();
     expect(screen.getByDisplayValue(note.details)).toBeInTheDocument();
   });
 
-  it('confirms deletion and removes the note from the list', async () => {
-    api.getSessionNotes.mockResolvedValueOnce([note]).mockResolvedValue([]);
+  it('confirms deletion and removes the note from the dashboard', async () => {
+    api.getSessionNotes.mockResolvedValue([note]);
     renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} canWrite />);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete session note' }));
+    await openList();
+    api.getSessionNotes.mockResolvedValue([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete session note' }));
     const deleteModal = screen.getByRole('dialog', { name: 'Delete Note' });
     fireEvent.click(within(deleteModal).getByRole('button', { name: 'Confirm' }));
 
-    expect(await screen.findByText('No notes.')).toBeInTheDocument();
+    const dashboard = screen.getByRole('article', { name: 'Notes' });
+    expect(await within(dashboard).findByText('No notes.')).toBeInTheDocument();
     expect(api.deleteSessionNote).toHaveBeenCalledWith(session.id, note.id);
   });
 });
+
+/** Opens the full list once its records load. @example await openList() // the list's dialog */
+async function openList() {
+  const view = screen.getByRole('button', { name: 'View notes' });
+  await waitFor(() => expect(view).toBeEnabled());
+  fireEvent.click(view);
+  return screen.getByRole('dialog', { name: 'Session Notes' });
+}

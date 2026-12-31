@@ -66,4 +66,16 @@ describe('HoursPayPeriodDashboard', () => {
 
     expect(await screen.findByText('12.00')).toBeInTheDocument();
   });
+
+  it('opens the breakdown and closes it when staff selection is cleared', async () => {
+    const { rerender } = renderWithQueryClient(<HoursPayPeriodDashboard {...baseProps} />);
+    await screen.findByText('12.00');
+
+    fireEvent.click(screen.getByRole('button', { name: 'See Breakdown' }));
+    expect(screen.getByRole('dialog', { name: 'Zoe Wilson' })).toHaveTextContent('Aug 2 – 15');
+
+    rerender(<HoursPayPeriodDashboard {...baseProps} staff={null} />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'See Breakdown' })).toBeDisabled();
+  });
 });
