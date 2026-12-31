@@ -1,6 +1,7 @@
 import { useAuth } from '../../auth/session';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import MessageOverlay, { type MessageValue } from '../../common/components/MessageOverlay/MessageOverlay';
+import AuditDashboard from '../../common/features/AuditDashboard/AuditDashboard';
 import YouthNotesDashboard from './components/YouthDashboard/YouthNotesDashboard/YouthNotesDashboard';
 import YouthTable from './components/YouthTable/YouthTable';
 import { useYouthSelection } from './hooks/selection/useYouthSelection';
@@ -36,10 +37,17 @@ export default function Youth() {
 
   // Dashboard.
   const dashboardContainer = (
-    <YouthNotesDashboard
-      youth={selection.selectedProfile}
-      canWrite={canWrite}
-    />
+    <>
+      <YouthNotesDashboard
+        youth={selection.selectedProfile}
+        canWrite={canWrite}
+      />
+      <AuditDashboard
+        resource="youth"
+        record={selection.selectedProfile}
+        recordLabel="youth"
+      />
+    </>
   );
 
   // Page body.

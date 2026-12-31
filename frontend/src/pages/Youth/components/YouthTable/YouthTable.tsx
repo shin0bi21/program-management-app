@@ -45,6 +45,7 @@ export default function YouthTable({
   const syncSavedYouth = useCallback((savedYouth: YouthProfile) => {
     replaceInfiniteListRow(queryClient, [...queryKey, 'table'], savedYouth);
     updateSelectedProfile(savedYouth);
+    void queryClient.invalidateQueries({ queryKey: ['audit', 'youth'] });
   }, [queryClient, queryKey, updateSelectedProfile]);
 
   // Add and edit workflows.

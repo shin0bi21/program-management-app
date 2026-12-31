@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Youth from './Youth';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
+import { getAuditEdits } from '../../common/features/AuditDashboard/api/audit.api';
 import { getCycleReferences, getProgramReferences, getSchoolReferences } from '../../common/features/referenceData/api/referenceData.api';
 import { makeCycle } from '../../tests/factories/cycle';
 import { makeYouthProfile } from '../../tests/factories/youth';
@@ -24,6 +25,7 @@ const authState = vi.hoisted(() => ({
 
 vi.mock('./components/YouthTable/api/youthTable.api', () => ({ getYouthTableData: vi.fn() }));
 vi.mock('./api/youth.api', () => youthApi);
+vi.mock('../../common/features/AuditDashboard/api/audit.api', () => ({ getAuditEdits: vi.fn() }));
 vi.mock('../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);
 
 vi.mock('../../common/features/referenceData/api/referenceData.api', () => ({
@@ -50,6 +52,7 @@ describe('Youth', () => {
       ],
     });
     youthApi.getYouthProfileNotes.mockResolvedValue([]);
+    vi.mocked(getAuditEdits).mockResolvedValue([]);
     preferenceApi.getPreference.mockResolvedValue(null);
     preferenceApi.setPreference.mockImplementation((_key, value) => Promise.resolve(value));
     vi.mocked(getYouthTableData).mockResolvedValue({ rows: [makeYouthProfile()], nextCursor: null });
@@ -107,7 +110,7 @@ describe('Youth', () => {
   });
 
   // Selection and coordination.
-  it('shows the selected youth in the notes card', async () => {
+  it('shows the selected youth in the notes and edit history cards', async () => {
     render(<Youth />);
 
     const row = await screen.findByRole('row', { name: /Jamie Test/ });
@@ -115,5 +118,7 @@ describe('Youth', () => {
     fireEvent.click(row);
 
     expect(screen.getByRole('button', { name: 'Add profile note' })).toBeEnabled();
+    expect(await screen.findByText('No history recorded.')).toBeInTheDocument();
+    expect(getAuditEdits).toHaveBeenCalledExactlyOnceWith('youth', 'youth-1', { signal: expect.any(AbortSignal) });
   });
 });

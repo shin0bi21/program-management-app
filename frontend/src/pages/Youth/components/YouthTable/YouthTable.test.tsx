@@ -82,9 +82,9 @@ describe('YouthTable', () => {
     expect(tableProps.selection.updateSelectedProfile).not.toHaveBeenCalled();
   });
 
-  it('updates the row and selected profile after an edit without reloading the table', async () => {
+  it('updates the row, selected profile, and edit history after an edit without reloading the table', async () => {
     const saved = makeYouthProfile({ firstName: 'Updated' });
-    await renderLoadedTable();
+    const { auditReloads } = await renderLoadedTable();
 
     chooseAction('Edit Profile');
     expect(youthModal.props!.youthData).toEqual(profile);
@@ -93,6 +93,7 @@ describe('YouthTable', () => {
     expect(await screen.findByRole('row', { name: /Updated Test/ })).toBeInTheDocument();
     expect(tableProps.selection.updateSelectedProfile).toHaveBeenCalledExactlyOnceWith(saved);
     expect(getYouthTableData).toHaveBeenCalledOnce();
+    expect(auditReloads()).toBe(true);
   });
 
   it('opens the note editor from the row action without selecting the youth', async () => {
@@ -105,10 +106,13 @@ describe('YouthTable', () => {
   });
 });
 
-/** Shows the loaded profile to a writer. */
+/** Shows the loaded profile to a writer, with its edits in the cache to watch for reloads. */
 async function renderLoadedTable() {
-  renderWithQueryClient(<YouthTable {...tableProps} />);
+  const { queryClient } = renderWithQueryClient(<YouthTable {...tableProps} />);
+  queryClient.setQueryData(['audit', 'youth'], []);
   await screen.findByRole('row', { name: /Jamie Test/ });
+
+  return { auditReloads: () => queryClient.getQueryState(['audit', 'youth'])?.isInvalidated };
 }
 
 /** Opens the profile's row menu and clicks one of its actions. @example chooseAction('Edit Profile') */
