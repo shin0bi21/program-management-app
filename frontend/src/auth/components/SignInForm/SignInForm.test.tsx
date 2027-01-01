@@ -30,7 +30,7 @@ describe('SignInForm', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('transitions from credentials to 2FA verification, filters non-digits, resends, and completes sign-in', async () => {
-    const session = { user, role: 'staff', permissions: [] };
+    const session = { user, role: 'staff' as const };
     vi.mocked(login).mockResolvedValue({
       message: 'Verification required',
       requiresVerification: true,

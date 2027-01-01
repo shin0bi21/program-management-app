@@ -4,8 +4,7 @@ import { authSession } from '../auth/session';
 
 const session = {
   user: { id: 'user-1', firstName: 'Test', lastName: 'User', email: 'test@example.com' },
-  role: 'staff',
-  permissions: [],
+  role: 'staff' as const,
 };
 
 let unsubscribePromptListener: (() => void) | undefined;

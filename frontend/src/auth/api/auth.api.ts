@@ -43,7 +43,7 @@ export function verify2FA(
 
 /**
  * Reads who the session cookie belongs to; rejects with 401 when nobody is signed in.
- * @example await getSession() // { user, role, permissions }
+ * @example await getSession() // { user, role }
  */
 export function getSession(): Promise<AuthSession> {
   return apiClient.get<AuthSession>('/auth/me', NO_AUTH);

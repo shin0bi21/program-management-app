@@ -13,9 +13,9 @@ describe('Program reference data', () => {
   let assigned: ProgramReference;
   let other: ProgramReference;
 
-  /** Requests a program lookup. @example get('/programs?scope=assigned', [], unassignedId) */
-  const get = async (path: string, permissions: string[], userId = staffId) => app.inject({
-    method: 'GET', url: `/api/reference-data${path}`, cookies: { session: await createTestSession(userId, permissions) },
+  /** Requests a program lookup. @example get('/programs?scope=assigned', unassignedId) */
+  const get = async (path: string, userId = staffId) => app.inject({
+    method: 'GET', url: `/api/reference-data${path}`, cookies: { session: await createTestSession(userId) },
   });
 
   beforeAll(async () => {
@@ -39,16 +39,10 @@ describe('Program reference data', () => {
     for (const id of [adminId, staffId, unassignedId]) await deleteTestUser(id);
   });
 
-  it('requires read:programs for the full program and category lists', async () => {
-    for (const path of ['/programs', '/programs?includeInternal=true', '/program-categories']) {
-      expect((await get(path, ['write:programs', 'read:hours', 'read:tasks', 'write:accounts'])).statusCode).toBe(403);
-    }
-  });
-
   it('lists every youth program, adding Operations only when internal programs are requested', async () => {
     const operations = { id: expect.any(String), title: 'Operations' };
-    const youthPrograms = await get('/programs', ['read:programs']);
-    const withInternal = await get('/programs?includeInternal=true', ['read:programs']);
+    const youthPrograms = await get('/programs');
+    const withInternal = await get('/programs?includeInternal=true');
 
     expect(youthPrograms.statusCode).toBe(200);
     expect(youthPrograms.json()).toEqual(expect.arrayContaining([assigned, other]));
@@ -56,18 +50,18 @@ describe('Program reference data', () => {
     expect(withInternal.json()).toEqual(expect.arrayContaining([assigned, other, operations]));
   });
 
-  it('lists assigned programs without a permission, and every program for administrators', async () => {
-    const own = await get('/programs?scope=assigned', []);
+  it('lists only the assigned programs when asked, or every program for administrators', async () => {
+    const own = await get('/programs?scope=assigned');
 
     expect(own.statusCode).toBe(200);
     expect(own.json()).toEqual([assigned]);
-    expect((await get('/programs?scope=assigned', [], unassignedId)).json()).toEqual([]);
-    expect((await get('/programs?scope=assigned', [], adminId)).json()).toEqual(expect.arrayContaining([assigned, other]));
+    expect((await get('/programs?scope=assigned', unassignedId)).json()).toEqual([]);
+    expect((await get('/programs?scope=assigned', adminId)).json()).toEqual(expect.arrayContaining([assigned, other]));
   });
 
   it('lists every category, or only those enabled for an accessible program', async () => {
     const meeting = { id: 'meeting', name: 'Meeting' };
-    const load = async (query: string, userId = staffId) => (await get(`/program-categories${query}`, ['read:programs'], userId)).json();
+    const load = async (query: string, userId = staffId) => (await get(`/program-categories${query}`, userId)).json();
 
     expect(await load('')).toEqual(expect.arrayContaining([meeting, { id: 'session', name: 'Session' }]));
     expect(await load(`?programId=${assigned.id}`)).toEqual([meeting]);
@@ -77,7 +71,7 @@ describe('Program reference data', () => {
 
   it('rejects unknown scopes, filters, and malformed program IDs', async () => {
     for (const path of ['/programs?scope=all', '/programs?assignedOnly=true', '/program-categories?programId=invalid']) {
-      expect((await get(path, ['read:programs'])).statusCode).toBe(400);
+      expect((await get(path)).statusCode).toBe(400);
     }
   });
 });

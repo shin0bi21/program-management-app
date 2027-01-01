@@ -93,7 +93,7 @@ export function useAppNavigation(canOpen: (path: string) => boolean) {
     setMobileOpen,
     refs: { staff: staffRef, admin: adminRef, programming: programmingRef },
     menus: { staff, admin, programming },
-    permissions: {
+    access: {
       canManageHomepage: canOpen('/homepage/images'),
       canViewYouth: canOpen('/youth/profiles'),
       canViewLeads: canOpen('/leads'),

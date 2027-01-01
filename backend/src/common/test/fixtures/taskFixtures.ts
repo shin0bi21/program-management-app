@@ -120,9 +120,7 @@ async function seedTaskUser(input: Parameters<typeof seedTestUser>[0]): Promise<
   const user = await seedTestUser(input);
   return {
     ...user,
-    auth: {
-      userId: user.userId, email: user.email, role: user.role, permissions: ['read:tasks', 'write:tasks'],
-    },
+    auth: { userId: user.userId, role: user.role },
   };
 }
 

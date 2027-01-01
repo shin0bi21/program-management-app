@@ -1,8 +1,9 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { AuthSession } from '../../features/auth/contracts/auth.schemas.ts';
 import { authenticateSession } from '../../features/auth/services/session.service.ts';
+import { hasAccess, type Access } from '../contracts/access.schemas.ts';
 import { UnauthorizedError, ForbiddenError } from '../errors.ts';
-import type { Permission, SessionUser } from '../types/auth.ts';
+import type { SessionUser } from '../types/auth.ts';
 import { clearSessionCookie, SESSION_COOKIE, setSessionCookie } from './sessionCookie.ts';
 
 declare module 'fastify' {
@@ -15,7 +16,7 @@ declare module 'fastify' {
 }
 
 /**
- * Requires an active session and account, and attaches the user's current role, permissions, and session payload.
+ * Requires an active session and account, and attaches the user's current role and session payload.
  * Refreshes the cookie on renewal, and clears a rejected session cookie on 401 so the browser stops resending it.
  * @example app.get('/', { preValidation: [authenticate] }, handler);
  */
@@ -27,22 +28,21 @@ export async function authenticate(request: FastifyRequest, reply: FastifyReply)
     if (error instanceof UnauthorizedError) clearSessionCookie(reply);
     throw error;
   });
-  const { user, role, permissions } = session;
-  request.session = { user, role, permissions };
-  request.user = { userId: user.id, email: user.email, role, permissions };
+  const { user, role } = session;
+  request.session = { user, role };
+  request.user = { userId: user.id, role };
 
   if (renewed) setSessionCookie(reply, token);
 }
 
 /**
- * Lets the request through only when the user has every listed permission; otherwise 403.
- * @example app.get('/', { preValidation: [authenticate, requirePermission('read:accounts')] }, handler);
+ * Lets the request through only when the user's role has the access; otherwise 403.
+ * @example app.get('/', { preValidation: [authenticate, requireAccess('staff')] }, handler);
  */
-export function requirePermission(...required: Permission[]) {
+export function requireAccess(access: Access) {
   return async (request: FastifyRequest): Promise<void> => {
-    const permissions = authenticatedUser(request).permissions;
-    if (!required.every(permission => permissions.includes(permission))) {
-      throw new ForbiddenError('Insufficient permissions');
+    if (!hasAccess(authenticatedUser(request).role, access)) {
+      throw new ForbiddenError('Your role does not have access');
     }
   };
 }

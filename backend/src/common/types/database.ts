@@ -351,13 +351,6 @@ export interface UserPasswordResetTokens {
   user_id: string;
 }
 
-export interface UserPermissions {
-  created_at: Generated<Timestamp>;
-  created_by: string | null;
-  id: Generated<string>;
-  name: string;
-}
-
 export interface UserPreferences {
   created_at: Generated<Timestamp>;
   preference_key: string;
@@ -370,13 +363,6 @@ export interface UserProgramAssignments {
   created_by: string | null;
   program_id: string;
   user_id: string;
-}
-
-export interface UserRoleHasPermissions {
-  created_at: Generated<Timestamp>;
-  created_by: string | null;
-  permission_id: string;
-  role_id: string;
 }
 
 export interface UserRoles {
@@ -463,10 +449,8 @@ export interface DB {
   user_has_addresses: UserHasAddresses;
   user_has_contacts: UserHasContacts;
   user_password_reset_tokens: UserPasswordResetTokens;
-  user_permissions: UserPermissions;
   user_preferences: UserPreferences;
   user_program_assignments: UserProgramAssignments;
-  user_role_has_permissions: UserRoleHasPermissions;
   user_roles: UserRoles;
   user_sessions: UserSessions;
   user_trusted_devices: UserTrustedDevices;

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import type { UserRole } from '../contracts/access.schemas.ts';
 import { ForbiddenError, NotFoundError } from '../errors.ts';
 import { deleteTestUser, seedTestUser, sql, type SeededUser } from '../test/db.ts';
 import type { SessionUser } from '../types/auth.ts';
@@ -34,6 +35,6 @@ it('keeps a saved staff member but rejects newly choosing an inactive account', 
  * Signs the seeded staff member in under a role.
  * @example signedInAs('admin') // the same account with administrator access
  */
-function signedInAs(role: string): SessionUser {
-  return { userId: staff.userId, email: staff.email, role, permissions: [] };
+function signedInAs(role: UserRole): SessionUser {
+  return { userId: staff.userId, role };
 }

@@ -41,20 +41,17 @@ describe('AppNavigation', () => {
     expect(screen.getByTestId('current-path')).toHaveTextContent('/');
   });
 
-  it('shows only Settings in application navigation for youth', () => {
-    openPaths = [];
+  it('shows only Settings when no other page can be opened', () => {
     render(
       <MemoryRouter>
         <AppNavigation canOpen={path => openPaths.includes(path)} />
       </MemoryRouter>,
     );
 
-    expect(screen.queryByRole('button', { name: 'Homepage' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Admin' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Settings' })).not.toHaveAttribute('aria-haspopup');
-    expect(screen.queryByRole('button', { name: 'Youth' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Schools' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Leads' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
+    for (const name of ['Homepage', 'Youth', 'Programming', 'Staff', 'Leads', 'Admin']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
   });
 
   it('shows each Staff destination only when it can be opened', async () => {
@@ -90,150 +87,55 @@ describe('AppNavigation', () => {
     expect(screen.queryByRole('button', { name: 'Staff' })).not.toBeInTheDocument();
   });
 
-  it('uses the canonical Hours URL from Staff navigation', async () => {
-    openPaths = ['/staff/hours'];
+  it.each([
+    ['Homepage', '/homepage/images'],
+    ['Youth', '/youth/profiles'],
+    ['Leads', '/leads'],
+    ['Settings', '/settings/account'],
+  ])('opens %s directly, marks it active, and closes the mobile sidebar', async (name, path) => {
+    openPaths = [path];
     const user = userEvent.setup();
-
-    render(
-      <MemoryRouter initialEntries={['/staff/tasks']}>
-        <AppNavigation canOpen={path => openPaths.includes(path)} />
-        <CurrentPath />
-      </MemoryRouter>,
-    );
-
-    await user.click(screen.getByRole('button', { name: 'Staff' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Hours' }));
-
-    expect(screen.getByTestId('current-path')).toHaveTextContent('/staff/hours');
-  });
-
-  it('opens Youth profiles directly and closes the mobile sidebar', async () => {
-    openPaths = ['/youth/profiles'];
-    const user = userEvent.setup();
-
-    render(
-      <MemoryRouter initialEntries={['/settings/account']}>
-        <AppNavigation canOpen={path => openPaths.includes(path)} />
-        <CurrentPath />
-      </MemoryRouter>,
-    );
-
-    const youth = screen.getByRole('button', { name: 'Youth' });
-    expect(youth).not.toHaveAttribute('aria-haspopup');
+    renderAt('/');
 
     await user.click(screen.getByRole('button', { name: 'Open menu' }));
-    await user.click(youth);
+    await user.click(screen.getByRole('button', { name }));
 
-    expect(screen.getByTestId('current-path')).toHaveTextContent('/youth/profiles');
-    expect(youth).toHaveClass('active');
+    expect(screen.getByTestId('current-path')).toHaveTextContent(path);
+    expect(screen.getByRole('button', { name })).toHaveClass('active');
     expect(document.querySelector('.sidebar')).not.toHaveClass('open');
   });
 
-  it('shows Programs independently of Sessions', async () => {
-    openPaths = ['/programming/programs'];
+  it.each([
+    ['Programming', 'Programs', '/programming/programs'],
+    ['Programming', 'Sessions', '/programming/sessions'],
+    ['Staff', 'Tasks', '/staff/tasks'],
+    ['Staff', 'Hours', '/staff/hours'],
+    ['Admin', 'Users', '/admin/users'],
+  ])('opens %s > %s, marks it active, and closes the menu and mobile sidebar', async (group, page, path) => {
+    openPaths = [path];
     const user = userEvent.setup();
+    renderAt('/');
+    const groupButton = screen.getByRole('button', { name: group });
 
-    render(<MemoryRouter><AppNavigation canOpen={path => openPaths.includes(path)} /></MemoryRouter>);
+    await user.click(screen.getByRole('button', { name: 'Open menu' }));
+    await user.click(groupButton);
+    await user.click(screen.getByRole('menuitem', { name: page }));
 
-    await user.click(screen.getByRole('button', { name: 'Programming' }));
-    expect(screen.getByRole('menuitem', { name: 'Programs' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Sessions' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('current-path')).toHaveTextContent(path);
+    expect(groupButton).toHaveClass('active');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(document.querySelector('.sidebar')).not.toHaveClass('open');
   });
 
-  it('opens Programs from Programming', async () => {
+  it('marks only the current page active in a menu', async () => {
     openPaths = ['/programming/programs', '/programming/sessions'];
     const user = userEvent.setup();
+    renderAt('/programming/programs');
 
-    render(<MemoryRouter><AppNavigation canOpen={path => openPaths.includes(path)} /><CurrentPath /></MemoryRouter>);
+    await user.click(screen.getByRole('button', { name: 'Programming' }));
 
-    const programming = screen.getByRole('button', { name: 'Programming' });
-    await user.click(programming);
-    await user.click(screen.getByRole('menuitem', { name: 'Programs' }));
-    expect(screen.getByTestId('current-path')).toHaveTextContent('/programming/programs');
-
-    await user.click(programming);
     expect(screen.getByRole('menuitem', { name: 'Programs' })).toHaveClass('active');
     expect(screen.getByRole('menuitem', { name: 'Sessions' })).not.toHaveClass('active');
-  });
-
-  it('opens Sessions from Programming and closes the mobile sidebar', async () => {
-    openPaths = ['/programming/sessions'];
-    const user = userEvent.setup();
-
-    render(
-      <MemoryRouter initialEntries={['/staff/hours']}>
-        <AppNavigation canOpen={path => openPaths.includes(path)} />
-        <CurrentPath />
-      </MemoryRouter>,
-    );
-
-    const programming = screen.getByRole('button', { name: 'Programming' });
-    expect(programming).toHaveAttribute('aria-haspopup', 'menu');
-
-    await user.click(screen.getByRole('button', { name: 'Open menu' }));
-    await user.click(programming);
-    expect(screen.queryByRole('menuitem', { name: 'Programs' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('menuitem', { name: 'Sessions' }));
-
-    expect(screen.getByTestId('current-path')).toHaveTextContent('/programming/sessions');
-    expect(programming).toHaveClass('active');
-    expect(document.querySelector('.sidebar')).not.toHaveClass('open');
-  });
-
-  it('opens Leads directly for users who may open it', async () => {
-    openPaths = ['/leads'];
-    const user = userEvent.setup();
-    render(
-      <MemoryRouter initialEntries={['/settings/account']}>
-        <AppNavigation canOpen={path => openPaths.includes(path)} />
-        <CurrentPath />
-      </MemoryRouter>,
-    );
-
-    await user.click(screen.getByRole('button', { name: 'Leads' }));
-
-    expect(screen.getByTestId('current-path')).toHaveTextContent('/leads');
-    expect(screen.getByRole('button', { name: 'Leads' })).toHaveClass('active');
-  });
-
-  it('opens image management directly from Homepage and closes the mobile sidebar', async () => {
-    openPaths = ['/homepage/images'];
-    const user = userEvent.setup();
-    render(
-      <MemoryRouter initialEntries={['/settings/account']}>
-        <AppNavigation canOpen={path => openPaths.includes(path)} />
-        <CurrentPath />
-      </MemoryRouter>,
-    );
-
-    await user.click(screen.getByRole('button', { name: 'Open menu' }));
-    await user.click(screen.getByRole('button', { name: 'Homepage' }));
-
-    expect(screen.getByTestId('current-path')).toHaveTextContent('/homepage/images');
-    expect(screen.getByRole('button', { name: 'Homepage' })).toHaveClass('active');
-    expect(document.querySelector('.sidebar')).not.toHaveClass('open');
-  });
-
-  it('opens Users from Admin navigation when the user may open it', async () => {
-    openPaths = ['/admin/users'];
-    const user = userEvent.setup();
-
-    render(
-      <MemoryRouter initialEntries={['/settings/account']}>
-        <AppNavigation canOpen={path => openPaths.includes(path)} />
-        <CurrentPath />
-      </MemoryRouter>,
-    );
-
-    const admin = screen.getByRole('button', { name: 'Admin' });
-    expect(admin).toHaveAttribute('aria-haspopup', 'menu');
-
-    await user.click(admin);
-    await user.click(screen.getByRole('menuitem', { name: 'Users' }));
-
-    expect(screen.getByTestId('current-path')).toHaveTextContent('/admin/users');
-    expect(admin).toHaveClass('active');
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
   it('keeps one menu open at a time and closes it from its own button', async () => {
@@ -321,6 +223,19 @@ describe('AppNavigation', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
+
+/**
+ * Opens the navigation at a path, showing that path beside it.
+ * @example renderAt('/staff/tasks')
+ */
+function renderAt(path: string) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppNavigation canOpen={candidate => openPaths.includes(candidate)} />
+      <CurrentPath />
+    </MemoryRouter>,
+  );
+}
 
 function CurrentPath() {
   return <span data-testid="current-path">{useLocation().pathname}</span>;

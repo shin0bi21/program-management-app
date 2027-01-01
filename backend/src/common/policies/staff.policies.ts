@@ -1,8 +1,6 @@
 import { sql, type QuerySql, type SqlFragment } from '../db/client.ts';
 import { ForbiddenError, NotFoundError } from '../errors.ts';
-import type { SessionUser, Permission } from '../types/auth.ts';
-
-export type StaffPermission = 'read:staff';
+import type { SessionUser } from '../types/auth.ts';
 
 // Access policies, read: SQL conditions on saved rows, limiting which ones a user sees.
 
@@ -34,13 +32,10 @@ export function staffReadScope(user: SessionUser, staffId: SqlFragment) {
 
 /**
  * Limits rows to those the user can change: their own, or everyone's for administrators.
- * Users without the permission can change none, so read-only users get `writable: false`.
- * @param permission - Write permission the feature requires.
  * @param staffId - SQL expression identifying the row's staff member.
- * @example sql`WHERE ${staffWriteScope(user, 'write:tasks', sql`task.staff_id`)}`
+ * @example sql`WHERE ${staffWriteScope(user, sql`task.staff_id`)}`
  */
-export function staffWriteScope(user: SessionUser, permission: Permission, staffId: SqlFragment) {
-  if (!user.permissions.includes(permission)) return sql`FALSE`;
+export function staffWriteScope(user: SessionUser, staffId: SqlFragment) {
   if (user.role === 'admin') return sql`TRUE`;
 
   return sql`${staffId} = ${user.userId}`;

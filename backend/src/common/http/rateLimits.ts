@@ -37,7 +37,7 @@ const skipGeneralRateLimiting = skipAllRateLimiting || process.env.NODE_ENV === 
 /**
  * Registers the rate-limit plugin without a global limit and decorates the app with the shared limiters
  * once it loads, before any later-registered route plugin.
- * Limiters run as route `preValidation` hooks after authentication and permission checks.
+ * Limiters run as route `preValidation` hooks after authentication and access checks.
  * Exceeded limits throw `TooManyRequestsError` so the global handler owns the 429 response.
  * @example registerRateLimits(app); app.get('/', { preValidation: [app.limits.general] }, handler);
  */

@@ -34,6 +34,31 @@ const PUBLIC_ROUTES = [
   'POST /api/public/leads',
 ];
 
+/** Routes only admins can use; staff can use every other route. */
+const ADMIN_ROUTES = [
+  'DELETE /api/accounts/:id',
+  'GET /api/accounts',
+  'GET /api/youth/:id/audit',
+  'PATCH /api/accounts/:id/status',
+  'POST /api/accounts',
+  'POST /api/programs',
+  'PUT /api/accounts/:id',
+  'PUT /api/programs/:programId',
+  'PUT /api/programs/:programId/cycles',
+];
+
+/** Routes every signed-in user can use, including youth. */
+const SIGNED_IN_ROUTES = [
+  'DELETE /api/accounts/me/photo',
+  'GET /api/accounts/me/photo',
+  'GET /api/accounts/reference-data',
+  'GET /api/auth/me',
+  'GET /api/preferences/:key',
+  'GET /api/reference-data/cycles',
+  'PUT /api/accounts/me/photo',
+  'PUT /api/preferences/:key',
+];
+
 const app = buildApp();
 
 // Added before the app loads its route plugins, so it sees every API route.
@@ -50,17 +75,34 @@ app.addHook('onRoute', ({ method, url }) => {
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 it('rejects signed-out requests on every route except the public ones', async () => {
-  await app.ready();
-  const answered: string[] = [];
+  const responses = await requestEveryRoute();
+  const answered = responses.filter(({ statusCode }) => statusCode !== 401).map(({ route }) => route);
 
-  for (const { method, url } of apiRoutes) {
-    const path = url.replace(/:\w+/g, '00000000-0000-4000-8000-000000000000');
-    const response = await app.inject({ method: method as InjectOptions['method'], url: path });
-    if (response.statusCode !== 401) answered.push(`${method} ${url}`);
+  expect(responses.length).toBeGreaterThan(PUBLIC_ROUTES.length);
+  expect(answered).toEqual(PUBLIC_ROUTES);
+});
+
+it('refuses staff only on the admin routes', async () => {
+  const { userId } = await seedTestUser({ role: 'staff' });
+
+  try {
+    expect(await refusedRoutes(userId)).toEqual(ADMIN_ROUTES);
+  } finally {
+    await deleteTestUser(userId);
   }
+});
 
-  expect(apiRoutes.length).toBeGreaterThan(PUBLIC_ROUTES.length);
-  expect(answered.sort()).toEqual(PUBLIC_ROUTES);
+it('refuses youth on every route except the public and signed-in ones', async () => {
+  const { userId } = await seedTestUser({ role: 'youth' });
+
+  try {
+    const refused = await refusedRoutes(userId);
+    const open = [...PUBLIC_ROUTES, ...SIGNED_IN_ROUTES];
+
+    expect(refused).toEqual(apiRoutes.map(({ method, url }) => `${method} ${url}`).filter(route => !open.includes(route)).sort());
+  } finally {
+    await deleteTestUser(userId);
+  }
 });
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -125,6 +167,7 @@ describe('POST /api/auth/login', () => {
       expect(res.json().requiresVerification).toBe(true);
       expect(res.json().userId).toBe(user.userId);
       expect(res.json().message).toMatch(/2FA code sent/i);
+      expect(extractCookie(res.headers, 'session')).toBeUndefined();
     });
 
     it('should bypass 2FA only when explicitly enabled in development', async () => {
@@ -283,7 +326,7 @@ describe('POST /api/auth/login', () => {
 
       expect(res.statusCode).toBe(200);
       expect(res.json().requiresVerification).toBeUndefined();
-      expect(res.json()).toMatchObject({ user: { id: trustedUser.userId }, role: 'admin', permissions: expect.any(Array) });
+      expect(res.json()).toMatchObject({ user: { id: trustedUser.userId }, role: 'admin' });
       expect(extractCookie(res.headers, 'session')).toBeDefined();
     });
   });
@@ -335,7 +378,7 @@ describe('POST /api/auth/verify', () => {
       const verifyRes = await app.inject({ method: 'POST', url: '/api/auth/verify', payload: { userId: user.userId, code } });
 
       expect(verifyRes.statusCode).toBe(200);
-      expect(verifyRes.json()).toMatchObject({ user: { id: user.userId }, role: 'admin', permissions: expect.any(Array) });
+      expect(verifyRes.json()).toMatchObject({ user: { id: user.userId }, role: 'admin' });
       expect(verifyRes.cookies).toContainEqual(expect.objectContaining({ name: 'session', httpOnly: true, sameSite: 'Strict' }));
     });
   });
@@ -440,7 +483,7 @@ describe('Session cookie', () => {
     await deleteTestUser(user.userId);
   });
 
-  it('returns who is signed in with their current role and permissions without re-querying the session', async () => {
+  it('returns who is signed in with their current role without re-querying the session', async () => {
     const session = await createTestSession(user.userId);
     const authLookup = vi.spyOn(sessions, 'authenticateSession');
     const directLookup = vi.spyOn(sessions, 'getSession');
@@ -454,7 +497,6 @@ describe('Session cookie', () => {
       expect(res.json()).toEqual({
         user: { id: user.userId, firstName: expect.any(String), lastName: expect.any(String), email: user.email },
         role: 'admin',
-        permissions: expect.arrayContaining(['read:accounts']),
       });
     } finally {
       authLookup.mockRestore();
@@ -887,52 +929,6 @@ describe('Youth account lifecycle', () => {
   });
 });
 
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// FULL FLOW: login → 2FA → protected route → logout → signed out
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-describe('Full Auth Flow', () => {
-  let user: SeededUser;
-
-  beforeAll(async () => {
-    user = await seedTestUser({ email: `flow-${Date.now()}@test.local` });
-  });
-
-  afterAll(async () => {
-    await deleteTestUser(user.userId);
-  });
-
-  it('login → 2FA → protected route → logout → signed out', async () => {
-    // 1. Login
-    const loginRes = await app.inject({ method: 'POST', url: '/api/auth/login', payload: { email: user.email, password: user.password } });
-    expect(loginRes.statusCode).toBe(200);
-    expect(loginRes.json().requiresVerification).toBe(true);
-    expect(extractCookie(loginRes.headers, 'session')).toBeUndefined();
-
-    // 2. Verify 2FA
-    const code = await get2FACode(user.userId);
-    expect(code).not.toBeNull();
-
-    const verifyRes = await app.inject({ method: 'POST', url: '/api/auth/verify', payload: { userId: user.userId, code } });
-    expect(verifyRes.statusCode).toBe(200);
-
-    const session = extractCookie(verifyRes.headers, 'session');
-    if (!session) throw new Error('Verification did not set the session cookie');
-
-    // 3. Access a protected route
-    const protectedRes = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session } });
-    expect(protectedRes.statusCode).toBe(200);
-
-    // 4. Logout
-    const logoutRes = await app.inject({ method: 'POST', url: '/api/auth/logout', cookies: { session } });
-    expect(logoutRes.statusCode).toBe(200);
-
-    // 5. The same cookie no longer works
-    const signedOutRes = await app.inject({ method: 'GET', url: '/api/accounts', cookies: { session } });
-    expect(signedOutRes.statusCode).toBe(401);
-  }, 30000);
-});
-
 /**
  * Seeds youth credentials in the requested lifecycle state without a cohort.
  * @example await seedYouthAccount('invited') // requires password setup before login
@@ -952,4 +948,38 @@ async function seedYouthAccount(accountStatus: 'invited' | 'active' | 'inactive'
     WHERE user_id = ${user.userId}
   `;
   return user;
+}
+
+/**
+ * Lists the routes that refuse a signed-in user because of their role.
+ * @example await refusedRoutes(staffId) // ['DELETE /api/accounts/:id', …]
+ */
+async function refusedRoutes(userId: string) {
+  const responses = await requestEveryRoute(await createTestSession(userId));
+  return responses.filter(({ error }) => error === 'Your role does not have access').map(({ route }) => route);
+}
+
+/**
+ * Requests every API route with placeholder IDs and no body, so allowed requests change nothing.
+ * @param session - Session cookie value, which skips the public routes because one of them signs out; omit to request all of them signed out.
+ * @example (await requestEveryRoute())[0] // { route: 'DELETE /api/accounts/:id', statusCode: 401, error: '…' }
+ */
+async function requestEveryRoute(session?: string) {
+  await app.ready();
+  const responses = [];
+
+  for (const { method, url } of apiRoutes) {
+    const route = `${method} ${url}`;
+    if (session && PUBLIC_ROUTES.includes(route)) continue;
+
+    const response = await app.inject({
+      method: method as InjectOptions['method'],
+      url: url.replace(/:\w+/g, '00000000-0000-4000-8000-000000000000'),
+      cookies: session ? { session } : {},
+    });
+    const error = response.statusCode >= 400 ? response.json<{ error: string }>().error : undefined;
+    responses.push({ route, statusCode: response.statusCode, error });
+  }
+
+  return responses.sort((a, b) => (a.route < b.route ? -1 : 1));
 }

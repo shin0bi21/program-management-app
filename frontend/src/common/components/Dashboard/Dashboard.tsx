@@ -43,7 +43,7 @@ interface DashboardProps {
  * @param props.title - Names the dashboard for screen readers.
  * @param props.details - Summary values with unique labels. A missing value displays an em dash, and `onClick` makes the label open its modal.
  * @param props.emptyMessage - Replaces the values when nothing is selected or recorded. Hidden after a failed load.
- * @param props.actions - Buttons with unique labels that each open a modal. Pass `false` for one the user has no permission for, and disable one whose data isn't ready.
+ * @param props.actions - Buttons with unique labels that each open a modal. Pass `false` for one the user can't use, and disable one whose data isn't ready.
  * @param props.loading - Replaces the values with the loading spinner.
  * @param props.loadingLabel - What is loading, shown beside the spinner.
  * @param props.error - Failed load, shown with its reason and Retry while `cause` is set. Values already loaded stay visible.
