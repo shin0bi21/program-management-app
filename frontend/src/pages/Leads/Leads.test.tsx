@@ -70,7 +70,7 @@ describe('Leads', () => {
     fireEvent.click(await screen.findByRole('row', { name: /Avery Outreach/ }));
 
     expect(screen.getByText('Not provided')).toBeInTheDocument();
-    expect(await screen.findByText('No follow-up notes recorded.')).toBeInTheDocument();
+    expect((await screen.findByText('Follow-up Notes')).nextSibling).toHaveTextContent('0');
   });
 });
 

@@ -48,13 +48,12 @@ describe('Dashboard', () => {
     expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 
-  it('shows a failed load with its reason and Retry instead of the empty message', () => {
+  it('shows a failed load with its reason and Retry', () => {
     const retry = vi.fn();
-    render(<Dashboard title="Notes" error={{ message: 'Notes unavailable', cause: new Error('Offline'), retry }} emptyMessage="No notes." />);
+    render(<Dashboard title="Notes" error={{ message: 'Notes unavailable', cause: new Error('Offline'), retry }} />);
 
     expect(screen.getByRole('alert')).toHaveTextContent('Notes unavailable');
     expect(screen.getByText('Offline')).toBeInTheDocument();
-    expect(screen.queryByText('No notes.')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(retry).toHaveBeenCalledOnce();
   });

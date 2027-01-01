@@ -65,11 +65,12 @@ describe('SessionNotesDashboard', () => {
     await waitFor(() => expect(screen.getByText('Notes').nextSibling).toHaveTextContent('1'));
   });
 
-  it('shows loading, then the empty message', async () => {
+  it('shows loading, then 0 without any notes', async () => {
     renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} />);
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading notes…');
-    expect(await screen.findByText('No notes.')).toBeInTheDocument();
+    expect((await screen.findByText('Notes')).nextSibling).toHaveTextContent('0');
+    expect(screen.getByRole('button', { name: 'View notes' })).toBeDisabled();
   });
 
   it('lists notes in full with their linked youth', async () => {
@@ -86,7 +87,7 @@ describe('SessionNotesDashboard', () => {
   it('opens a blank editor from Add', async () => {
     renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} />);
 
-    await screen.findByText('No notes.');
+    await screen.findByText('Notes');
     fireEvent.click(screen.getByRole('button', { name: 'Add notes' }));
 
     expect(screen.getByRole('heading', { name: 'Add Note' })).toBeInTheDocument();
@@ -114,7 +115,7 @@ describe('SessionNotesDashboard', () => {
     fireEvent.click(within(deleteModal).getByRole('button', { name: 'Confirm' }));
 
     const dashboard = screen.getByRole('article', { name: 'Notes' });
-    expect(await within(dashboard).findByText('No notes.')).toBeInTheDocument();
+    await waitFor(() => expect(within(dashboard).getByText('Notes').nextSibling).toHaveTextContent('0'));
     expect(api.deleteSessionNote).toHaveBeenCalledWith(session.id, note.id);
   });
 });

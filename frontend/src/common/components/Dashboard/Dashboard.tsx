@@ -42,7 +42,7 @@ interface DashboardProps {
  * Keeps its shell and actions mounted while its data loads, fails, or changes.
  * @param props.title - Names the dashboard for screen readers.
  * @param props.details - Summary values with unique labels. A missing value displays an em dash, and `onClick` makes the label open its modal.
- * @param props.emptyMessage - Replaces the values when nothing is selected or recorded. Hidden after a failed load.
+ * @param props.emptyMessage - Replaces the labels and values when nothing is selected.
  * @param props.actions - Buttons with unique labels that each open a modal. Pass `false` for one the user can't use, and disable one whose data isn't ready.
  * @param props.loading - Replaces the values with the loading spinner.
  * @param props.loadingLabel - What is loading, shown beside the spinner.
@@ -60,8 +60,6 @@ export default function Dashboard({
 }: DashboardProps) {
   // Messages
   const failed = !loading && Boolean(error?.cause);
-  // A failed load isn't an empty one, so "No notes." never shows next to its error.
-  const showEmptyMessage = emptyMessage && !failed;
   const messages: MessageValue[] = [
     failed && error && {
       message: error.message,
@@ -86,7 +84,7 @@ export default function Dashboard({
       ))}
     </dl>
   );
-  if (showEmptyMessage) content = <p className="empty">{emptyMessage}</p>;
+  if (emptyMessage) content = <p className="empty">{emptyMessage}</p>;
   if (loading) content = <LoadingSpinner inline label={loadingLabel} />;
 
   return (

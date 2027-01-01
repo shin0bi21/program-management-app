@@ -27,16 +27,12 @@ export default function YouthNotesDashboard({ youth }: YouthNotesDashboardProps)
     if (youth) openModal(YouthNotesModal, { youthId: youth.id, category });
   };
 
-  let emptyMessage: string | undefined;
-  if (!youth) emptyMessage = 'Select a youth to view notes.';
-  else if (!notes?.length) emptyMessage = 'No profile notes recorded.';
-
   return <Dashboard
     title="Profile Notes"
     loading={loading}
     loadingLabel="Loading profile notes…"
     error={{ message: 'Profile notes unavailable', cause: error, retry }}
-    emptyMessage={emptyMessage}
+    emptyMessage={youth ? undefined : 'Select a youth to view notes.'}
     details={categories?.map(category => {
       const count = notes?.filter(note => note.category === category.id).length;
       return { label: category.name, value: count, onClick: count ? () => openNotes(category) : undefined };

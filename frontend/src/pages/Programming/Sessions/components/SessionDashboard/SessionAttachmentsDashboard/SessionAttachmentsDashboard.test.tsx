@@ -73,11 +73,12 @@ describe('SessionAttachmentsDashboard', () => {
     await waitFor(() => expect(screen.getByText('Attachments').nextSibling).toHaveTextContent('1'));
   });
 
-  it('shows loading, then the empty message', async () => {
+  it('shows loading, then 0 without any attachments', async () => {
     renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} />);
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading attachments…');
-    expect(await screen.findByText('No attachments.')).toBeInTheDocument();
+    expect((await screen.findByText('Attachments')).nextSibling).toHaveTextContent('0');
+    expect(screen.getByRole('button', { name: 'View attachments' })).toBeDisabled();
   });
 
   it('lists attachments and passes the selected attachment to the viewer', async () => {
@@ -95,7 +96,7 @@ describe('SessionAttachmentsDashboard', () => {
     api.createSessionAttachment.mockResolvedValue(attachment);
     renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} />);
 
-    await screen.findByText('No attachments.');
+    await screen.findByText('Attachments');
     fireEvent.click(screen.getByRole('button', { name: 'Add attachments' }));
     expect(childProps.editor).toMatchObject({ session, queryKey });
     expect(childProps.editor!.attachment).toBeUndefined();
@@ -127,7 +128,7 @@ describe('SessionAttachmentsDashboard', () => {
     fireEvent.click(within(deleteModal).getByRole('button', { name: 'Confirm' }));
 
     const dashboard = screen.getByRole('article', { name: 'Attachments' });
-    expect(await within(dashboard).findByText('No attachments.')).toBeInTheDocument();
+    await waitFor(() => expect(within(dashboard).getByText('Attachments').nextSibling).toHaveTextContent('0'));
     expect(api.deleteSessionAttachment).toHaveBeenCalledWith(session.id, attachment.id);
   });
 });
