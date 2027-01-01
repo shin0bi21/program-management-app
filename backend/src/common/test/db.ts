@@ -105,7 +105,7 @@ export async function seedTestProgramCycle(input: {
     VALUES (
       ${name},
       ${input.startsOn ?? '2026-01-01'},
-      ${input.endsOn ?? '2026-12-31'}
+      ${input.endsOn ?? sql`CURRENT_DATE + 365`}
     )
     RETURNING id
   `;

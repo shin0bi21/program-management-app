@@ -53,10 +53,10 @@ const SIGNED_IN_ROUTES = [
   'GET /api/accounts/me/photo',
   'GET /api/accounts/reference-data',
   'GET /api/auth/me',
-  'GET /api/preferences/:key',
+  'GET /api/preferences/:preferenceKey',
   'GET /api/reference-data/cycles',
   'PUT /api/accounts/me/photo',
-  'PUT /api/preferences/:key',
+  'PUT /api/preferences/:preferenceKey',
 ];
 
 const app = buildApp();
