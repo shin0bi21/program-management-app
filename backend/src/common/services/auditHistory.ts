@@ -1,5 +1,7 @@
 import { sql } from '../db/client.ts';
 import type { AuditEdit } from '../contracts/audit.schemas.ts';
+import { ForbiddenError } from '../errors.ts';
+import type { SessionUser } from '../types/auth.ts';
 import type { DB } from '../types/database.ts';
 
 type SqlFragment = ReturnType<typeof sql>;
@@ -18,13 +20,14 @@ interface AuditHistoryOptions {
 
 /**
  * Lists a record's audit history, newest first, with who made each save and the fields it changed.
- * Saves that changed none of the shown fields are left out.
+ * Saves that changed none of the shown fields are left out. Only administrators can read it; anyone else is a 403.
+ * @param user - Signed-in user asking for the history.
  * @param options.recordTable - Table whose new row marks the save that created the record.
- * @param options.tables - Each table the record is saved in, in display order, with the `label` users see. `keys` selects one `jsonb_build_object` of snake_case
- * columns for each of the record's rows. `fields` is a `json_build_object` of labels and values, in display order,
- * read from `side.saved`: the row as `jsonb` before or after the save.
+ * @param options.tables - Each table the record is saved in, in display order, with the `label` users see.
+ * `keys` selects one `jsonb_build_object` of snake_case columns for each of the record's rows. `fields` is a
+ * `json_build_object` of labels and values, read from `side.saved`: the row as `jsonb` before or after the save.
  * @example
- * await getAuditHistory({
+ * await getAuditHistory(user, {
  *   recordTable: 'schools',
  *   tables: [{
  *     table: 'schools',
@@ -34,7 +37,9 @@ interface AuditHistoryOptions {
  *   }],
  * }) // [{ id, action: 'edit', createdAt, createdBy: 'Sam Lee', changes: [{ table: 'School', field: 'Name', old: 'East', new: 'West' }] }]
  */
-export async function getAuditHistory({ recordTable, tables }: AuditHistoryOptions): Promise<AuditEdit[]> {
+export async function getAuditHistory(user: SessionUser, { recordTable, tables }: AuditHistoryOptions): Promise<AuditEdit[]> {
+  if (user.role !== 'admin') throw new ForbiddenError('Only administrators can view audit history');
+
   // 1. Combine the tables: which entries belong to the record, and how each one is ordered, named, and shown.
   let recordRows = sql`SELECT NULL::text AS table_name, NULL::jsonb AS key WHERE FALSE`;
   let tableOrder = sql``;

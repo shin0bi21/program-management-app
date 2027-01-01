@@ -43,7 +43,7 @@ describe('Youth audit service', () => {
       contacts: [{ id: youth.contacts![0]!.id, phoneNumber: '4165550101', type: 'guardian' }],
     }, user, youth.id);
 
-    const edits = await getYouthAuditData(youth.id);
+    const edits = await getYouthAuditData(youth.id, user);
 
     expect(edits).toHaveLength(2);
     expect(edits[0]!.changes).toEqual([
@@ -63,7 +63,7 @@ describe('Youth audit service', () => {
       contacts: [{ phoneNumber: '4165550102', type: 'sibling' }],
     }, user, youth.id);
 
-    const [edit] = await getYouthAuditData(youth.id);
+    const [edit] = await getYouthAuditData(youth.id, user);
 
     expect(edit!.changes).toEqual([
       { table: 'Contact', field: 'Phone number', old: null, new: '4165550102' },

@@ -1,14 +1,16 @@
 import { sql } from '../../../../common/db/client.ts';
 import { getAuditHistory } from '../../../../common/services/auditHistory.ts';
+import type { SessionUser } from '../../../../common/types/auth.ts';
 
 /**
  * Lists the saves to a youth's name, birth date, school, contacts, and addresses, newest first.
  * Older entries named their columns in camelCase, so those names are read too.
  * @param youthId - Youth whose history is listed; an unknown youth has none.
- * @example await getYouthAuditData(youthId) // [{ id, action, createdAt, createdBy, changes: [{ table: 'Youth profile', field: 'School', old: null, new: 'Central' }] }]
+ * @param user - Signed-in administrator; anyone else is a 403.
+ * @example await getYouthAuditData(youthId, user) // [{ id, action, createdAt, createdBy, changes: [{ table: 'Youth profile', field: 'School', old: null, new: 'Central' }] }]
  */
-export function getYouthAuditData(youthId: string) {
-  return getAuditHistory({
+export function getYouthAuditData(youthId: string, user: SessionUser) {
+  return getAuditHistory(user, {
     recordTable: 'youth_profiles',
     tables: [
       {

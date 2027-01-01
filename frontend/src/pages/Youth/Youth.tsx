@@ -17,9 +17,9 @@ const YOUTH_QUERY_KEY = ['youth'] as const;
  */
 export default function Youth() {
   // Permissions and services.
-  const { permissions } = useAuth();
+  const { role, permissions } = useAuth();
+  const isAdmin = role === 'admin';
   const canWrite = permissions.includes('write:youth_profiles');
-  const canReadAudit = permissions.includes('read:audit');
 
   // Reference data and preferences.
   const { programData, cycleData, schoolData } = useYouthReferenceData();
@@ -43,7 +43,7 @@ export default function Youth() {
         youth={selection.selectedProfile}
         canWrite={canWrite}
       />
-      {canReadAudit && <AuditDashboard
+      {isAdmin && <AuditDashboard
         resource="youth"
         record={selection.selectedProfile}
         recordLabel="youth"
