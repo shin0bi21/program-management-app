@@ -8,7 +8,7 @@ import type {
 } from '../contracts/homepage.schemas.ts';
 import type { HomepageProgram, HomepageTeamMember, PublicLeadInput } from '../contracts/public.schemas.ts';
 import { createLead } from '../../../outreach/leads/common/services/lead.service.ts';
-import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
+import { transaction, insertRow, updateRow, deleteRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
 import {
   createStorageKey,
   deleteFileRecord,
@@ -182,7 +182,7 @@ export async function createHomepageImage(
         fileSize: validatedFile.size,
         createdBy: user.userId,
       });
-      const row = await setRow(trx, HOMEPAGE_IMAGE_TABLE, {
+      const row = await insertRow(trx, HOMEPAGE_IMAGE_TABLE, {
         fileId,
         altText: data.caption,
         caption: data.caption,
@@ -207,7 +207,7 @@ export async function createHomepageImage(
 export async function setHomepageImage(imageId: string, data: SetHomepageImageInput, user: SessionUser) {
   return transaction(user.userId, async trx => {
     await lockHomepageImage(trx, imageId);
-    await setRow(trx, HOMEPAGE_IMAGE_TABLE, { altText: data.caption, caption: data.caption }, imageId);
+    await updateRow(trx, HOMEPAGE_IMAGE_TABLE, { altText: data.caption, caption: data.caption }, imageId);
     return validateRow(await getHomepageImageRows(trx`image.id = ${imageId}`, trx), HOMEPAGE_IMAGE_TABLE);
   });
 }

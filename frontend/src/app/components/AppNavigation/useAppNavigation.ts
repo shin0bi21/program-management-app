@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../../../auth/session';
 import { useFloatingMenu } from '../../../common/components/FloatingMenu/hooks/useFloatingMenu';
 
-type MenuName = 'staff' | 'admin' | 'programming';
+type MenuName = 'staff' | 'youth' | 'programming' | 'admin';
 
 /**
  * Supplies the user's visible sidebar groups, active destinations, and menu controls.
@@ -20,10 +20,12 @@ export function useAppNavigation(canOpen: (path: string) => boolean) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [logoutFailed, setLogoutFailed] = useState(false);
   const staffRef = useRef<HTMLButtonElement>(null);
+  const youthRef = useRef<HTMLButtonElement>(null);
   const programmingRef = useRef<HTMLButtonElement>(null);
   const adminRef = useRef<HTMLButtonElement>(null);
 
   const staff = useFloatingMenu(staffRef, { side: 'right', align: 'start' }, { widthEstimate: 160, heightEstimate: 100 });
+  const youth = useFloatingMenu(youthRef, { side: 'right', align: 'start' }, { widthEstimate: 160, heightEstimate: 100 });
   const admin = useFloatingMenu(
     adminRef,
     { side: 'right', align: 'start' },
@@ -32,18 +34,20 @@ export function useAppNavigation(canOpen: (path: string) => boolean) {
   const programming = useFloatingMenu(programmingRef, { side: 'right', align: 'start' }, { widthEstimate: 160, heightEstimate: 100 });
   const closeProgramming = programming.close;
   const closeStaff = staff.close;
+  const closeYouth = youth.close;
   const closeAdmin = admin.close;
 
   /**
    * Closes every flyout except an optional menu about to be toggled.
    * @param except - Flyout to leave unchanged; omit to close all flyouts.
-   * @example closeAllMenus('staff') dismisses Programming and Admin.
+   * @example closeAllMenus('staff') dismisses Youth, Programming, and Admin.
    */
   const closeAllMenus = useCallback((except?: MenuName) => {
     if (except !== 'staff') closeStaff();
+    if (except !== 'youth') closeYouth();
     if (except !== 'admin') closeAdmin();
     if (except !== 'programming') closeProgramming();
-  }, [closeAdmin, closeStaff, closeProgramming]);
+  }, [closeAdmin, closeStaff, closeYouth, closeProgramming]);
 
   /**
    * Toggles one flyout after dismissing all siblings.
@@ -52,7 +56,7 @@ export function useAppNavigation(canOpen: (path: string) => boolean) {
    */
   const toggleMenu = (menu: MenuName) => {
     closeAllMenus(menu);
-    ({ staff, admin, programming })[menu].toggle();
+    ({ staff, youth, admin, programming })[menu].toggle();
   };
 
   /**
@@ -82,6 +86,8 @@ export function useAppNavigation(canOpen: (path: string) => boolean) {
 
   const canViewSessions = canOpen('/programming/sessions');
   const canViewPrograms = canOpen('/programming/programs');
+  const canViewProfiles = canOpen('/youth/profiles');
+  const canViewLeads = canOpen('/youth/leads');
   const canViewTasks = canOpen('/staff/tasks');
   const canViewHours = canOpen('/staff/hours');
 
@@ -91,12 +97,13 @@ export function useAppNavigation(canOpen: (path: string) => boolean) {
     logoutFailed,
     mobileOpen,
     setMobileOpen,
-    refs: { staff: staffRef, admin: adminRef, programming: programmingRef },
-    menus: { staff, admin, programming },
+    refs: { staff: staffRef, youth: youthRef, admin: adminRef, programming: programmingRef },
+    menus: { staff, youth, admin, programming },
     access: {
       canManageHomepage: canOpen('/homepage/images'),
-      canViewYouth: canOpen('/youth/profiles'),
-      canViewLeads: canOpen('/leads'),
+      canViewProfiles,
+      canViewLeads,
+      canViewYouth: canViewProfiles || canViewLeads,
       canViewProgramming: canViewSessions || canViewPrograms,
       canViewSessions,
       canViewPrograms,
@@ -109,7 +116,6 @@ export function useAppNavigation(canOpen: (path: string) => boolean) {
       homepage: location.pathname.startsWith('/homepage/'),
       settings: location.pathname.startsWith('/settings'),
       admin: location.pathname.startsWith('/admin'),
-      leads: location.pathname.startsWith('/leads'),
       youth: location.pathname.startsWith('/youth'),
       programming: location.pathname.startsWith('/programming'),
       staff: location.pathname.startsWith('/staff'),

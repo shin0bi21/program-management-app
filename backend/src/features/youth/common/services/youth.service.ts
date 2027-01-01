@@ -1,7 +1,7 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../common/db/client.ts';
 import { hasAccess } from '../../../../common/contracts/access.schemas.ts';
 import { ForbiddenError, InternalServerError } from '../../../../common/errors.ts';
-import { transaction, setRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
+import { transaction, insertRow, updateRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
 import type { SessionUser } from '../../../../common/types/auth.ts';
 import type { Addresses, Contacts } from '../../../../common/types/database.ts';
 import type { DbRow } from '../../../../common/types/db.ts';
@@ -183,13 +183,13 @@ export async function setYouth(data: SetYouthInput, user: SessionUser, id?: stri
 
   const youth = await transaction(user.userId, async trx => {
     let previous: YouthProfile | undefined;
-    if (id) previous = await lockYouth(trx, id);
+    if (id !== undefined) previous = await lockYouth(trx, id);
 
     // 1. Save the youth's name, then their profile.
-    const userValues = id
-      ? { firstName: data.firstName, lastName: data.lastName }
-      : { firstName: data.firstName, lastName: data.lastName, roleId: await getYouthRoleId(trx) };
-    const row = await setRow(trx, YOUTH_TABLE, userValues, id);
+    const values = { firstName: data.firstName, lastName: data.lastName };
+    const row = id === undefined
+      ? await insertRow(trx, YOUTH_TABLE, { ...values, roleId: await getYouthRoleId(trx) })
+      : await updateRow(trx, YOUTH_TABLE, values, id);
 
     const profile = {
       dateOfBirth: data.dateOfBirth === undefined ? previous?.dateOfBirth ?? null : data.dateOfBirth,

@@ -3,7 +3,7 @@ import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts'
 import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { ConflictError, InternalServerError, NotFoundError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import type { Lead, LeadFilters, LeadSubmitterRole, SetLeadInput, SetLeadStatusInput, SignUpLeadInput } from '../contracts/lead.schemas.ts';
-import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { transaction, insertRow, updateRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { getYouthRoleId, setContacts } from '../../../../youth/common/services/youth.service.ts';
 
 const LEAD_TABLE = 'leads';
@@ -32,7 +32,7 @@ export async function createLead(data: SetLeadInput, submittedByRole: LeadSubmit
   };
 
   return transaction(null, async trx => {
-    const row = await setRow(trx, LEAD_TABLE, values);
+    const row = await insertRow(trx, LEAD_TABLE, values);
     return validateRow(await getLeadRows(trx`lead.id = ${row.id}`, trx), LEAD_TABLE);
   });
 }
@@ -58,7 +58,7 @@ export async function setLead(data: SetLeadInput, user: SessionUser, id: string)
 
   return transaction(user.userId, async trx => {
     await lockLead(trx, id);
-    await setRow(trx, LEAD_TABLE, values, id);
+    await updateRow(trx, LEAD_TABLE, values, id);
     return validateRow(await getLeadRows(trx`lead.id = ${id}`, trx), LEAD_TABLE);
   });
 }

@@ -3,7 +3,7 @@ import { ConflictError, ForbiddenError, type ConstraintErrors } from '../../../.
 import { assertProgramChoice } from '../../../../../common/policies/program.policies.ts';
 import { assertStaffChoice, staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
-import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { transaction, insertRow, updateRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
@@ -133,12 +133,13 @@ export function buildTaskFilters(filterValues: TaskFilters) {
 export function setTask(input: SetTaskInput, user: SessionUser, id?: string): Promise<Task> {
   return transaction(user.userId, async trx => {
     let previous: Task | undefined;
-    if (id) previous = await lockTask(trx, id, user);
+    if (id !== undefined) previous = await lockTask(trx, id, user);
     await assertProgramChoice(user, input.programId, previous?.programId, trx);
     await assertStaffChoice(user, input.staffId, previous?.staffId, trx);
 
-    const values = id ? input : { ...input, status: 'open' };
-    const row = await setRow(trx, TASK_TABLE, values, id);
+    const row = id === undefined
+      ? await insertRow(trx, TASK_TABLE, { ...input, status: 'open' })
+      : await updateRow(trx, TASK_TABLE, input, id);
     return validateRow(await getTaskRows(user, trx`task.id = ${row.id}`, trx), TASK_TABLE);
   }, TASK_CONSTRAINTS);
 }
@@ -160,7 +161,7 @@ export function setTaskStatus(id: string, status: TaskStatus, user: SessionUser)
     }
 
     // 2. Save the task status.
-    const row = await setRow(trx, TASK_TABLE, { status }, id);
+    const row = await updateRow(trx, TASK_TABLE, { status }, id);
     return validateRow(await getTaskRows(user, trx`task.id = ${row.id}`, trx), TASK_TABLE);
   }, TASK_CONSTRAINTS);
 }

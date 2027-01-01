@@ -3,7 +3,7 @@ import { sql, type QuerySql, type TransactionSql } from '../../../../../common/d
 import { ConflictError, NotFoundError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { assertProgramChoice, programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
-import { transaction, setRow, deleteRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { transaction, insertRow, updateRow, deleteRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
@@ -259,17 +259,19 @@ export async function getSessionReferenceData(user: SessionUser) {
 export function setSession(input: SetSessionInput, user: SessionUser, id?: string): Promise<Session> {
   return transaction(user.userId, async trx => {
     // 1. Lock the saved session, or check and lock the program chosen for a new one.
-    if (id) {
+    if (id !== undefined) {
       const previous = await lockSession(trx, id, user);
       if (input.programId !== previous.programId) throw new ConflictError('A session cannot be moved to another program');
     }
-    if (!id) {
+    if (id === undefined) {
       await assertProgramChoice(user, input.programId, undefined, trx);
       await lockAssignmentProgram(trx, input.programId, user);
     }
 
     // 2. Save the session.
-    const row = await setRow(trx, SESSION_TABLE, input, id);
+    const row = id === undefined
+      ? await insertRow(trx, SESSION_TABLE, input)
+      : await updateRow(trx, SESSION_TABLE, input, id);
     return validateRow(
       await buildSessionFilters(getSessionRows(user, trx), { ids: [row.id] }, trx),
       SESSION_TABLE,

@@ -3,7 +3,7 @@ import { ForbiddenError, type ConstraintErrors } from '../../../../../common/err
 import { assertProgramChoice } from '../../../../../common/policies/program.policies.ts';
 import { assertStaffChoice, staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
-import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { transaction, insertRow, updateRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
 import type { Hours, HoursFilters, SetHoursInput } from '../contracts/hours.schemas.ts';
@@ -121,11 +121,13 @@ export function buildHoursFilters(filterValues: HoursFilters) {
 export function setHours(input: SetHoursInput, user: SessionUser, id?: string): Promise<Hours> {
   return transaction(user.userId, async trx => {
     let previous: Hours | undefined;
-    if (id) previous = await lockHours(trx, id, user);
+    if (id !== undefined) previous = await lockHours(trx, id, user);
     await assertProgramChoice(user, input.programId, previous?.programId, trx);
     await assertStaffChoice(user, input.staffId, previous?.staffId, trx);
 
-    const row = await setRow(trx, HOURS_TABLE, input, id);
+    const row = id === undefined
+      ? await insertRow(trx, HOURS_TABLE, input)
+      : await updateRow(trx, HOURS_TABLE, input, id);
     return validateRow(await getHoursRows(user, trx`entry.id = ${row.id}`, trx), HOURS_TABLE);
   }, HOURS_CONSTRAINTS);
 }

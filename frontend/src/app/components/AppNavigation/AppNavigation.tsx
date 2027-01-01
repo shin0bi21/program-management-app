@@ -1,5 +1,5 @@
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faUsers, faGear, faRightFromBracket, faBars, faChevronLeft, faBullhorn, faBookOpen, faClock, faHouse, faShieldHalved } from '@fortawesome/free-solid-svg-icons';
+import { faUsers, faGear, faRightFromBracket, faBars, faChevronLeft, faBookOpen, faClock, faHouse, faShieldHalved } from '@fortawesome/free-solid-svg-icons';
 import logoUrl from '../../../assets/logo.webp';
 import logo160Url from '../../../assets/logo-160.webp';
 import logo320Url from '../../../assets/logo-320.webp';
@@ -20,7 +20,7 @@ export default function AppNavigation({ canOpen }: { canOpen: (path: string) => 
     access, active, go, isActive, toggleMenu,
   } = navigation;
   const {
-    canManageHomepage, canViewYouth, canViewLeads,
+    canManageHomepage, canViewYouth, canViewProfiles, canViewLeads,
     canViewProgramming, canViewPrograms, canViewSessions, canManageUsers,
     canViewTasks, canViewHours, canViewStaff,
   } = access;
@@ -97,8 +97,11 @@ export default function AppNavigation({ canOpen }: { canOpen: (path: string) => 
 
               {canViewYouth && (
                 <button
-                  onClick={() => go('/youth/profiles')}
-                  className={`sidebar-link${active.youth ? ' active' : ''}`}
+                  ref={refs.youth}
+                  onClick={() => toggleMenu('youth')}
+                  aria-haspopup="menu"
+                  aria-expanded={menus.youth.isOpen}
+                  className={`sidebar-link${active.youth || menus.youth.isOpen ? ' active' : ''}`}
                 >
                   <span className="sidebar-link-icon"><FontAwesomeIcon icon={faUsers} /></span>
                   <span>Youth</span>
@@ -115,16 +118,6 @@ export default function AppNavigation({ canOpen }: { canOpen: (path: string) => 
                 >
                   <span className="sidebar-link-icon"><FontAwesomeIcon icon={faBookOpen} /></span>
                   <span>Programming</span>
-                </button>
-              )}
-
-              {canViewLeads && (
-                <button
-                  onClick={() => go('/leads')}
-                  className={`sidebar-link${active.leads ? ' active' : ''}`}
-                >
-                  <span className="sidebar-link-icon"><FontAwesomeIcon icon={faBullhorn} /></span>
-                  <span>Leads</span>
                 </button>
               )}
 
@@ -199,6 +192,34 @@ export default function AppNavigation({ canOpen }: { canOpen: (path: string) => 
               className={`settings-flyout-item${isActive('/staff/tasks') ? ' active' : ''}`}
             >
               Tasks
+            </button>
+          )}
+        </FloatingMenuPanel>
+      )}
+
+      {canViewYouth && menus.youth.position && (
+        <FloatingMenuPanel
+          menuRef={menus.youth.menuRef}
+          position={menus.youth.position}
+          onClose={menus.youth.close}
+          className="settings-flyout"
+        >
+          {canViewProfiles && (
+            <button
+              role="menuitem"
+              onClick={() => go('/youth/profiles')}
+              className={`settings-flyout-item${isActive('/youth/profiles') ? ' active' : ''}`}
+            >
+              Profiles
+            </button>
+          )}
+          {canViewLeads && (
+            <button
+              role="menuitem"
+              onClick={() => go('/youth/leads')}
+              className={`settings-flyout-item${isActive('/youth/leads') ? ' active' : ''}`}
+            >
+              Leads
             </button>
           )}
         </FloatingMenuPanel>

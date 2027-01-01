@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deleteTestUser, seedTestUser, sql } from '../test/db.ts';
 import { getAuditHistory } from './auditHistory.ts';
-import { setRow, transaction } from './dataService.ts';
+import { insertRow, updateRow, transaction } from './dataService.ts';
 
 describe('getAuditHistory', () => {
   let creatorId: string;
@@ -10,7 +10,9 @@ describe('getAuditHistory', () => {
 
   /** Creates a school, or renames the one given, as one audited save. */
   const saveSchool = async (name: string, userId: string | null, id?: string) => {
-    const row = await transaction(userId, trx => setRow(trx, 'schools', { name }, id));
+    const row = await transaction(userId, trx => id === undefined
+      ? insertRow(trx, 'schools', { name })
+      : updateRow(trx, 'schools', { name }, id));
     if (!id) schoolIds.push(row.id);
     return row.id;
   };
@@ -66,8 +68,8 @@ describe('getAuditHistory', () => {
     ]);
 
     await transaction(editorId, async trx => {
-      await setRow(trx, 'schools', { name: `${name} Renamed` }, id);
-      await setRow(trx, 'schools', { name: `${name} Other Renamed` }, otherId);
+      await updateRow(trx, 'schools', { name: `${name} Renamed` }, id);
+      await updateRow(trx, 'schools', { name: `${name} Other Renamed` }, otherId);
     });
     await expect(getSchoolHistory(id)).resolves.toEqual([
       expect.objectContaining({ changes: [{ table: 'School', field: 'Name', old: name, new: `${name} Renamed` }] }),
