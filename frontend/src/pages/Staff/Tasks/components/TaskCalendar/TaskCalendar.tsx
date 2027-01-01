@@ -24,7 +24,6 @@ interface TaskCalendarProps {
   staff: StaffReference[];
   filters: TaskFilters;
   dateRange?: DateRange;
-  canWrite: boolean;
   selection: Pick<
     ReturnType<typeof useTaskSelection>,
     'selectedStaffId' | 'selectedTaskId' | 'selectTask' | 'selectStaff' | 'onTaskSynced' | 'removeSelectedTask'
@@ -43,7 +42,6 @@ export default function TaskCalendar({
   staff,
   filters,
   dateRange,
-  canWrite,
   selection,
 }: TaskCalendarProps) {
   const { onTaskSynced, removeSelectedTask, selectTask } = selection;
@@ -134,7 +132,7 @@ export default function TaskCalendar({
   }), [openModal, refreshTaskOverview, removeRecord, removeSelectedTask]);
 
   const getItem = useCallback((task: Task) => {
-    const writable = canWrite && task.writable;
+    const { writable } = task;
 
     return {
       ...buildTaskItem(task, {
@@ -146,13 +144,13 @@ export default function TaskCalendar({
       draggable: writable,
       resizable: writable,
     };
-  }, [canWrite, openEditTaskModal, requestDelete, setStatus]);
+  }, [openEditTaskModal, requestDelete, setStatus]);
 
   return <>
     <MessageOverlay messages={[actionError]} />
     <TimelineCalendar
       ariaLabel="Task calendar"
-      actions={canWrite && <Button onClick={() => openAddTaskModal()}>+ Add</Button>}
+      actions={<Button onClick={() => openAddTaskModal()}>+ Add</Button>}
       dateRange={dateRange}
       position={position}
       onPositionChange={setPosition}
@@ -179,9 +177,7 @@ export default function TaskCalendar({
       canItemMove={canMoveToStaff}
       onItemResize={({ record, nextRange }) => setTaskRange(record, nextRange, 'resize')}
 
-      onCellActivate={canWrite
-        ? ({ row, period }) => openAddTaskModal({ startDate: period.key, dueDate: period.key, staffId: row.id })
-        : undefined}
+      onCellActivate={({ row, period }) => openAddTaskModal({ startDate: period.key, dueDate: period.key, staffId: row.id })}
       canActivateRowCells={isWritableStaff}
     />
   </>;

@@ -18,7 +18,6 @@ import type { TaskSortKey } from '../../../../../../../backend/src/features/staf
 
 interface TaskTableProps {
   queryKey: readonly unknown[];
-  canWrite: boolean;
   filters: TaskFilters;
   today: string;
   preferences: ReturnType<typeof useTablePreferences<TaskSortKey>>;
@@ -33,7 +32,7 @@ interface TaskTableProps {
  * @example <TaskTable {...tableProps} />
  */
 export default function TaskTable({
-  queryKey, canWrite, filters, today, preferences, selection, ready = true,
+  queryKey, filters, today, preferences, selection, ready = true,
 }: TaskTableProps) {
   const { onTaskSynced, removeSelectedTask } = selection;
   const { statuses } = filters;
@@ -104,7 +103,6 @@ export default function TaskTable({
   }), [openModal, queryClient, queryKey, refreshTaskOverview, removeSelectedTask]);
 
   const columns = useTaskTable({
-    canWrite,
     actions: { setStatus, edit: openEditTaskModal, delete: requestDelete },
   });
 
@@ -113,7 +111,7 @@ export default function TaskTable({
     <Table
       label="Tasks"
       columns={columns}
-      actions={canWrite && <Button onClick={openAddTaskModal}>+ Add</Button>}
+      actions={<Button onClick={openAddTaskModal}>+ Add</Button>}
       query={query}
       filtered={hasFilters}
       getRowTone={getTaskTone}

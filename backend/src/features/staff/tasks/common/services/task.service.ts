@@ -77,7 +77,7 @@ export function getTaskRows(user: SessionUser, appliedFilters = sql`TRUE`, query
       ${taskSchedule} AS schedule,
       ${scheduleLabel} AS schedule_label,
       ${statusLabel} AS status_label,
-      ${staffWriteScope(user, 'write:tasks', query`task.staff_id`)} AS writable
+      ${staffWriteScope(user, query`task.staff_id`)} AS writable
     FROM tasks task
     INNER JOIN users staff ON staff.id = task.staff_id
     INNER JOIN programs program ON program.id = task.program_id

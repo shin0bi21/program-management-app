@@ -9,19 +9,15 @@ import TaskActionsMenu from '../TaskActionsMenu';
 import type { Task } from '../../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 interface UseTaskTableOptions {
-  canWrite: boolean;
   actions: ComponentProps<typeof TaskActionsMenu>['actions'];
 }
 
 /**
- * Supplies task columns and permitted row actions for the table.
- * @param options - Write capability and the table's task actions.
- * @example useTaskTable({ canWrite, actions })
+ * Supplies task columns and row actions for the table.
+ * @param options - The table's task actions.
+ * @example useTaskTable({ actions })
  */
-export default function useTaskTable({
-  canWrite,
-  actions,
-}: UseTaskTableOptions) {
+export default function useTaskTable({ actions }: UseTaskTableOptions) {
   const { setStatus, edit, delete: deleteTask } = actions;
   const menuActions = useMemo(
     () => ({ setStatus, edit, delete: deleteTask }),
@@ -77,9 +73,9 @@ export default function useTaskTable({
       accessorFn: task => task.status,
       cell: ({ row }) => <TaskStatusLabel task={row.original} />,
     },
-    ...(canWrite ? [{
+    {
       ...ACTIONS_COLUMN,
       cell: ({ row }) => <TaskActionsMenu task={row.original} actions={menuActions} />,
-    } satisfies TableColumnDef<Task>] : []),
-  ], [canWrite, menuActions]);
+    },
+  ], [menuActions]);
 }
