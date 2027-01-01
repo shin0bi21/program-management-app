@@ -125,7 +125,7 @@ describe('Tasks', () => {
     renderTasks();
     await screen.findByTestId('task-table');
 
-    act(() => children.table!.selection.selectTask(makeTask({ staffId: coworker.id, writable: false })));
+    act(() => children.table!.selection.selectRecord(makeTask({ staffId: coworker.id, writable: false })));
 
     expect(children.overview?.staff?.id).toBe(coworker.id);
   });
@@ -134,13 +134,13 @@ describe('Tasks', () => {
     vi.mocked(getStaffReferences).mockResolvedValue([staffMember, coworker]);
     renderTasks();
     await screen.findByTestId('task-table');
-    act(() => children.table!.selection.selectTask(task));
+    act(() => children.table!.selection.selectRecord(task));
 
-    act(() => children.table!.selection.onTaskSynced(makeTask({ staffId: coworker.id })));
+    act(() => children.table!.selection.updateSelectedRecord(makeTask({ staffId: coworker.id })));
     expect(children.overview?.staff?.id).toBe(coworker.id);
 
-    act(() => children.table!.selection.removeSelectedTask(task.id));
-    expect(children.table?.selection.selectedTaskId).toBeNull();
+    act(() => children.table!.selection.removeSelectedRecord(task.id));
+    expect(children.table?.selection.selectedRecord).toBeNull();
   });
 });
 

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeAccount } from '../../../../../tests/factories/account';
 import { makeYouthProfile } from '../../../../../tests/factories/youth';
 import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
+import { makeRecordSelection } from '../../../../../tests/selectionTestUtils';
 import { makeTablePreferences } from '../../../../../tests/tableTestUtils';
 import type { AccountFilters } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 import type { YouthModalProps } from '../../../../Youth/components/YouthModal/YouthModal';
@@ -41,9 +42,7 @@ const tableProps = {
   filters,
   preferences: makeTablePreferences('name', true),
   isAdmin: true,
-  selection: {
-    selectedAccountId: account.id, selectAccount: vi.fn(), updateSelectedAccount: vi.fn(), removeSelectedAccount: vi.fn(),
-  },
+  selection: makeRecordSelection(account),
 };
 
 describe('UserTable', () => {
@@ -72,7 +71,7 @@ describe('UserTable', () => {
 
     fireEvent.click(row);
 
-    expect(tableProps.selection.selectAccount).toHaveBeenCalledExactlyOnceWith(account);
+    expect(tableProps.selection.selectRecord).toHaveBeenCalledExactlyOnceWith(account);
   });
 
   it('reloads the table after a staff member is invited', async () => {
@@ -111,7 +110,7 @@ describe('UserTable', () => {
     act(() => modals.account!.onSaved(saved));
 
     expect(await screen.findByRole('row', { name: /Alicia Admin/ })).toBeInTheDocument();
-    expect(tableProps.selection.updateSelectedAccount).toHaveBeenCalledExactlyOnceWith(saved);
+    expect(tableProps.selection.updateSelectedRecord).toHaveBeenCalledExactlyOnceWith(saved);
     expect(getUserTableData).toHaveBeenCalledOnce();
   });
 
@@ -125,7 +124,7 @@ describe('UserTable', () => {
     expect(setAccountStatus).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
 
-    await waitFor(() => expect(tableProps.selection.updateSelectedAccount).toHaveBeenCalledExactlyOnceWith(saved));
+    await waitFor(() => expect(tableProps.selection.updateSelectedRecord).toHaveBeenCalledExactlyOnceWith(saved));
     expect(setAccountStatus).toHaveBeenCalledExactlyOnceWith(account.id, 'inactive');
     expect(await screen.findByText('Inactive')).toBeInTheDocument();
   });
@@ -154,7 +153,7 @@ describe('UserTable', () => {
 
     await waitFor(() => expect(screen.queryByText('Alice Admin')).not.toBeInTheDocument());
     expect(revokeAccountInvite).toHaveBeenCalledExactlyOnceWith(invited.id);
-    expect(tableProps.selection.removeSelectedAccount).toHaveBeenCalledExactlyOnceWith(invited.id);
+    expect(tableProps.selection.removeSelectedRecord).toHaveBeenCalledExactlyOnceWith(invited.id);
   });
 
   it('keeps the row when revoking fails', async () => {
@@ -167,7 +166,7 @@ describe('UserTable', () => {
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByText('Alice Admin')).toBeInTheDocument();
-    expect(tableProps.selection.removeSelectedAccount).not.toHaveBeenCalled();
+    expect(tableProps.selection.removeSelectedRecord).not.toHaveBeenCalled();
   });
 });
 

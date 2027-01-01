@@ -27,7 +27,7 @@ interface HoursCalendarProps {
   cycles: readonly CycleReference[];
   filters: HoursFilters;
   dateRange?: DateRange;
-  selection: Pick<ReturnType<typeof useHoursSelection>, 'selectedStaff' | 'selectStaff'>;
+  selection: ReturnType<typeof useHoursSelection>;
 }
 
 /**
@@ -44,6 +44,7 @@ export default function HoursCalendar({
   dateRange,
   selection,
 }: HoursCalendarProps) {
+  const { selectedStaff, selectStaff, updateSelectedRecord, removeSelectedRecord } = selection;
   const { staffIds } = filters;
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
@@ -66,8 +67,9 @@ export default function HoursCalendar({
 
   const syncHours = useCallback((entry: Hours) => {
     upsertRecord(entry);
+    updateSelectedRecord(entry);
     refreshOverview();
-  }, [refreshOverview, upsertRecord]);
+  }, [refreshOverview, updateSelectedRecord, upsertRecord]);
 
   // Add and edit workflows.
   const openAddHoursModal = useCallback((context?: HoursModalProps['context']) => {
@@ -105,9 +107,10 @@ export default function HoursCalendar({
       await deleteHours(entry.id);
 
       removeRecord(entry);
+      removeSelectedRecord(entry.id);
       refreshOverview();
     },
-  }), [openModal, refreshOverview, removeRecord]);
+  }), [openModal, refreshOverview, removeRecord, removeSelectedRecord]);
 
   const getItem = useCallback((entry: Hours) => {
     const { writable } = entry;
@@ -140,8 +143,8 @@ export default function HoursCalendar({
       rows={visibleStaff}
       rowHeader="Name"
       renderRow={renderStaffRow}
-      selectedRowId={selection.selectedStaff?.id}
-      onRowSelect={row => selection.selectStaff(row.id)}
+      selectedRowId={selectedStaff?.id}
+      onRowSelect={selectStaff}
 
       records={calendar.records}
       getItem={getItem}

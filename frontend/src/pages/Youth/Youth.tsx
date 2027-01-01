@@ -1,14 +1,15 @@
 import { hasAccess } from '../../../../backend/src/common/contracts/access.schemas';
 import { useAuth } from '../../auth/session';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
+import useRecordSelection from '../../common/components/PageContainer/hooks/useRecordSelection';
 import MessageOverlay, { type MessageValue } from '../../common/components/MessageOverlay/MessageOverlay';
 import AuditDashboard from '../../common/features/Audit/components/AuditDashboard/AuditDashboard';
 import YouthNotesDashboard from './components/YouthDashboard/YouthNotesDashboard/YouthNotesDashboard';
 import YouthTable from './components/YouthTable/YouthTable';
-import { useYouthSelection } from './hooks/selection/useYouthSelection';
 import useYouthPreferences from './hooks/preferences/useYouthPreferences';
 import useYouthReferenceData from './hooks/data/useYouthReferenceData';
 import { getErrorMessage } from '../../http/errors';
+import type { YouthProfile } from '../../../../backend/src/features/youth/common/contracts/youth.schemas';
 
 const YOUTH_QUERY_KEY = ['youth'] as const;
 
@@ -24,7 +25,7 @@ export default function Youth() {
   const preferences = useYouthPreferences({ programData, cycleData, schoolData });
 
   // Selection.
-  const selection = useYouthSelection();
+  const selection = useRecordSelection<YouthProfile>();
 
   // Page messages.
   const pageMessages: MessageValue[] = [
@@ -37,10 +38,10 @@ export default function Youth() {
   // Dashboard.
   const dashboardContainer = (
     <>
-      <YouthNotesDashboard youth={selection.selectedProfile} />
+      <YouthNotesDashboard youth={selection.selectedRecord} />
       {hasAccess(role, 'admin') && <AuditDashboard
         resource="youth"
-        record={selection.selectedProfile}
+        record={selection.selectedRecord}
         recordLabel="youth"
       />}
     </>

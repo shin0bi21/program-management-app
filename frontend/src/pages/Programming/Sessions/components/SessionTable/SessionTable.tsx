@@ -20,10 +20,7 @@ interface SessionTableProps {
   queryKey: readonly unknown[];
   filters: SessionFilters;
   preferences: ReturnType<typeof useTablePreferences<SessionSortKey>>;
-  selection: Pick<
-    ReturnType<typeof useSessionSelection>,
-    'selectedProgramId' | 'selectedSessionId' | 'selectSession' | 'syncSelectedSession' | 'removeSelectedSession'
-  >;
+  selection: ReturnType<typeof useSessionSelection>;
   ready?: boolean;
 }
 
@@ -40,7 +37,7 @@ export default function SessionTable({
   selection,
   ready = true,
 }: SessionTableProps) {
-  const { selectedProgramId, syncSelectedSession, removeSelectedSession } = selection;
+  const { selectedRecord, selectedProgram, selectRecord, updateSelectedRecord, removeSelectedRecord } = selection;
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
 
@@ -55,19 +52,19 @@ export default function SessionTable({
   // Cache synchronization.
   const syncUpdatedSession = useCallback((session: Session, previousDate: string) => {
     replaceInfiniteListRow(queryClient, [...queryKey, 'table'], session);
-    syncSelectedSession(session);
+    updateSelectedRecord(session);
     if (session.date !== previousDate) {
       void queryClient.invalidateQueries({ queryKey: [...queryKey, session.id, 'roster'] });
     }
-  }, [queryClient, queryKey, syncSelectedSession]);
+  }, [queryClient, queryKey, updateSelectedRecord]);
 
   // Add and edit workflows.
   const add = useCallback(() => {
     openModal(SessionModal, {
-      context: { programId: selectedProgramId ?? undefined },
+      context: { programId: selectedProgram?.id },
       onSaved: () => void queryClient.invalidateQueries({ queryKey: [...queryKey, 'table'] }),
     });
-  }, [openModal, queryClient, queryKey, selectedProgramId]);
+  }, [openModal, queryClient, queryKey, selectedProgram?.id]);
 
   const edit = useCallback((session: Session) => {
     openModal(SessionModal, { session, onSaved: saved => syncUpdatedSession(saved, session.date) });
@@ -82,9 +79,9 @@ export default function SessionTable({
       await deleteSession(session.id);
 
       removeInfiniteListRow(queryClient, [...queryKey, 'table'], session.id);
-      removeSelectedSession(session.id);
+      removeSelectedRecord(session.id);
     },
-  }), [openModal, queryClient, queryKey, removeSelectedSession]);
+  }), [openModal, queryClient, queryKey, removeSelectedRecord]);
 
   const columns = useSessionTable({ actions: { edit, delete: remove } });
 
@@ -94,8 +91,8 @@ export default function SessionTable({
     actions={<Button onClick={add}>+ Add</Button>}
     query={query}
     filtered={hasFilters}
-    selectedKey={selection.selectedSessionId}
-    onRowSelect={selection.selectSession}
+    selectedKey={selectedRecord?.id}
+    onRowSelect={selectRecord}
     state={preferences}
   />;
 }

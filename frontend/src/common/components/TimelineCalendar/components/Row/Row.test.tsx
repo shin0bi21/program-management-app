@@ -74,7 +74,7 @@ describe('Row', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Task item' }));
 
-    expect(onRowSelect).toHaveBeenCalledWith({ id: 'staff-1' }, 'item');
+    expect(onRowSelect).toHaveBeenCalledWith({ id: 'staff-1' });
     expect(onItemActivate).toHaveBeenCalledWith({
       row: { id: 'staff-1' },
       record,

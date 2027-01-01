@@ -11,12 +11,12 @@ import type { StaffReference } from '../../../../../../../backend/src/common/ref
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { makeTask } from '../../../../../tests/factories/task';
 import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
+import { makeRecordSelection } from '../../../../../tests/selectionTestUtils';
 import type { Task } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import TaskCalendar from './TaskCalendar';
 
 type CalendarProps = TimelineCalendarProps<StaffReference, Task>;
-type CalendarSelection = ComponentProps<typeof TaskCalendar>['selection'];
-type RenderCalendarOptions = Partial<Pick<ComponentProps<typeof TaskCalendar>, 'staff'>> & { statuses?: Task['status'][]; staffIds?: string[]; selectedTaskId?: Task['id'] | null };
+type RenderCalendarOptions = Partial<Pick<ComponentProps<typeof TaskCalendar>, 'staff'>> & { statuses?: Task['status'][]; staffIds?: string[] };
 
 const calendarState = vi.hoisted(() => ({ props: null as CalendarProps | null }));
 const taskModal = vi.hoisted(() => ({ props: null as TaskModalProps | null }));
@@ -86,15 +86,15 @@ describe('TaskCalendar', () => {
   });
 
   it('selects the clicked staff row or task', () => {
-    const { selection } = renderCalendar({ selectedTaskId: task.id });
+    const { selection } = renderCalendar();
     const props = calendarState.props!;
 
     expect(props.selectedRowId).toBe(staffMember.id);
     expect(props.selectedItemId).toBe(task.id);
     props.onRowSelect?.(coworker);
     props.onItemActivate?.({ row: staffMember, record: task, item: props.getItem(task, staffMember) });
-    expect(selection.selectStaff).toHaveBeenCalledWith(coworker.id);
-    expect(selection.selectTask).toHaveBeenCalledWith(task);
+    expect(selection.selectStaff).toHaveBeenCalledWith(coworker);
+    expect(selection.selectRecord).toHaveBeenCalledWith(task);
   });
 
   it('adds a task for the clicked day, only in writable staff rows', async () => {
@@ -130,7 +130,7 @@ describe('TaskCalendar', () => {
     act(() => taskModal.props!.onSaved(saved));
 
     expect(shownTasks(staffMember)).toEqual([saved]);
-    expect(selection.onTaskSynced).toHaveBeenCalledExactlyOnceWith(saved);
+    expect(selection.updateSelectedRecord).toHaveBeenCalledExactlyOnceWith(saved);
     expect(overviewReloads()).toBe(true);
   });
 
@@ -142,7 +142,7 @@ describe('TaskCalendar', () => {
     await runAction(task, 'close');
     expect(setTaskStatus).toHaveBeenLastCalledWith(task.id, 'closed');
     expect(shownTasks(staffMember)).toEqual([closed]);
-    expect(selection.onTaskSynced).toHaveBeenLastCalledWith(closed);
+    expect(selection.updateSelectedRecord).toHaveBeenLastCalledWith(closed);
 
     await runAction(closed, 'reopen');
     expect(setTaskStatus).toHaveBeenLastCalledWith(task.id, 'open');
@@ -168,7 +168,7 @@ describe('TaskCalendar', () => {
 
     await waitFor(() => expect(shownTasks(staffMember)).toEqual([]));
     expect(deleteTask).toHaveBeenCalledExactlyOnceWith(task.id);
-    expect(selection.removeSelectedTask).toHaveBeenCalledExactlyOnceWith(task.id);
+    expect(selection.removeSelectedRecord).toHaveBeenCalledExactlyOnceWith(task.id);
     expect(overviewReloads()).toBe(true);
   });
 
@@ -190,7 +190,7 @@ describe('TaskCalendar', () => {
     }, task.id);
     expect(shownTasks(staffMember)).toEqual([]);
     expect(shownTasks(coworker)).toEqual([moved]);
-    expect(selection.selectTask).toHaveBeenCalledExactlyOnceWith(moved);
+    expect(selection.selectRecord).toHaveBeenCalledExactlyOnceWith(moved);
     expect(overviewReloads()).toBe(true);
   });
 
@@ -206,7 +206,7 @@ describe('TaskCalendar', () => {
       task.id,
     );
     expect(shownTasks(staffMember)).toEqual([resized]);
-    expect(selection.selectTask).toHaveBeenCalledExactlyOnceWith(resized);
+    expect(selection.selectRecord).toHaveBeenCalledExactlyOnceWith(resized);
   });
 
   it.each([
@@ -222,8 +222,8 @@ describe('TaskCalendar', () => {
 
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(shownTasks(staffMember)).toEqual([task]);
-    expect(selection.selectTask).not.toHaveBeenCalled();
-    expect(selection.onTaskSynced).not.toHaveBeenCalled();
+    expect(selection.selectRecord).not.toHaveBeenCalled();
+    expect(selection.updateSelectedRecord).not.toHaveBeenCalled();
   });
 });
 
@@ -232,15 +232,11 @@ function renderCalendar({
   staff = [staffMember, coworker],
   staffIds = [],
   statuses = [],
-  selectedTaskId = null,
 }: RenderCalendarOptions = {}) {
   const selection = {
-    selectedStaffId: staffMember.id,
-    selectedTaskId,
-    selectTask: vi.fn<CalendarSelection['selectTask']>(),
-    selectStaff: vi.fn<CalendarSelection['selectStaff']>(),
-    onTaskSynced: vi.fn<CalendarSelection['onTaskSynced']>(),
-    removeSelectedTask: vi.fn<CalendarSelection['removeSelectedTask']>(),
+    ...makeRecordSelection(task),
+    selectedStaff: staffMember,
+    selectStaff: vi.fn(),
   };
   const { queryClient } = renderWithQueryClient(<TaskCalendar
     queryKey={['tasks']}

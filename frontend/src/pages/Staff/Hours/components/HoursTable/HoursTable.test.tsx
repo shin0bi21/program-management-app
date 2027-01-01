@@ -2,7 +2,9 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeHoursItem } from '../../../../../tests/factories/hours';
+import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
+import { makeRecordSelection } from '../../../../../tests/selectionTestUtils';
 import { makeTablePreferences } from '../../../../../tests/tableTestUtils';
 import type { HoursFilters } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import { deleteHours } from '../../api/hours.api';
@@ -30,7 +32,7 @@ const tableProps = {
   queryKey: ['hours'],
   filters,
   preferences: makeTablePreferences('date', true),
-  selection: { selectedRowId: entry.id, selectRow: vi.fn() },
+  selection: { ...makeRecordSelection(entry), selectedStaff: makeStaffReference(), selectStaff: vi.fn() },
 };
 
 describe('HoursTable', () => {
@@ -59,7 +61,7 @@ describe('HoursTable', () => {
 
     fireEvent.click(row);
 
-    expect(tableProps.selection.selectRow).toHaveBeenCalledExactlyOnceWith(entry);
+    expect(tableProps.selection.selectRecord).toHaveBeenCalledExactlyOnceWith(entry);
   });
 
   it('reloads the table and summaries after hours are added', async () => {
@@ -72,14 +74,16 @@ describe('HoursTable', () => {
     expect(summaryReloads()).toBe(true);
   });
 
-  it('updates the row and summaries after an edit without reloading the table', async () => {
+  it('updates the row, selected entry, and summaries after an edit without reloading the table', async () => {
+    const saved = { ...entry, note: 'Updated meeting' };
     const { summaryReloads } = await renderLoadedTable();
 
     chooseAction('Edit');
     expect(hoursModal.props!.entry).toEqual(entry);
-    act(() => hoursModal.props!.onSaved({ ...entry, note: 'Updated meeting' }));
+    act(() => hoursModal.props!.onSaved(saved));
 
     expect(await screen.findByRole('row', { name: /Updated meeting/ })).toBeInTheDocument();
+    expect(tableProps.selection.updateSelectedRecord).toHaveBeenCalledExactlyOnceWith(saved);
     expect(summaryReloads()).toBe(true);
     expect(getHoursTableData).toHaveBeenCalledOnce();
   });
@@ -97,7 +101,7 @@ describe('HoursTable', () => {
     expect(getHoursTableData).toHaveBeenCalledOnce();
   });
 
-  it('removes the row after a confirmed delete', async () => {
+  it('removes the row and clears the selected entry after a confirmed delete', async () => {
     vi.mocked(deleteHours).mockResolvedValue(undefined);
     const { summaryReloads } = await renderLoadedTable();
 
@@ -107,6 +111,7 @@ describe('HoursTable', () => {
 
     await waitFor(() => expect(screen.queryByRole('row', { name: /Team meeting/ })).not.toBeInTheDocument());
     expect(deleteHours).toHaveBeenCalledExactlyOnceWith(entry.id);
+    expect(tableProps.selection.removeSelectedRecord).toHaveBeenCalledExactlyOnceWith(entry.id);
     expect(summaryReloads()).toBe(true);
   });
 
@@ -119,6 +124,7 @@ describe('HoursTable', () => {
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /Team meeting/ })).toBeInTheDocument();
+    expect(tableProps.selection.removeSelectedRecord).not.toHaveBeenCalled();
     expect(summaryReloads()).toBe(false);
   });
 });

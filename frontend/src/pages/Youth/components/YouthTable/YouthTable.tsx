@@ -12,12 +12,12 @@ import useYouthTable from './hooks/useYouthTable';
 import useYouthTableData from './hooks/useYouthTableData';
 import { replaceInfiniteListRow } from '../../../../query/infiniteListCache';
 import type useTablePreferences from '../../../../common/features/Preferences/device/table/useTablePreferences';
-import type { useYouthSelection } from '../../hooks/selection/useYouthSelection';
+import type useRecordSelection from '../../../../common/components/PageContainer/hooks/useRecordSelection';
 
 interface YouthTableProps {
   queryKey: readonly unknown[];
   filters: YouthFilters;
-  selection: Pick<ReturnType<typeof useYouthSelection>, 'selectedProfileId' | 'selectProfile' | 'updateSelectedProfile'>;
+  selection: ReturnType<typeof useRecordSelection<YouthProfile>>;
   preferences: ReturnType<typeof useTablePreferences<YouthSortKey>>;
   ready?: boolean;
 }
@@ -30,7 +30,7 @@ interface YouthTableProps {
 export default function YouthTable({
   queryKey, filters, preferences, selection, ready = true,
 }: YouthTableProps) {
-  const { selectedProfileId, updateSelectedProfile } = selection;
+  const { selectedRecord, selectRecord, updateSelectedRecord } = selection;
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
 
@@ -43,9 +43,9 @@ export default function YouthTable({
   // Cache synchronization.
   const syncSavedYouth = useCallback((savedYouth: YouthProfile) => {
     replaceInfiniteListRow(queryClient, [...queryKey, 'table'], savedYouth);
-    updateSelectedProfile(savedYouth);
+    updateSelectedRecord(savedYouth);
     void queryClient.invalidateQueries({ queryKey: ['audit', 'youth'] });
-  }, [queryClient, queryKey, updateSelectedProfile]);
+  }, [queryClient, queryKey, updateSelectedRecord]);
 
   // Add and edit workflows.
   const addYouth = useCallback(() => openModal(YouthModal, {
@@ -57,7 +57,7 @@ export default function YouthTable({
   }), [openModal, syncSavedYouth]);
 
   // Row action: adds a note for any youth without selecting them.
-  const { openEditor: openProfileNoteEditor } = useProfileNotes(selectedProfileId);
+  const { openEditor: openProfileNoteEditor } = useProfileNotes(selectedRecord?.id ?? null);
   const addProfileNote = useCallback((youthId: string) => {
     openProfileNoteEditor('new', youthId);
   }, [openProfileNoteEditor]);
@@ -70,8 +70,8 @@ export default function YouthTable({
     actions={<Button onClick={addYouth}>+ Add</Button>}
     query={query}
     filtered={hasFilters}
-    selectedKey={selectedProfileId}
-    onRowSelect={selection.selectProfile}
+    selectedKey={selectedRecord?.id}
+    onRowSelect={selectRecord}
     state={preferences}
   />;
 }

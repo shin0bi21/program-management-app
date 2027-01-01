@@ -4,6 +4,7 @@ import TaskCalendar from './components/TaskCalendar/TaskCalendar';
 import TaskOverviewDashboard from './components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard';
 import TaskTable from './components/TaskTable/TaskTable';
 
+import { useAuth } from '../../../auth/session';
 import useTaskReferenceData from './hooks/data/useTaskReferenceData';
 import useTaskPreferences from './hooks/preferences/useTaskPreferences';
 import useTaskSelection from './hooks/selection/useTaskSelection';
@@ -17,6 +18,7 @@ const TASK_QUERY_KEY = ['tasks'] as const;
  * @example <Tasks /> // staff task route
  */
 export default function Tasks() {
+  const { user } = useAuth();
   const today = getDate();
 
   // Reference data and preferences.
@@ -27,7 +29,7 @@ export default function Tasks() {
   // Selection.
   const selection = useTaskSelection({
     staff: staffRows,
-    staffReady: !staffData.isLoading && !staffData.error,
+    currentUserId: user?.id,
   });
 
   // Page messages.

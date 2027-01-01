@@ -1,63 +1,41 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+
 import { makeProgram } from '../../../../../tests/factories/program';
 import { makeProgramSession } from '../../../../../tests/factories/session';
-import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import useSessionSelection from './useSessionSelection';
 
-const programs = [makeProgram()];
+const programs = [makeProgram(), makeProgram({ id: 'program-2' })];
+const session = makeProgramSession({ programId: 'program-2' });
 
 describe('useSessionSelection', () => {
-  it('keeps the clicked session as selection context, derives its program, and follows saves', () => {
+  it('starts with no program, then follows the clicked session or program', () => {
     const { result } = renderSelection();
-    const session = makeProgramSession({ id: 'session-2', programId: programs[0].id });
+    expect(result.current.selectedProgram).toBeNull();
 
-    act(() => result.current.selectSession(session));
-    expect(result.current.selectedSession).toEqual(session);
-    expect(result.current.selectedSessionId).toBe(session.id);
-    expect(result.current.selectedProgram).toEqual(programs[0]);
-
-    const saved = makeProgramSession({ id: session.id, title: 'Updated title', programId: programs[0].id });
-    act(() => result.current.syncSelectedSession(saved));
-    expect(result.current.selectedSession).toEqual(saved);
-
-    // Syncing an unrelated session leaves the active selection unchanged.
-    act(() => result.current.syncSelectedSession(makeProgramSession({ id: 'session-99' })));
-    expect(result.current.selectedSession).toEqual(saved);
-  });
-
-  it('preserves session selection on item row clicks, clears it on direct program clicks, and clears removed programs', () => {
-    const { result, rerender } = renderSelection();
-    const session = makeProgramSession({ programId: programs[0].id });
-    act(() => result.current.selectSession(session));
-
-    act(() => result.current.selectProgram(programs[0], 'item'));
-    expect(result.current.selectedSession).toEqual(session);
-    expect(result.current.selectedProgramId).toBe(programs[0].id);
+    act(() => result.current.selectRecord(session));
+    expect(result.current.selectedRecord).toBe(session);
+    expect(result.current.selectedProgram).toBe(programs[1]);
 
     act(() => result.current.selectProgram(programs[0]));
-    expect(result.current.selectedSession).toBeNull();
-    expect(result.current.selectedSessionId).toBeNull();
-    expect(result.current.selectedProgramId).toBe(programs[0].id);
-
-    rerender({ programs: [], programsReady: true });
-    expect(result.current.selectedProgramId).toBeNull();
+    expect(result.current.selectedRecord).toBeNull();
+    expect(result.current.selectedProgram).toBe(programs[0]);
   });
 
-  it('clears the selection when its session is removed', () => {
+  it('follows the selected session to a new program and stays there after a delete', () => {
     const { result } = renderSelection();
-    const session = makeProgramSession();
-    act(() => result.current.selectSession(session));
+    act(() => result.current.selectRecord({ ...session, programId: 'program-1' }));
 
-    act(() => result.current.removeSelectedSession('other-session'));
-    expect(result.current.selectedSession).toEqual(session);
+    act(() => result.current.updateSelectedRecord(session));
+    expect(result.current.selectedProgram).toBe(programs[1]);
 
-    act(() => result.current.removeSelectedSession(session.id));
-    expect(result.current.selectedSession).toBeNull();
-    expect(result.current.selectedSessionId).toBeNull();
+    act(() => result.current.removeSelectedRecord(session.id));
+    expect(result.current.selectedRecord).toBeNull();
+    expect(result.current.selectedProgram).toBe(programs[1]);
   });
 });
 
-function renderSelection(initialProps: { programs?: Program[]; programsReady?: boolean } = { programs, programsReady: true }) {
-  return renderHook((props: { programs?: Program[]; programsReady?: boolean }) => useSessionSelection(props), { initialProps });
+/** Selects among two programs. */
+function renderSelection() {
+  return renderHook(() => useSessionSelection({ programs }));
 }

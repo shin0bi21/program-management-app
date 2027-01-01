@@ -24,10 +24,7 @@ interface TaskCalendarProps {
   staff: StaffReference[];
   filters: TaskFilters;
   dateRange?: DateRange;
-  selection: Pick<
-    ReturnType<typeof useTaskSelection>,
-    'selectedStaffId' | 'selectedTaskId' | 'selectTask' | 'selectStaff' | 'onTaskSynced' | 'removeSelectedTask'
-  >;
+  selection: ReturnType<typeof useTaskSelection>;
 }
 
 /**
@@ -44,7 +41,7 @@ export default function TaskCalendar({
   dateRange,
   selection,
 }: TaskCalendarProps) {
-  const { onTaskSynced, removeSelectedTask, selectTask } = selection;
+  const { selectedRecord, selectedStaff, selectRecord, selectStaff, updateSelectedRecord, removeSelectedRecord } = selection;
   const { staffIds } = filters;
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
@@ -67,9 +64,9 @@ export default function TaskCalendar({
 
   const syncTask = useCallback((task: Task) => {
     upsertRecord(task);
-    onTaskSynced(task);
+    updateSelectedRecord(task);
     refreshTaskOverview();
-  }, [onTaskSynced, refreshTaskOverview, upsertRecord]);
+  }, [refreshTaskOverview, updateSelectedRecord, upsertRecord]);
 
   // Add and edit workflows.
   const openAddTaskModal = useCallback((context?: TaskModalProps['context']) => {
@@ -101,11 +98,11 @@ export default function TaskCalendar({
       }, task.id);
 
       syncTask(updatedTask);
-      selectTask(updatedTask);
+      selectRecord(updatedTask);
     } catch {
       setActionError(`Unable to ${action} task.`);
     }
-  }, [selectTask, syncTask]);
+  }, [selectRecord, syncTask]);
 
   const setStatus = useCallback(async (task: Task, status: Task['status']) => {
     setActionError(null);
@@ -126,10 +123,10 @@ export default function TaskCalendar({
       await deleteTask(task.id);
 
       removeRecord(task);
-      removeSelectedTask(task.id);
+      removeSelectedRecord(task.id);
       refreshTaskOverview();
     },
-  }), [openModal, refreshTaskOverview, removeRecord, removeSelectedTask]);
+  }), [openModal, refreshTaskOverview, removeRecord, removeSelectedRecord]);
 
   const getItem = useCallback((task: Task) => {
     const { writable } = task;
@@ -165,14 +162,14 @@ export default function TaskCalendar({
       rows={visibleStaff}
       rowHeader="Staff"
       renderRow={renderStaffRow}
-      selectedRowId={selection.selectedStaffId}
-      onRowSelect={row => selection.selectStaff(row.id)}
+      selectedRowId={selectedStaff?.id}
+      onRowSelect={selectStaff}
 
       records={calendar.records}
       getItem={getItem}
-      selectedItemId={selection.selectedTaskId}
+      selectedItemId={selectedRecord?.id}
 
-      onItemActivate={({ record: task }) => selectTask(task)}
+      onItemActivate={({ record: task }) => selectRecord(task)}
       onItemMove={({ record, nextRange, destinationRow }) => setTaskRange(record, nextRange, 'move', destinationRow.id)}
       canItemMove={canMoveToStaff}
       onItemResize={({ record, nextRange }) => setTaskRange(record, nextRange, 'resize')}

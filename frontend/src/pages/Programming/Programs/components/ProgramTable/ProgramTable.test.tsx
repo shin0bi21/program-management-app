@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeProgram } from '../../../../../tests/factories/program';
 import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
+import { makeRecordSelection } from '../../../../../tests/selectionTestUtils';
 import { makeTablePreferences } from '../../../../../tests/tableTestUtils';
 import type { ProgramTableRow } from '../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
 import type { ProgramCyclesModalProps } from '../ProgramCyclesModal/ProgramCyclesModal';
@@ -40,7 +41,7 @@ const tableProps = {
   assignments: { assignments: [], loading: false, ready: true, error: '', refresh: vi.fn() },
   preferences: makeTablePreferences('title', true),
   canWrite: true,
-  selection: { selectedProgramId: program.id, selectProgram: vi.fn(), updateSelectedProgram: vi.fn() },
+  selection: makeRecordSelection(program),
 };
 
 describe('ProgramTable', () => {
@@ -66,7 +67,7 @@ describe('ProgramTable', () => {
 
     fireEvent.click(row);
 
-    expect(tableProps.selection.selectProgram).toHaveBeenCalledExactlyOnceWith(program);
+    expect(tableProps.selection.selectRecord).toHaveBeenCalledExactlyOnceWith(program);
   });
 
   it('offers no way to add or change programs to staff', async () => {
@@ -85,7 +86,7 @@ describe('ProgramTable', () => {
 
     await waitFor(() => expect(getProgramTableData).toHaveBeenCalledTimes(2));
     expect(overviewReloads()).toBe(false);
-    expect(tableProps.selection.updateSelectedProgram).not.toHaveBeenCalled();
+    expect(tableProps.selection.updateSelectedRecord).not.toHaveBeenCalled();
   });
 
   it('updates the row, selected program and overview after an edit without reloading the table', async () => {
@@ -97,7 +98,7 @@ describe('ProgramTable', () => {
     act(() => modals.program!.onSaved(saved));
 
     expect(await screen.findByRole('row', { name: /Updated Skills/ })).toBeInTheDocument();
-    expect(tableProps.selection.updateSelectedProgram).toHaveBeenCalledExactlyOnceWith(saved);
+    expect(tableProps.selection.updateSelectedRecord).toHaveBeenCalledExactlyOnceWith(saved);
     expect(overviewReloads()).toBe(true);
     expect(getProgramTableData).toHaveBeenCalledOnce();
   });

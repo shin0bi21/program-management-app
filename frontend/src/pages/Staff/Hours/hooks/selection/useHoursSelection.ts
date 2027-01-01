@@ -1,43 +1,38 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
+import useRecordSelection from '../../../../../common/components/PageContainer/hooks/useRecordSelection';
 import type { StaffReference } from '../../../../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';
 import type { Hours } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 
 interface UseHoursSelectionOptions {
   staff: readonly StaffReference[];
-  currentUserId?: Hours['staffId'];
+  currentUserId?: StaffReference['id'];
 }
 
 /**
- * Tracks shared staff selection and the last clicked entry’s row ID.
- * @param options - Visible staff and the signed-in user's ID for default selection.
- * @example selection.selectRow(entry) // selects its staff member
+ * Keeps the clicked entry and its staff member, starting on the signed-in user.
+ * @param options - Visible staff and the signed-in user's ID.
+ * @example useHoursSelection({ staff, currentUserId }).selectedStaff
  */
-export default function useHoursSelection({
-  staff,
-  currentUserId,
-}: UseHoursSelectionOptions) {
-  const [selectedRowId, setSelectedRowId] = useState<string | null>(null);
-  const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
+export default function useHoursSelection({ staff, currentUserId }: UseHoursSelectionOptions) {
+  const selection = useRecordSelection<Hours>();
+  const { selectedRecord, selectRecord } = selection;
+  const [staffId, setStaffId] = useState<string | null>(null);
 
-  const selectRow = useCallback((entry: Hours) => {
-    setSelectedRowId(entry.id);
-    setSelectedStaffId(entry.staffId);
-  }, []);
+  // The staff member stays selected after their entry is deleted.
+  useEffect(() => {
+    if (selectedRecord) setStaffId(selectedRecord.staffId);
+  }, [selectedRecord]);
 
-  const selectStaff = useCallback((staffId: string) => {
-    setSelectedStaffId(staffId);
-    setSelectedRowId(null);
-  }, []);
+  const selectStaff = useCallback((staffMember: StaffReference) => {
+    setStaffId(staffMember.id);
+    selectRecord(null);
+  }, [selectRecord]);
 
+  const selectedStaffId = selectedRecord?.staffId ?? staffId;
   const selectedStaff = staff.find(staffMember => staffMember.id === selectedStaffId)
     ?? staff.find(staffMember => staffMember.id === currentUserId)
     ?? null;
 
-  return {
-    selectedRowId,
-    selectedStaff,
-    selectRow,
-    selectStaff,
-  };
+  return { ...selection, selectedStaff, selectStaff };
 }

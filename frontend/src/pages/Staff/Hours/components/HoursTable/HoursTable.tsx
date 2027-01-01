@@ -19,7 +19,7 @@ interface HoursTableProps {
   queryKey: readonly unknown[];
   filters: HoursFilters;
   preferences: ReturnType<typeof useTablePreferences<HoursSortKey>>;
-  selection: Pick<ReturnType<typeof useHoursSelection>, 'selectedRowId' | 'selectRow'>;
+  selection: ReturnType<typeof useHoursSelection>;
   ready?: boolean;
 }
 
@@ -31,6 +31,7 @@ interface HoursTableProps {
 export default function HoursTable({
   queryKey, filters, preferences, selection, ready = true,
 }: HoursTableProps) {
+  const { selectedRecord, selectRecord, updateSelectedRecord, removeSelectedRecord } = selection;
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
 
@@ -55,8 +56,9 @@ export default function HoursTable({
       replaceInfiniteListRow(queryClient, [...queryKey, 'table'], entry);
     }
 
+    updateSelectedRecord(entry);
     refreshOverview();
-  }, [queryClient, queryKey, refreshOverview]);
+  }, [queryClient, queryKey, refreshOverview, updateSelectedRecord]);
 
   // Add and edit workflows.
   const openAddHoursModal = useCallback(() => {
@@ -76,9 +78,10 @@ export default function HoursTable({
       await deleteHours(entry.id);
 
       removeInfiniteListRow(queryClient, [...queryKey, 'table'], entry.id);
+      removeSelectedRecord(entry.id);
       refreshOverview();
     },
-  }), [openModal, queryClient, queryKey, refreshOverview]);
+  }), [openModal, queryClient, queryKey, refreshOverview, removeSelectedRecord]);
 
   const columns = useHoursTable({
     actions: { edit: openEditHoursModal, delete: requestDelete },
@@ -90,8 +93,8 @@ export default function HoursTable({
     actions={<Button onClick={openAddHoursModal}>+ Add</Button>}
     query={query}
     filtered={hasFilters}
-    selectedKey={selection.selectedRowId}
-    onRowSelect={selection.selectRow}
+    selectedKey={selectedRecord?.id}
+    onRowSelect={selectRecord}
     state={preferences}
   />;
 }

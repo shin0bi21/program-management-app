@@ -22,10 +22,7 @@ export default function Sessions() {
   const preferences = useSessionPreferences({ sessionData, cycleData });
 
   // Selection.
-  const selection = useSessionSelection({
-    programs,
-    programsReady: !sessionData.isLoading && !sessionData.error,
-  });
+  const selection = useSessionSelection({ programs });
 
   // Page messages.
   const pageMessages: MessageValue[] = [
@@ -43,15 +40,15 @@ export default function Sessions() {
     <>
       <SessionAttendanceDashboard
         queryKey={SESSION_QUERY_KEY}
-        session={selection.selectedSession}
+        session={selection.selectedRecord}
       />
       <SessionNotesDashboard
         queryKey={SESSION_QUERY_KEY}
-        session={selection.selectedSession}
+        session={selection.selectedRecord}
       />
       <SessionAttachmentsDashboard
         queryKey={SESSION_QUERY_KEY}
-        session={selection.selectedSession}
+        session={selection.selectedRecord}
       />
     </>
   );
