@@ -2,7 +2,7 @@
   position: relative;
   margin-left: 166px;
   min-height: 100vh;
-  padding: 1rem 1.5rem;
+  padding: var(--space-4);
   overflow-x: clip;
   overscroll-behavior: none;
   background: var(--color-white);
@@ -36,7 +36,7 @@
 }
 
 .page-body > :is(.table-container, .timeline-calendar) > .header {
-  padding: 0 0 var(--space-2);
+  padding: 0 0 var(--space-4);
 }
 
 .page-body > .table-container > .table-wrapper,
