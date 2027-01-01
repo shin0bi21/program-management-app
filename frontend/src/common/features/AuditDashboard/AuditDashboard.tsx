@@ -1,10 +1,9 @@
 import Dashboard from '../../components/Dashboard/Dashboard';
 import Modal, { type ModalContentProps } from '../../components/Modal/Modal';
 import useOpenModal from '../../components/Modal/hooks/useOpenModal';
-import { formatShortDate, isDateKey } from '../../utils/date';
+import { formatShortDate } from '../../utils/date';
+import AuditHistory from '../AuditHistory/AuditHistory';
 import useAuditData from './hooks/useAuditData';
-import '../../components/Table/Table.css';
-import './AuditDashboard.css';
 
 interface AuditDashboardProps {
   resource: string;
@@ -57,37 +56,12 @@ interface AuditModalProps {
 
 /** Opens the record's audit history. */
 function AuditModal(data: AuditModalProps) {
-  return <Modal data={data} title="Audit History" maxWidth="960px" content={AuditEditList} />;
+  return <Modal data={data} title="Audit History" maxWidth="960px" content={AuditModalContent} />;
 }
 
-/** Lists each save, newest first, with a row for every field it changed. */
-function AuditEditList({ data: { resource, recordId } }: ModalContentProps<AuditModalProps, never>) {
+/** Lists the record's current history, so it updates after a save. */
+function AuditModalContent({ data: { resource, recordId } }: ModalContentProps<AuditModalProps, never>) {
   const { data: edits = [] } = useAuditData(resource, recordId);
 
-  return <div className="audit-edits">
-    <table className="table" aria-label="Audit history">
-      <thead><tr>
-        {['Action', 'Date', 'Staff', 'Table', 'Field(s)', 'Old', 'New'].map(label => <th key={label} scope="col">{label}</th>)}
-      </tr></thead>
-      {edits.map(edit => <tbody key={edit.id}>
-        {edit.changes.map((change, index) => <tr key={index}>
-          {index === 0 && <>
-            <td rowSpan={edit.changes.length}>{edit.action === 'create' ? 'Create' : 'Edit'}</td>
-            <td rowSpan={edit.changes.length}>{formatShortDate(edit.createdAt)}</td>
-            <td rowSpan={edit.changes.length}>{edit.createdBy}</td>
-          </>}
-          <td>{change.table}</td>
-          <td>{change.field}</td>
-          <td>{formatValue(change.old)}</td>
-          <td>{formatValue(change.new)}</td>
-        </tr>)}
-      </tbody>)}
-    </table>
-  </div>;
-}
-
-/** Shows dates as the rest of the app does, and a dash for no value. @example formatValue('2012-06-15') // 'Jun 15, 2012' */
-function formatValue(value: string | null) {
-  if (!value) return '—';
-  return isDateKey(value) ? formatShortDate(value) : value;
+  return <AuditHistory edits={edits} />;
 }
