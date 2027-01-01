@@ -1,6 +1,7 @@
 import { useAuth } from '../../auth/session';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import MessageOverlay, { type MessageValue } from '../../common/components/MessageOverlay/MessageOverlay';
+import AuditDashboard from '../../common/features/Audit/components/AuditDashboard/AuditDashboard';
 import YouthNotesDashboard from './components/YouthDashboard/YouthNotesDashboard/YouthNotesDashboard';
 import YouthTable from './components/YouthTable/YouthTable';
 import { useYouthSelection } from './hooks/selection/useYouthSelection';
@@ -16,7 +17,8 @@ const YOUTH_QUERY_KEY = ['youth'] as const;
  */
 export default function Youth() {
   // Permissions and services.
-  const { permissions } = useAuth();
+  const { role, permissions } = useAuth();
+  const isAdmin = role === 'admin';
   const canWrite = permissions.includes('write:youth_profiles');
 
   // Reference data and preferences.
@@ -36,10 +38,17 @@ export default function Youth() {
 
   // Dashboard.
   const dashboardContainer = (
-    <YouthNotesDashboard
-      youth={selection.selectedProfile}
-      canWrite={canWrite}
-    />
+    <>
+      <YouthNotesDashboard
+        youth={selection.selectedProfile}
+        canWrite={canWrite}
+      />
+      {isAdmin && <AuditDashboard
+        resource="youth"
+        record={selection.selectedProfile}
+        recordLabel="youth"
+      />}
+    </>
   );
 
   // Page body.
