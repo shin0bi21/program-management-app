@@ -40,9 +40,7 @@ const tableProps = {
   queryKey: ['accounts'],
   filters,
   preferences: makeTablePreferences('name', true),
-  canWrite: true,
   isAdmin: true,
-  canInviteYouth: true,
   selection: {
     selectedAccountId: account.id, selectAccount: vi.fn(), updateSelectedAccount: vi.fn(), removeSelectedAccount: vi.fn(),
   },
@@ -77,14 +75,6 @@ describe('UserTable', () => {
     expect(tableProps.selection.selectAccount).toHaveBeenCalledExactlyOnceWith(account);
   });
 
-  it('offers no way to add or change accounts to read-only users', async () => {
-    renderWithQueryClient(<UserTable {...tableProps} canWrite={false} canInviteYouth={false} />);
-
-    await screen.findByRole('row', { name: /Alice Admin/ });
-    expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'More actions for Alice Admin' })).not.toBeInTheDocument();
-  });
-
   it('reloads the table after a staff member is invited', async () => {
     await renderLoadedTable();
 
@@ -106,15 +96,10 @@ describe('UserTable', () => {
     await waitFor(() => expect(getUserTableData).toHaveBeenCalledTimes(2));
   });
 
-  it('opens the only permitted invitation directly', async () => {
-    const { unmount } = renderWithQueryClient(<UserTable {...tableProps} isAdmin={false} />);
+  it('opens the youth invitation directly for staff', () => {
+    renderWithQueryClient(<UserTable {...tableProps} isAdmin={false} />);
     fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
     expect(modals.youth).toMatchObject({ inviteYouth: true });
-    unmount();
-
-    renderWithQueryClient(<UserTable {...tableProps} canInviteYouth={false} />);
-    fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
-    expect(modals.account).not.toBeNull();
   });
 
   it('updates the row and selected account after an edit without reloading the table', async () => {

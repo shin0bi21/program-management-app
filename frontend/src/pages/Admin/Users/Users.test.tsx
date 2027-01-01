@@ -44,7 +44,7 @@ describe('Users', () => {
 
   // Entry and readiness.
   it('offers staff and youth invitations to administrators', async () => {
-    mockUseAuth.mockReturnValue({ role: 'admin', permissions: ['read:accounts', 'write:accounts', 'write:youth_profiles'] });
+    mockUseAuth.mockReturnValue({ role: 'admin' });
     renderPage();
     await screen.findByRole('button', { name: 'Filters' });
     expect(screen.getByRole('button', { name: '+ Add' })).toBeInTheDocument();
@@ -54,7 +54,7 @@ describe('Users', () => {
   });
 
   it('requests accounts with the restored filters', async () => {
-    mockUseAuth.mockReturnValue({ role: 'admin', permissions: ['read:accounts'] });
+    mockUseAuth.mockReturnValue({ role: 'admin' });
     preferenceApi.getPreference.mockResolvedValueOnce({ search: 'Jamie', filters: { statuses: ['invited'] } });
     renderPage();
 
@@ -65,7 +65,7 @@ describe('Users', () => {
   });
 
   it('shows the staff-scoped presentation without staff-management controls', async () => {
-    mockUseAuth.mockReturnValue({ role: 'staff', permissions: ['read:accounts', 'write:accounts', 'write:youth_profiles'] });
+    mockUseAuth.mockReturnValue({ role: 'staff' });
     vi.mocked(getUserTableData).mockResolvedValue({ rows: [accounts[1]], nextCursor: null });
 
     renderPage();
@@ -78,7 +78,7 @@ describe('Users', () => {
 
   // Selection and coordination.
   it('keeps the clicked account selected', async () => {
-    mockUseAuth.mockReturnValue({ role: 'admin', permissions: ['read:accounts'] });
+    mockUseAuth.mockReturnValue({ role: 'admin' });
     renderPage();
 
     fireEvent.click(await screen.findByRole('row', { name: /Alice Admin/ }));

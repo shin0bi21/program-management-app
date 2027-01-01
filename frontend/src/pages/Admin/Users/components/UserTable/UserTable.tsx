@@ -1,4 +1,4 @@
-import { useCallback, type ReactNode } from 'react';
+import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 
 import ActionsMenu from '../../../../../common/components/ActionsMenu/ActionsMenu';
@@ -20,9 +20,7 @@ import type useAccountSelection from '../../hooks/selection/useAccountSelection'
 interface UserTableProps {
   queryKey: readonly unknown[];
   filters: AccountFilters;
-  canWrite: boolean;
   isAdmin: boolean;
-  canInviteYouth: boolean;
   selection: Pick<
     ReturnType<typeof useAccountSelection>,
     'selectedAccountId' | 'selectAccount' | 'updateSelectedAccount' | 'removeSelectedAccount'
@@ -34,20 +32,17 @@ interface UserTableProps {
 /**
  * Displays filtered account rows and saves the invitations and changes made from them.
  * @param props.queryKey - Page namespace for account queries; the table's rows load under its 'table' key.
- * @example <UserTable queryKey={['accounts']} filters={filters} canWrite isAdmin canInviteYouth preferences={tablePreferences} selection={selection} />
+ * @example <UserTable queryKey={['accounts']} filters={filters} isAdmin preferences={tablePreferences} selection={selection} />
  */
 export default function UserTable({
   queryKey,
   filters,
-  canWrite,
   isAdmin,
-  canInviteYouth,
   preferences,
   selection,
   ready = true,
 }: UserTableProps) {
   const { updateSelectedAccount, removeSelectedAccount } = selection;
-  const canManageStaff = isAdmin && canWrite;
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
 
@@ -103,23 +98,18 @@ export default function UserTable({
     },
   }), [openModal, queryClient, queryKey, removeSelectedAccount]);
 
-  const columns = useUserTable({ canWrite, isAdmin, actions: { edit, revoke, setStatus } });
+  const columns = useUserTable({ isAdmin, actions: { edit, revoke, setStatus } });
 
   // Invitation actions.
-  let addAction: ReactNode = null;
-  if (canManageStaff && canInviteYouth) {
-    addAction = <ActionsMenu
+  const addAction = isAdmin
+    ? <ActionsMenu
       triggerLabel="+ Add"
       items={[
         { id: 'invite-staff', label: 'Invite Staff', onClick: add },
         { id: 'invite-youth', label: 'Invite Youth', onClick: inviteYouth },
       ]}
-    />;
-  } else if (canInviteYouth) {
-    addAction = <Button onClick={inviteYouth}>+ Add</Button>;
-  } else if (canManageStaff) {
-    addAction = <Button onClick={add}>+ Add</Button>;
-  }
+    />
+    : <Button onClick={inviteYouth}>+ Add</Button>;
 
   return <Table
     label="Accounts"

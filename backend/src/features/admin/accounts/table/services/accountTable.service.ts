@@ -6,7 +6,7 @@ import type { AccountTableQuery } from '../contracts/accountTable.schemas.ts';
 
 /**
  * Lists one page of matching accounts.
- * @param user - User whose role determines account visibility; callers enforce route permissions.
+ * @param user - User whose role determines account visibility; the route requires admin access.
  * @param filterValues - Validated role/status/search, sorting, and optional cursor inputs.
  * @returns A page of up to 50 rows in the requested order and the cursor for the next page.
  * @example getAccountTableData(user, filterValues) // { rows, nextCursor }
