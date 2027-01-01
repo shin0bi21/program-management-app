@@ -61,7 +61,7 @@ vi.mock('./components/SessionDashboard/SessionAttachmentsDashboard/SessionAttach
 }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({ getCycleReferences: vi.fn() }));
 vi.mock('./api/sessions.api', () => ({ getSessionReferenceData: vi.fn() }));
-const auth = vi.hoisted(() => ({ user: { id: 'user-1' }, permissions: [] as string[] }));
+const auth = vi.hoisted(() => ({ user: { id: 'user-1' } }));
 vi.mock('../../../auth/session', () => ({ useAuth: () => auth }));
 const preferences = vi.hoisted(() => ({
   value: null as PreferenceValue | null, getPreference: vi.fn(), setPreference: vi.fn(),
@@ -80,7 +80,6 @@ describe('Sessions', () => {
     Object.assign(children, {
       calendar: null, table: null, attendance: null, notes: null,
     });
-    auth.permissions = ['read:programs', 'read:sessions', 'write:sessions', 'read:attendance', 'write:attendance'];
     localStorage.setItem('device-preferences:v1:user-1:view:session-preferences', JSON.stringify({ view: 'table' }));
     preferences.value = {
       search: '',
@@ -102,20 +101,6 @@ describe('Sessions', () => {
   });
 
   // Entry and readiness.
-  it('keeps session filters and calendar available with session read permission alone and gates write actions', async () => {
-    auth.permissions = ['read:sessions'];
-    localStorage.setItem('device-preferences:v1:user-1:view:session-preferences', JSON.stringify({ view: 'calendar' }));
-    renderPage();
-    await screen.findByTestId('sessions-calendar');
-
-    act(() => children.calendar!.selection.selectSession(session));
-
-    expect(children.notes?.session).toBe(session);
-    expect(screen.queryByTestId('session-attendance')).not.toBeInTheDocument();
-    expect(children.calendar?.canWrite).toBe(false);
-    expect(children.calendar?.dateRange).toEqual({ start: '2026-07-01', end: '2026-12-01' });
-  });
-
   it.each(['empty', 'failed'] as const)('keeps both views available when cycle metadata is %s', async state => {
     localStorage.setItem('device-preferences:v1:user-1:view:session-preferences', JSON.stringify({ view: 'calendar' }));
     if (state === 'empty') vi.mocked(getCycleReferences).mockResolvedValue([]);

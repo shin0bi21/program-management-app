@@ -3,12 +3,6 @@ import { NotFoundError } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
 
-export type SessionPermission =
-  | 'read:sessions'
-  | 'write:sessions'
-  | 'read:attendance'
-  | 'write:attendance';
-
 // Route policies: check the record named in the URL, before the handler runs.
 
 /**

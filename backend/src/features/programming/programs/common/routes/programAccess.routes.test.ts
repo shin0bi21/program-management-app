@@ -12,7 +12,6 @@ describe('Program authorization before missing-record responses', () => {
   const tokens: Record<string, string> = {};
   let programId: string;
   let cycleId: string;
-  let sessionId: string;
 
   beforeAll(async () => {
     for (const [name, role] of [
@@ -30,17 +29,9 @@ describe('Program authorization before missing-record responses', () => {
     }
     const pair = await seedTestProgramCycle({ programId });
     cycleId = pair.cycleId;
-    const [session] = await sql<{ id: string }[]>`
-      INSERT INTO program_sessions (program_id, title, date, start_time, end_time)
-      VALUES (${programId}, 'Access checks', '2026-06-01', '10:00:00', '11:00:00')
-      RETURNING id
-    `;
-    if (!session) throw new Error('Failed to seed session');
-    sessionId = session.id;
   });
 
   afterAll(async () => {
-    if (sessionId) await sql`DELETE FROM program_sessions WHERE id = ${sessionId}`;
     if (cycleId) await deleteTestProgramCycle(programId, cycleId);
     if (programId) await sql`DELETE FROM programs WHERE id = ${programId}`;
     for (const id of users) await deleteTestUser(id);
@@ -70,15 +61,5 @@ describe('Program authorization before missing-record responses', () => {
 
     expect(response.statusCode).toBe(404);
     expect(response.json().error).toBe(error);
-  });
-
-  it.each([
-    ['admin', 200], ['assigned', 200], ['unassigned', 404],
-  ])('returns 404 for a session %s cannot reach, like a missing one', async (user, existingStatus) => {
-    const existing = await app.inject({ method: 'GET', url: `/api/sessions/${sessionId}/notes`, cookies: { session: tokens[user]! } });
-    const missing = await app.inject({ method: 'GET', url: `/api/sessions/${missingId}/notes`, cookies: { session: tokens[user]! } });
-
-    expect(existing.statusCode).toBe(existingStatus);
-    expect(missing.statusCode).toBe(404);
   });
 });

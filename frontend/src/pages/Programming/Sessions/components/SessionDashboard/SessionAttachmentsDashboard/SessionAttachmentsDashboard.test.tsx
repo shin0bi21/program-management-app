@@ -55,7 +55,7 @@ describe('SessionAttachmentsDashboard', () => {
   });
 
   it('asks for a session before loading attachments', () => {
-    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={null} canWrite />);
+    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={null} />);
 
     expect(screen.getByText('Select a session to view attachments.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'View attachments' })).toBeDisabled();
@@ -65,7 +65,7 @@ describe('SessionAttachmentsDashboard', () => {
 
   it('recovers when attachments fail to load', async () => {
     api.getSessionAttachments.mockRejectedValueOnce(new Error('Offline')).mockResolvedValue([attachment]);
-    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite />);
+    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} />);
     expect(await screen.findByText('Session attachments unavailable')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -74,7 +74,7 @@ describe('SessionAttachmentsDashboard', () => {
   });
 
   it('shows loading, then the empty message', async () => {
-    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite />);
+    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} />);
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading attachments…');
     expect(await screen.findByText('No attachments.')).toBeInTheDocument();
@@ -82,7 +82,7 @@ describe('SessionAttachmentsDashboard', () => {
 
   it('lists attachments and passes the selected attachment to the viewer', async () => {
     api.getSessionAttachments.mockResolvedValue([attachment]);
-    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite />);
+    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} />);
 
     const list = await openList();
     expect(within(list).getByText(attachment.title)).toBeInTheDocument();
@@ -90,21 +90,10 @@ describe('SessionAttachmentsDashboard', () => {
     expect(vi.mocked(SessionAttachmentViewerModal).mock.lastCall?.[0]).toEqual({ attachment });
   });
 
-  it('hides attachment changes without write permission', async () => {
-    api.getSessionAttachments.mockResolvedValue([attachment]);
-    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite={false} />);
-
-    await openList();
-    expect(screen.getByRole('button', { name: `View ${attachment.title}` })).toBeInTheDocument();
-    for (const name of ['Add attachments', `Edit ${attachment.title}`, `Delete ${attachment.title}`]) {
-      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
-    }
-  });
-
   it('uploads a new attachment and counts it', async () => {
     api.getSessionAttachments.mockResolvedValueOnce([]).mockResolvedValue([attachment]);
     api.createSessionAttachment.mockResolvedValue(attachment);
-    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite />);
+    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} />);
 
     await screen.findByText('No attachments.');
     fireEvent.click(screen.getByRole('button', { name: 'Add attachments' }));
@@ -119,7 +108,7 @@ describe('SessionAttachmentsDashboard', () => {
 
   it('passes the selected attachment to the editor', async () => {
     api.getSessionAttachments.mockResolvedValue([attachment]);
-    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite />);
+    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} />);
 
     await openList();
     fireEvent.click(screen.getByRole('button', { name: `Edit ${attachment.title}` }));
@@ -129,7 +118,7 @@ describe('SessionAttachmentsDashboard', () => {
 
   it('confirms deletion and removes the attachment from the dashboard', async () => {
     api.getSessionAttachments.mockResolvedValue([attachment]);
-    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} canWrite />);
+    renderWithQueryClient(<SessionAttachmentsDashboard queryKey={queryKey} session={session} />);
 
     await openList();
     api.getSessionAttachments.mockResolvedValue([]);

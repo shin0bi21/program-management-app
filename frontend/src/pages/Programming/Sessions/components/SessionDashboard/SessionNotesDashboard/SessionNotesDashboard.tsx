@@ -16,19 +16,14 @@ import useSessionDashboardItems from '../hooks/useSessionDashboardItems';
 interface SessionNotesDashboardProps {
   queryKey: readonly unknown[];
   session: Session | null;
-  canWrite: boolean;
 }
 
 /**
  * Counts the selected session's notes, adds one, and opens the full list.
- * @param props - Query prefix, selected session, and write permission.
- * @example <SessionNotesDashboard queryKey={['sessions']} session={session} canWrite />
+ * @param props - Query prefix and selected session.
+ * @example <SessionNotesDashboard queryKey={['sessions']} session={session} />
  */
-export default function SessionNotesDashboard({
-  queryKey,
-  session,
-  canWrite,
-}: SessionNotesDashboardProps) {
+export default function SessionNotesDashboard({ queryKey, session }: SessionNotesDashboardProps) {
   const openModal = useOpenModal(session?.id);
   const { query, save } = useSessionNotes(queryKey, session);
   const count = query.data?.length;
@@ -49,9 +44,9 @@ export default function SessionNotesDashboard({
         label: 'View',
         ariaLabel: 'View notes',
         disabled: !count,
-        onClick: () => { if (session) openModal(SessionNotesModal, { queryKey, session, canWrite }); },
+        onClick: () => { if (session) openModal(SessionNotesModal, { queryKey, session }); },
       },
-      canWrite && {
+      {
         label: '+ Add',
         ariaLabel: 'Add notes',
         disabled: !session,
@@ -71,7 +66,7 @@ function SessionNotesModal(data: SessionNotesModalProps) {
 }
 
 /** Lists the session's current notes, so it updates after a save or delete. */
-function SessionNoteList({ data: { queryKey, session, canWrite } }: ModalContentProps<SessionNotesModalProps, never>) {
+function SessionNoteList({ data: { queryKey, session } }: ModalContentProps<SessionNotesModalProps, never>) {
   const openModal = useOpenModal();
   const { query, save, remove } = useSessionNotes(queryKey, session);
 
@@ -89,10 +84,8 @@ function SessionNoteList({ data: { queryKey, session, canWrite } }: ModalContent
     notes={query.data ?? []}
     noteLabel="session note"
     emptyMessage="No notes."
-    onEdit={canWrite
-      ? note => openModal(SessionNoteModal, { session, note, onSave: input => save(input, note) })
-      : undefined}
-    onDelete={canWrite ? requestDelete : undefined}
+    onEdit={note => openModal(SessionNoteModal, { session, note, onSave: input => save(input, note) })}
+    onDelete={requestDelete}
     getFooter={({ youth }) => youth.length
       ? `Linked youth: ${youth.map(({ firstName, lastName }) => `${firstName} ${lastName}`).join(', ')}`
       : undefined}

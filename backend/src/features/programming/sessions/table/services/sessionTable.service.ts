@@ -6,7 +6,7 @@ import type { SessionTableQuery } from '../contracts/sessionTable.schemas.ts';
 
 /**
  * Lists one page of matching sessions.
- * @param user - User whose program access scopes the rows; callers enforce route permissions.
+ * @param user - User whose program access scopes the rows; the route requires staff access.
  * @param filterValues - Validated table filters, optional date bounds, sorting, and cursor.
  * @returns A page of up to 50 rows in the requested order and the cursor for the next page.
  * @example getSessionTableData(user, filterValues) // { rows, nextCursor }

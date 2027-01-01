@@ -1,4 +1,3 @@
-import { useAuth } from '../../../auth/session';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import MessageOverlay, { type MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
 import SessionAttendanceDashboard from './components/SessionDashboard/SessionAttendanceDashboard/SessionAttendanceDashboard';
@@ -17,12 +16,6 @@ const SESSION_QUERY_KEY = ['sessions'] as const;
  * @example <Sessions /> // programming sessions route
  */
 export default function Sessions() {
-  // Permissions.
-  const { permissions } = useAuth();
-  const canReadAttendance = permissions.includes('read:attendance');
-  const canWriteAttendance = permissions.includes('write:attendance');
-  const canWriteSessions = permissions.includes('write:sessions');
-
   // Reference data and saved preferences.
   const { sessionData, cycleData } = useSessionReferenceData();
   const programs = sessionData.data?.programs ?? [];
@@ -48,20 +41,17 @@ export default function Sessions() {
   // Dashboard.
   const dashboardContainer = (
     <>
-      {canReadAttendance && <SessionAttendanceDashboard
+      <SessionAttendanceDashboard
         queryKey={SESSION_QUERY_KEY}
         session={selection.selectedSession}
-        canWrite={canWriteAttendance}
-      />}
+      />
       <SessionNotesDashboard
         queryKey={SESSION_QUERY_KEY}
         session={selection.selectedSession}
-        canWrite={canWriteSessions}
       />
       <SessionAttachmentsDashboard
         queryKey={SESSION_QUERY_KEY}
         session={selection.selectedSession}
-        canWrite={canWriteSessions}
       />
     </>
   );
@@ -70,7 +60,6 @@ export default function Sessions() {
   const table = (
     <SessionTable
       queryKey={SESSION_QUERY_KEY}
-      canWrite={canWriteSessions}
       filters={preferences.appliedFilters}
       preferences={preferences.table}
       selection={selection}
@@ -85,7 +74,6 @@ export default function Sessions() {
       cycles={cycleData.data ?? []}
       filters={preferences.appliedFilters}
       dateRange={preferences.dateRange}
-      canWrite={canWriteSessions}
       selection={selection}
     />
   );
