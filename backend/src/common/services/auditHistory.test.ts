@@ -16,8 +16,11 @@ describe('getAuditHistory', () => {
   };
   const getSchoolHistory = (id: string) => getAuditHistory({
     recordTable: 'schools',
-    rows: sql`SELECT 'schools' AS table_name, jsonb_build_object('id', ${id}::uuid) AS key`,
-    fields: sql`json_build_object('Name', TRIM(side.saved->>'name'))`,
+    tables: [{
+      table: 'schools',
+      keys: sql`SELECT jsonb_build_object('id', ${id}::uuid)`,
+      fields: sql`json_build_object('Name', TRIM(side.saved->>'name'))`,
+    }],
   });
 
   beforeAll(async () => {

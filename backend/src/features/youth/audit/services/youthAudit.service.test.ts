@@ -51,7 +51,8 @@ describe('Youth audit service', () => {
       { field: 'Date of birth', old: '2012-06-15', new: '2012-06-16' },
       { field: 'School', old: null, new: schoolName },
       { field: 'Address', old: '123 Main St', new: '456 Oak Ave' },
-      { field: 'Contact', old: '4165550100 (parent)', new: '4165550101 (guardian)' },
+      { field: 'Phone number', old: '4165550100', new: '4165550101' },
+      { field: 'Relationship', old: 'Parent', new: 'Guardian' },
     ]);
   });
 
@@ -67,8 +68,10 @@ describe('Youth audit service', () => {
     expect(edit!.changes).toEqual([
       { field: 'Address', old: '123 Main St', new: null },
       { field: 'Address', old: null, new: '789 Elm St' },
-      { field: 'Contact', old: '4165550100 (parent)', new: null },
-      { field: 'Contact', old: null, new: '4165550102 (sibling)' },
+      { field: 'Phone number', old: '4165550100', new: null },
+      { field: 'Relationship', old: 'Parent', new: null },
+      { field: 'Phone number', old: null, new: '4165550102' },
+      { field: 'Relationship', old: null, new: 'Sibling' },
     ]);
   });
 });
