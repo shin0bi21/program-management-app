@@ -72,7 +72,7 @@ function AuditEditList({ data: { resource, recordId } }: ModalContentProps<Audit
       {edits.map(edit => <tbody key={edit.id}>
         {edit.changes.map((change, index) => <tr key={index}>
           {index === 0 && <>
-            <td rowSpan={edit.changes.length}>{edit.action === 'created' ? 'Created' : 'Edited'}</td>
+            <td rowSpan={edit.changes.length}>{edit.action === 'create' ? 'Create' : 'Edit'}</td>
             <td rowSpan={edit.changes.length}>{formatShortDate(edit.createdAt)}</td>
             <td rowSpan={edit.changes.length}>{edit.createdBy}</td>
           </>}

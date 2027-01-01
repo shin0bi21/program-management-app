@@ -3,7 +3,7 @@ import { z } from 'zod';
 /** One save that changed a record, with the old and new value of each field it changed. */
 const auditEditSchema = z.object({
   id: z.string(),
-  action: z.enum(['created', 'edited']),
+  action: z.enum(['create', 'edit']),
   createdAt: z.string(),
   createdBy: z.string(),
   changes: z.array(z.object({

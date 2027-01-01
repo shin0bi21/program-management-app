@@ -51,10 +51,10 @@ describe('GET /api/youth/:id/audit', () => {
     expect(response.statusCode).toBe(200);
     const save = { id: expect.any(String), createdAt: expect.any(String), createdBy: 'Test User' };
     expect(response.json()).toEqual([
-      { ...save, action: 'edited', changes: [{ field: 'Last name', old: 'Before', new: 'After' }] },
+      { ...save, action: 'edit', changes: [{ field: 'Last name', old: 'Before', new: 'After' }] },
       {
         ...save,
-        action: 'created',
+        action: 'create',
         changes: [
           { field: 'First name', old: null, new: 'Audit' },
           { field: 'Last name', old: null, new: 'Before' },

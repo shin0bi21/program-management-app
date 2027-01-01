@@ -10,7 +10,7 @@ vi.mock('./api/audit.api', () => ({ getAuditEdits: vi.fn() }));
 const edits: AuditEdit[] = [
   {
     id: 'edit-2',
-    action: 'edited',
+    action: 'edit',
     createdAt: '2026-08-19T17:00:00.000Z',
     createdBy: 'Admin User',
     changes: [
@@ -20,7 +20,7 @@ const edits: AuditEdit[] = [
   },
   {
     id: 'edit-1',
-    action: 'created',
+    action: 'create',
     createdAt: '2026-08-12T17:00:00.000Z',
     createdBy: 'Staff User',
     changes: [{ field: 'School', old: null, new: 'West' }],
@@ -90,9 +90,9 @@ describe('AuditDashboard', () => {
     const rows = within(table).getAllByRole('row').slice(1)
       .map(row => within(row).getAllByRole('cell').map(cell => cell.textContent));
     expect(rows).toEqual([
-      ['Edited', 'Aug 19, 2026', 'Admin User', 'First name', 'Jamy', 'Jamie'],
+      ['Edit', 'Aug 19, 2026', 'Admin User', 'First name', 'Jamy', 'Jamie'],
       ['Date of birth', '—', 'Jun 15, 2012'],
-      ['Created', 'Aug 12, 2026', 'Staff User', 'School', '—', 'West'],
+      ['Create', 'Aug 12, 2026', 'Staff User', 'School', '—', 'West'],
     ]);
   });
 });

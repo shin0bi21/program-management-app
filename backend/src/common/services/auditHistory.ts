@@ -30,7 +30,7 @@ interface AuditHistoryOptions {
  *     keys: sql`SELECT jsonb_build_object('id', ${schoolId}::uuid)`,
  *     fields: sql`json_build_object('Name', side.saved->>'name')`,
  *   }],
- * }) // [{ id, action: 'edited', createdAt, createdBy: 'Sam Lee', changes: [{ field: 'Name', old: 'East', new: 'West' }] }]
+ * }) // [{ id, action: 'edit', createdAt, createdBy: 'Sam Lee', changes: [{ field: 'Name', old: 'East', new: 'West' }] }]
  */
 export async function getAuditHistory({ recordTable, tables }: AuditHistoryOptions): Promise<AuditEdit[]> {
   // 1. Combine the tables: which entries belong to the record, and which fields each one shows.
@@ -53,7 +53,7 @@ export async function getAuditHistory({ recordTable, tables }: AuditHistoryOptio
       log.id,
       log.created_at,
 
-      CASE WHEN save.created THEN 'created' ELSE 'edited' END AS action,
+      CASE WHEN save.created THEN 'create' ELSE 'edit' END AS action,
       COALESCE(NULLIF(CONCAT_WS(' ', author.first_name, author.last_name), ''), 'Unknown') AS created_by,
       save.changes
     FROM audit_log log
