@@ -46,6 +46,7 @@ export default function HoursTable({
   // Cache synchronization.
   const refreshOverview = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: [...queryKey, 'dashboard'] });
+    void queryClient.invalidateQueries({ queryKey: ['audit', 'hours'] });
   }, [queryClient, queryKey]);
 
   const syncHours = useCallback((entry: Hours, operation: 'create' | 'update' = 'update') => {

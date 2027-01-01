@@ -1,5 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { authenticate, requireAccess } from '../../../../../common/http/authHooks.ts';
+import hoursAuditRoutes from '../../audit/routes/hoursAudit.routes.ts';
 import hoursCalendarRoutes from '../../calendar/routes/hoursCalendar.routes.ts';
 import hoursDashboardRoutes from '../../dashboard/routes/hoursDashboard.routes.ts';
 import { getProgramCategories } from '../../../../../common/referenceData/programs/services/programCategoryReferenceData.service.ts';
@@ -18,6 +19,7 @@ const hoursRoutes: FastifyPluginAsyncZod = async app => {
   app.register(hoursCalendarRoutes);
   app.register(hoursTableRoutes);
   app.register(hoursDashboardRoutes);
+  app.register(hoursAuditRoutes);
 
   app.get('/reference-data', {
     preValidation: staff,

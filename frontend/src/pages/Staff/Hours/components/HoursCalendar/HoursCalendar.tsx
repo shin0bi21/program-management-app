@@ -44,7 +44,7 @@ export default function HoursCalendar({
   dateRange,
   selection,
 }: HoursCalendarProps) {
-  const { selectedStaff, selectStaff, updateSelectedRecord, removeSelectedRecord } = selection;
+  const { selectedRecord, selectedStaff, selectRecord, selectStaff, updateSelectedRecord, removeSelectedRecord } = selection;
   const { staffIds } = filters;
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
@@ -63,6 +63,7 @@ export default function HoursCalendar({
   // Cache synchronization.
   const refreshOverview = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: [...queryKey, 'dashboard'] });
+    void queryClient.invalidateQueries({ queryKey: ['audit', 'hours'] });
   }, [queryClient, queryKey]);
 
   const syncHours = useCallback((entry: Hours) => {
@@ -148,7 +149,9 @@ export default function HoursCalendar({
 
       records={calendar.records}
       getItem={getItem}
+      selectedItemId={selectedRecord?.id}
 
+      onItemActivate={({ record }) => selectRecord(record)}
       onItemMove={({ record, nextRange }) => moveHours(record, nextRange.start)}
       canItemMove={canMoveWithinStaff}
 

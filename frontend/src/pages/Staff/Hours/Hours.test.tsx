@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 
+import { getAuditEdits } from '../../../common/features/Audit/components/AuditDashboard/api/audit.api';
 import { getPreference, setPreference } from '../../../common/features/Preferences/account/api/preferences.api';
 import {
   getCycleReferences,
@@ -60,6 +61,7 @@ vi.mock('./components/HoursDashboard/HoursCycleDashboard/HoursCycleDashboard', (
     return null;
   },
 }));
+vi.mock('../../../common/features/Audit/components/AuditDashboard/api/audit.api', () => ({ getAuditEdits: vi.fn() }));
 vi.mock('./api/hours.api', () => ({ getHoursReferenceData: vi.fn() }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
@@ -79,6 +81,7 @@ describe('Hours', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     localStorage.clear();
+    auth.role = 'staff';
     Object.assign(children, {
       calendar: null, table: null, payPeriod: null, cycleSummary: null,
     });
@@ -95,6 +98,7 @@ describe('Hours', () => {
       categories: [{ id: 'meeting', name: 'Meeting' }],
     });
     vi.mocked(getCycleReferences).mockResolvedValue([makeCycle()]);
+    vi.mocked(getAuditEdits).mockResolvedValue([]);
   });
 
   // Entry and readiness.
@@ -108,6 +112,13 @@ describe('Hours', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Could not load program cycles.');
     act(() => pagePreferences().setView!('table'));
     expect(await screen.findByTestId('hours-table')).toBeInTheDocument();
+  });
+
+  it('shows the audit history only to administrators', async () => {
+    renderHours();
+    await screen.findByTestId('hours-calendar');
+
+    expect(screen.queryByRole('article', { name: 'Audit History' })).not.toBeInTheDocument();
   });
 
   // Controls and views.
@@ -158,6 +169,23 @@ describe('Hours', () => {
     act(() => children.table!.selection.selectRecord(entry));
     expect(children.payPeriod?.staff?.id).toBe(staffMember.id);
     expect(children.cycleSummary?.staff?.id).toBe(staffMember.id);
+  });
+
+  it('shows an administrator the history of the entry selected in either view', async () => {
+    auth.role = 'admin';
+    renderHours();
+    await screen.findByTestId('hours-calendar');
+    expect(screen.getByText('Select a logged entry to view history.')).toBeInTheDocument();
+
+    act(() => children.calendar!.selection.selectRecord(entry));
+    await waitFor(() => expect(getAuditEdits).toHaveBeenLastCalledWith('hours', entry.id, { signal: expect.any(AbortSignal) }));
+
+    act(() => pagePreferences().setView!('table'));
+    await screen.findByTestId('hours-table');
+    expect(children.table?.selection.selectedRecord).toEqual(entry);
+
+    act(() => children.table!.selection.selectRecord({ ...entry, id: 'entry-2' }));
+    await waitFor(() => expect(getAuditEdits).toHaveBeenLastCalledWith('hours', 'entry-2', { signal: expect.any(AbortSignal) }));
   });
 });
 
