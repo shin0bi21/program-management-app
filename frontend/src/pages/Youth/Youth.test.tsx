@@ -20,7 +20,7 @@ const youthApi = vi.hoisted(() => ({
 }));
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 const authState = vi.hoisted(() => ({
-  permissions: ['read:youth_profiles', 'write:youth_profiles', 'read:programs'],
+  permissions: ['read:youth_profiles', 'write:youth_profiles', 'read:programs', 'read:audit'],
 }));
 
 vi.mock('./components/YouthTable/api/youthTable.api', () => ({ getYouthTableData: vi.fn() }));
@@ -39,7 +39,7 @@ vi.mock('../../auth/session', () => ({
 describe('Youth', () => {
   beforeEach(() => {
     localStorage.clear();
-    authState.permissions = ['read:youth_profiles', 'write:youth_profiles', 'read:programs'];
+    authState.permissions = ['read:youth_profiles', 'write:youth_profiles', 'read:programs', 'read:audit'];
     vi.mocked(getYouthTableData).mockReset();
     vi.mocked(getProgramReferences).mockResolvedValue([{ id: 'program-1', title: 'Soft Skills' }]);
     vi.mocked(getCycleReferences).mockResolvedValue([makeCycle()]);
@@ -66,6 +66,15 @@ describe('Youth', () => {
     await screen.findByRole('button', { name: 'Filters' });
 
     expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
+  });
+
+  it('hides the audit history without audit permission', async () => {
+    authState.permissions = ['read:youth_profiles', 'write:youth_profiles'];
+
+    render(<Youth />);
+    await screen.findByRole('button', { name: 'View profile notes' });
+
+    expect(screen.queryByRole('article', { name: 'Audit History' })).not.toBeInTheDocument();
   });
 
   it('keeps youth records available when filter options fail to load', async () => {

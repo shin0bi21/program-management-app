@@ -6,7 +6,7 @@ import { getYouthAuditData } from '../services/youthAudit.service.ts';
 /** Registers the Youth audit read. */
 const youthAuditRoutes: FastifyPluginAsyncZod = async app => {
   app.get('/:id/audit', {
-    preValidation: [authenticate, requirePermission('read:youth_profiles'), app.limits.general],
+    preValidation: [authenticate, requirePermission('read:youth_profiles', 'read:audit'), app.limits.general],
     schema: auditQuerySchema,
   }, request => getYouthAuditData(request.params.id));
 };

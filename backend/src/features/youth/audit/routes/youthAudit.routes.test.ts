@@ -25,8 +25,8 @@ describe('GET /api/youth/:id/audit', () => {
     await deleteTestUser(adminUserId);
   });
 
-  it('rejects a user without youth profile access', async () => {
-    const { userId } = await seedTestUser({ role: 'youth' });
+  it('rejects staff, who can read youth profiles but not their history', async () => {
+    const { userId } = await seedTestUser({ role: 'staff' });
     const session = await createTestSession(userId);
 
     const response = await app.inject({ method: 'GET', url: `/api/youth/${youthId}/audit`, cookies: { session } });

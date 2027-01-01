@@ -2,6 +2,7 @@ import type { HomepagePermission } from '../../features/homepage/common/policies
 import type { OutreachPermission } from '../../features/outreach/leads/common/policies/lead.policies.ts';
 import type { ProgramPermission } from '../../features/programming/programs/common/policies/program.policies.ts';
 import type { SessionPermission } from '../../features/programming/sessions/common/policies/session.policies.ts';
+import type { AuditPermission } from '../policies/audit.policies.ts';
 import type { StaffPermission } from '../policies/staff.policies.ts';
 import type { AccountPermission } from '../../features/admin/accounts/common/policies/account.policies.ts';
 import type { SettingsPermission } from '../../features/settings/preferences/common/policies/preferences.policies.ts';
@@ -13,6 +14,7 @@ export type UserRole = string;
 
 export type Permission =
   | AccountPermission
+  | AuditPermission
   | HomepagePermission
   | HoursPermission
   | OutreachPermission
