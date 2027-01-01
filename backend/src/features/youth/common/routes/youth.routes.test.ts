@@ -29,17 +29,6 @@ describe('Youth API', () => {
   // GET /api/youth
 
   describe('GET /api/youth', () => {
-    it('should reject youth user access (403)', async () => {
-      const youth = await seedTestUser({ email: `youth-user-${Date.now()}@test.local`, role: 'youth' });
-      const youthToken = await createTestSession(youth.userId);
-
-      const res = await app.inject({ method: 'GET', url: '/api/youth', cookies: { session: youthToken } });
-      expect(res.statusCode).toBe(403);
-      expect(res.json().error).toMatch(/permission/i);
-
-      await deleteTestUser(youth.userId);
-    });
-
     it.each(['cycleIds', 'schoolIds'])('rejects malformed %s and more than 20 selections', async field => {
       for (const value of ['invalid', Array.from({ length: 21 }, () => randomUUID()).join(',')]) {
         const response = await app.inject({ method: 'GET', url: '/api/youth', cookies: { session: adminToken }, query: { [field]: value } });
@@ -87,29 +76,39 @@ describe('Youth API', () => {
       }
     });
 
-    it('should reject youth user from creating (403)', async () => {
-      const youth = await seedTestUser({ email: `youth-create-block-${Date.now()}@test.local`, role: 'youth' });
-      const youthToken = await createTestSession(youth.userId);
-
-      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: youthToken }, payload: baseYouth });
-      expect(res.statusCode).toBe(403);
-
-      await deleteTestUser(youth.userId);
-    });
-
-    it('should reject missing firstName (400)', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, firstName: undefined } });
+    it.each([
+      ['a missing first name', { firstName: undefined }],
+      ['a missing last name', { lastName: undefined }],
+      ['an invalid login email', { email: 'not-an-email' }],
+    ])('rejects %s', async (_problem, invalidFields) => {
+      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, ...invalidFields } });
       expect(res.statusCode).toBe(400);
     });
 
-    it('should reject missing lastName (400)', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, lastName: undefined } });
-      expect(res.statusCode).toBe(400);
-    });
+    it('lets staff save profiles but not invite youth', async () => {
+      const staff = await seedTestUser({ role: 'staff' });
+      const lastName = `StaffSaved${Date.now()}`;
 
-    it('should reject an invalid login email (400)', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/youth', cookies: { session: adminToken }, payload: { ...baseYouth, email: 'not-an-email' } });
-      expect(res.statusCode).toBe(400);
+      try {
+        const cookies = { session: await createTestSession(staff.userId) };
+        const profile = { ...baseYouth, lastName };
+        const invited = { ...profile, email: 'youth@test.local' };
+
+        const refusedCreate = await app.inject({ method: 'POST', url: '/api/youth', cookies, payload: invited });
+        expect(refusedCreate.statusCode).toBe(403);
+        expect(await sql`SELECT id FROM users WHERE last_name = ${lastName}`).toEqual([]);
+
+        const created = await app.inject({ method: 'POST', url: '/api/youth', cookies, payload: profile });
+        expect(created.statusCode).toBe(201);
+        createdIds.push(created.json().id);
+
+        const refusedEdit = await app.inject({ method: 'PUT', url: `/api/youth/${created.json().id}`, cookies, payload: { ...invited, firstName: 'Changed' } });
+        expect(refusedEdit.statusCode).toBe(403);
+        expect(await sql`SELECT first_name FROM users WHERE id = ${created.json().id}`).toEqual([{ firstName: baseYouth.firstName }]);
+      } finally {
+        while (createdIds.length) await deleteTestYouth(createdIds.pop()!);
+        await deleteTestUser(staff.userId);
+      }
     });
 
     it('should create youth with required fields only (201)', async () => {

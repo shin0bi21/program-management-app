@@ -7,7 +7,6 @@ import { ACTIONS_COLUMN } from '../../../../../common/components/Table/table.uti
 import type { YouthProfile } from '../../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 
 interface UseYouthTableOptions {
-  canWrite: boolean;
   actions: {
     editYouth: (profile: YouthProfile) => void;
     addNote: (youthId: YouthProfile['id']) => void;
@@ -15,15 +14,11 @@ interface UseYouthTableOptions {
 }
 
 /**
- * Supplies Youth table columns and the actions available to the current viewer.
- * @param options.canWrite - Whether to include the Edit Profile and Add Note actions.
+ * Supplies Youth table columns and row actions.
  * @param options.actions - Opens the profile editor, or a new note for the youth ID.
- * @example useYouthTable({ canWrite: false, actions }) // read-only columns
+ * @example useYouthTable({ actions })
  */
-export default function useYouthTable({
-  canWrite,
-  actions: { editYouth, addNote },
-}: UseYouthTableOptions) {
+export default function useYouthTable({ actions: { editYouth, addNote } }: UseYouthTableOptions) {
   return useMemo<TableColumnDef<YouthProfile>[]>(() => [
     { id: 'firstName', header: 'First Name', accessorFn: profile => profile.firstName },
     { id: 'lastName', header: 'Last Name', accessorFn: profile => profile.lastName },
@@ -31,7 +26,7 @@ export default function useYouthTable({
     { id: 'school', header: 'School', accessorFn: profile => profile.schoolName ?? '—' },
     { id: 'contact', header: 'Primary Contact', accessorFn: profile => profile.contacts?.[0]?.phoneNumber || '—' },
     { id: 'relationship', header: 'Relationship', accessorFn: formatRelationship },
-    ...(canWrite ? [{
+    {
       ...ACTIONS_COLUMN,
       cell: ({ row: { original: profile } }) => <ActionsMenu
         ariaLabel={`More actions for ${profile.firstName} ${profile.lastName}`}
@@ -40,8 +35,8 @@ export default function useYouthTable({
           { id: 'add-note', label: 'Add Note', onClick: () => addNote(profile.id) },
         ]}
       />,
-    } satisfies TableColumnDef<YouthProfile>] : []),
-  ], [addNote, canWrite, editYouth]);
+    },
+  ], [addNote, editYouth]);
 }
 
 /**

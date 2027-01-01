@@ -1,3 +1,4 @@
+import { hasAccess } from '../../../../backend/src/common/contracts/access.schemas';
 import { useAuth } from '../../auth/session';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import MessageOverlay, { type MessageValue } from '../../common/components/MessageOverlay/MessageOverlay';
@@ -16,10 +17,7 @@ const YOUTH_QUERY_KEY = ['youth'] as const;
  * @example <Youth /> // selected profiles remain available when table filters change
  */
 export default function Youth() {
-  // Permissions and services.
-  const { role, permissions } = useAuth();
-  const isAdmin = role === 'admin';
-  const canWrite = permissions.includes('write:youth_profiles');
+  const { role } = useAuth();
 
   // Reference data and preferences.
   const { programData, cycleData, schoolData } = useYouthReferenceData();
@@ -39,11 +37,8 @@ export default function Youth() {
   // Dashboard.
   const dashboardContainer = (
     <>
-      <YouthNotesDashboard
-        youth={selection.selectedProfile}
-        canWrite={canWrite}
-      />
-      {isAdmin && <AuditDashboard
+      <YouthNotesDashboard youth={selection.selectedProfile} />
+      {hasAccess(role, 'admin') && <AuditDashboard
         resource="youth"
         record={selection.selectedProfile}
         recordLabel="youth"
@@ -55,7 +50,6 @@ export default function Youth() {
   const body = (
     <YouthTable
       queryKey={YOUTH_QUERY_KEY}
-      canWrite={canWrite}
       filters={preferences.appliedFilters}
       preferences={preferences.table}
       selection={selection}

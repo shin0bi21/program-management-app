@@ -36,18 +36,6 @@ describe('Youth profile notes API', () => {
     await deleteTestUser(adminUserId);
   });
 
-  it('requires profile permissions', async () => {
-    const youthUser = await seedTestUser({ email: `profile-notes-youth-${Date.now()}@test.local`, role: 'youth' });
-    const youthToken = await createTestSession(youthUser.userId);
-    const forbidden = await app.inject({
-      method: 'GET',
-      url: `/api/youth/${youthId}/notes`,
-      cookies: { session: youthToken },
-    });
-    expect(forbidden.statusCode).toBe(403);
-    await deleteTestUser(youthUser.userId);
-  });
-
   it('rejects invalid note input', async () => {
     const invalidCategory = await app.inject({
       method: 'POST',

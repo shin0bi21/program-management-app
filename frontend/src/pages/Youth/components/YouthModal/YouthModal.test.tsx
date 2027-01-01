@@ -11,18 +11,10 @@ import YouthModal, { type YouthModalProps } from './YouthModal';
 
 const newSchoolId = '00000000-0000-4000-8000-000000000001';
 
-const authState = vi.hoisted(() => ({
-  permissions: ['write:schools'] as string[],
-}));
-
 vi.mock('../../api/youth.api', () => ({ setYouth: vi.fn() }));
 vi.mock('../../../../common/features/SchoolModal/api/schoolModal.api', () => ({ setSchool: vi.fn() }));
 
 vi.mock('../../../../common/features/referenceData/api/referenceData.api', () => ({ getSchoolReferences: vi.fn() }));
-
-vi.mock('../../../../auth/session', () => ({
-  useAuth: () => authState,
-}));
 
 const onSaved = vi.fn<YouthModalProps['onSaved']>();
 
@@ -31,7 +23,6 @@ describe('YouthModal', () => {
     vi.clearAllMocks();
     vi.mocked(setYouth).mockResolvedValue(makeYouthProfile());
     vi.mocked(getSchoolReferences).mockResolvedValue([]);
-    authState.permissions = ['write:schools'];
   });
 
   it('saves a new profile and hands it back', async () => {
@@ -84,19 +75,7 @@ describe('YouthModal', () => {
     expect(screen.getByLabelText('Login Email')).toBeDisabled();
   });
 
-  it('offers school creation only with school write permission', async () => {
-    const { unmount } = renderModal();
-    await openSchoolChoices();
-    expect(screen.getByRole('button', { name: '+ Add school' })).toBeInTheDocument();
-    unmount();
-
-    authState.permissions = [];
-    renderModal();
-    await openSchoolChoices();
-    expect(screen.queryByRole('button', { name: '+ Add school' })).not.toBeInTheDocument();
-  });
-
-  it('shows edit and delete actions on each school option for writers', async () => {
+  it('shows edit and delete actions on each school option', async () => {
     vi.mocked(getSchoolReferences).mockResolvedValue([{ id: 'school-1', name: 'Central High' }]);
     renderModal();
     await openSchoolChoices();
@@ -145,7 +124,7 @@ function fillRequiredFields(firstName = 'Jamie', lastName = 'Test') {
 
 /**
  * Opens the School choices once they have loaded.
- * @example await openSchoolChoices() // shows the loaded schools and permitted actions
+ * @example await openSchoolChoices() // shows the loaded schools and their actions
  */
 async function openSchoolChoices() {
   const schoolPicker = screen.getByRole('combobox', { name: 'School' });
