@@ -22,7 +22,7 @@ const edits: AuditEdit[] = [
     action: 'create',
     createdAt: '2026-08-12T17:00:00.000Z',
     createdBy: 'Staff User',
-    changes: [{ table: 'Youth profile', field: 'School', old: null, new: 'West' }],
+    changes: [{ table: 'Youth Profile', field: 'School', old: null, new: 'West' }],
   },
 ];
 const props = { resource: 'youth', record: { id: 'youth-1', createdAt: '2026-08-01T17:00:00.000Z' }, recordLabel: 'youth' };

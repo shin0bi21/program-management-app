@@ -48,8 +48,8 @@ describe('Youth audit service', () => {
     expect(edits).toHaveLength(2);
     expect(edits[0]!.changes).toEqual([
       { table: 'User', field: 'First name', old: 'Jamie', new: 'Jay' },
-      { table: 'Youth profile', field: 'Date of birth', old: '2012-06-15', new: '2012-06-16' },
-      { table: 'Youth profile', field: 'School', old: null, new: schoolName },
+      { table: 'Youth Profile', field: 'Date of birth', old: '2012-06-15', new: '2012-06-16' },
+      { table: 'Youth Profile', field: 'School', old: null, new: schoolName },
       { table: 'Contact', field: 'Phone number', old: '4165550100', new: '4165550101' },
       { table: 'Contact', field: 'Relationship', old: 'Parent', new: 'Guardian' },
       { table: 'Address', field: 'Address', old: '123 Main St', new: '456 Oak Ave' },

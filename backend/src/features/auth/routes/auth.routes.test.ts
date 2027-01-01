@@ -38,6 +38,7 @@ const PUBLIC_ROUTES = [
 const ADMIN_ROUTES = [
   'DELETE /api/accounts/:id',
   'GET /api/accounts',
+  'GET /api/hours/:id/audit',
   'GET /api/youth/:id/audit',
   'PATCH /api/accounts/:id/status',
   'POST /api/accounts',

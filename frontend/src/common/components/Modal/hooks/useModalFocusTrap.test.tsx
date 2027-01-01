@@ -4,14 +4,14 @@ import { describe, expect, it } from 'vitest';
 import useModalFocusTrap from './useModalFocusTrap';
 
 describe('useModalFocusTrap', () => {
-  it('places focus, wraps Tab navigation, and restores the previous target', () => {
+  it('places focus, wraps Tab navigation through buttons and summaries, and restores the previous target', () => {
     const opener = document.createElement('button');
     document.body.append(opener);
     opener.focus();
 
     const { unmount } = render(<FocusTrapHarness />);
     const first = screen.getByRole('button', { name: 'First' });
-    const last = screen.getByRole('button', { name: 'Last' });
+    const last = screen.getByText('Last');
 
     expect(first).toHaveFocus();
     last.focus();
@@ -31,6 +31,6 @@ function FocusTrapHarness() {
 
   return <div ref={ref} role="dialog" tabIndex={-1}>
     <button>First</button>
-    <button>Last</button>
+    <details><summary>Last</summary></details>
   </div>;
 }

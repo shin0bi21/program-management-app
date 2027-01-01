@@ -56,7 +56,7 @@ interface AuditModalProps {
 
 /** Opens the record's audit history. */
 function AuditModal(data: AuditModalProps) {
-  return <Modal data={data} title="Audit History" maxWidth="960px" content={AuditModalContent} />;
+  return <Modal data={data} title="Audit History" maxWidth="760px" content={AuditModalContent} />;
 }
 
 /** Lists the record's current history, so it updates after a save. */

@@ -64,19 +64,19 @@ describe('HoursTable', () => {
     expect(tableProps.selection.selectRecord).toHaveBeenCalledExactlyOnceWith(entry);
   });
 
-  it('reloads the table and summaries after hours are added', async () => {
-    const { summaryReloads } = await renderLoadedTable();
+  it('reloads the table and dashboards after hours are added', async () => {
+    const { dashboardReloads } = await renderLoadedTable();
 
     fireEvent.click(screen.getByRole('button', { name: '+ Add' }));
     act(() => hoursModal.props!.onSaved(makeHoursItem({ id: 'hours-2' })));
 
     await waitFor(() => expect(getHoursTableData).toHaveBeenCalledTimes(2));
-    expect(summaryReloads()).toBe(true);
+    expect(dashboardReloads()).toEqual([true, true]);
   });
 
-  it('updates the row, selected entry, and summaries after an edit without reloading the table', async () => {
+  it('updates the row, selected entry, and dashboards after an edit without reloading the table', async () => {
     const saved = { ...entry, note: 'Updated meeting' };
-    const { summaryReloads } = await renderLoadedTable();
+    const { dashboardReloads } = await renderLoadedTable();
 
     chooseAction('Edit');
     expect(hoursModal.props!.entry).toEqual(entry);
@@ -84,7 +84,7 @@ describe('HoursTable', () => {
 
     expect(await screen.findByRole('row', { name: /Updated meeting/ })).toBeInTheDocument();
     expect(tableProps.selection.updateSelectedRecord).toHaveBeenCalledExactlyOnceWith(saved);
-    expect(summaryReloads()).toBe(true);
+    expect(dashboardReloads()).toEqual([true, true]);
     expect(getHoursTableData).toHaveBeenCalledOnce();
   });
 
@@ -103,7 +103,7 @@ describe('HoursTable', () => {
 
   it('removes the row and clears the selected entry after a confirmed delete', async () => {
     vi.mocked(deleteHours).mockResolvedValue(undefined);
-    const { summaryReloads } = await renderLoadedTable();
+    const { dashboardReloads } = await renderLoadedTable();
 
     chooseAction('Delete');
     expect(deleteHours).not.toHaveBeenCalled();
@@ -112,12 +112,12 @@ describe('HoursTable', () => {
     await waitFor(() => expect(screen.queryByRole('row', { name: /Team meeting/ })).not.toBeInTheDocument());
     expect(deleteHours).toHaveBeenCalledExactlyOnceWith(entry.id);
     expect(tableProps.selection.removeSelectedRecord).toHaveBeenCalledExactlyOnceWith(entry.id);
-    expect(summaryReloads()).toBe(true);
+    expect(dashboardReloads()).toEqual([true, true]);
   });
 
   it('keeps the row when a delete fails', async () => {
     vi.mocked(deleteHours).mockRejectedValue(new Error('offline'));
-    const { summaryReloads } = await renderLoadedTable();
+    const { dashboardReloads } = await renderLoadedTable();
 
     chooseAction('Delete');
     fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
@@ -125,17 +125,18 @@ describe('HoursTable', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /Team meeting/ })).toBeInTheDocument();
     expect(tableProps.selection.removeSelectedRecord).not.toHaveBeenCalled();
-    expect(summaryReloads()).toBe(false);
+    expect(dashboardReloads()).toEqual([false, false]);
   });
 });
 
-/** Shows the loaded entry, with a summary in the cache to watch for reloads. */
+/** Shows the loaded entry, with a summary and edit history in the cache to watch for reloads. */
 async function renderLoadedTable() {
   const { queryClient } = renderWithQueryClient(<HoursTable {...tableProps} />);
-  queryClient.setQueryData(['hours', 'dashboard'], []);
+  const dashboards = [['hours', 'dashboard'], ['audit', 'hours']];
+  for (const queryKey of dashboards) queryClient.setQueryData(queryKey, []);
   await screen.findByRole('row', { name: /Team meeting/ });
 
-  return { summaryReloads: () => queryClient.getQueryState(['hours', 'dashboard'])?.isInvalidated };
+  return { dashboardReloads: () => dashboards.map(queryKey => queryClient.getQueryState(queryKey)?.isInvalidated) };
 }
 
 /** Opens the entry's row menu and clicks one of its actions. @example chooseAction('Edit') */

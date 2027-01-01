@@ -1,5 +1,7 @@
+import { hasAccess } from '../../../../../backend/src/common/contracts/access.schemas';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import MessageOverlay, { type MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
+import AuditDashboard from '../../../common/features/Audit/components/AuditDashboard/AuditDashboard';
 import HoursCalendar from './components/HoursCalendar/HoursCalendar';
 import HoursPayPeriodDashboard from './components/HoursDashboard/HoursPayPeriodDashboard/HoursPayPeriodDashboard';
 import HoursCycleDashboard from './components/HoursDashboard/HoursCycleDashboard/HoursCycleDashboard';
@@ -17,7 +19,7 @@ const HOURS_QUERY_KEY = ['hours'] as const;
  * @example <Hours /> // table/calendar rows with staff summaries
  */
 export default function Hours() {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const currentUserId = user?.id;
 
   // Reference data and preferences.
@@ -58,6 +60,11 @@ export default function Hours() {
         cycles={cycleData.data ?? []}
         ready={!staffData.isLoading && !cycleData.isLoading}
       />
+      {hasAccess(role, 'admin') && <AuditDashboard
+        resource="hours"
+        record={selection.selectedRecord}
+        recordLabel="logged entry"
+      />}
     </>
   );
 

@@ -20,6 +20,7 @@ export const hoursSchema = z.object({
   category: programCategorySchema,
   hours: z.number(),
   note: z.string(),
+  createdAt: z.string(),
   firstName: z.string(),
   lastName: z.string(),
   program: z.string(),
