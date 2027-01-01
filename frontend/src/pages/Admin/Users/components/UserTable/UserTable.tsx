@@ -8,7 +8,7 @@ import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenMo
 import Table from '../../../../../common/components/Table/Table';
 import type { Account, AccountFilters, SetAccountStatusInput } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 import type { AccountSortKey } from '../../../../../../../backend/src/features/admin/accounts/table/contracts/accountTable.schemas';
-import YouthModal from '../../../../Youth/components/YouthModal/YouthModal';
+import YouthModal from '../../../../Youth/Profiles/components/YouthModal/YouthModal';
 import AccountModal from '../AccountModal/AccountModal';
 import useUserTable from './hooks/useUserTable';
 import useUserTableData from './hooks/useUserTableData';

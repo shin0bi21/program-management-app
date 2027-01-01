@@ -35,7 +35,7 @@ sets the layout and height, which are the same on every page.
    `actions`, as in [ProgramOverviewDashboard.tsx](../../frontend/src/pages/Programming/Programs/components/ProgramOverviewDashboard/ProgramOverviewDashboard.tsx).
 3. Open anything longer than a value, such as a list or paragraph, in a modal from a
    View button. Give a value an `onClick` only when its label opens something
-   the button doesn't, such as one type of note, as in [YouthNotesDashboard.tsx](../../frontend/src/pages/Youth/components/YouthDashboard/YouthNotesDashboard/YouthNotesDashboard.tsx).
+   the button doesn't, such as one type of note, as in [YouthNotesDashboard.tsx](../../frontend/src/pages/Youth/Profiles/components/YouthDashboard/YouthNotesDashboard/YouthNotesDashboard.tsx).
    The modal's content loads the list itself, so it updates after a save.
 
 Two things keep it correct when the page changes around it:
