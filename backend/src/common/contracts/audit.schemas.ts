@@ -14,7 +14,10 @@ const auditEditSchema = z.object({
   })),
 });
 
-/** A record's edits, newest first, as every audit read returns them. */
-export const auditEditsSchema = z.array(auditEditSchema);
+/** Every feature's `/:id/audit` read: one record's edits, newest first. */
+export const auditQuerySchema = {
+  params: z.object({ id: z.string().uuid('Invalid record ID') }),
+  response: { 200: z.array(auditEditSchema) },
+};
 
 export type AuditEdit = z.infer<typeof auditEditSchema>;
