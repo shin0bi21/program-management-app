@@ -8,7 +8,6 @@ import useHoursTable from './useHoursTable';
 describe('useHoursTable', () => {
   it('hides row actions for a read-only entry in a writable table', () => {
     const { result } = renderHook(() => useHoursTable({
-      canWrite: true,
       actions: { edit: vi.fn(), delete: vi.fn() },
     }));
 

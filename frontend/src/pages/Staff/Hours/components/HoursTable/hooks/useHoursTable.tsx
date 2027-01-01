@@ -8,7 +8,6 @@ import type { Hours } from '../../../../../../../../backend/src/features/staff/h
 import { formatShortDate } from '../../../../../../common/utils/date';
 
 interface UseHoursTableOptions {
-  canWrite: boolean;
   actions: {
     edit: (entry: Hours) => void;
     delete: (entry: Hours) => void;
@@ -17,13 +16,10 @@ interface UseHoursTableOptions {
 
 /**
  * Builds hours columns with notes capped at 160px and actions for writable entries.
- * @param options - Page write permission and the table's edit/delete callbacks.
+ * @param options - The table's edit/delete callbacks.
  * @example A long note scrolls within its cell while read-only entries omit actions.
  */
-export default function useHoursTable({
-  canWrite,
-  actions,
-}: UseHoursTableOptions) {
+export default function useHoursTable({ actions }: UseHoursTableOptions) {
   const { edit, delete: deleteHours } = actions;
 
   return useMemo(() => {
@@ -62,15 +58,12 @@ export default function useHoursTable({
           <div style={{ maxHeight: 160, overflowY: 'auto' }}>{row.original.note}</div>
         ),
       },
-    ];
-
-    if (canWrite) {
-      tableColumns.push({
+      {
         ...ACTIONS_COLUMN,
         cell: ({ row }) => renderActionsMenu(row.original),
-      });
-    }
+      },
+    ];
 
     return tableColumns;
-  }, [canWrite, deleteHours, edit]);
+  }, [deleteHours, edit]);
 }

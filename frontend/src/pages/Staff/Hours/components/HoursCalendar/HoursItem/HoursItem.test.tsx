@@ -11,7 +11,6 @@ const item = makeHoursItem({
   cycle: 'Summer 2026',
   category: 'session' as const,
   categoryLabel: 'Session',
-
   hours: 2,
   note: 'Workshop delivery',
 });

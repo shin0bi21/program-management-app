@@ -27,7 +27,6 @@ interface HoursCalendarProps {
   cycles: readonly CycleReference[];
   filters: HoursFilters;
   dateRange?: DateRange;
-  canWrite: boolean;
   selection: Pick<ReturnType<typeof useHoursSelection>, 'selectedStaff' | 'selectStaff'>;
 }
 
@@ -43,7 +42,6 @@ export default function HoursCalendar({
   cycles,
   filters,
   dateRange,
-  canWrite,
   selection,
 }: HoursCalendarProps) {
   const { staffIds } = filters;
@@ -112,22 +110,22 @@ export default function HoursCalendar({
   }), [openModal, refreshOverview, removeRecord]);
 
   const getItem = useCallback((entry: Hours) => {
-    const canModifyEntry = canWrite && entry.writable;
+    const { writable } = entry;
 
     return {
       ...buildHoursItem(entry, {
-        onEdit: canModifyEntry ? () => openEditHoursModal(entry) : undefined,
-        onDelete: canModifyEntry ? () => requestDelete(entry) : undefined,
+        onEdit: writable ? () => openEditHoursModal(entry) : undefined,
+        onDelete: writable ? () => requestDelete(entry) : undefined,
       }),
-      draggable: canModifyEntry,
+      draggable: writable,
     };
-  }, [canWrite, openEditHoursModal, requestDelete]);
+  }, [openEditHoursModal, requestDelete]);
 
   return <>
     <MessageOverlay messages={[actionError]} />
     <TimelineCalendar
       ariaLabel="Staff hours calendar"
-      actions={canWrite && <Button onClick={() => openAddHoursModal()}>+ Add</Button>}
+      actions={<Button onClick={() => openAddHoursModal()}>+ Add</Button>}
       dateRange={dateRange}
       position={position}
       onPositionChange={setPosition}
@@ -151,9 +149,7 @@ export default function HoursCalendar({
       onItemMove={({ record, nextRange }) => moveHours(record, nextRange.start)}
       canItemMove={canMoveWithinStaff}
 
-      onCellActivate={canWrite
-        ? ({ row, period }) => openAddHoursModal({ staffId: row.id, date: period.key })
-        : undefined}
+      onCellActivate={({ row, period }) => openAddHoursModal({ staffId: row.id, date: period.key })}
       canActivateRowCells={isWritableStaff}
     />
   </>;

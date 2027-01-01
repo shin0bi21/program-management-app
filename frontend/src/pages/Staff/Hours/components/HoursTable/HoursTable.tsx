@@ -17,7 +17,6 @@ import type useHoursSelection from '../../hooks/selection/useHoursSelection';
 
 interface HoursTableProps {
   queryKey: readonly unknown[];
-  canWrite: boolean;
   filters: HoursFilters;
   preferences: ReturnType<typeof useTablePreferences<HoursSortKey>>;
   selection: Pick<ReturnType<typeof useHoursSelection>, 'selectedRowId' | 'selectRow'>;
@@ -30,7 +29,7 @@ interface HoursTableProps {
  * @example <HoursTable filters={filters} {...tableProps} />
  */
 export default function HoursTable({
-  queryKey, canWrite, filters, preferences, selection, ready = true,
+  queryKey, filters, preferences, selection, ready = true,
 }: HoursTableProps) {
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
@@ -82,14 +81,13 @@ export default function HoursTable({
   }), [openModal, queryClient, queryKey, refreshOverview]);
 
   const columns = useHoursTable({
-    canWrite,
     actions: { edit: openEditHoursModal, delete: requestDelete },
   });
 
   return <Table
     label="Hours"
     columns={columns}
-    actions={canWrite && <Button onClick={openAddHoursModal}>+ Add</Button>}
+    actions={<Button onClick={openAddHoursModal}>+ Add</Button>}
     query={query}
     filtered={hasFilters}
     selectedKey={selection.selectedRowId}
