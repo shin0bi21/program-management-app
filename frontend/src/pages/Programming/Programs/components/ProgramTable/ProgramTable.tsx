@@ -5,7 +5,7 @@ import Button from '../../../../../common/components/Button/Button';
 import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
 import Table from '../../../../../common/components/Table/Table';
 import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
-import type { ProgramSortKey } from '../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
+import type { ProgramSortKey, ProgramTableRow } from '../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
 import ProgramCyclesModal from '../ProgramCyclesModal/ProgramCyclesModal';
 import ProgramModal from '../ProgramModal/ProgramModal';
 import useProgramTableData from './hooks/useProgramTableData';
@@ -14,14 +14,14 @@ import useRefreshProgramCycles from '../../hooks/data/useRefreshProgramCycles';
 import { replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
 import type { useProgramCycleAssignments } from '../../hooks/data/useProgramCycleAssignments';
-import type useProgramSelection from '../../hooks/selection/useProgramSelection';
+import type useRecordSelection from '../../../../../common/components/PageContainer/hooks/useRecordSelection';
 
 interface ProgramTableProps {
   queryKey: readonly unknown[];
   assignments: ReturnType<typeof useProgramCycleAssignments>;
   canWrite: boolean;
   preferences: ReturnType<typeof useTablePreferences<ProgramSortKey>>;
-  selection: Pick<ReturnType<typeof useProgramSelection>, 'selectedProgramId' | 'selectProgram' | 'updateSelectedProgram'>;
+  selection: ReturnType<typeof useRecordSelection<ProgramTableRow>>;
 }
 
 /**
@@ -36,7 +36,7 @@ export default function ProgramTable({
   preferences,
   selection,
 }: ProgramTableProps) {
-  const { updateSelectedProgram } = selection;
+  const { selectedRecord, selectRecord, updateSelectedRecord } = selection;
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
   const refreshProgramCycles = useRefreshProgramCycles();
@@ -47,9 +47,9 @@ export default function ProgramTable({
   // Cache synchronization.
   const syncProgram = useCallback((program: Program) => {
     replaceInfiniteListRow(queryClient, [...queryKey, 'table'], program);
-    updateSelectedProgram(program);
+    updateSelectedRecord(program);
     void refreshProgramCycles();
-  }, [queryClient, queryKey, refreshProgramCycles, updateSelectedProgram]);
+  }, [queryClient, queryKey, refreshProgramCycles, updateSelectedRecord]);
 
   // Add and edit workflows.
   const addProgram = useCallback(() => {
@@ -74,8 +74,8 @@ export default function ProgramTable({
     columns={columns}
     actions={canWrite && <Button onClick={addProgram}>+ Add Program</Button>}
     query={query}
-    selectedKey={selection.selectedProgramId}
-    onRowSelect={selection.selectProgram}
+    selectedKey={selectedRecord?.id}
+    onRowSelect={selectRecord}
     state={preferences}
   />;
 }

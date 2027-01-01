@@ -17,7 +17,7 @@ This creates the page, three hooks, the API file for its saves, and their test f
 |---|---|
 | Reference data | Loads the lists the filters need |
 | Preferences | Restores the saved search, filters, and view, then returns `ready` |
-| Selection | Keeps the selected record |
+| Selection | Keeps the selected record and the staff member or program it belongs to |
 
 ## Implement
 
@@ -25,7 +25,7 @@ This creates the page, three hooks, the API file for its saves, and their test f
 
 - Reference data, such as the staff and programs in the filters
 - Saved preferences: search, filters, and the current view
-- The selected record
+- The selected record, shared by every view and dashboard
 - The query key its table, calendar, and dashboards share, such as `['tasks']`
 
 It leaves loading rows and saving changes to the table and calendar, and loading
@@ -42,6 +42,21 @@ summaries to the dashboards.
    messages, dashboards, then the table and calendar.
 3. Pass everything to `PageContainer`, which lays out the title, search, filters,
    view menu, dashboards, and current view.
+
+### Keep the Selection
+
+[useRecordSelection](../../frontend/src/common/components/PageContainer/hooks/useRecordSelection.ts)
+keeps the selected record, updates it after a save, and clears it after a delete.
+
+- **When the page only needs the record,** call it directly, as in
+  [Leads.tsx](../../frontend/src/pages/Leads/Leads.tsx), and leave `selection` out of
+  the scaffold command.
+- **When the page also follows a staff member or program,** its own hook adds that, as in
+  [useTaskSelection.ts](../../frontend/src/pages/Staff/Tasks/hooks/selection/useTaskSelection.ts).
+  Selecting a record selects its staff member, and selecting a staff member clears the
+  record.
+
+Pass the whole `selection` to the table and calendar.
 
 ### Load Data
 
@@ -97,6 +112,7 @@ dashboards, which have their own tests.
 
 Test the preferences and selection hooks beside their own files, such as
 [useTaskSelection.test.ts](../../frontend/src/pages/Staff/Tasks/hooks/selection/useTaskSelection.test.ts).
+A selection hook's test covers only the staff member or program it adds.
 
 These apply to the tests in every guide that follows:
 

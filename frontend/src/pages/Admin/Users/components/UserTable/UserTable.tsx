@@ -15,16 +15,13 @@ import useUserTableData from './hooks/useUserTableData';
 import { revokeAccountInvite, setAccountStatus } from '../../api/accounts.api';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../../query/infiniteListCache';
 import type useTablePreferences from '../../../../../common/features/Preferences/device/table/useTablePreferences';
-import type useAccountSelection from '../../hooks/selection/useAccountSelection';
+import type useRecordSelection from '../../../../../common/components/PageContainer/hooks/useRecordSelection';
 
 interface UserTableProps {
   queryKey: readonly unknown[];
   filters: AccountFilters;
   isAdmin: boolean;
-  selection: Pick<
-    ReturnType<typeof useAccountSelection>,
-    'selectedAccountId' | 'selectAccount' | 'updateSelectedAccount' | 'removeSelectedAccount'
-  >;
+  selection: ReturnType<typeof useRecordSelection<Account>>;
   preferences: ReturnType<typeof useTablePreferences<AccountSortKey>>;
   ready?: boolean;
 }
@@ -42,7 +39,7 @@ export default function UserTable({
   selection,
   ready = true,
 }: UserTableProps) {
-  const { updateSelectedAccount, removeSelectedAccount } = selection;
+  const { selectedRecord, selectRecord, updateSelectedRecord, removeSelectedRecord } = selection;
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
 
@@ -52,9 +49,9 @@ export default function UserTable({
 
   // Cache synchronization.
   const syncAccount = useCallback((account: Account) => {
-    updateSelectedAccount(account);
+    updateSelectedRecord(account);
     replaceInfiniteListRow(queryClient, [...queryKey, 'table'], account);
-  }, [queryClient, queryKey, updateSelectedAccount]);
+  }, [queryClient, queryKey, updateSelectedRecord]);
 
   const reloadTable = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: [...queryKey, 'table'] });
@@ -94,9 +91,9 @@ export default function UserTable({
     onConfirm: async () => {
       await revokeAccountInvite(account.id);
       removeInfiniteListRow(queryClient, [...queryKey, 'table'], account.id);
-      removeSelectedAccount(account.id);
+      removeSelectedRecord(account.id);
     },
-  }), [openModal, queryClient, queryKey, removeSelectedAccount]);
+  }), [openModal, queryClient, queryKey, removeSelectedRecord]);
 
   const columns = useUserTable({ isAdmin, actions: { edit, revoke, setStatus } });
 
@@ -117,8 +114,8 @@ export default function UserTable({
     actions={addAction}
     query={query}
     filtered={hasFilters}
-    selectedKey={selection.selectedAccountId}
-    onRowSelect={selection.selectAccount}
+    selectedKey={selectedRecord?.id}
+    onRowSelect={selectRecord}
     state={preferences}
   />;
 }

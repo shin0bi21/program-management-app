@@ -1,8 +1,10 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { makeProgram } from '../../../../../tests/factories/program';
 import { makeProgramSession } from '../../../../../tests/factories/session';
 import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
+import { makeRecordSelection } from '../../../../../tests/selectionTestUtils';
 import { makeTablePreferences } from '../../../../../tests/tableTestUtils';
 import type { SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import { deleteSession } from '../../api/sessions.api';
@@ -30,10 +32,7 @@ const tableProps = {
   queryKey: ['sessions'],
   filters,
   preferences: makeTablePreferences('date', true),
-  selection: {
-    selectedProgramId: 'program-1', selectedSessionId: session.id,
-    selectSession: vi.fn(), syncSelectedSession: vi.fn(), removeSelectedSession: vi.fn(),
-  },
+  selection: { ...makeRecordSelection(session), selectedProgram: makeProgram(), selectProgram: vi.fn() },
 };
 
 describe('SessionTable', () => {
@@ -62,7 +61,7 @@ describe('SessionTable', () => {
 
     fireEvent.click(row);
 
-    expect(tableProps.selection.selectSession).toHaveBeenCalledExactlyOnceWith(session);
+    expect(tableProps.selection.selectRecord).toHaveBeenCalledExactlyOnceWith(session);
   });
 
   it('starts a new session in the selected program and reloads the table once it is saved', async () => {
@@ -84,7 +83,7 @@ describe('SessionTable', () => {
     act(() => sessionModal.props!.onSaved(saved));
 
     expect(await screen.findByRole('row', { name: /Updated/ })).toBeInTheDocument();
-    expect(tableProps.selection.syncSelectedSession).toHaveBeenCalledExactlyOnceWith(saved);
+    expect(tableProps.selection.updateSelectedRecord).toHaveBeenCalledExactlyOnceWith(saved);
     expect(rosterReloads()).toBe(false);
     expect(getSessionTableData).toHaveBeenCalledOnce();
   });
@@ -113,7 +112,7 @@ describe('SessionTable', () => {
 
     await waitFor(() => expect(screen.queryByRole('row', { name: /Communication/ })).not.toBeInTheDocument());
     expect(deleteSession).toHaveBeenCalledExactlyOnceWith(session.id);
-    expect(tableProps.selection.removeSelectedSession).toHaveBeenCalledExactlyOnceWith(session.id);
+    expect(tableProps.selection.removeSelectedRecord).toHaveBeenCalledExactlyOnceWith(session.id);
   });
 
   it('keeps the row and selection when a delete fails', async () => {
@@ -125,7 +124,7 @@ describe('SessionTable', () => {
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /Communication/ })).toBeInTheDocument();
-    expect(tableProps.selection.removeSelectedSession).not.toHaveBeenCalled();
+    expect(tableProps.selection.removeSelectedRecord).not.toHaveBeenCalled();
   });
 });
 

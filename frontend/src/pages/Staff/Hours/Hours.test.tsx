@@ -118,8 +118,8 @@ describe('Hours', () => {
     act(() => pagePreferences().setView!('table'));
     await screen.findByTestId('hours-table');
     const selectedEntry = makeHoursItem({ staffId: coworker.id });
-    act(() => children.table!.selection.selectRow(selectedEntry));
-    expect(children.table?.selection.selectedRowId).toBe(selectedEntry.id);
+    act(() => children.table!.selection.selectRecord(selectedEntry));
+    expect(children.table?.selection.selectedRecord).toBe(selectedEntry);
 
     act(() => pagePreferences().search!.apply('missing'));
     await waitFor(() => expect(children.table?.filters.search).toBe('missing'));
@@ -149,13 +149,13 @@ describe('Hours', () => {
     await waitFor(() => expect(children.calendar?.ready).toBe(true));
     expect(children.calendar?.selection.selectedStaff?.id).toBe(staffMember.id);
 
-    act(() => children.calendar!.selection.selectStaff(coworker.id));
+    act(() => children.calendar!.selection.selectStaff(coworker));
     expect(children.payPeriod?.staff?.id).toBe(coworker.id);
     expect(children.cycleSummary?.staff?.id).toBe(coworker.id);
     act(() => pagePreferences().setView!('table'));
     await screen.findByTestId('hours-table');
 
-    act(() => children.table!.selection.selectRow(entry));
+    act(() => children.table!.selection.selectRecord(entry));
     expect(children.payPeriod?.staff?.id).toBe(staffMember.id);
     expect(children.cycleSummary?.staff?.id).toBe(staffMember.id);
   });

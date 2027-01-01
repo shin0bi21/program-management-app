@@ -1,4 +1,5 @@
 import PageContainer from '../../common/components/PageContainer/PageContainer';
+import useRecordSelection from '../../common/components/PageContainer/hooks/useRecordSelection';
 import MessageOverlay from '../../common/components/MessageOverlay/MessageOverlay';
 import IntakeInformationDashboard from './components/LeadDashboard/IntakeInformationDashboard/IntakeInformationDashboard';
 import LeadNotesDashboard from './components/LeadDashboard/LeadNotesDashboard/LeadNotesDashboard';
@@ -6,7 +7,7 @@ import LeadTable from './components/LeadTable/LeadTable';
 import { useProgramReferences } from '../../common/features/referenceData/hooks/useReferenceData';
 import { getErrorMessage } from '../../http/errors';
 import useLeadPreferences from './hooks/preferences/useLeadPreferences';
-import useLeadSelection from './hooks/selection/useLeadSelection';
+import type { Lead } from '../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 
 const LEAD_QUERY_KEY = ['leads'] as const;
 
@@ -20,7 +21,7 @@ export default function Leads() {
   const preferences = useLeadPreferences(programData);
 
   // Selection.
-  const selection = useLeadSelection();
+  const selection = useRecordSelection<Lead>();
 
   // Page messages.
   const pageMessages = [
@@ -31,8 +32,8 @@ export default function Leads() {
   // Dashboard.
   const dashboardContainer = (
     <>
-      <IntakeInformationDashboard lead={selection.selectedLead} />
-      <LeadNotesDashboard lead={selection.selectedLead} />
+      <IntakeInformationDashboard lead={selection.selectedRecord} />
+      <LeadNotesDashboard lead={selection.selectedRecord} />
     </>
   );
 

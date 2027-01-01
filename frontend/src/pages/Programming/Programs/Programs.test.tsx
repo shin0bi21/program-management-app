@@ -60,19 +60,19 @@ describe('Programs', () => {
     renderPage();
     await screen.findByTestId('program-table');
 
-    act(() => children.table!.selection.selectProgram(program));
+    act(() => children.table!.selection.selectRecord(program));
 
     expect(children.overview?.program).toBe(program);
-    expect(children.table?.selection.selectedProgramId).toBe(program.id);
+    expect(children.table?.selection.selectedRecord).toBe(program);
   });
 
   it('shows the saved program in its overview', async () => {
     const saved = { ...program, title: 'Updated Skills' };
     renderPage();
     await screen.findByTestId('program-table');
-    act(() => children.table!.selection.selectProgram(program));
+    act(() => children.table!.selection.selectRecord(program));
 
-    act(() => children.table!.selection.updateSelectedProgram(saved));
+    act(() => children.table!.selection.updateSelectedRecord(saved));
 
     expect(children.overview?.program).toBe(saved);
   });

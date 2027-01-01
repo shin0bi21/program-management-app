@@ -112,7 +112,7 @@ export interface TimelineCalendarProps<TRow extends CalendarRecord, TRecord exte
   rowHeader?: ReactNode;
   renderRow: (context: RenderRowContext<TRow>) => ReactNode;
   selectedRowId?: string | null;
-  onRowSelect?: (row: TRow, source?: 'row' | 'item') => void;
+  onRowSelect?: (row: TRow) => void;
 
   records: RowRecords<TRecord>;
   getItem: (record: TRecord, row: TRow) => CalendarItem;

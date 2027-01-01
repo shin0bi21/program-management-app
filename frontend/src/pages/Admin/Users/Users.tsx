@@ -1,10 +1,11 @@
 import { hasAccess } from '../../../../../backend/src/common/contracts/access.schemas';
 import { useAuth } from '../../../auth/session';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
+import useRecordSelection from '../../../common/components/PageContainer/hooks/useRecordSelection';
 import MessageOverlay from '../../../common/components/MessageOverlay/MessageOverlay';
 import UserTable from './components/UserTable/UserTable';
 import useUserPreferences from './hooks/preferences/useUserPreferences';
-import useAccountSelection from './hooks/selection/useAccountSelection';
+import type { Account } from '../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 
 const ACCOUNTS_QUERY_KEY = ['accounts'] as const;
 
@@ -20,7 +21,7 @@ export default function Users() {
   const preferences = useUserPreferences(isAdmin);
 
   // Selection.
-  const selection = useAccountSelection();
+  const selection = useRecordSelection<Account>();
 
   // Page messages.
   const pageMessages = [preferences.error];

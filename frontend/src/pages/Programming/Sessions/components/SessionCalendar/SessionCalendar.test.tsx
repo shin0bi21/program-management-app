@@ -5,6 +5,7 @@ import { makeCycle } from '../../../../../tests/factories/cycle';
 import { makeProgram } from '../../../../../tests/factories/program';
 import { makeProgramSession } from '../../../../../tests/factories/session';
 import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
+import { makeRecordSelection } from '../../../../../tests/selectionTestUtils';
 import { buildDayPeriod } from '../../../../../common/components/TimelineCalendar/utils/periods';
 import type { TimelineCalendarProps } from '../../../../../common/components/TimelineCalendar/types';
 import type { DateRange } from '../../../../../common/utils/dateRange';
@@ -88,7 +89,7 @@ describe('SessionCalendar', () => {
     calendar.onRowSelect!(programs[0]);
     calendar.onItemActivate!({ row: programs[0], record: session, item: buildSessionItem() });
     expect(selection.selectProgram).toHaveBeenCalledWith(programs[0]);
-    expect(selection.selectSession).toHaveBeenCalledWith(session);
+    expect(selection.selectRecord).toHaveBeenCalledWith(session);
   });
 
   it('starts a new session for the clicked program and day', () => {
@@ -127,7 +128,7 @@ describe('SessionCalendar', () => {
     act(() => sessionModal.props!.onSaved(saved));
 
     expect(shownSessions()).toEqual([saved]);
-    expect(selection.syncSelectedSession).toHaveBeenCalledExactlyOnceWith(saved);
+    expect(selection.updateSelectedRecord).toHaveBeenCalledExactlyOnceWith(saved);
     expect(rosterReloads()).toBe(false);
   });
 
@@ -154,7 +155,7 @@ describe('SessionCalendar', () => {
 
     await waitFor(() => expect(shownSessions()).toEqual([]));
     expect(deleteSession).toHaveBeenCalledExactlyOnceWith(session.id);
-    expect(selection.removeSelectedSession).toHaveBeenCalledExactlyOnceWith(session.id);
+    expect(selection.removeSelectedRecord).toHaveBeenCalledExactlyOnceWith(session.id);
   });
 
   it('moves a session, even a cancelled one, within its program and reloads its roster', async () => {
@@ -177,7 +178,7 @@ describe('SessionCalendar', () => {
       startTime: cancelled.startTime, endTime: cancelled.endTime, description: cancelled.description,
     }, cancelled.id);
     expect(shownSessions()).toEqual([moved]);
-    expect(selection.syncSelectedSession).toHaveBeenCalledExactlyOnceWith(moved);
+    expect(selection.updateSelectedRecord).toHaveBeenCalledExactlyOnceWith(moved);
     expect(rosterReloads()).toBe(true);
   });
 
@@ -189,7 +190,7 @@ describe('SessionCalendar', () => {
 
     expect(await screen.findByText('Session has already started')).toBeInTheDocument();
     expect(shownSessions()).toEqual([session]);
-    expect(selection.syncSelectedSession).not.toHaveBeenCalled();
+    expect(selection.updateSelectedRecord).not.toHaveBeenCalled();
   });
 });
 
@@ -202,12 +203,9 @@ function renderCalendar(
   { dateRange = { start: '2026-08-01', end: '2026-08-31' } }: { dateRange?: DateRange } = {},
 ) {
   const selection = {
-    selectedProgramId: programs[0].id,
-    selectedSessionId: session.id,
+    ...makeRecordSelection(session),
+    selectedProgram: programs[0],
     selectProgram: vi.fn(),
-    selectSession: vi.fn(),
-    syncSelectedSession: vi.fn(),
-    removeSelectedSession: vi.fn(),
   };
   const { queryClient } = renderWithQueryClient(<SessionCalendar
     queryKey={['sessions']}

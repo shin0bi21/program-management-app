@@ -99,7 +99,7 @@ describe('GridBody', () => {
     expect(onItemActivate).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByText('Item'));
-    expect(onRowSelect).toHaveBeenCalledExactlyOnceWith(rows[1], 'item');
+    expect(onRowSelect).toHaveBeenCalledExactlyOnceWith(rows[1]);
     expect(onItemActivate).toHaveBeenCalledOnce();
   });
 });

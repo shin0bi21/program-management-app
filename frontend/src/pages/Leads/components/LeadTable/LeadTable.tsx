@@ -15,17 +15,14 @@ import { deleteLead, setLeadStatus } from '../../api/leads.api';
 import { getErrorMessage } from '../../../../http/errors';
 import { removeInfiniteListRow, replaceInfiniteListRow } from '../../../../query/infiniteListCache';
 import type useTablePreferences from '../../../../common/features/Preferences/device/table/useTablePreferences';
-import type useLeadSelection from '../../hooks/selection/useLeadSelection';
+import type useRecordSelection from '../../../../common/components/PageContainer/hooks/useRecordSelection';
 
 const LEAD_SIGNUP_COHORTS_QUERY_KEY = ['lead-signup-programCycles'] as const;
 
 interface LeadTableProps {
   queryKey: readonly unknown[];
   filters: LeadFilters;
-  selection: Pick<
-    ReturnType<typeof useLeadSelection>,
-    'selectedLeadId' | 'selectLead' | 'updateSelectedLead' | 'removeSelectedLead'
-  >;
+  selection: ReturnType<typeof useRecordSelection<Lead>>;
   preferences: ReturnType<typeof useTablePreferences<LeadSortKey>>;
   ready?: boolean;
 }
@@ -38,7 +35,7 @@ interface LeadTableProps {
 export default function LeadTable({
   queryKey, filters, preferences, selection, ready = true,
 }: LeadTableProps) {
-  const { updateSelectedLead, removeSelectedLead } = selection;
+  const { selectedRecord, selectRecord, updateSelectedRecord, removeSelectedRecord } = selection;
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -55,9 +52,9 @@ export default function LeadTable({
   // Cache synchronization.
   const syncLead = useCallback((lead: Lead) => {
     setActionError(null);
-    updateSelectedLead(lead);
+    updateSelectedRecord(lead);
     replaceInfiniteListRow(queryClient, [...queryKey, 'table'], lead);
-  }, [queryClient, queryKey, updateSelectedLead]);
+  }, [queryClient, queryKey, updateSelectedRecord]);
 
   // Edit and sign-up workflows.
   const editLead = useCallback((lead: Lead) => openModal(LeadModal, {
@@ -90,9 +87,9 @@ export default function LeadTable({
     onConfirm: async () => {
       await deleteLead(lead.id);
       removeInfiniteListRow(queryClient, [...queryKey, 'table'], lead.id);
-      removeSelectedLead(lead.id);
+      removeSelectedRecord(lead.id);
     },
-  }), [openModal, queryClient, queryKey, removeSelectedLead]);
+  }), [openModal, queryClient, queryKey, removeSelectedRecord]);
 
   const columns = useLeadTable({
     actions: { edit: editLead, delete: requestDelete, signUp: openSignUp, setStatus },
@@ -105,8 +102,8 @@ export default function LeadTable({
       columns={columns}
       query={query}
       filtered={hasFilters}
-      selectedKey={selection.selectedLeadId}
-      onRowSelect={selection.selectLead}
+      selectedKey={selectedRecord?.id}
+      onRowSelect={selectRecord}
       state={preferences}
     />
   </>;
