@@ -44,7 +44,7 @@ describe('Program cycle assignments', () => {
   });
 
   afterEach(async () => {
-    await sql`DELETE FROM time_entries WHERE program_id = ${programId}`;
+    await sql`DELETE FROM hours WHERE program_id = ${programId}`;
     await sql`DELETE FROM program_enrollments WHERE program_id = ${programId}`;
     await sql`DELETE FROM program_sessions WHERE program_id = ${programId}`;
     await sql`DELETE FROM program_cycle_assignments WHERE program_id = ${programId}`;
@@ -120,7 +120,7 @@ describe('Program cycle assignments', () => {
       ON CONFLICT DO NOTHING
     `;
     const [hours] = await sql<{ id: string }[]>`
-      INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
+      INSERT INTO hours (staff_id, program_id, category, date, hours, note)
       VALUES (${staffId}, ${programId}, 'planning_prep', '2026-06-01', 1, 'Assignment history')
       RETURNING id
     `;
@@ -128,7 +128,7 @@ describe('Program cycle assignments', () => {
 
     expect((await setCycles([])).statusCode).toBe(204);
     expect(await sql`SELECT id FROM program_sessions WHERE id = ${session.id}`).toHaveLength(1);
-    expect(await sql`SELECT id FROM time_entries WHERE id = ${hours.id}`).toHaveLength(1);
+    expect(await sql`SELECT id FROM hours WHERE id = ${hours.id}`).toHaveLength(1);
   });
 
   it('serializes concurrent checklist replacements into one complete set', async () => {

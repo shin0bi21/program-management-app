@@ -19,7 +19,7 @@ describe('Hours service', () => {
   it('enforces own/shared staff scope even when a caller supplies a broad predicate', async () => {
     const { admin, firstStaff, secondStaff, unrelatedStaff, programId, date } = fixture;
     const entries = await sql<Array<{ id: string; staffId: string }>>`
-      INSERT INTO time_entries (staff_id, program_id, category, date, hours, note) VALUES
+      INSERT INTO hours (staff_id, program_id, category, date, hours, note) VALUES
         (${firstStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Own'),
         (${secondStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Shared'),
         (${unrelatedStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Unrelated')
@@ -39,7 +39,7 @@ describe('Hours service', () => {
   it('keeps hours private between staff who share only an internal program', async () => {
     const { firstStaff, unrelatedStaff, programId, operationsId, date } = fixture;
     await sql`INSERT INTO user_program_assignments (user_id, program_id) VALUES (${unrelatedStaff.userId}, ${operationsId})`;
-    await sql`INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
+    await sql`INSERT INTO hours (staff_id, program_id, category, date, hours, note)
       VALUES (${unrelatedStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Unrelated')`;
 
     try {
@@ -53,7 +53,7 @@ describe('Hours service', () => {
   describe('Table and calendar reads', () => {
     it('searches the complete policy-scoped calendar collection', async () => {
       const { firstStaff, programId, date } = fixture;
-      const [entry] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
+      const [entry] = await sql<Array<{ id: string }>>`INSERT INTO hours
         (staff_id, program_id, category, date, hours, note)
         VALUES (${firstStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Search marker') RETURNING id`;
       if (!entry) throw new Error('Expected seeded entry');
@@ -67,7 +67,7 @@ describe('Hours service', () => {
       ['planning_prep', 'Planning / Prep', 'Planning / Prep'],
     ])('finds %s entries by their category label in both views', async (category, search, categoryLabel) => {
       const { firstStaff, programId, date } = fixture;
-      const [entry] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
+      const [entry] = await sql<Array<{ id: string }>>`INSERT INTO hours
         (staff_id, program_id, category, date, hours, note)
         VALUES (${firstStaff.userId}, ${programId}, ${category}, ${date}, 1, 'Workshop') RETURNING id`;
       if (!entry) throw new Error('Expected seeded entry');
@@ -85,7 +85,7 @@ describe('Hours service', () => {
       const { firstStaff, programId, date, nextDate, placementDate } = fixture;
       const ids: string[] = [];
       for (const workDate of [date, nextDate, placementDate]) {
-        const [entry] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
+        const [entry] = await sql<Array<{ id: string }>>`INSERT INTO hours
           (staff_id, program_id, category, date, hours, note)
           VALUES (${firstStaff.userId}, ${programId}, 'meeting', ${workDate}, 1, 'Date range') RETURNING id`;
         if (!entry) throw new Error('Expected seeded entry');
@@ -101,13 +101,13 @@ describe('Hours service', () => {
       const { firstStaff, unrelatedStaff, activeCycleId, upcomingCycleId, programId, date, upcomingDate } = fixture;
       const ids: string[] = [];
       for (const workDate of [date, upcomingDate]) {
-        const [entry] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
+        const [entry] = await sql<Array<{ id: string }>>`INSERT INTO hours
           (staff_id, program_id, category, date, hours, note)
           VALUES (${firstStaff.userId}, ${programId}, 'meeting', ${workDate}, 1, 'Multiple cycles') RETURNING id`;
         if (!entry) throw new Error('Failed to seed time entry');
         ids.push(entry.id);
       }
-      await sql`INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
+      await sql`INSERT INTO hours (staff_id, program_id, category, date, hours, note)
         VALUES (${unrelatedStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Hidden cycle entry')`;
       const cases = [
         { cycleIds: [], expected: ids },
@@ -131,7 +131,7 @@ describe('Hours service', () => {
 
     it('filters table and calendar records by category, program, and staff', async () => {
       const { firstStaff, secondStaff, programId, operationsId, date } = fixture;
-      const [operations, session, shared] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
+      const [operations, session, shared] = await sql<Array<{ id: string }>>`INSERT INTO hours
         (staff_id, program_id, category, date, hours, note) VALUES
         (${firstStaff.userId}, ${operationsId}, 'other', ${date}, 1, 'Operations'),
         (${firstStaff.userId}, ${programId}, 'session', ${date}, 1, 'Session'),
@@ -158,7 +158,7 @@ describe('Hours service', () => {
 
     it('reads own and shared staff across cycles within the date range', async () => {
       const { firstStaff, secondStaff, programId, date, upcomingDate } = fixture;
-      const entries = await sql<Array<{ id: string }>>`INSERT INTO time_entries
+      const entries = await sql<Array<{ id: string }>>`INSERT INTO hours
         (staff_id, program_id, category, date, hours, note) VALUES
         (${firstStaff.userId}, ${programId}, 'session', ${date}, 2, 'Delivered workshop'),
         (${secondStaff.userId}, ${programId}, 'outreach', ${upcomingDate}, 1, 'Campaign materials') RETURNING id`;

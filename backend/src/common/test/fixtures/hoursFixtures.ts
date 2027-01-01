@@ -91,7 +91,7 @@ export async function createHoursFixture(): Promise<HoursFixture> {
  */
 export async function clearHoursRecords(fixture: HoursFixture): Promise<void> {
   const ids = [fixture.admin.userId, fixture.firstStaff.userId, fixture.secondStaff.userId, fixture.unrelatedStaff.userId];
-  await sql`DELETE FROM time_entries WHERE staff_id IN ${sql(ids)}`;
+  await sql`DELETE FROM hours WHERE staff_id IN ${sql(ids)}`;
 }
 
 /**

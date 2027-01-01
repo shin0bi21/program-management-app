@@ -56,7 +56,7 @@ describe('setSession', () => {
   });
 
   afterEach(async () => {
-    await sql`DELETE FROM time_entries WHERE program_id = ${programId}`;
+    await sql`DELETE FROM hours WHERE program_id = ${programId}`;
     await sql`
       DELETE FROM session_notes WHERE session_id IN (SELECT id FROM program_sessions WHERE program_id = ${programId})
     `;
@@ -145,7 +145,7 @@ describe('setSession', () => {
       ON CONFLICT DO NOTHING
     `;
     await sql`
-      INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
+      INSERT INTO hours (staff_id, program_id, category, date, hours, note)
       VALUES (${user.userId}, ${programId}, 'session', ${dates.start}, 1.5, 'Delivery')
     `;
 
@@ -154,7 +154,7 @@ describe('setSession', () => {
 
     const entries = await sql`
       SELECT staff_id, program_id, category, date, hours::double precision, note
-      FROM time_entries
+      FROM hours
       WHERE program_id = ${programId}
     `;
     expect(entries).toEqual([
