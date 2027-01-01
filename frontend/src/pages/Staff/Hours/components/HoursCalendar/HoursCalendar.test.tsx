@@ -92,19 +92,24 @@ describe('HoursCalendar', () => {
     await waitFor(() => expect(shownHours()).toEqual([item]));
   });
 
-  it('shows only the filtered staff and selects the clicked staff row', () => {
+  it('shows only the filtered staff and selects the clicked staff row or entry', () => {
     const { selection } = renderCalendar({ staff: [staffMember, coworker], staffIds: ['staff-1'] });
     const props = calendarState.props!;
+    const entry = buildItem();
 
     expect(props.rows).toEqual([staffMember]);
     expect(props.selectedRowId).toBe('staff-1');
     props.onRowSelect?.(staffMember);
     expect(selection.selectStaff).toHaveBeenCalledWith(staffMember);
+
+    expect(props.selectedItemId).toBe(entry.id);
+    props.onItemActivate?.({ row: staffMember, record: entry, item: props.getItem(entry, staffMember) });
+    expect(selection.selectRecord).toHaveBeenCalledExactlyOnceWith(entry);
   });
 
   it('logs hours for the clicked day, only in writable staff rows', async () => {
     const entry = buildItem({ date: '2026-08-10' });
-    const { summaryReloads } = await renderLoadedCalendar(entry);
+    const { dashboardReloads } = await renderLoadedCalendar(entry);
     const [period] = buildInitialDayPeriods('2026-08-10', 3);
     const saved = buildItem({ id: 'entry-2', date: '2026-08-10' });
 
@@ -115,7 +120,7 @@ describe('HoursCalendar', () => {
     act(() => hoursModal.props!.onSaved(saved));
 
     expect(shownHours()).toEqual([entry, saved]);
-    expect(summaryReloads()).toBe(true);
+    expect(dashboardReloads()).toEqual([true, true]);
   });
 
   it('opens a blank entry from the toolbar, even with no staff to show', () => {
@@ -126,10 +131,10 @@ describe('HoursCalendar', () => {
     expect(hoursModal.props).toEqual({ onSaved: expect.any(Function) });
   });
 
-  it('shows an edited entry, then updates the selection and summaries', async () => {
+  it('shows an edited entry, then updates the selection and dashboards', async () => {
     const entry = buildItem({ date: '2026-08-10' });
     const saved = { ...entry, hours: 3 };
-    const { selection, summaryReloads } = await renderLoadedCalendar(entry);
+    const { selection, dashboardReloads } = await renderLoadedCalendar(entry);
 
     act(() => calendarState.props!.getItem(entry, staffMember).onEdit!());
     expect(hoursModal.props!.entry).toEqual(entry);
@@ -137,7 +142,7 @@ describe('HoursCalendar', () => {
 
     expect(shownHours()).toEqual([saved]);
     expect(selection.updateSelectedRecord).toHaveBeenCalledExactlyOnceWith(saved);
-    expect(summaryReloads()).toBe(true);
+    expect(dashboardReloads()).toEqual([true, true]);
   });
 
   it('drops an entry edited to a date outside the selected cycles', async () => {
@@ -163,7 +168,7 @@ describe('HoursCalendar', () => {
   it('removes an entry and clears the selection after a confirmed delete', async () => {
     vi.mocked(deleteHours).mockResolvedValue(undefined);
     const entry = buildItem({ date: '2026-08-10' });
-    const { selection, summaryReloads } = await renderLoadedCalendar(entry);
+    const { selection, dashboardReloads } = await renderLoadedCalendar(entry);
 
     act(() => calendarState.props!.getItem(entry, staffMember).onDelete!());
     expect(deleteHours).not.toHaveBeenCalled();
@@ -172,14 +177,14 @@ describe('HoursCalendar', () => {
     await waitFor(() => expect(shownHours()).toEqual([]));
     expect(deleteHours).toHaveBeenCalledExactlyOnceWith(entry.id);
     expect(selection.removeSelectedRecord).toHaveBeenCalledExactlyOnceWith(entry.id);
-    expect(summaryReloads()).toBe(true);
+    expect(dashboardReloads()).toEqual([true, true]);
   });
 
   it('moves an entry to another day for the same staff member', async () => {
     const entry = buildItem({ date: '2026-08-10' });
     const moved = { ...entry, date: '2026-08-09' };
     vi.mocked(setHours).mockResolvedValue(moved);
-    const { summaryReloads } = await renderLoadedCalendar(entry);
+    const { dashboardReloads } = await renderLoadedCalendar(entry);
     const drop = buildDrop(entry, moved.date);
 
     expect(calendarState.props!.getItem(entry, staffMember).draggable).toBe(true);
@@ -192,24 +197,24 @@ describe('HoursCalendar', () => {
       date: moved.date, hours: entry.hours, note: entry.note,
     }, entry.id);
     expect(shownHours()).toEqual([moved]);
-    expect(summaryReloads()).toBe(true);
+    expect(dashboardReloads()).toEqual([true, true]);
   });
 
   it('reports a failed move and leaves the entry as it was', async () => {
     vi.mocked(setHours).mockRejectedValue(new Error('offline'));
     const entry = buildItem({ date: '2026-08-10' });
-    const { summaryReloads } = await renderLoadedCalendar(entry);
+    const { dashboardReloads } = await renderLoadedCalendar(entry);
 
     await act(async () => calendarState.props!.onItemMove?.(buildDrop(entry, '2026-08-09')));
 
     expect(await screen.findByText('Unable to move logged hours.')).toBeInTheDocument();
     expect(shownHours()).toEqual([entry]);
-    expect(summaryReloads()).toBe(false);
+    expect(dashboardReloads()).toEqual([false, false]);
   });
 });
 
 /**
- * Mounts the Hours calendar beside a cached summary to watch for reloads.
+ * Mounts the Hours calendar beside a cached summary and edit history to watch for reloads.
  * @example renderCalendar({ search: 'meeting' }) // searched calendar
  */
 function renderCalendar({
@@ -220,7 +225,7 @@ function renderCalendar({
   filters = {},
   dateRange = { start: '2026-08-01', end: '2026-08-31' },
 }: RenderCalendarOptions = {}) {
-  const selection = { ...makeRecordSelection<Hours>(null), selectedStaff: staffMember, selectStaff: vi.fn() };
+  const selection = { ...makeRecordSelection(buildItem()), selectedStaff: staffMember, selectStaff: vi.fn() };
   vi.mocked(getHoursCalendarData).mockResolvedValue(data);
   const { queryClient } = renderWithQueryClient(
     <HoursCalendar
@@ -232,11 +237,12 @@ function renderCalendar({
       selection={selection}
     />,
   );
-  queryClient.setQueryData(['hours', 'dashboard'], []);
+  const dashboards = [['hours', 'dashboard'], ['audit', 'hours']];
+  for (const queryKey of dashboards) queryClient.setQueryData(queryKey, []);
 
   return {
     selection,
-    summaryReloads: () => queryClient.getQueryState(['hours', 'dashboard'])?.isInvalidated,
+    dashboardReloads: () => dashboards.map(queryKey => queryClient.getQueryState(queryKey)?.isInvalidated),
   };
 }
 

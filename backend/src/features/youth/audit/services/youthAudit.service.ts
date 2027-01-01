@@ -5,7 +5,7 @@ import { getAuditHistory } from '../../../../common/services/auditHistory.ts';
  * Lists the saves to a youth's name, birth date, school, contacts, and addresses, newest first.
  * Older entries named their columns in camelCase, so those names are read too.
  * @param youthId - Youth whose history is listed; an unknown youth has none.
- * @example await getYouthAuditData(youthId) // [{ id, action, createdAt, createdBy, changes: [{ table: 'Youth profile', field: 'School', old: null, new: 'Central' }] }]
+ * @example await getYouthAuditData(youthId) // [{ id, action, createdAt, createdBy, changes: [{ table: 'Youth Profile', field: 'School', old: null, new: 'Central' }] }]
  */
 export function getYouthAuditData(youthId: string) {
   return getAuditHistory({
@@ -22,7 +22,7 @@ export function getYouthAuditData(youthId: string) {
       },
       {
         table: 'youth_profiles',
-        label: 'Youth profile',
+        label: 'Youth Profile',
         // Some older entries saved the youth's ID as the profile's, and their name with it.
         keys: sql`
           SELECT jsonb_build_object('user_id', ${youthId}::uuid)

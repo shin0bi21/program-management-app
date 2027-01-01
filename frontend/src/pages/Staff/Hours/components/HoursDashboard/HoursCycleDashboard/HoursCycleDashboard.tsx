@@ -37,18 +37,15 @@ export default function HoursCycleDashboard({
     breakdown: summary.breakdown,
   } : null;
   const openModal = useOpenModal(breakdownData ? JSON.stringify([staff?.id, cycle?.id]) : undefined);
-  let emptyMessage: string | undefined;
-  if (!staff) emptyMessage = 'Select a staff member to view their cycle hours.';
-  else if (!cycle) emptyMessage = 'No current cycle is available.';
 
   return <Dashboard
     title={`Average Biweekly Hours${cycle ? ` - ${cycle.title}` : ''}`}
     loading={!ready || query.isLoading}
     loadingLabel="Loading cycle hours…"
     error={{ message: 'Cycle hours unavailable', cause: query.error, retry: query.refetch }}
-    emptyMessage={emptyMessage}
+    emptyMessage={staff ? undefined : 'Select a staff member to view their cycle hours.'}
     details={[
-      { label: 'Cycle', value: cycle?.title },
+      { label: 'Cycle', value: cycle?.title ?? 'None' },
       { label: 'Biweekly Average', value: summary?.averageHours.toFixed(2) },
     ]}
     actions={[{

@@ -34,7 +34,7 @@ describe('HoursCycleDashboard', () => {
     expect(getHoursCycleSummaryData).toHaveBeenCalledWith('staff-1', 'cycle-1', { signal: expect.any(AbortSignal) });
   });
 
-  it('shows loading instead of the empty-cycle message while reference lookups load', () => {
+  it('shows loading while reference lookups load', () => {
     renderWithQueryClient(<HoursCycleDashboard
       {...baseProps}
       staff={null}
@@ -43,7 +43,6 @@ describe('HoursCycleDashboard', () => {
     />);
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading cycle hours…');
-    expect(screen.queryByText('No current cycle is available.')).not.toBeInTheDocument();
     expect(screen.queryByText('Select a staff member to view their cycle hours.')).not.toBeInTheDocument();
     expect(getHoursCycleSummaryData).not.toHaveBeenCalled();
   });
@@ -65,7 +64,7 @@ describe('HoursCycleDashboard', () => {
       cycles={[{ ...cycle, status: 'completed' }, { ...cycle, id: 'next-cycle', status: 'upcoming' }]}
     />);
 
-    expect(screen.getByText('No current cycle is available.')).toBeInTheDocument();
+    expect(screen.getByText('Cycle').nextSibling).toHaveTextContent('None');
     expect(getHoursCycleSummaryData).not.toHaveBeenCalled();
   });
 

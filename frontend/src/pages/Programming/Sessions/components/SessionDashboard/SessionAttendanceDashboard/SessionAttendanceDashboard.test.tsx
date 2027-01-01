@@ -29,14 +29,21 @@ describe('SessionAttendanceDashboard', () => {
     expect(getSessionRoster).not.toHaveBeenCalled();
   });
 
-  it('keeps failures distinct from empty attendance and supports retry', async () => {
-    vi.mocked(getSessionRoster).mockRejectedValueOnce(new Error('Unavailable')).mockResolvedValueOnce([]);
+  it('recovers when attendance fails to load', async () => {
+    vi.mocked(getSessionRoster).mockRejectedValueOnce(new Error('Unavailable'));
     render(<SessionAttendanceDashboard queryKey={['sessions']} session={session} />);
 
     expect(await screen.findByText('Session attendance unavailable')).toBeInTheDocument();
-    expect(screen.queryByText('No attendance.')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(await screen.findByText('No attendance.')).toBeInTheDocument();
+    expect(await screen.findByText('4/6')).toBeInTheDocument();
+  });
+
+  it.each([true, false])('says attendance is not recorded until someone is marked (enrollment required: %s)', async enrollmentRequired => {
+    vi.mocked(getSessionRoster).mockResolvedValue(roster.map(member => ({ ...member, status: null })));
+    render(<SessionAttendanceDashboard queryKey={['sessions']} session={{ ...session, enrollmentRequired }} />);
+
+    expect((await screen.findByText('Attendance')).nextSibling).toHaveTextContent('Not recorded');
+    expect(screen.getByRole('button', { name: 'Manage attendance' })).toBeEnabled();
   });
 
   it('uses check-in language for open sessions', async () => {

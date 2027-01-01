@@ -61,11 +61,12 @@ describe('ProgramOverviewDashboard', () => {
     expect(await screen.findByText('75%')).toBeInTheDocument();
   });
 
-  it('shows the empty message without a current cycle', async () => {
+  it('keeps its labels without a current cycle', async () => {
     vi.mocked(getProgramOverview).mockResolvedValue({ currentCycle: null });
     render(<ProgramOverviewDashboard program={program} />);
 
-    expect(await screen.findByText('No current cycle for this program.')).toBeInTheDocument();
+    expect((await screen.findByText('Cycle')).nextElementSibling).toHaveTextContent('None');
+    expect(screen.getByText('Enrollment').nextElementSibling).toHaveTextContent('—');
     expect(screen.getByRole('button', { name: 'Attendance Report' })).toBeDisabled();
   });
 

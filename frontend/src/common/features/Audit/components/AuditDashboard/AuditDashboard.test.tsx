@@ -22,7 +22,7 @@ const edits: AuditEdit[] = [
     action: 'create',
     createdAt: '2026-08-12T17:00:00.000Z',
     createdBy: 'Staff User',
-    changes: [{ table: 'Youth profile', field: 'School', old: null, new: 'West' }],
+    changes: [{ table: 'Youth Profile', field: 'School', old: null, new: 'West' }],
   },
 ];
 const props = { resource: 'youth', record: { id: 'youth-1', createdAt: '2026-08-01T17:00:00.000Z' }, recordLabel: 'youth' };
@@ -63,11 +63,12 @@ describe('AuditDashboard', () => {
     expect(await screen.findByText('Aug 19, 2026')).toBeInTheDocument();
   });
 
-  it('says when the record has no history', async () => {
+  it('shows 0 changes when the record has no history', async () => {
     vi.mocked(getAuditEdits).mockResolvedValue([]);
     render(<AuditDashboard {...props} />);
 
-    expect(await screen.findByText('No history recorded.')).toBeInTheDocument();
+    expect((await screen.findByText('Changes')).nextSibling).toHaveTextContent('0');
+    expect(screen.getByText('Last Changed').nextSibling).toHaveTextContent('—');
     expect(screen.getByRole('button', { name: 'View history' })).toBeDisabled();
   });
 

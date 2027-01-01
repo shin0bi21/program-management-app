@@ -28,16 +28,12 @@ export default function SessionNotesDashboard({ queryKey, session }: SessionNote
   const { query, save } = useSessionNotes(queryKey, session);
   const count = query.data?.length;
 
-  let emptyMessage: string | undefined;
-  if (!session) emptyMessage = 'Select a session to view notes.';
-  else if (!count) emptyMessage = 'No notes.';
-
   return <Dashboard
     title="Notes"
     loading={query.isLoading}
     loadingLabel="Loading notes…"
     error={{ message: 'Session notes unavailable', cause: query.error, retry: query.refetch }}
-    emptyMessage={emptyMessage}
+    emptyMessage={session ? undefined : 'Select a session to view notes.'}
     details={[{ label: 'Notes', value: count }]}
     actions={[
       {

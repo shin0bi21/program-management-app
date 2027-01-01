@@ -118,7 +118,7 @@ describe('Youth', () => {
     fireEvent.click(row);
 
     expect(screen.getByRole('button', { name: 'Add profile note' })).toBeEnabled();
-    expect(await screen.findByText('No history recorded.')).toBeInTheDocument();
+    expect((await screen.findByText('Changes')).nextSibling).toHaveTextContent('0');
     expect(getAuditEdits).toHaveBeenCalledExactlyOnceWith('youth', 'youth-1', { signal: expect.any(AbortSignal) });
   });
 });

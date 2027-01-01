@@ -31,16 +31,12 @@ export default function SessionAttachmentsDashboard({ queryKey, session }: Sessi
   const { query, save } = useSessionAttachments(queryKey, session);
   const count = query.data?.length;
 
-  let emptyMessage: string | undefined;
-  if (!session) emptyMessage = 'Select a session to view attachments.';
-  else if (!count) emptyMessage = 'No attachments.';
-
   return <Dashboard
     title="Attachments"
     loading={query.isLoading}
     loadingLabel="Loading attachments…"
     error={{ message: 'Session attachments unavailable', cause: query.error, retry: query.refetch }}
-    emptyMessage={emptyMessage}
+    emptyMessage={session ? undefined : 'Select a session to view attachments.'}
     details={[{ label: 'Attachments', value: count }]}
     actions={[
       {

@@ -46,6 +46,7 @@ export function getHoursRows(user: SessionUser, appliedFilters = sql`TRUE`, quer
       entry.category,
       entry.hours::double precision,
       entry.note,
+      entry.created_at,
 
       staff.first_name,
       staff.last_name,

@@ -58,12 +58,15 @@ describe('YouthNotesDashboard', () => {
     await waitFor(() => expect(screen.getByText('General').closest('dt')!.nextSibling).toHaveTextContent('1'));
   });
 
-  it('shows loading, then the empty message', async () => {
+  it('shows loading, then 0 for every category', async () => {
     api.getYouthProfileNotes.mockResolvedValue([]);
     render(<YouthNotesDashboard youth={youth} />);
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading profile notes…');
-    expect(await screen.findByText('No profile notes recorded.')).toBeInTheDocument();
+    expect((await screen.findByText('General')).nextSibling).toHaveTextContent('0');
+    expect(screen.getByText('Health').nextSibling).toHaveTextContent('0');
+    expect(screen.getByText('Preference').nextSibling).toHaveTextContent('0');
+    expect(screen.getByRole('button', { name: 'View profile notes' })).toBeDisabled();
     expect(api.getYouthProfileNotes).toHaveBeenCalledWith(youth.id, { signal: expect.any(AbortSignal) });
   });
 
@@ -136,7 +139,7 @@ describe('YouthNotesDashboard', () => {
 
     expect(await screen.findByText('No general notes recorded.')).toBeInTheDocument();
     const dashboard = screen.getByRole('article', { name: 'Profile Notes' });
-    expect(await within(dashboard).findByText('No profile notes recorded.')).toBeInTheDocument();
+    expect(within(dashboard).getByText('General').nextSibling).toHaveTextContent('0');
     expect(api.deleteYouthProfileNote).toHaveBeenCalledWith(youth.id, note.id);
   });
 });

@@ -51,10 +51,9 @@ describe('LeadNotesDashboard', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading follow-up notes…');
     expect(screen.queryByText('Follow-up Notes')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'View follow-up notes' })).toBeDisabled();
-    expect(screen.queryByText('No follow-up notes recorded.')).not.toBeInTheDocument();
 
     await act(async () => { resolveNotes([]); });
-    expect(await screen.findByText('No follow-up notes recorded.')).toBeInTheDocument();
+    expect((await screen.findByText('Follow-up Notes')).nextSibling).toHaveTextContent('0');
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
@@ -118,7 +117,7 @@ describe('LeadNotesDashboard', () => {
 
     await waitFor(() => expect(api.deleteLeadNote).toHaveBeenCalledWith(lead.id, existingNote.id));
     const dashboard = screen.getByRole('article', { name: 'Follow-up Notes' });
-    expect(await within(dashboard).findByText('No follow-up notes recorded.')).toBeInTheDocument();
+    await waitFor(() => expect(within(dashboard).getByText('Follow-up Notes').nextSibling).toHaveTextContent('0'));
   });
 });
 
