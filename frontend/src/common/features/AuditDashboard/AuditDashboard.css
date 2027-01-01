@@ -7,7 +7,7 @@
 /* Adds to the shared table styles in Table.css. */
 .audit-edits .table {
   width: 100%;
-  min-width: 640px;
+  min-width: 760px;
 }
 
 /* An edit can span several rows, so shade by edit instead of by row. */

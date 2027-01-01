@@ -18,6 +18,7 @@ describe('getAuditHistory', () => {
     recordTable: 'schools',
     tables: [{
       table: 'schools',
+      label: 'School',
       keys: sql`SELECT jsonb_build_object('id', ${id}::uuid)`,
       fields: sql`json_build_object('Name', TRIM(side.saved->>'name'))`,
     }],
@@ -39,7 +40,7 @@ describe('getAuditHistory', () => {
     const id = await saveSchool(name, creatorId);
     const edit = { id: expect.any(String), action: 'edit', createdAt: expect.any(String) };
     await expect(getSchoolHistory(id)).resolves.toEqual([
-      { ...edit, action: 'create', createdBy: 'Cass Creator', changes: [{ field: 'Name', old: null, new: name }] },
+      { ...edit, action: 'create', createdBy: 'Cass Creator', changes: [{ table: 'School', field: 'Name', old: null, new: name }] },
     ]);
 
     await saveSchool(`${name} B`, creatorId, id);
@@ -47,10 +48,10 @@ describe('getAuditHistory', () => {
     await saveSchool(`${name} D`, null, id);
 
     await expect(getSchoolHistory(id)).resolves.toEqual([
-      { ...edit, createdBy: 'Unknown', changes: [{ field: 'Name', old: `${name} C`, new: `${name} D` }] },
-      { ...edit, createdBy: 'Eddie Editor', changes: [{ field: 'Name', old: `${name} B`, new: `${name} C` }] },
-      { ...edit, createdBy: 'Cass Creator', changes: [{ field: 'Name', old: name, new: `${name} B` }] },
-      { ...edit, action: 'create', createdBy: 'Cass Creator', changes: [{ field: 'Name', old: null, new: name }] },
+      { ...edit, createdBy: 'Unknown', changes: [{ table: 'School', field: 'Name', old: `${name} C`, new: `${name} D` }] },
+      { ...edit, createdBy: 'Eddie Editor', changes: [{ table: 'School', field: 'Name', old: `${name} B`, new: `${name} C` }] },
+      { ...edit, createdBy: 'Cass Creator', changes: [{ table: 'School', field: 'Name', old: name, new: `${name} B` }] },
+      { ...edit, action: 'create', createdBy: 'Cass Creator', changes: [{ table: 'School', field: 'Name', old: null, new: name }] },
     ]);
   });
 
@@ -61,7 +62,7 @@ describe('getAuditHistory', () => {
 
     await saveSchool(`${name} `, creatorId, id);
     await expect(getSchoolHistory(id)).resolves.toEqual([
-      expect.objectContaining({ changes: [{ field: 'Name', old: null, new: name }] }),
+      expect.objectContaining({ changes: [{ table: 'School', field: 'Name', old: null, new: name }] }),
     ]);
 
     await transaction(editorId, async trx => {
@@ -69,8 +70,8 @@ describe('getAuditHistory', () => {
       await setRow(trx, 'schools', { name: `${name} Other Renamed` }, otherId);
     });
     await expect(getSchoolHistory(id)).resolves.toEqual([
-      expect.objectContaining({ changes: [{ field: 'Name', old: name, new: `${name} Renamed` }] }),
-      expect.objectContaining({ changes: [{ field: 'Name', old: null, new: name }] }),
+      expect.objectContaining({ changes: [{ table: 'School', field: 'Name', old: name, new: `${name} Renamed` }] }),
+      expect.objectContaining({ changes: [{ table: 'School', field: 'Name', old: null, new: name }] }),
     ]);
   });
 });

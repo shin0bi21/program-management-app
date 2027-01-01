@@ -57,7 +57,7 @@ interface AuditModalProps {
 
 /** Opens the record's audit history. */
 function AuditModal(data: AuditModalProps) {
-  return <Modal data={data} title="Audit History" maxWidth="860px" content={AuditEditList} />;
+  return <Modal data={data} title="Audit History" maxWidth="960px" content={AuditEditList} />;
 }
 
 /** Lists each save, newest first, with a row for every field it changed. */
@@ -67,7 +67,7 @@ function AuditEditList({ data: { resource, recordId } }: ModalContentProps<Audit
   return <div className="audit-edits">
     <table className="table" aria-label="Audit history">
       <thead><tr>
-        {['Action', 'Date', 'Staff', 'Field(s)', 'Old', 'New'].map(label => <th key={label} scope="col">{label}</th>)}
+        {['Action', 'Date', 'Staff', 'Table', 'Field(s)', 'Old', 'New'].map(label => <th key={label} scope="col">{label}</th>)}
       </tr></thead>
       {edits.map(edit => <tbody key={edit.id}>
         {edit.changes.map((change, index) => <tr key={index}>
@@ -76,6 +76,7 @@ function AuditEditList({ data: { resource, recordId } }: ModalContentProps<Audit
             <td rowSpan={edit.changes.length}>{formatShortDate(edit.createdAt)}</td>
             <td rowSpan={edit.changes.length}>{edit.createdBy}</td>
           </>}
+          <td>{change.table}</td>
           <td>{change.field}</td>
           <td>{formatValue(change.old)}</td>
           <td>{formatValue(change.new)}</td>

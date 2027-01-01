@@ -14,8 +14,8 @@ const edits: AuditEdit[] = [
     createdAt: '2026-08-19T17:00:00.000Z',
     createdBy: 'Admin User',
     changes: [
-      { field: 'First name', old: 'Jamy', new: 'Jamie' },
-      { field: 'Date of birth', old: null, new: '2012-06-15' },
+      { table: 'User', field: 'First name', old: 'Jamy', new: 'Jamie' },
+      { table: 'Youth profile', field: 'Date of birth', old: null, new: '2012-06-15' },
     ],
   },
   {
@@ -23,7 +23,7 @@ const edits: AuditEdit[] = [
     action: 'create',
     createdAt: '2026-08-12T17:00:00.000Z',
     createdBy: 'Staff User',
-    changes: [{ field: 'School', old: null, new: 'West' }],
+    changes: [{ table: 'Youth profile', field: 'School', old: null, new: 'West' }],
   },
 ];
 const props = { resource: 'youth', record: { id: 'youth-1', createdAt: '2026-08-01T17:00:00.000Z' }, recordLabel: 'youth' };
@@ -90,9 +90,9 @@ describe('AuditDashboard', () => {
     const rows = within(table).getAllByRole('row').slice(1)
       .map(row => within(row).getAllByRole('cell').map(cell => cell.textContent));
     expect(rows).toEqual([
-      ['Edit', 'Aug 19, 2026', 'Admin User', 'First name', 'Jamy', 'Jamie'],
-      ['Date of birth', '—', 'Jun 15, 2012'],
-      ['Create', 'Aug 12, 2026', 'Staff User', 'School', '—', 'West'],
+      ['Edit', 'Aug 19, 2026', 'Admin User', 'User', 'First name', 'Jamy', 'Jamie'],
+      ['Youth profile', 'Date of birth', '—', 'Jun 15, 2012'],
+      ['Create', 'Aug 12, 2026', 'Staff User', 'Youth profile', 'School', '—', 'West'],
     ]);
   });
 });

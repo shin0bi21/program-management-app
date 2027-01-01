@@ -47,12 +47,12 @@ describe('Youth audit service', () => {
 
     expect(edits).toHaveLength(2);
     expect(edits[0]!.changes).toEqual([
-      { field: 'First name', old: 'Jamie', new: 'Jay' },
-      { field: 'Date of birth', old: '2012-06-15', new: '2012-06-16' },
-      { field: 'School', old: null, new: schoolName },
-      { field: 'Address', old: '123 Main St', new: '456 Oak Ave' },
-      { field: 'Phone number', old: '4165550100', new: '4165550101' },
-      { field: 'Relationship', old: 'Parent', new: 'Guardian' },
+      { table: 'User', field: 'First name', old: 'Jamie', new: 'Jay' },
+      { table: 'Youth profile', field: 'Date of birth', old: '2012-06-15', new: '2012-06-16' },
+      { table: 'Youth profile', field: 'School', old: null, new: schoolName },
+      { table: 'Contact', field: 'Phone number', old: '4165550100', new: '4165550101' },
+      { table: 'Contact', field: 'Relationship', old: 'Parent', new: 'Guardian' },
+      { table: 'Address', field: 'Address', old: '123 Main St', new: '456 Oak Ave' },
     ]);
   });
 
@@ -66,12 +66,12 @@ describe('Youth audit service', () => {
     const [edit] = await getYouthAuditData(youth.id);
 
     expect(edit!.changes).toEqual([
-      { field: 'Address', old: '123 Main St', new: null },
-      { field: 'Address', old: null, new: '789 Elm St' },
-      { field: 'Phone number', old: '4165550100', new: null },
-      { field: 'Relationship', old: 'Parent', new: null },
-      { field: 'Phone number', old: null, new: '4165550102' },
-      { field: 'Relationship', old: null, new: 'Sibling' },
+      { table: 'Contact', field: 'Phone number', old: null, new: '4165550102' },
+      { table: 'Contact', field: 'Relationship', old: null, new: 'Sibling' },
+      { table: 'Contact', field: 'Phone number', old: '4165550100', new: null },
+      { table: 'Contact', field: 'Relationship', old: 'Parent', new: null },
+      { table: 'Address', field: 'Address', old: null, new: '789 Elm St' },
+      { table: 'Address', field: 'Address', old: '123 Main St', new: null },
     ]);
   });
 });

@@ -7,6 +7,7 @@ const auditEditSchema = z.object({
   createdAt: z.string(),
   createdBy: z.string(),
   changes: z.array(z.object({
+    table: z.string(),
     field: z.string(),
     old: z.string().nullable(),
     new: z.string().nullable(),

@@ -5,7 +5,7 @@ import { getAuditHistory } from '../../../../common/services/auditHistory.ts';
  * Lists the saves to a youth's name, birth date, school, contacts, and addresses, newest first.
  * Older entries named their columns in camelCase, so those names are read too.
  * @param youthId - Youth whose history is listed; an unknown youth has none.
- * @example await getYouthAuditData(youthId) // [{ id, action, createdAt, createdBy, changes: [{ field: 'School', old: null, new: 'Central' }] }]
+ * @example await getYouthAuditData(youthId) // [{ id, action, createdAt, createdBy, changes: [{ table: 'Youth profile', field: 'School', old: null, new: 'Central' }] }]
  */
 export function getYouthAuditData(youthId: string) {
   return getAuditHistory({
@@ -13,6 +13,7 @@ export function getYouthAuditData(youthId: string) {
     tables: [
       {
         table: 'users',
+        label: 'User',
         keys: sql`SELECT jsonb_build_object('id', ${youthId}::uuid)`,
         fields: sql`json_build_object(
           'First name', COALESCE(side.saved->>'first_name', side.saved->>'firstName'),
@@ -21,6 +22,7 @@ export function getYouthAuditData(youthId: string) {
       },
       {
         table: 'youth_profiles',
+        label: 'Youth profile',
         // Some older entries saved the youth's ID as the profile's, and their name with it.
         keys: sql`
           SELECT jsonb_build_object('user_id', ${youthId}::uuid)
@@ -41,6 +43,7 @@ export function getYouthAuditData(youthId: string) {
       },
       {
         table: 'contacts',
+        label: 'Contact',
         keys: sql`SELECT jsonb_build_object('id', contact_id) FROM user_has_contacts WHERE user_id = ${youthId}`,
         fields: sql`json_build_object(
           'Phone number', COALESCE(side.saved->>'phone_number', side.saved->>'phoneNumber'),
@@ -50,6 +53,7 @@ export function getYouthAuditData(youthId: string) {
       {
         // Removing a contact only turns its link off.
         table: 'user_has_contacts',
+        label: 'Contact',
         keys: sql`SELECT jsonb_build_object('user_id', ${youthId}::uuid, 'active', false)`,
         fields: sql`(
           SELECT json_build_object(
@@ -62,12 +66,14 @@ export function getYouthAuditData(youthId: string) {
       },
       {
         table: 'addresses',
+        label: 'Address',
         keys: sql`SELECT jsonb_build_object('id', address_id) FROM user_has_addresses WHERE user_id = ${youthId}`,
         fields: sql`json_build_object('Address', side.saved->>'address')`,
       },
       {
         // Removing an address only turns its link off.
         table: 'user_has_addresses',
+        label: 'Address',
         keys: sql`SELECT jsonb_build_object('user_id', ${youthId}::uuid, 'active', false)`,
         fields: sql`json_build_object('Address', (
           SELECT address.address

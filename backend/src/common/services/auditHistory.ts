@@ -6,6 +6,7 @@ type SqlFragment = ReturnType<typeof sql>;
 
 interface AuditedTable {
   table: keyof DB;
+  label: string;
   keys: SqlFragment;
   fields: SqlFragment;
 }
@@ -19,7 +20,7 @@ interface AuditHistoryOptions {
  * Lists a record's audit history, newest first, with who made each save and the fields it changed.
  * Saves that changed none of the shown fields are left out.
  * @param options.recordTable - Table whose new row marks the save that created the record.
- * @param options.tables - Each table the record is saved in. `keys` selects one `jsonb_build_object` of snake_case
+ * @param options.tables - Each table the record is saved in, in display order, with the `label` users see. `keys` selects one `jsonb_build_object` of snake_case
  * columns for each of the record's rows. `fields` is a `json_build_object` of labels and values, in display order,
  * read from `side.saved`: the row as `jsonb` before or after the save.
  * @example
@@ -27,17 +28,22 @@ interface AuditHistoryOptions {
  *   recordTable: 'schools',
  *   tables: [{
  *     table: 'schools',
+ *     label: 'School',
  *     keys: sql`SELECT jsonb_build_object('id', ${schoolId}::uuid)`,
  *     fields: sql`json_build_object('Name', side.saved->>'name')`,
  *   }],
- * }) // [{ id, action: 'edit', createdAt, createdBy: 'Sam Lee', changes: [{ field: 'Name', old: 'East', new: 'West' }] }]
+ * }) // [{ id, action: 'edit', createdAt, createdBy: 'Sam Lee', changes: [{ table: 'School', field: 'Name', old: 'East', new: 'West' }] }]
  */
 export async function getAuditHistory({ recordTable, tables }: AuditHistoryOptions): Promise<AuditEdit[]> {
-  // 1. Combine the tables: which entries belong to the record, and which fields each one shows.
+  // 1. Combine the tables: which entries belong to the record, and how each one is ordered, named, and shown.
   let recordRows = sql`SELECT NULL::text AS table_name, NULL::jsonb AS key WHERE FALSE`;
+  let tableOrder = sql``;
+  let tableLabels = sql``;
   let tableFields = sql``;
-  for (const { table, keys, fields } of tables) {
+  for (const [index, { table, label, keys, fields }] of tables.entries()) {
     recordRows = sql`${recordRows} UNION ALL SELECT ${table}::text, table_row.key FROM (${keys}) AS table_row(key)`;
+    tableOrder = sql`${tableOrder} WHEN ${table} THEN ${index}::int`;
+    tableLabels = sql`${tableLabels} WHEN ${table} THEN ${label}`;
     tableFields = sql`${tableFields} WHEN ${table} THEN ${fields}`;
   }
 
@@ -63,8 +69,16 @@ export async function getAuditHistory({ recordTable, tables }: AuditHistoryOptio
       SELECT
         BOOL_OR(entry.change->>'table' = ${recordTable} AND entry.change->'old' = 'null') AS created,
         json_agg(
-          json_build_object('field', field.name, 'old', field.old_value, 'new', field.new_value)
-          ORDER BY entry.position, field.position
+          json_build_object(
+            'table', CASE entry.change->>'table' ${tableLabels} END,
+            'field', field.name,
+            'old', field.old_value,
+            'new', field.new_value
+          )
+          ORDER BY
+            CASE entry.change->>'table' ${tableOrder} END,
+            entry.position,
+            field.position
         ) FILTER (WHERE field.old_value IS DISTINCT FROM field.new_value) AS changes
       FROM jsonb_array_elements(log.changes::jsonb) WITH ORDINALITY AS entry(change, position)
       CROSS JOIN LATERAL (
