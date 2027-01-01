@@ -72,7 +72,7 @@ describe('AuditDashboard', () => {
     expect(screen.getByRole('button', { name: 'View history' })).toBeDisabled();
   });
 
-  it('shows the record's own creation date, the change count, and the last change's date', async () => {
+  it('shows when the record was created, its change count, and when it last changed', async () => {
     render(<AuditDashboard {...props} />);
 
     expect((await screen.findByText('Created')).closest('dt')!.nextSibling).toHaveTextContent('Aug 1, 2026');
@@ -80,7 +80,7 @@ describe('AuditDashboard', () => {
     expect(screen.getByText('Last Changed').closest('dt')!.nextSibling).toHaveTextContent('Aug 19, 2026');
   });
 
-  it('lists each save's action, who made it, and what every field changed from and to', async () => {
+  it('lists the action, date, and staff of each save, with what every field changed from and to', async () => {
     render(<AuditDashboard {...props} />);
     await screen.findByText('Changes');
 
