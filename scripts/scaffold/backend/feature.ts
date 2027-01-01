@@ -20,7 +20,7 @@ import { addCapabilityFiles } from './capabilities.ts';
 const COMMON_TESTS = [
   { file: 'contracts/task.schemas.test.ts', subject: 'contract', sections: ['Accepted values', 'Rejected values', 'Cleaned-up values'] },
   { file: 'services/task.service.test.ts', subject: 'service', sections: ['Row query and list', 'Save', 'Single-part change', 'Delete'] },
-  { file: 'routes/task.routes.test.ts', subject: 'routes', sections: ['Permission', 'Validation', 'Guard', 'Response'] },
+  { file: 'routes/task.routes.test.ts', subject: 'routes', sections: ['Validation', 'Guard', 'Response'] },
 ] as const;
 
 export interface BackendFeatureSpec {
@@ -98,7 +98,7 @@ export function planBackendFeature(
   return plan;
 }
 
-/** Populates `common/` with contract, policy, service, and route stubs and test outlines; the route stub registers the capabilities. */
+/** Populates `common/` with contract, service, and route stubs and test outlines; the route stub registers the capabilities. */
 function addCommonFiles(
   workspace: ScaffoldWorkspace,
   spec: BackendFeatureSpec,
@@ -109,7 +109,7 @@ function addCommonFiles(
   const commonDir = join(featureDir, 'common');
   const referenceDir = 'backend/src/features/staff/tasks/common';
 
-  for (const [folder, suffix] of [['contracts', 'schemas'], ['policies', 'policies'], ['services', 'service']]) {
+  for (const [folder, suffix] of [['contracts', 'schemas'], ['services', 'service']]) {
     const filename = `${domain}.${suffix}.ts`;
     const path = join(commonDir, folder!, filename);
     plan.set(path, workspace.sourceFile(path, `

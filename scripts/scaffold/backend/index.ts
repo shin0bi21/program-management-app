@@ -34,7 +34,7 @@ function usage(group?: string): string {
   const migration = `Create a dated migration that fails until you finish it (table and change edit the schema; data edits rows):
   npm run --silent scaffold:backend -- migration <${migrationKinds.join('|')}> <name> [--dry-run]
   Example: npm run --silent scaffold:backend -- migration table budgets --dry-run`;
-  const feature = `Create a backend feature (contract, policy, service, and route stubs with test outlines, to build like Tasks):
+  const feature = `Create a backend feature (contract, service, and route stubs with test outlines, to build like Tasks):
   npm run --silent scaffold:backend -- feature <feature-path> <domain> [capability...] [--dry-run]
   Example: npm run --silent scaffold:backend -- feature admin/budgets budget table calendar --dry-run`;
   const capability = `Create a capability folder (routes, with contract and service stubs and a test outline) under a backend feature:

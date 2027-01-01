@@ -3,7 +3,7 @@
 A page brings a feature's components together, such as its dashboards, table, and
 calendar. It loads what they share, then hands each one what it needs.
 
-Each page requires a read permission, such as `read:hours`, to open.
+Each page names who can open it, such as `staff`.
 
 ## Scaffold
 
@@ -23,7 +23,6 @@ This creates the page, three hooks, the API file for its saves, and their test f
 
 ### What It Owns
 
-- The user's permissions, as `canWrite`
 - Reference data, such as the staff and programs in the filters
 - Saved preferences: search, filters, and the current view
 - The selected record
@@ -34,12 +33,12 @@ summaries to the dashboards.
 
 ### Set Up
 
-1. Add the route and its read permission to `PROTECTED_ROUTES` in
+1. Add the route and its `access` to `PROTECTED_ROUTES` in
    [App.tsx](../../frontend/src/app/App.tsx). Add its link to
    [AppNavigation](../../frontend/src/app/components/AppNavigation/AppNavigation.tsx),
    shown only when `canOpen` allows the path.
 2. Fill in the page in the order [Tasks.tsx](../../frontend/src/pages/Staff/Tasks/Tasks.tsx)
-   uses: query key, permissions, reference data and preferences, selection,
+   uses: query key, reference data and preferences, selection,
    messages, dashboards, then the table and calendar.
 3. Pass everything to `PageContainer`, which lays out the title, search, filters,
    view menu, dashboards, and current view.
@@ -90,7 +89,7 @@ dashboards, which have their own tests.
 
 | Step | Check |
 |---|---|
-| Open | Read-only users get views with `canWrite` off; the page still works when reference data fails |
+| Open | The page still works when reference data fails |
 | Filter and switch views | A filter applied in one view reaches the other |
 | Select | A selected record reaches the dashboards; a save updates it and a delete clears it |
 

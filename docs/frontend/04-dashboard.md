@@ -30,8 +30,7 @@ sets the layout and height, which are the same on every page.
 
 ### Set Up
 
-1. Take the selected record, or `null`, and `canWrite`. When its actions need
-   different permissions, take one prop for each.
+1. Take the selected record, or `null`.
 2. Pass `Dashboard` the `title`, `details`, `loading`, `error`, `emptyMessage`, and
    `actions`, as in [ProgramOverviewDashboard.tsx](../../frontend/src/pages/Programming/Programs/components/ProgramOverviewDashboard/ProgramOverviewDashboard.tsx).
 3. Open anything longer than a value, such as a list or paragraph, in a modal from a
@@ -54,8 +53,7 @@ Two things keep it correct when the page changes around it:
 3. **Failed load and retry.** It shows what failed, with Retry.
 4. **Empty.** It says there's nothing yet: "No follow-up notes recorded."
 5. **Data.** It shows the record's values.
-6. **Read-only.** Write buttons are hidden. A button the user has permission for
-   stays visible but disabled until its data is ready.
+6. **Waiting for data.** A button stays visible but disabled until its data is ready.
 7. **Actions.** Each button opens its modal or report. A dashboard that saves its
    own data reloads it afterward.
 
@@ -73,7 +71,6 @@ Two things keep it correct when the page changes around it:
 | Failed load and retry | The message shows, and Retry loads the data |
 | Empty | The empty message shows |
 | Data | The values match the response |
-| Read-only | Write buttons are hidden |
 | Actions | Each button does its job; a save or delete updates the values |
 
 **Example:** [ProgramOverviewDashboard.test.tsx](../../frontend/src/pages/Programming/Programs/components/ProgramOverviewDashboard/ProgramOverviewDashboard.test.tsx)

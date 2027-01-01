@@ -13,7 +13,7 @@ For a new feature, name its folder, its domain, and the capabilities it needs:
 npm run --silent scaffold:backend -- feature admin/budgets budget table calendar
 ```
 
-This creates the contract, plus the policy, service, and route stubs that the next
+This creates the contract, plus the service and route stubs that the next
 guides fill in. Shared files go in `common/`, and each capability gets its own
 folder. Test files come with them, listing what to cover.
 
