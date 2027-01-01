@@ -93,16 +93,17 @@ describe('HoursTable', () => {
     expect(getHoursTableData).toHaveBeenCalledOnce();
   });
 
-  it.each([
-    { field: 'staff member', change: { staffId: 'staff-2' } },
-    { field: 'date', change: { date: '2026-08-20' } },
-  ])('reloads the table when an edit changes the $field', async ({ change }) => {
+  it('keeps the row in place and warns about the order when an edit changes the date', async () => {
+    const earlier = makeHoursItem({ id: 'hours-2', note: 'Planning', date: '2026-08-18' });
+    vi.mocked(getHoursTableData).mockResolvedValue({ rows: [entry, earlier], nextCursor: null });
     await renderLoadedTable();
 
     chooseAction('Edit');
-    act(() => hoursModal.props!.onSaved({ ...entry, ...change }));
+    act(() => hoursModal.props!.onSaved({ ...entry, date: '2026-08-17' }));
 
-    await waitFor(() => expect(getHoursTableData).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('This table’s data is out of order.')).toBeInTheDocument();
+    expect(screen.getAllByRole('row')[1]).toHaveTextContent('Team meeting');
+    expect(getHoursTableData).toHaveBeenCalledOnce();
   });
 
   it('removes the row after a confirmed delete', async () => {

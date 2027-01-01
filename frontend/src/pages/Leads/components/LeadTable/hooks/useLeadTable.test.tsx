@@ -28,30 +28,6 @@ describe('useLeadTable', () => {
     expect(renderTableCell(birthDateColumn, { ...lead, dateOfBirth })).toBe(expected);
   });
 
-  it('omits actions for read-only users', () => {
-    const actions = { edit: vi.fn(), delete: vi.fn(), signUp: vi.fn(), setStatus: vi.fn() };
-    const { result } = renderHook(() => useLeadTable({ canWrite: false, actions }));
-
-    expect(result.current.some(column => column.id === 'actions')).toBe(false);
-  });
-
-  it('maps writable row actions and emits exact lead commands', () => {
-    const actions = { edit: vi.fn(), delete: vi.fn(), signUp: vi.fn(), setStatus: vi.fn() };
-    const { result } = renderHook(() => useLeadTable({ canWrite: true, actions }));
-    const actionsColumn = result.current.find(column => column.id === 'actions')!;
-
-    render(<>{renderTableCell(actionsColumn, lead)}</>);
-
-    chooseAction('Edit');
-    chooseAction('Delete');
-    chooseAction('Sign Up');
-    chooseAction('Mark Contacted');
-    expect(actions.edit).toHaveBeenCalledWith(lead);
-    expect(actions.delete).toHaveBeenCalledWith(lead);
-    expect(actions.signUp).toHaveBeenCalledWith(lead);
-    expect(actions.setStatus).toHaveBeenCalledWith(lead, 'contacted');
-  });
-
   it.each([
     { ...lead, status: 'signed_up' as const, convertedYouthId: 'youth-1' },
     { ...lead, convertedYouthId: 'youth-1' },
@@ -85,16 +61,6 @@ describe('useLeadTable', () => {
     },
   );
 });
-
-/**
- * Opens the lead's row menu and clicks one of its actions.
- * @param label - Visible action name.
- * @example chooseAction('Edit')
- */
-function chooseAction(label: string) {
-  openMenu();
-  fireEvent.click(screen.getByRole('menuitem', { name: label }));
-}
 
 /** Opens the rendered lead's row menu. @example openMenu() // its actions are on screen */
 function openMenu() {

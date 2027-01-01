@@ -6,14 +6,6 @@ import { renderTableCell } from '../../../../../tests/tableTestUtils';
 import useYouthTable from './useYouthTable';
 
 describe('useYouthTable', () => {
-  it('omits management actions for read-only users', () => {
-    const { result } = renderHook(() => useYouthTable({
-      canWrite: false, actions: { editYouth: vi.fn(), addNote: vi.fn() },
-    }));
-
-    expect(result.current.some(column => column.id === 'actions')).toBe(false);
-  });
-
   it.each([
     { contacts: [{ id: 'contact-1', phoneNumber: '416-555-0101', type: 'parent' as const }], expected: ['416-555-0101', 'Parent'] },
     { contacts: [{ id: 'contact-1', phoneNumber: null, type: 'guardian' as const }], expected: ['—', 'Guardian'] },

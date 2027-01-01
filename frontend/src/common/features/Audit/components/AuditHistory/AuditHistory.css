@@ -1,0 +1,29 @@
+.audit-history {
+  overflow-x: auto;
+  border: var(--border-line);
+  border-radius: var(--radius-md);
+}
+
+/* Adds to the shared table styles in Table.css. */
+.audit-history .table {
+  width: 100%;
+  min-width: 760px;
+}
+
+/* An edit can span several rows, so shade by edit instead of by row. */
+.audit-history .table tbody tr,
+.audit-history .table tbody tr:hover {
+  background-color: transparent;
+}
+
+.audit-history .table tbody:nth-of-type(even) {
+  background-color: var(--ink-05);
+}
+
+.audit-history .table td {
+  vertical-align: top;
+}
+
+.audit-history .table tbody:not(:last-child) tr:last-child td {
+  border-bottom: var(--border-line);
+}

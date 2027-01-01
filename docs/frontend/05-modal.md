@@ -60,7 +60,8 @@ Most forms need only the first two steps.
 
 ## Test
 
-The contract's tests cover the field rules, so don't repeat them here.
+The contract's tests cover the field rules, and `Modal.test.tsx` covers a failed save, so
+don't repeat them here.
 
 | Step | Test file | Check |
 |---|---|---|
@@ -68,7 +69,7 @@ The contract's tests cover the field rules, so don't repeat them here.
 | Save | Form hook | One save of an edited record that checks every field |
 | Form logic | Form hook | Each rule between fields |
 | Options | Modal | Only what needs the screen, such as failed choices or choosing a file |
-| Save | Modal | A new and an edited record each send the right request and hand back the saved record; a failed save hands back nothing |
+| Save | Modal | A new and an edited record each send the right request and hand back the saved record |
 
 **Examples:** [useTaskModal.test.ts](../../frontend/src/pages/Staff/Tasks/components/TaskModal/hooks/useTaskModal.test.ts)
 and [TaskModal.test.tsx](../../frontend/src/pages/Staff/Tasks/components/TaskModal/TaskModal.test.tsx)

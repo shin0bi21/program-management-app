@@ -7,7 +7,7 @@ import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
 import Modal, { type ModalContentProps } from './Modal';
 import useOpenModal from './hooks/useOpenModal';
 
-it('submits once, locks the open draft while saving, and starts fresh after success', async () => {
+it('submits once, stays locked through saving and success, and starts fresh afterwards', async () => {
   const user = userEvent.setup();
   let finishSave: () => void = () => {};
   const onSave = vi.fn<(name: string) => Promise<void>>().mockImplementation(() => new Promise(resolve => {
@@ -38,6 +38,10 @@ it('submits once, locks the open draft while saving, and starts fresh after succ
   expect(screen.getAllByRole('dialog')).toHaveLength(1);
 
   finishSave();
+  expect(await screen.findByText('Saved successfully.')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Close' })).toBeDisabled();
+  await user.keyboard('{Escape}');
+  expect(screen.getByRole('dialog')).toBeInTheDocument();
   await waitForElementToBeRemoved(() => screen.queryByRole('dialog'), { timeout: 2000 });
   expect(name).not.toBeInTheDocument();
   expect(unmountContent).toHaveBeenCalledOnce();

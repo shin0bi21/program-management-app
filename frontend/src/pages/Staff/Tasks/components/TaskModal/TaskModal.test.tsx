@@ -139,16 +139,6 @@ describe('TaskModal', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledExactlyOnceWith(saved));
     expect(setTask).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ title: saved.title }), task.id);
   });
-
-  it('keeps the form open and reports nothing when the save fails', async () => {
-    vi.mocked(setTask).mockRejectedValue(new Error('offline'));
-    const { onSaved } = openEdit();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(onSaved).not.toHaveBeenCalled();
-  });
 });
 
 /** Opens a saved task whose IDs pass the contract. */

@@ -82,9 +82,9 @@ Every part that shows or edits dates follows these rules:
 | Dashboards that use the record | Reload them | Reload them | Reload them |
 
 An add reloads the table because only the server knows where the new row belongs. An
-edit uses the record the save returned, so the table keeps its place. When a change
-can move a record in or out of a filter, such as a status change while filtering by
-status, reload the table too.
+edit uses the record the save returned, so the row keeps its place, even when its new
+values no longer fit the sort order or a filter. The one exception is changing a status
+from the row while filtering by status: reload the table too.
 
 The table doesn't update the calendar. Only one of them is on screen at a time, and
 each loads fresh data when it opens.
@@ -100,13 +100,13 @@ each loads fresh data when it opens.
 |---|---|---|
 | Load | Table | It waits for `ready`, then sends the filters and order |
 | Select | Table | The selected row is marked, and a click selects its record |
-| Read-only | Table, column hook, and menu | No "+ Add" and no actions |
+| Read-only | Table | No "+ Add" and no actions |
 | Add | Table | The table and dashboards reload |
 | Edit | Table | The modal gets the record; the row, selection, and dashboards update without a reload |
 | Other changes | Table | The request, what updates, and when the table reloads; a failure shows its message and changes nothing |
 | Delete | Table | It asks first, then the row and selection clear; a failure keeps both |
 | Show values | Column hook | Only columns with their own formatting |
-| Row actions | Column hook and menu | Each action gets the right record |
+| Row actions | Column hook or menu | Which actions a row offers, when that depends on the record |
 
 For add and edit, stand in for the modal and call its `onSaved` with a saved record.
 

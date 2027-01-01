@@ -116,7 +116,7 @@ export default function MessageOverlay({ messages, inline = false }: MessageOver
  * @example An item with action { label: 'Retry', onClick: retry } displays a Retry button.
  */
 function MessageContent({ item }: { item: MessageItem }) {
-  if (item.severity === 'pending') return <LoadingSpinner label={item.message} />;
+  if (item.severity === 'pending') return <LoadingSpinner inline label={item.message} />;
 
   return <div className={item.severity === 'warning' ? 'content warning text-warning' : 'content'}>
     <div>

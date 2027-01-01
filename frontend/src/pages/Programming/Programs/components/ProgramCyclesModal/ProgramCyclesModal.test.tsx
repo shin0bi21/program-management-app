@@ -44,17 +44,6 @@ describe('ProgramCyclesModal', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
     expect(setProgramCycles).toHaveBeenCalledExactlyOnceWith(program.id, [cycle.id]);
   });
-
-  it('keeps the form open and reports nothing when the save fails', async () => {
-    vi.mocked(setProgramCycles).mockRejectedValue(new Error('offline'));
-    const onSaved = openProgramCycles();
-
-    fireEvent.click(await screen.findByLabelText(cycle.title));
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(onSaved).not.toHaveBeenCalled();
-  });
 });
 
 /** Opens the cycles editor for the program, and returns its saved callback. */

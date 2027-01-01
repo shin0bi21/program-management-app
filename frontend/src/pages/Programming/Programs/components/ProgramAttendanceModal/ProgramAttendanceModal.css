@@ -23,29 +23,35 @@
   height: 100%;
 }
 
-.attendance-summary table {
+/* Shrinks to its rows, and scrolls once they fill the report. */
+.attendance-summary .table-scroll {
+  align-self: start;
+  max-height: 100%;
+  border: var(--border-line);
+  border-radius: var(--radius-md);
+}
+
+/* Adds to the shared table styles in Table.css. */
+.attendance-summary .table {
   width: 100%;
-  border-collapse: collapse;
+  min-width: 560px;
   font-variant-numeric: tabular-nums;
 }
 
-.attendance-summary th,
-.attendance-summary td {
-  padding: 0.65rem 0.8rem;
-  border-bottom: var(--border-line);
+.attendance-summary .table :is(th, td):not(:first-child) {
   text-align: right;
 }
 
-.attendance-summary thead th {
-  position: sticky;
-  top: 0;
-  background: var(--color-page-surface);
+.attendance-summary .table tbody th {
+  font-size: inherit;
+  font-weight: 400;
+  letter-spacing: normal;
 }
 
-.attendance-summary th:first-child {
-  text-align: left;
+.attendance-summary .table tbody tr:last-child th {
+  border-bottom: none;
 }
 
-.attendance-summary td:last-child {
+.attendance-summary .table td:last-child {
   font-weight: 600;
 }

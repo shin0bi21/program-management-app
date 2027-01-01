@@ -4,27 +4,12 @@ import FloatingSelect from '../FloatingSelect/FloatingSelect';
 import Modal, { type ModalContentProps } from './Modal';
 import useOpenModal from './hooks/useOpenModal';
 
-export function Interactive() {
-  const openModal = useOpenModal();
-  return <main style={{ minHeight: '150vh', padding: 24 }}>
-    <button type="button" onClick={() => openModal(ProfileEditor, { title: 'Edit profile', onSave: saveProfile })}>Open profile</button>
-  </main>;
-}
-
 export function Submitting() {
   const openModal = useOpenModal();
   return <button type="button" onClick={() => openModal(ProfileEditor, {
     title: 'Active submission',
     onSave: () => new Promise<void>(() => {}),
   })}>Open active submission</button>;
-}
-
-export function Success() {
-  const openModal = useOpenModal();
-  return <button type="button" onClick={() => openModal(ProfileEditor, {
-    title: 'Completed submission',
-    onSave: saveProfile,
-  })}>Open completed submission</button>;
 }
 
 /** Opens an editor with a dropdown to exercise the nested Escape interaction. */
@@ -45,10 +30,6 @@ function ProfileForm({ formId, formRef, onSave }: ModalContentProps<undefined, s
     <label htmlFor="profile-name">Name</label>
     <input id="profile-name" name="name" defaultValue="Ada" />
   </form>;
-}
-
-function saveProfile() {
-  return Promise.resolve();
 }
 
 function DropdownModal() {

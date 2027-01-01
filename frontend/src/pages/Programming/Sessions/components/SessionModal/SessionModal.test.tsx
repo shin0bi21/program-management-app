@@ -54,18 +54,6 @@ describe('SessionModal', () => {
     expect(setSession).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ description: null }), session.id);
   });
 
-  it('keeps the form open and reports nothing when the save fails', async () => {
-    vi.mocked(setSession).mockRejectedValue(new Error('offline'));
-    const onSaved = vi.fn<SessionModalProps['onSaved']>();
-    renderOpenModal(SessionModal, { session, onSaved });
-
-    await screen.findByLabelText('Title');
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(onSaved).not.toHaveBeenCalled();
-  });
-
   it('shows loading and recovers when the session options fail to load', async () => {
     vi.mocked(getSessionReferenceData).mockRejectedValueOnce(new Error('Offline'));
     renderOpenModal(SessionModal, { session, onSaved: vi.fn() });
