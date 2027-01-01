@@ -8,11 +8,11 @@ import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
 import type { Hours, HoursFilters, SetHoursInput } from '../contracts/hours.schemas.ts';
 
-const HOURS_TABLE = 'time_entries';
+const HOURS_TABLE = 'hours';
 const HOURS_NOT_FOUND = 'Logged hours not found';
 const HOURS_FORBIDDEN = 'You can only change your own hours';
 const HOURS_CONSTRAINTS: ConstraintErrors = {
-  fk_time_entries_program_category: 'This category is not enabled for the selected program.',
+  fk_hours_program_category: 'This category is not enabled for the selected program.',
 };
 
 /** Searchable hours values shared by calendar and table collection reads. */
@@ -56,7 +56,7 @@ export function getHoursRows(user: SessionUser, appliedFilters = sql`TRUE`, quer
 
       category.name AS category_label,
       ${staffWriteScope(user, query`entry.staff_id`)} AS writable
-    FROM time_entries entry
+    FROM hours entry
     INNER JOIN users staff ON staff.id = entry.staff_id
     INNER JOIN programs program ON program.id = entry.program_id
     INNER JOIN program_categories category ON category.id = entry.category

@@ -92,14 +92,14 @@ category) is a `TEXT` column with a named `CHECK` constraint. To rename a value,
 drop the check, update the rows, and add the check back:
 
 ```sql
-ALTER TABLE time_entries DROP CONSTRAINT time_entries_category_check;
+ALTER TABLE hours DROP CONSTRAINT hours_category_check;
 
-UPDATE time_entries
+UPDATE hours
 SET category = 'outreach'
 WHERE category = 'promotion';
 
-ALTER TABLE time_entries
-  ADD CONSTRAINT time_entries_category_check
+ALTER TABLE hours
+  ADD CONSTRAINT hours_category_check
   CHECK (category IN ('session', 'planning_prep', 'outreach'));
 ```
 

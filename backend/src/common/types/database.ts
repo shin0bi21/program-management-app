@@ -110,6 +110,18 @@ export interface HomepageImages {
   id: Generated<string>;
 }
 
+export interface Hours {
+  category: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  date: string;
+  hours: Numeric;
+  id: Generated<string>;
+  note: string;
+  program_id: string;
+  staff_id: string;
+}
+
 export interface LeadNotes {
   category: string;
   created_at: Generated<Timestamp>;
@@ -289,18 +301,6 @@ export interface Tasks {
   title: string;
 }
 
-export interface TimeEntries {
-  category: string;
-  created_at: Generated<Timestamp>;
-  created_by: string | null;
-  date: string;
-  hours: Numeric;
-  id: Generated<string>;
-  note: string;
-  program_id: string;
-  staff_id: string;
-}
-
 export interface UserAuthCodes {
   code: string;
   created_at: Generated<Timestamp | null>;
@@ -426,6 +426,7 @@ export interface DB {
   contacts: Contacts;
   files: Files;
   homepage_images: HomepageImages;
+  hours: Hours;
   lead_notes: LeadNotes;
   leads: Leads;
   program_categories: ProgramCategories;
@@ -443,7 +444,6 @@ export interface DB {
   session_notes: SessionNotes;
   staff_profiles: StaffProfiles;
   tasks: Tasks;
-  time_entries: TimeEntries;
   user_auth_codes: UserAuthCodes;
   user_credentials: UserCredentials;
   user_has_addresses: UserHasAddresses;

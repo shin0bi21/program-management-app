@@ -27,7 +27,7 @@ export function transaction<T>(
  * Table names and camelCase column keys are checked against the generated database schema.
  * Call `lockRow` first on updates so unknown or unreadable IDs fail with 404.
  * For create-only fields on a shared create/edit path, merge them at the caller when `id` is omitted.
- * @example const { id } = await setRow(trx, 'time_entries', input)
+ * @example const { id } = await setRow(trx, 'hours', input)
  */
 export function setRow<T extends DataTable>(
   trx: TransactionSql,
@@ -72,7 +72,7 @@ export async function setRow(
 
 /**
  * Deletes a row by ID inside an active transaction. Call `lockRow` first to verify access and existence.
- * @example await deleteRow(trx, 'time_entries', id)
+ * @example await deleteRow(trx, 'hours', id)
  */
 export function deleteRow<T extends DataTable>(
   trx: TransactionSql,
@@ -92,7 +92,7 @@ export async function deleteRow(
 
 /**
  * Locks a target row (holding it until commit so concurrent writes serialize), then reads it; a row outside the read scope is 404.
- * @example const previous = await lockRow(trx, 'time_entries', id, () => read(id), 'Logged hours not found')
+ * @example const previous = await lockRow(trx, 'hours', id, () => read(id), 'Logged hours not found')
  */
 export function lockRow<T extends DataTable, Row>(
   trx: TransactionSql,
