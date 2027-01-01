@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
-import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { transaction, insertRow, updateRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
@@ -48,7 +48,7 @@ export async function setAccount(data: SetAccountInput, user: SessionUser, id?: 
   let inviteToken: string | undefined;
 
   const saved = await transaction(user.userId, async trx => {
-    if (id) previous = await lockAccount(trx, id, user);
+    if (id !== undefined) previous = await lockAccount(trx, id, user);
 
     // 1. Check that the user may choose the requested role, and that the saved account is an employee.
     assertAccountRoleChoice(user, role);
@@ -59,7 +59,10 @@ export async function setAccount(data: SetAccountInput, user: SessionUser, id?: 
     if (!savedRole) throw new InternalServerError(`Required role '${role}' is not configured`);
 
     // 3. Save the employee, then their login email; new accounts start invited without a usable password.
-    const row = await setRow(trx, ACCOUNT_TABLE, { firstName, lastName, roleId: savedRole.id }, id);
+    const values = { firstName, lastName, roleId: savedRole.id };
+    const row = id === undefined
+      ? await insertRow(trx, ACCOUNT_TABLE, values)
+      : await updateRow(trx, ACCOUNT_TABLE, values, id);
 
     if (previous) {
       await trx`
