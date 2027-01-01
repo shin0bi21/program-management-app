@@ -9,7 +9,6 @@ describe('useSessionTable', () => {
   it('displays start time and end time in separate columns', () => {
     const session = makeProgramSession({ startTime: '17:00', endTime: '19:30' });
     const { result } = renderHook(() => useSessionTable({
-      canWrite: false,
       actions: { edit: vi.fn(), delete: vi.fn() },
     }));
 

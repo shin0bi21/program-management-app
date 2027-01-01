@@ -30,7 +30,6 @@ const tableProps = {
   queryKey: ['hours'],
   filters,
   preferences: makeTablePreferences('date', true),
-  canWrite: true,
   selection: { selectedRowId: entry.id, selectRow: vi.fn() },
 };
 
@@ -61,14 +60,6 @@ describe('HoursTable', () => {
     fireEvent.click(row);
 
     expect(tableProps.selection.selectRow).toHaveBeenCalledExactlyOnceWith(entry);
-  });
-
-  it('offers no way to add or change hours to read-only users', async () => {
-    renderWithQueryClient(<HoursTable {...tableProps} canWrite={false} />);
-
-    await screen.findByText('Team meeting');
-    expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Actions for Meeting on 2026-08-19' })).not.toBeInTheDocument();
   });
 
   it('reloads the table and summaries after hours are added', async () => {
@@ -132,7 +123,7 @@ describe('HoursTable', () => {
   });
 });
 
-/** Shows the loaded entry to a writer, with a summary in the cache to watch for reloads. */
+/** Shows the loaded entry, with a summary in the cache to watch for reloads. */
 async function renderLoadedTable() {
   const { queryClient } = renderWithQueryClient(<HoursTable {...tableProps} />);
   queryClient.setQueryData(['hours', 'dashboard'], []);

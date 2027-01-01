@@ -14,9 +14,9 @@ describe('Staff reference data', () => {
   let inactiveId: string;
   let programId: string;
 
-  /** Requests the staff list. @example get(['read:staff'], '?feature=hours', adminId) */
-  const get = async (permissions: string[], query = '', userId = staffId) => app.inject({
-    method: 'GET', url: `/api/reference-data/staff${query}`, cookies: { session: await createTestSession(userId, permissions) },
+  /** Requests the staff list. @example get('?feature=hours', adminId) */
+  const get = async (query = '', userId = staffId) => app.inject({
+    method: 'GET', url: `/api/reference-data/staff${query}`, cookies: { session: await createTestSession(userId) },
   });
 
   beforeAll(async () => {
@@ -44,17 +44,14 @@ describe('Staff reference data', () => {
     for (const id of [adminId, staffId, coworkerId, unrelatedId, inactiveId]) await deleteTestUser(id);
   });
 
-  it('requires read:staff and rejects unknown filters', async () => {
-    for (const query of ['', '?feature=tasks', '?feature=hours']) {
-      expect((await get(['read:tasks', 'write:tasks', 'read:hours', 'write:hours'], query)).statusCode).toBe(403);
-    }
+  it('rejects unknown filters', async () => {
     for (const query of ['?feature=schools', '?scope=assigned']) {
-      expect((await get(['read:staff'], query)).statusCode).toBe(400);
+      expect((await get(query)).statusCode).toBe(400);
     }
   });
 
   it('lists every active staff member as not writable without a feature', async () => {
-    const response = await get(['read:staff', 'write:tasks', 'write:hours']);
+    const response = await get();
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual(expect.arrayContaining([
@@ -64,22 +61,17 @@ describe('Staff reference data', () => {
     expect(response.json<StaffReference[]>().map(row => row.id)).not.toContain(inactiveId);
   });
 
-  it.each(['tasks', 'hours'])('lists active staff the user can see for %s, writable with its write permission', async feature => {
+  it.each(['tasks', 'hours'])('lists active staff the user can see for %s, and which of them they can write for', async feature => {
     const query = `?feature=${feature}`;
     const owner = { id: staffId, firstName: 'Reference', lastName: 'Owner', role: 'staff', writable: true };
     const coworker = { id: coworkerId, firstName: 'Reference', lastName: 'Coworker', role: 'staff', writable: false };
 
-    const writer = await get(['read:staff', `write:${feature}`], query);
-    expect(writer.json()).toEqual([coworker, owner]);
+    expect((await get(query)).json()).toEqual([coworker, owner]);
 
-    const otherFeature = feature === 'tasks' ? 'hours' : 'tasks';
-    const reader = await get(['read:staff', `write:${otherFeature}`], query);
-    expect(reader.json()).toEqual([coworker, { ...owner, writable: false }]);
-
-    const unrelated = await get(['read:staff', `write:${feature}`], query, unrelatedId);
+    const unrelated = await get(query, unrelatedId);
     expect(unrelated.json()).toEqual([expect.objectContaining({ id: unrelatedId, writable: true })]);
 
-    const admin = await get(['read:staff', `write:${feature}`], query, adminId);
+    const admin = await get(query, adminId);
     expect(admin.json()).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: staffId, writable: true }),
       expect.objectContaining({ id: unrelatedId, writable: true }),

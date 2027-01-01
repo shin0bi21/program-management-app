@@ -16,7 +16,6 @@ import type { useYouthSelection } from '../../hooks/selection/useYouthSelection'
 
 interface YouthTableProps {
   queryKey: readonly unknown[];
-  canWrite: boolean;
   filters: YouthFilters;
   selection: Pick<ReturnType<typeof useYouthSelection>, 'selectedProfileId' | 'selectProfile' | 'updateSelectedProfile'>;
   preferences: ReturnType<typeof useTablePreferences<YouthSortKey>>;
@@ -29,7 +28,7 @@ interface YouthTableProps {
  * @example <YouthTable queryKey={YOUTH_QUERY_KEY} {...tableProps} selection={selection} />
  */
 export default function YouthTable({
-  queryKey, canWrite, filters, preferences, selection, ready = true,
+  queryKey, filters, preferences, selection, ready = true,
 }: YouthTableProps) {
   const { selectedProfileId, updateSelectedProfile } = selection;
   const queryClient = useQueryClient();
@@ -63,12 +62,12 @@ export default function YouthTable({
     openProfileNoteEditor('new', youthId);
   }, [openProfileNoteEditor]);
 
-  const columns = useYouthTable({ canWrite, actions: { editYouth, addNote: addProfileNote } });
+  const columns = useYouthTable({ actions: { editYouth, addNote: addProfileNote } });
 
   return <Table
     label="Youth profiles"
     columns={columns}
-    actions={canWrite && <Button onClick={addYouth}>+ Add</Button>}
+    actions={<Button onClick={addYouth}>+ Add</Button>}
     query={query}
     filtered={hasFilters}
     selectedKey={selectedProfileId}

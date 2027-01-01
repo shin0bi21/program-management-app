@@ -40,7 +40,7 @@ describe('YouthNotesDashboard', () => {
   });
 
   it('asks for a youth before loading notes', () => {
-    render(<YouthNotesDashboard youth={null} canWrite />);
+    render(<YouthNotesDashboard youth={null} />);
 
     expect(screen.getByText('Select a youth to view notes.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'View profile notes' })).toBeDisabled();
@@ -50,7 +50,7 @@ describe('YouthNotesDashboard', () => {
 
   it('recovers when notes fail to load', async () => {
     api.getYouthProfileNotes.mockRejectedValueOnce(new Error('Offline'));
-    render(<YouthNotesDashboard youth={youth} canWrite />);
+    render(<YouthNotesDashboard youth={youth} />);
     expect(await screen.findByText('Profile notes unavailable')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -60,7 +60,7 @@ describe('YouthNotesDashboard', () => {
 
   it('shows loading, then the empty message', async () => {
     api.getYouthProfileNotes.mockResolvedValue([]);
-    render(<YouthNotesDashboard youth={youth} canWrite />);
+    render(<YouthNotesDashboard youth={youth} />);
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading profile notes…');
     expect(await screen.findByText('No profile notes recorded.')).toBeInTheDocument();
@@ -69,7 +69,7 @@ describe('YouthNotesDashboard', () => {
 
   it('recovers when note categories fail to load', async () => {
     api.getYouthProfileNoteReferenceData.mockRejectedValueOnce(new Error('Offline'));
-    render(<YouthNotesDashboard youth={youth} canWrite />);
+    render(<YouthNotesDashboard youth={youth} />);
     expect(await screen.findByText('Profile notes unavailable')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -84,7 +84,7 @@ describe('YouthNotesDashboard', () => {
       { ...note, id: 'profile-note-2' },
       { ...note, id: 'profile-note-3', category: 'health', categoryLabel: 'Health' },
     ]);
-    render(<YouthNotesDashboard youth={youth} canWrite />);
+    render(<YouthNotesDashboard youth={youth} />);
 
     expect((await screen.findByText('General')).closest('dt')!.nextSibling).toHaveTextContent('2');
     expect(screen.getByText('Health').closest('dt')!.nextSibling).toHaveTextContent('1');
@@ -96,7 +96,7 @@ describe('YouthNotesDashboard', () => {
       note,
       { ...note, id: 'profile-note-2', category: 'health', categoryLabel: 'Health', details: 'Carries an inhaler.' },
     ]);
-    render(<YouthNotesDashboard youth={youth} canWrite />);
+    render(<YouthNotesDashboard youth={youth} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Health' }));
 
@@ -106,18 +106,8 @@ describe('YouthNotesDashboard', () => {
     expect(screen.queryByRole('button', { name: 'Preference' })).not.toBeInTheDocument();
   });
 
-  it('hides note changes without write permission', async () => {
-    render(<YouthNotesDashboard youth={youth} canWrite={false} />);
-
-    const list = await openList();
-    expect(within(list).getByText(note.details)).toBeInTheDocument();
-    for (const name of ['Add profile note', 'Edit profile note', 'Delete profile note']) {
-      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
-    }
-  });
-
   it('opens a blank editor from Add', async () => {
-    render(<YouthNotesDashboard youth={youth} canWrite />);
+    render(<YouthNotesDashboard youth={youth} />);
 
     await screen.findByText('General');
     fireEvent.click(screen.getByRole('button', { name: 'Add profile note' }));
@@ -126,7 +116,7 @@ describe('YouthNotesDashboard', () => {
   });
 
   it('opens the saved note from Edit', async () => {
-    render(<YouthNotesDashboard youth={youth} canWrite />);
+    render(<YouthNotesDashboard youth={youth} />);
 
     await openList();
     fireEvent.click(screen.getByRole('button', { name: 'Edit profile note' }));
@@ -136,7 +126,7 @@ describe('YouthNotesDashboard', () => {
   });
 
   it('confirms deletion and removes the note from its category list and the dashboard', async () => {
-    render(<YouthNotesDashboard youth={youth} canWrite />);
+    render(<YouthNotesDashboard youth={youth} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'General' }));
     api.getYouthProfileNotes.mockResolvedValue([]);

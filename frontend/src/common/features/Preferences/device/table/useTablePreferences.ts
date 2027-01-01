@@ -72,7 +72,7 @@ function tableSorting<T extends string>(sortKeys: readonly T[], fallback: TableS
 /**
  * Builds a rule that keeps saved per-column entries whose values pass `keep`.
  * Entries are not checked against the current columns: TanStack ignores IDs it does not render, and a column
- * absent for one render (such as while permissions load) keeps its saved state instead of being cleaned away.
+ * absent for one render (such as while the session loads) keeps its saved state instead of being cleaned away.
  * @example tableColumnEntries(isColumnWidth)({ name: 180, status: -1 }) // { name: 180 }
  */
 function tableColumnEntries<V>(keep: (value: unknown) => value is V) {

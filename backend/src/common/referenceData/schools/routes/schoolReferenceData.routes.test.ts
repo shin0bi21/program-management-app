@@ -21,13 +21,11 @@ afterAll(async () => {
   await deleteTestUser(staffId);
 });
 
-it('lists school names only with read:schools', async () => {
-  const get = async (permissions: string[]) => app.inject({
-    method: 'GET', url: '/api/reference-data/schools', cookies: { session: await createTestSession(staffId, permissions) },
+it('lists school names', async () => {
+  const response = await app.inject({
+    method: 'GET', url: '/api/reference-data/schools', cookies: { session: await createTestSession(staffId) },
   });
 
-  expect((await get(['write:schools', 'read:youth_profiles'])).statusCode).toBe(403);
-  const response = await get(['read:schools']);
   expect(response.statusCode).toBe(200);
   expect(response.json()).toContainEqual(school);
 });

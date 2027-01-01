@@ -1,3 +1,4 @@
+import { hasAccess } from '../../../../../backend/src/common/contracts/access.schemas';
 import { useAuth } from '../../../auth/session';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import MessageOverlay from '../../../common/components/MessageOverlay/MessageOverlay';
@@ -15,10 +16,7 @@ const PROGRAM_QUERY_KEY = ['programs'] as const;
  * @example <Programs /> // program management route
  */
 export default function Programs() {
-  const { permissions } = useAuth();
-  const canWritePrograms = permissions.includes('write:programs');
-  const canManageEnrollments = permissions.includes('read:enrollments') && permissions.includes('write:enrollments');
-  const canViewYouthReport = permissions.includes('read:attendance');
+  const { role } = useAuth();
 
   const tablePreferences = useTablePreferences({
     key: 'program-preferences',
@@ -32,11 +30,7 @@ export default function Programs() {
 
   // Dashboard.
   const dashboardContainer = (
-    <ProgramOverviewDashboard
-      program={selection.selectedProgram}
-      canManageEnrollments={canManageEnrollments}
-      canViewYouthReport={canViewYouthReport}
-    />
+    <ProgramOverviewDashboard program={selection.selectedProgram} />
   );
 
   return <>
@@ -50,7 +44,7 @@ export default function Programs() {
       dashboardContainer={dashboardContainer}
       table={<ProgramTable
         assignments={assignments}
-        canWrite={canWritePrograms}
+        canWrite={hasAccess(role, 'admin')}
         queryKey={PROGRAM_QUERY_KEY}
         preferences={tablePreferences}
         selection={selection}

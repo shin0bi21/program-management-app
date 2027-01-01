@@ -17,7 +17,7 @@ fixes, make them with
    [backend](../../../docs/backend/README.md) guide. When nearby code disagrees
    with the guide, follow the guide.
 3. Trace the changed behavior through its callers: success, empty, loading,
-   error, permission and cleanup.
+   error, access and cleanup.
 4. Check the tests against the guide's **Test** section. Flag missing,
    duplicate or misplaced ones.
 5. Flag any shared configuration change the user hasn't approved, including

@@ -11,27 +11,27 @@ Paths are relative to `/api`.
 | Endpoint | Projection | Access |
 |---|---|---|
 | `GET /reference-data/cycles` | `id`, `title`, `startsOn`, `endsOn`, `status` | Any signed-in user |
-| `GET /reference-data/programs` | `id`, `title` | `read:programs` |
-| `GET /reference-data/programs?includeInternal=true` | Youth and internal programs | `read:programs` |
+| `GET /reference-data/programs` | `id`, `title` | Staff |
+| `GET /reference-data/programs?includeInternal=true` | Youth and internal programs | Staff |
 | `GET /reference-data/programs?scope=assigned` | Assigned programs | Any signed-in user |
-| `GET /reference-data/program-categories` | `id`, `name` | `read:programs` |
-| `GET /reference-data/program-categories?programId=` | Categories enabled for the program | `read:programs`; empty without access to the program |
-| `GET /reference-data/staff` | Identity, display name, role, `writable` (always false) | `read:staff`, for all active staff |
-| `GET /reference-data/staff?feature=tasks` | Identity, display name, role, `writable` | `read:staff`, for visible staff |
-| `GET /reference-data/staff?feature=hours` | Identity, display name, role, `writable` | `read:staff`, for visible staff |
-| `GET /reference-data/schools` | `id`, `name` | `read:schools` |
-| `GET /reference-data/youth` | `id`, `firstName`, `lastName` | `read:youth_profiles` |
+| `GET /reference-data/program-categories` | `id`, `name` | Staff |
+| `GET /reference-data/program-categories?programId=` | Categories enabled for the program | Staff; empty without access to the program |
+| `GET /reference-data/staff` | Identity, display name, role, `writable` (always false) | Staff, for all active staff |
+| `GET /reference-data/staff?feature=tasks` | Identity, display name, role, `writable` | Staff, for visible staff |
+| `GET /reference-data/staff?feature=hours` | Identity, display name, role, `writable` | Staff, for visible staff |
+| `GET /reference-data/schools` | `id`, `name` | Staff |
+| `GET /reference-data/youth` | `id`, `firstName`, `lastName` | Staff |
 
 The staff `feature` parameter limits the list to staff whose records the user can
-see, and selects which write permission sets the `writable` flag. Leave it out
+see, and sets `writable` on the ones they can save records for. Leave it out
 when a page needs every active staff member.
 
 ## Compose Feature-Owned Options
 
 1. Declare each list as `<DOMAIN>_<FIELD>_OPTIONS` of `{ id, name }` in the
    feature's contract.
-2. Serve the lists from `GET /<feature>/reference-data` with the feature's read
-   permission, adding shared lookups when the page needs them.
+2. Serve the lists from `GET /<feature>/reference-data` with the feature's
+   access, adding shared lookups when the page needs them.
 
 | Endpoint | Returns |
 |---|---|

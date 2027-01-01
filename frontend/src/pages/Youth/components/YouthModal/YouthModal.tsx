@@ -6,7 +6,6 @@ import FloatingSelect from '../../../../common/components/FloatingSelect/Floatin
 import Modal, { type ModalContentProps } from '../../../../common/components/Modal/Modal';
 import useSchoolModal, { type SchoolAction } from '../../../../common/features/SchoolModal/hooks/useSchoolModal';
 import type { SetYouthInput, YouthProfile } from '../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
-import { useAuth } from '../../../../auth/session';
 import { setYouth } from '../../api/youth.api';
 import useYouthModal, { type UseYouthModalOptions } from './hooks/useYouthModal';
 import { getDate } from '../../../../common/utils/date';
@@ -37,8 +36,6 @@ export default function YouthModal(data: YouthModalProps) {
 /** Validates the mounted draft and opens school management from the school selector. */
 function YouthForm(props: ModalContentProps<YouthModalProps, SetYouthInput>) {
   const { data, formId, formRef, onSave } = props;
-  const { permissions } = useAuth();
-  const canManageSchools = permissions.includes('write:schools');
   const manageSchool = useSchoolModal();
   const form = useYouthModal(props.data);
 
@@ -85,14 +82,14 @@ function YouthForm(props: ModalContentProps<YouthModalProps, SetYouthInput>) {
           onChange={form.selectSchoolId}
           placeholder="Select a school"
           loading={form.schoolsLoading}
-          action={canManageSchools ? { label: '+ Add school', onSelect: () => openSchool({ type: 'add' }) } : undefined}
-          optionActions={canManageSchools ? option => {
+          action={{ label: '+ Add school', onSelect: () => openSchool({ type: 'add' }) }}
+          optionActions={option => {
             const school = form.schools.find(item => item.id === option.id);
             return school ? [
               { label: 'Edit', icon: <FontAwesomeIcon icon={faPen} />, onSelect: () => openSchool({ type: 'edit', school }) },
               { label: 'Delete', icon: <FontAwesomeIcon icon={faTrash} />, variant: 'danger', onSelect: () => openSchool({ type: 'delete', school }) },
             ] : [];
-          } : undefined}
+          }}
         />
       </FormField>
 

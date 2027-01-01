@@ -47,7 +47,7 @@ describe('SessionNotesDashboard', () => {
   });
 
   it('asks for a session before loading notes', () => {
-    renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={null} canWrite />);
+    renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={null} />);
 
     expect(screen.getByText('Select a session to view notes.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'View notes' })).toBeDisabled();
@@ -57,7 +57,7 @@ describe('SessionNotesDashboard', () => {
 
   it('recovers when notes fail to load', async () => {
     api.getSessionNotes.mockRejectedValueOnce(new Error('Offline')).mockResolvedValue([note]);
-    renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} canWrite />);
+    renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} />);
     expect(await screen.findByText('Session notes unavailable')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -66,7 +66,7 @@ describe('SessionNotesDashboard', () => {
   });
 
   it('shows loading, then the empty message', async () => {
-    renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} canWrite />);
+    renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} />);
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading notes…');
     expect(await screen.findByText('No notes.')).toBeInTheDocument();
@@ -74,7 +74,7 @@ describe('SessionNotesDashboard', () => {
 
   it('lists notes in full with their linked youth', async () => {
     api.getSessionNotes.mockResolvedValue([note, { ...note, id: 'note-2', details: 'No youth linked.', youth: [] }]);
-    renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} canWrite />);
+    renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} />);
 
     const list = within(await openList());
 
@@ -83,19 +83,8 @@ describe('SessionNotesDashboard', () => {
     expect(list.getAllByText('Linked youth: Maya Thompson')).toHaveLength(1);
   });
 
-  it('hides note changes without write permission', async () => {
-    api.getSessionNotes.mockResolvedValue([note]);
-    renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} canWrite={false} />);
-
-    const list = await openList();
-    expect(within(list).getByText(note.details)).toBeInTheDocument();
-    for (const name of ['Add notes', 'Edit session note', 'Delete session note']) {
-      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
-    }
-  });
-
   it('opens a blank editor from Add', async () => {
-    renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} canWrite />);
+    renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} />);
 
     await screen.findByText('No notes.');
     fireEvent.click(screen.getByRole('button', { name: 'Add notes' }));
@@ -105,7 +94,7 @@ describe('SessionNotesDashboard', () => {
 
   it('opens the saved note from Edit', async () => {
     api.getSessionNotes.mockResolvedValue([note]);
-    renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} canWrite />);
+    renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} />);
 
     await openList();
     fireEvent.click(screen.getByRole('button', { name: 'Edit session note' }));
@@ -116,7 +105,7 @@ describe('SessionNotesDashboard', () => {
 
   it('confirms deletion and removes the note from the dashboard', async () => {
     api.getSessionNotes.mockResolvedValue([note]);
-    renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} canWrite />);
+    renderWithQueryClient(<SessionNotesDashboard queryKey={queryKey} session={session} />);
 
     await openList();
     api.getSessionNotes.mockResolvedValue([]);

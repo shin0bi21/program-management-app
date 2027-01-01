@@ -12,7 +12,7 @@ describe('useYouthTable', () => {
     { contacts: null, expected: ['—', '—'] },
   ])('shows $expected as the primary contact and relationship', ({ contacts, expected }) => {
     const { result } = renderHook(() => useYouthTable({
-      canWrite: false, actions: { editYouth: vi.fn(), addNote: vi.fn() },
+      actions: { editYouth: vi.fn(), addNote: vi.fn() },
     }));
     const columns = result.current.filter(column => ['contact', 'relationship'].includes(column.id ?? ''));
 
@@ -22,7 +22,7 @@ describe('useYouthTable', () => {
   it('emits the profile for editing and the youth ID for adding a note', () => {
     const profile = makeYouthProfile();
     const actions = { editYouth: vi.fn(), addNote: vi.fn() };
-    const { result } = renderHook(() => useYouthTable({ canWrite: true, actions }));
+    const { result } = renderHook(() => useYouthTable({ actions }));
     const actionColumn = result.current.find(column => column.id === 'actions')!;
 
     render(<>{renderTableCell(actionColumn, profile)}</>);

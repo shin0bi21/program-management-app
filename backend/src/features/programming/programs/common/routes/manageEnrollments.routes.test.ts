@@ -64,13 +64,6 @@ describe('Manage enrollments submission', () => {
    */
   const save = (selected: string[], token = adminToken) => app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${cycleId}/enrollments`, cookies: { session: token }, payload: { youthIds: selected } });
 
-  it('requires write permission independently from read access', async () => {
-    const reader = await createTestSession(adminId, ['read:enrollments', 'read:youth_profiles']);
-    expect((await save([], reader)).statusCode).toBe(403);
-    const writer = await createTestSession(adminId, ['write:enrollments']);
-    expect((await save(youthIds.slice(0, 2), writer)).statusCode).toBe(204);
-  });
-
   it('allows assigned staff and rejects unrelated staff', async () => {
     expect((await save(youthIds.slice(0, 2), await createTestSession(staffId))).statusCode).toBe(204);
     expect((await save([], await createTestSession(unassignedId))).statusCode).toBe(404);

@@ -10,9 +10,6 @@ const app = buildApp();
 describe('Lead routes HTTP boundary', () => {
   let staffUserId: string;
   let staffToken: string;
-  let readOnlyToken: string;
-  let youthUserId: string;
-  let youthToken: string;
   const createdLeadIds: string[] = [];
   const createdYouthIds: string[] = [];
 
@@ -31,11 +28,6 @@ describe('Lead routes HTTP boundary', () => {
     const staff = await seedTestUser({ email: `lead-routes-staff-${Date.now()}@test.local`, role: 'staff' });
     staffUserId = staff.userId;
     staffToken = await createTestSession(staff.userId);
-    readOnlyToken = await createTestSession(staff.userId, ['read:outreach']);
-
-    const youth = await seedTestUser({ email: `lead-routes-youth-${Date.now()}@test.local`, role: 'youth' });
-    youthUserId = youth.userId;
-    youthToken = await createTestSession(youth.userId);
   });
 
   afterEach(async () => {
@@ -50,18 +42,7 @@ describe('Lead routes HTTP boundary', () => {
   });
 
   afterAll(async () => {
-    await deleteTestUser(youthUserId);
     await deleteTestUser(staffUserId);
-  });
-
-  it('enforces outreach permissions across lead and note endpoints', async () => {
-    expect((await app.inject({ method: 'GET', url: '/api/leads', cookies: { session: youthToken } })).statusCode).toBe(403);
-    expect((await app.inject({ method: 'PUT', url: '/api/leads/00000000-0000-4000-8000-000000000000', cookies: { session: youthToken }, payload: payload })).statusCode).toBe(403);
-    expect((await app.inject({ method: 'GET', url: '/api/leads/00000000-0000-4000-8000-000000000000/notes', cookies: { session: youthToken } })).statusCode).toBe(403);
-
-    const lead = await seedLead();
-    const note = await app.inject({ method: 'POST', url: `/api/leads/${lead.id}/notes`, cookies: { session: staffToken }, payload: { details: 'Protected note.' } });
-    expect((await app.inject({ method: 'DELETE', url: `/api/leads/${lead.id}/notes/${note.json().id}`, cookies: { session: readOnlyToken } })).statusCode).toBe(403);
   });
 
   it('validates lead payloads, filters, status transitions, and note inputs at the HTTP boundary', async () => {
@@ -99,6 +80,9 @@ describe('Lead routes HTTP boundary', () => {
     const note = await app.inject({ method: 'POST', url: `/api/leads/${lead.id}/notes`, cookies: { session: staffToken }, payload: { details: 'Called family.' } });
     expect(note.statusCode).toBe(201);
     expect((await app.inject({ method: 'PUT', url: `/api/leads/${lead.id}/notes/${note.json().id}`, cookies: { session: staffToken }, payload: { details: 'Updated note.' } })).statusCode).toBe(200);
+    const notes = await app.inject({ method: 'GET', url: `/api/leads/${lead.id}/notes`, cookies: { session: staffToken } });
+    expect(notes.statusCode).toBe(200);
+    expect(notes.json()).toEqual([expect.objectContaining({ id: note.json().id, details: 'Updated note.' })]);
     const deletedNote = await app.inject({ method: 'DELETE', url: `/api/leads/${lead.id}/notes/${note.json().id}`, cookies: { session: staffToken } });
     expect(deletedNote.statusCode).toBe(204);
     expect(deletedNote.body).toBe('');

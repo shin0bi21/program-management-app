@@ -25,16 +25,6 @@ describe('GET /api/youth/:id/audit', () => {
     await deleteTestUser(adminUserId);
   });
 
-  it('rejects staff, who can read youth profiles but not their history', async () => {
-    const { userId } = await seedTestUser({ role: 'staff' });
-    const session = await createTestSession(userId);
-
-    const response = await app.inject({ method: 'GET', url: `/api/youth/${youthId}/audit`, cookies: { session } });
-
-    expect(response.statusCode).toBe(403);
-    await deleteTestUser(userId);
-  });
-
   it('rejects a malformed youth ID', async () => {
     const response = await app.inject({ method: 'GET', url: '/api/youth/invalid/audit', cookies: { session: adminToken } });
 

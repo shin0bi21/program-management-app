@@ -1,4 +1,3 @@
-import { useAuth } from '../../auth/session';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
 import MessageOverlay from '../../common/components/MessageOverlay/MessageOverlay';
 import IntakeInformationDashboard from './components/LeadDashboard/IntakeInformationDashboard/IntakeInformationDashboard';
@@ -16,10 +15,6 @@ const LEAD_QUERY_KEY = ['leads'] as const;
  * @example <Leads />
  */
 export default function Leads() {
-  // Permissions and services.
-  const { permissions } = useAuth();
-  const canWrite = permissions.includes('write:outreach');
-
   // Page data and preferences.
   const programData = useProgramReferences();
   const preferences = useLeadPreferences(programData);
@@ -37,10 +32,7 @@ export default function Leads() {
   const dashboardContainer = (
     <>
       <IntakeInformationDashboard lead={selection.selectedLead} />
-      <LeadNotesDashboard
-        lead={selection.selectedLead}
-        canWrite={canWrite}
-      />
+      <LeadNotesDashboard lead={selection.selectedLead} />
     </>
   );
 
@@ -48,7 +40,6 @@ export default function Leads() {
   const body = (
     <LeadTable
       queryKey={LEAD_QUERY_KEY}
-      canWrite={canWrite}
       filters={preferences.appliedFilters}
       preferences={preferences.table}
       selection={selection}

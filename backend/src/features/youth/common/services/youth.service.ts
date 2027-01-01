@@ -1,5 +1,6 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../common/db/client.ts';
-import { InternalServerError } from '../../../../common/errors.ts';
+import { hasAccess } from '../../../../common/contracts/access.schemas.ts';
+import { ForbiddenError, InternalServerError } from '../../../../common/errors.ts';
 import { transaction, setRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
 import type { SessionUser } from '../../../../common/types/auth.ts';
 import type { Addresses, Contacts } from '../../../../common/types/database.ts';
@@ -172,12 +173,14 @@ export async function getYouthRoleId(trx: TransactionSql) {
  * after the profile has been saved.
  * @param data - Validated profile fields. An omitted DOB keeps the saved value; explicit null records an unknown DOB.
  * Omitted addresses and contacts are removed.
- * @param user - Staff user recorded on the save.
+ * @param user - User recorded on the save; only administrators can supply an email.
  * @param id - Existing youth to replace; omit to create. Unknown or non-youth IDs are 404.
  * @returns The saved profile with its participation, addresses, and contacts.
  * @example setYouth({ firstName: 'Sam', lastName: 'Lee' }, user, youthId) // the saved youth
  */
 export async function setYouth(data: SetYouthInput, user: SessionUser, id?: string): Promise<YouthProfile> {
+  if (data.email && !hasAccess(user.role, 'admin')) throw new ForbiddenError('Only administrators can invite youth');
+
   const youth = await transaction(user.userId, async trx => {
     let previous: YouthProfile | undefined;
     if (id) previous = await lockYouth(trx, id);

@@ -33,7 +33,7 @@ databases:
 1. It replays the current starting files and every migration into a temporary
    database.
 2. It writes that database's structure to `schema/init.sql`, and its required
-   seed rows (roles, permissions, program categories, and the Operations program
+   seed rows (roles, program categories, and the Operations program
    with its category links) to `data/init.sql`.
 3. It builds a second database from just the new files and checks it matches the
    first exactly.

@@ -1,3 +1,4 @@
+import { hasAccess } from '../../../../../backend/src/common/contracts/access.schemas';
 import { useAuth } from '../../../auth/session';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import MessageOverlay from '../../../common/components/MessageOverlay/MessageOverlay';
@@ -12,11 +13,8 @@ const ACCOUNTS_QUERY_KEY = ['accounts'] as const;
  * @example <Users /> // account records and invitation workflows
  */
 export default function Users() {
-  // Permissions and services.
-  const { role, permissions } = useAuth();
-  const isAdmin = role === 'admin';
-  const canWrite = permissions.includes('write:accounts');
-  const canInviteYouth = permissions.includes('write:youth_profiles');
+  const { role } = useAuth();
+  const isAdmin = hasAccess(role, 'admin');
 
   // Page data and preferences.
   const preferences = useUserPreferences(isAdmin);
@@ -32,9 +30,7 @@ export default function Users() {
     <UserTable
       queryKey={ACCOUNTS_QUERY_KEY}
       filters={preferences.appliedFilters}
-      canWrite={canWrite}
       isAdmin={isAdmin}
-      canInviteYouth={canInviteYouth}
       preferences={preferences.table}
       selection={selection}
       ready={preferences.ready}

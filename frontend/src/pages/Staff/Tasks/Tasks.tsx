@@ -4,7 +4,6 @@ import TaskCalendar from './components/TaskCalendar/TaskCalendar';
 import TaskOverviewDashboard from './components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard';
 import TaskTable from './components/TaskTable/TaskTable';
 
-import { useAuth } from '../../../auth/session';
 import useTaskReferenceData from './hooks/data/useTaskReferenceData';
 import useTaskPreferences from './hooks/preferences/useTaskPreferences';
 import useTaskSelection from './hooks/selection/useTaskSelection';
@@ -18,9 +17,6 @@ const TASK_QUERY_KEY = ['tasks'] as const;
  * @example <Tasks /> // staff task route
  */
 export default function Tasks() {
-  const { permissions } = useAuth();
-  const canWrite = permissions.includes('write:tasks');
-
   const today = getDate();
 
   // Reference data and preferences.
@@ -60,7 +56,6 @@ export default function Tasks() {
   const table = (
     <TaskTable
       queryKey={TASK_QUERY_KEY}
-      canWrite={canWrite}
       filters={preferences.appliedFilters}
       today={today}
       preferences={preferences.table}
@@ -76,7 +71,6 @@ export default function Tasks() {
       staff={staffRows}
       filters={preferences.appliedFilters}
       dateRange={preferences.dateRange}
-      canWrite={canWrite}
       selection={selection}
     />
   );

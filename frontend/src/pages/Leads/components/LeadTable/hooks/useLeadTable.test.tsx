@@ -11,7 +11,7 @@ const lead = makeLead();
 describe('useLeadTable', () => {
   it('shows the primary contact phone number and relationship', () => {
     const actions = { edit: vi.fn(), delete: vi.fn(), signUp: vi.fn(), setStatus: vi.fn() };
-    const { result } = renderHook(() => useLeadTable({ canWrite: false, actions }));
+    const { result } = renderHook(() => useLeadTable({ actions }));
     const columns = result.current.filter(column => ['contact', 'relationship'].includes(column.id ?? ''));
 
     expect(columns.map(column => renderTableCell(column, lead))).toEqual(['416-555-0142', 'Guardian']);
@@ -22,7 +22,7 @@ describe('useLeadTable', () => {
     { dateOfBirth: null, expected: '—' },
   ])('shows $expected for the birth date $dateOfBirth', ({ dateOfBirth, expected }) => {
     const actions = { edit: vi.fn(), delete: vi.fn(), signUp: vi.fn(), setStatus: vi.fn() };
-    const { result } = renderHook(() => useLeadTable({ canWrite: false, actions }));
+    const { result } = renderHook(() => useLeadTable({ actions }));
     const birthDateColumn = result.current.find(column => column.id === 'dateOfBirth')!;
 
     expect(renderTableCell(birthDateColumn, { ...lead, dateOfBirth })).toBe(expected);
@@ -33,7 +33,7 @@ describe('useLeadTable', () => {
     { ...lead, convertedYouthId: 'youth-1' },
   ])('offers only intake editing for converted lead $id with status $status', converted => {
     const actions = { edit: vi.fn(), delete: vi.fn(), signUp: vi.fn(), setStatus: vi.fn() };
-    const { result } = renderHook(() => useLeadTable({ canWrite: true, actions }));
+    const { result } = renderHook(() => useLeadTable({ actions }));
     const actionsColumn = result.current.find(column => column.id === 'actions')!;
 
     render(<>{renderTableCell(actionsColumn, converted)}</>);
@@ -51,7 +51,7 @@ describe('useLeadTable', () => {
     'offers a %s lead every status it can move to',
     (status, labels) => {
       const actions = { edit: vi.fn(), delete: vi.fn(), signUp: vi.fn(), setStatus: vi.fn() };
-      const { result } = renderHook(() => useLeadTable({ canWrite: true, actions }));
+      const { result } = renderHook(() => useLeadTable({ actions }));
       const actionsColumn = result.current.find(column => column.id === 'actions')!;
 
       render(<>{renderTableCell(actionsColumn, { ...lead, status })}</>);

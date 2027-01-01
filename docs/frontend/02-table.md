@@ -35,7 +35,7 @@ sorting controls, column sizing, and its loading messages.
 
 Take the same props as every other table, as in
 [TaskTable.tsx](../../frontend/src/pages/Staff/Tasks/components/TaskTable/TaskTable.tsx):
-`queryKey`, `canWrite`, `filters`, `preferences`, `selection`, and `ready`.
+`queryKey`, `filters`, `preferences`, `selection`, and `ready`.
 
 Keep the same order inside: rows, updates after a save, add and edit, other changes,
 delete, then columns. Pass "+ Add" to `Table` as `actions`.
@@ -66,8 +66,8 @@ Every part that shows or edits dates follows these rules:
    the selected row.
 3. **Show values.** Each column formats its value. Labels come from the row, such
    as `categoryLabel`.
-4. **Read-only.** Without `canWrite` there's no "+ Add" and no actions column. A row
-   whose `writable` is false has no menu.
+4. **Read-only.** A row whose `writable` is false has no menu. When only administrators
+   can edit the table, as in Programs, `canWrite` also removes "+ Add" and the actions column.
 5. **Add and edit.** Both open the modal, which hands back the saved record.
 6. **Other changes.** A change such as a new status saves without a modal. If it
    fails, the row stays as it was and `MessageOverlay` says so.
@@ -100,7 +100,7 @@ each loads fresh data when it opens.
 |---|---|---|
 | Load | Table | It waits for `ready`, then sends the filters and order |
 | Select | Table | The selected row is marked, and a click selects its record |
-| Read-only | Table | No "+ Add" and no actions |
+| Read-only | Table | No actions on a row that isn't `writable` |
 | Add | Table | The table and dashboards reload |
 | Edit | Table | The modal gets the record; the row, selection, and dashboards update without a reload |
 | Other changes | Table | The request, what updates, and when the table reloads; a failure shows its message and changes nothing |

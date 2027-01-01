@@ -12,7 +12,7 @@ import Login from './Login';
 vi.mock('../../../auth/api/auth.api', () => ({ getSession: vi.fn(), login: vi.fn(), logout: vi.fn() }));
 
 const user = { id: 'user-1', firstName: 'Test', lastName: 'User', email: 'test@example.com' };
-const session = { user, role: 'staff', permissions: [] };
+const session = { user, role: 'staff' as const };
 
 describe('Login', () => {
   beforeEach(async () => {

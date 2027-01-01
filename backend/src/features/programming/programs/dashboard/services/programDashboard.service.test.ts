@@ -23,10 +23,7 @@ describe('getProgramOverview', () => {
 
   beforeAll(async () => {
     const account = await seedTestUser({ role: 'admin' });
-    user = {
-      userId: account.userId, email: account.email, role: account.role,
-      permissions: ['read:programs', 'read:attendance'],
-    };
+    user = { userId: account.userId, role: account.role };
     const youth = await seedTestUser({ role: 'youth' });
     youthId = youth.userId;
     await sql`INSERT INTO youth_profiles (user_id) VALUES (${youthId})`;
@@ -105,15 +102,6 @@ describe('getProgramOverview', () => {
     const { currentCycle } = await getProgramOverview(user, programId);
 
     expect(currentCycle).toMatchObject({ enrolledCount: 0, averageAttendance: null });
-  });
-
-  it('leaves the average out for users who cannot read attendance', async () => {
-    const cycleId = await seedCycle(dates.start, dates.end);
-    await seedAttendance(dates.yesterday, 'present');
-
-    const { currentCycle } = await getProgramOverview({ ...user, permissions: ['read:programs'] }, programId);
-
-    expect(currentCycle).toMatchObject({ cycleId, averageAttendance: null });
   });
 
   /** Assigns a new cycle to the program and returns its ID. */

@@ -1,6 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { UserRole } from '../../../../../backend/src/common/contracts/access.schemas';
 import { login, resend2FA, verify2FA } from '../../../auth/api/auth.api';
 import { authSession, useAuth } from '../../../auth/session';
 import queryClient from '../../../query/queryClient';
@@ -30,15 +31,15 @@ describe('SessionExpiredModal', () => {
     vi.clearAllMocks();
     localStorage.clear();
     queryClient.clear();
-    authSession.completeSignIn(sessionWith(['read:accounts']));
+    authSession.completeSignIn(sessionWith('staff'));
   });
 
   afterEach(() => {
     queryClient.clear();
   });
 
-  it('stays hidden until prompting, re-authenticates in place, updates permissions, and resolves waiters', async () => {
-    vi.mocked(login).mockResolvedValue(sessionWith(['read:accounts', 'write:accounts']));
+  it('stays hidden until prompting, re-authenticates in place, updates the role, and resolves waiters', async () => {
+    vi.mocked(login).mockResolvedValue(sessionWith('admin'));
 
     renderModal();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -68,7 +69,7 @@ describe('SessionExpiredModal', () => {
     expect(login).toHaveBeenCalledWith(user.email, 'correct-password', 'device-fingerprint');
     expect(authSession.getSnapshot().prompting).toBe(false);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByText('Permissions: read:accounts, write:accounts')).toBeInTheDocument();
+    expect(screen.getByText('Role: admin')).toBeInTheDocument();
   });
 
   it('transitions from the password step to the shared 2FA verification step with resend', async () => {
@@ -78,7 +79,7 @@ describe('SessionExpiredModal', () => {
       userId: user.id,
     });
     vi.mocked(resend2FA).mockResolvedValue({ message: 'Code sent' });
-    vi.mocked(verify2FA).mockResolvedValue(sessionWith(['read:accounts']));
+    vi.mocked(verify2FA).mockResolvedValue(sessionWith('staff'));
 
     renderModal();
     let pending!: Promise<void>;
@@ -108,17 +109,17 @@ describe('SessionExpiredModal', () => {
 function renderModal() {
   return render(
     <QueryClientProvider client={queryClient}>
-      <PermissionsProbe />
+      <RoleProbe />
       <SessionExpiredModal />
     </QueryClientProvider>,
   );
 }
 
-function PermissionsProbe() {
-  const { permissions } = useAuth();
-  return <p>Permissions: {permissions.join(', ')}</p>;
+function RoleProbe() {
+  const { role } = useAuth();
+  return <p>Role: {role}</p>;
 }
 
-function sessionWith(permissions: string[]) {
-  return { user, role: 'staff', permissions };
+function sessionWith(role: UserRole) {
+  return { user, role };
 }

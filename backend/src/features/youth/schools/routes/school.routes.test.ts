@@ -5,8 +5,6 @@ import { createTestSession, deleteTestSchool, sql } from '../../../../common/tes
 
 const app = buildApp();
 
-const baseSchool = { name: 'Test Secondary School' };
-
 describe('Schools API', () => {
   let adminUserId: string;
   let adminToken: string;
@@ -21,10 +19,6 @@ describe('Schools API', () => {
     await deleteTestUser(adminUserId);
   });
 
-  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  // POST /api/schools — create
-  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
   describe('POST /api/schools — create', () => {
     const createdIds: string[] = [];
 
@@ -34,28 +28,12 @@ describe('Schools API', () => {
       }
     });
 
-    it('should reject youth user (403)', async () => {
-      const youth = await seedTestUser({ email: `schools-youth-create-${Date.now()}@test.local`, role: 'youth' });
-      const youthToken = await createTestSession(youth.userId);
-
-      const res = await app.inject({ method: 'POST', url: '/api/schools', cookies: { session: youthToken }, payload: baseSchool });
-      expect(res.statusCode).toBe(403);
-
-      await deleteTestUser(youth.userId);
-    });
-
-    it('should reject missing name (400)', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/schools', cookies: { session: adminToken }, payload: {} });
-      expect(res.statusCode).toBe(400);
-    });
-
-    it('should reject empty name (400)', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/schools', cookies: { session: adminToken }, payload: { name: '' } });
-      expect(res.statusCode).toBe(400);
-    });
-
-    it('should reject name exceeding 200 characters (400)', async () => {
-      const res = await app.inject({ method: 'POST', url: '/api/schools', cookies: { session: adminToken }, payload: { name: 'A'.repeat(201) } });
+    it.each([
+      ['a missing name', {}],
+      ['an empty name', { name: '' }],
+      ['a name over 200 characters', { name: 'A'.repeat(201) }],
+    ])('rejects %s', async (_problem, payload) => {
+      const res = await app.inject({ method: 'POST', url: '/api/schools', cookies: { session: adminToken }, payload });
       expect(res.statusCode).toBe(400);
     });
 
@@ -68,10 +46,6 @@ describe('Schools API', () => {
     });
   });
 
-  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  // PUT /api/schools/:id — update
-  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
   describe('PUT /api/schools/:id — update', () => {
     let schoolId: string;
 
@@ -82,16 +56,6 @@ describe('Schools API', () => {
 
     afterEach(async () => {
       await deleteTestSchool(schoolId);
-    });
-
-    it('should reject youth user (403)', async () => {
-      const youth = await seedTestUser({ email: `schools-youth-update-${Date.now()}@test.local`, role: 'youth' });
-      const youthToken = await createTestSession(youth.userId);
-
-      const res = await app.inject({ method: 'PUT', url: `/api/schools/${schoolId}`, cookies: { session: youthToken }, payload: baseSchool });
-      expect(res.statusCode).toBe(403);
-
-      await deleteTestUser(youth.userId);
     });
 
     it('should reject invalid school ID parameter (400)', async () => {
@@ -112,21 +76,7 @@ describe('Schools API', () => {
     });
   });
 
-  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  // DELETE /api/schools/:id
-  // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
   describe('DELETE /api/schools/:id', () => {
-    it('should reject youth user (403)', async () => {
-      const youth = await seedTestUser({ email: `schools-youth-del-${Date.now()}@test.local`, role: 'youth' });
-      const youthToken = await createTestSession(youth.userId);
-
-      const res = await app.inject({ method: 'DELETE', url: '/api/schools/00000000-0000-0000-0000-000000000000', cookies: { session: youthToken } });
-      expect(res.statusCode).toBe(403);
-
-      await deleteTestUser(youth.userId);
-    });
-
     it('should return 404 for nonexistent id', async () => {
       const res = await app.inject({ method: 'DELETE', url: '/api/schools/00000000-0000-0000-0000-000000000000', cookies: { session: adminToken } });
       expect(res.statusCode).toBe(404);

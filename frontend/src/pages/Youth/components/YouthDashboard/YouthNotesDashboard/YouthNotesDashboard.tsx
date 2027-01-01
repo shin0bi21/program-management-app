@@ -9,15 +9,14 @@ import useYouthProfileNotesData from './hooks/useYouthProfileNotesData';
 
 interface YouthNotesDashboardProps {
   youth: YouthProfile | null;
-  canWrite: boolean;
 }
 
 /**
  * Counts the selected youth's profile notes by category, adds one, and opens one category or the full list.
- * @param props - Selected youth, or null when no row is selected, and note write permission.
- * @example <YouthNotesDashboard youth={selection.selectedProfile} canWrite />
+ * @param props - Selected youth, or null when no row is selected.
+ * @example <YouthNotesDashboard youth={selection.selectedProfile} />
  */
-export default function YouthNotesDashboard({ youth, canWrite }: YouthNotesDashboardProps) {
+export default function YouthNotesDashboard({ youth }: YouthNotesDashboardProps) {
   const youthId = youth?.id ?? null;
   const openModal = useOpenModal(youth?.id);
   const { notes, categories, loading, error, retry } = useYouthProfileNotesData(youthId);
@@ -25,7 +24,7 @@ export default function YouthNotesDashboard({ youth, canWrite }: YouthNotesDashb
 
   /** Opens the youth's notes, limited to one category when its label was chosen. */
   const openNotes = (category?: NoteCategory) => {
-    if (youth) openModal(YouthNotesModal, { youthId: youth.id, category, canWrite });
+    if (youth) openModal(YouthNotesModal, { youthId: youth.id, category });
   };
 
   let emptyMessage: string | undefined;
@@ -44,7 +43,7 @@ export default function YouthNotesDashboard({ youth, canWrite }: YouthNotesDashb
     })}
     actions={[
       { label: 'View', ariaLabel: 'View profile notes', disabled: !notes?.length, onClick: () => openNotes() },
-      canWrite && { label: '+ Add', ariaLabel: 'Add profile note', disabled: !youth, onClick: () => openEditor('new') },
+      { label: '+ Add', ariaLabel: 'Add profile note', disabled: !youth, onClick: () => openEditor('new') },
     ]}
   />;
 }
@@ -54,7 +53,6 @@ type NoteCategory = YouthProfileNoteReferenceData['categories'][number];
 interface YouthNotesModalProps {
   youthId: YouthProfile['id'];
   category?: NoteCategory;
-  canWrite: boolean;
 }
 
 /** Opens the youth's profile notes, or only those in the chosen category. */
@@ -63,7 +61,7 @@ function YouthNotesModal(data: YouthNotesModalProps) {
 }
 
 /** Lists the youth's current notes, so it updates after a save or delete. */
-function YouthNoteList({ data: { youthId, category, canWrite } }: ModalContentProps<YouthNotesModalProps, never>) {
+function YouthNoteList({ data: { youthId, category } }: ModalContentProps<YouthNotesModalProps, never>) {
   const { notes = [] } = useYouthProfileNotesData(youthId);
   const { openEditor, requestDelete } = useProfileNotes(youthId);
 
@@ -72,7 +70,7 @@ function YouthNoteList({ data: { youthId, category, canWrite } }: ModalContentPr
     noteLabel="profile note"
     emptyMessage={`No ${category ? category.name.toLowerCase() : 'profile'} notes recorded.`}
     showAuthor={false}
-    onEdit={canWrite ? note => openEditor(note) : undefined}
-    onDelete={canWrite ? requestDelete : undefined}
+    onEdit={note => openEditor(note)}
+    onDelete={requestDelete}
   />;
 }

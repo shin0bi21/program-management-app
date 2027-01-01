@@ -12,7 +12,6 @@ describe('Program cycle enrollment eligibility', () => {
   const programIds: string[] = [];
   const programCycles: ProgramCycleKey[] = [];
   const youth: Record<string, string> = {};
-  let adminId: string;
   let adminToken: string;
   let staffId: string;
   let staffToken: string;
@@ -73,7 +72,6 @@ describe('Program cycle enrollment eligibility', () => {
 
   beforeAll(async () => {
     const admin = await makeUser('admin');
-    adminId = admin.userId;
     adminToken = await createTestSession(admin.userId);
     const staff = await makeUser('staff');
     staffId = staff.userId;
@@ -133,13 +131,6 @@ describe('Program cycle enrollment eligibility', () => {
     await sql`DELETE FROM user_program_assignments WHERE user_id = ${staffId}`;
     for (const id of programIds) await sql`DELETE FROM programs WHERE id = ${id}`;
     for (const id of userIds) await deleteTestUser(id);
-  });
-
-  it('requires only enrollment read access', async () => {
-    const reader = await createTestSession(adminId, ['read:enrollments']);
-    expect((await loadEnrollments(ageLimitedCycle, reader)).statusCode).toBe(200);
-    const other = await createTestSession(adminId, ['read:programs', 'read:youth_profiles', 'write:enrollments']);
-    expect((await loadEnrollments(ageLimitedCycle, other)).statusCode).toBe(403);
   });
 
   it('allows administrators and assigned staff while denying unassigned staff', async () => {

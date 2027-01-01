@@ -29,7 +29,7 @@ const cycles = [
 ];
 
 type CalendarProps = TimelineCalendarProps<StaffReference, Hours>;
-type RenderCalendarOptions = Partial<Pick<ComponentProps<typeof HoursCalendar>, 'staff' | 'dateRange' | 'canWrite'>> & {
+type RenderCalendarOptions = Partial<Pick<ComponentProps<typeof HoursCalendar>, 'staff' | 'dateRange'>> & {
   data?: Hours[];
   staffIds?: string[];
   search?: string;
@@ -91,18 +91,6 @@ describe('HoursCalendar', () => {
       end: expect.any(String),
     }, { signal: expect.any(AbortSignal) });
     await waitFor(() => expect(shownHours()).toEqual([item]));
-  });
-
-  it('disables dragging, logging, editing, and deleting in read-only mode', () => {
-    renderCalendar({ canWrite: false });
-    const props = calendarState.props!;
-    const item = props.getItem(buildItem(), staffMember);
-
-    expect(props.onCellActivate).toBeUndefined();
-    expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
-    expect(item.draggable).toBe(false);
-    expect(item.onEdit).toBeUndefined();
-    expect(item.onDelete).toBeUndefined();
   });
 
   it('shows only the filtered staff and selects the clicked staff row', () => {
@@ -221,7 +209,7 @@ describe('HoursCalendar', () => {
 
 /**
  * Mounts the Hours calendar beside a cached summary to watch for reloads.
- * @example renderCalendar({ canWrite: false }) // read-only calendar
+ * @example renderCalendar({ search: 'meeting' }) // searched calendar
  */
 function renderCalendar({
   data = [],
@@ -230,7 +218,6 @@ function renderCalendar({
   search = '',
   filters = {},
   dateRange = { start: '2026-08-01', end: '2026-08-31' },
-  canWrite = true,
 }: RenderCalendarOptions = {}) {
   const onStaffSelect = vi.fn<HoursCalendarSelection['selectStaff']>();
   vi.mocked(getHoursCalendarData).mockResolvedValue(data);
@@ -241,7 +228,6 @@ function renderCalendar({
       cycles={cycles}
       filters={{ staffIds, categories: [], programIds: [], cycleIds: ['cycle-1'], search, ...filters }}
       dateRange={dateRange}
-      canWrite={canWrite}
       selection={{ selectedStaff: staffMember, selectStaff: onStaffSelect }}
     />,
   );

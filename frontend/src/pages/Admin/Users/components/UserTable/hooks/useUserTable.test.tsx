@@ -15,7 +15,7 @@ describe('useUserTable', () => {
     ['active staff for a non-admin viewer', { ...account, role: 'staff' as const }, false, ['Deactivate']],
   ])('maps actions for an %s', (_scenario, value, isAdmin, labels) => {
     const actions = { edit: vi.fn(), revoke: vi.fn(), setStatus: vi.fn() };
-    const { result } = renderHook(() => useUserTable({ canWrite: true, isAdmin, actions }));
+    const { result } = renderHook(() => useUserTable({ isAdmin, actions }));
     const actionsColumn = result.current.find(column => column.id === 'actions')!;
 
     render(<>{renderTableCell(actionsColumn, value)}</>);

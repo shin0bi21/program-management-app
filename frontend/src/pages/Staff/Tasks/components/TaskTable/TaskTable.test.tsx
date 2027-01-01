@@ -32,7 +32,6 @@ const tableProps = {
   filters,
   today: '2026-08-11',
   preferences: makeTablePreferences('dueDate', true),
-  canWrite: true,
   selection: { selectedTaskId: task.id, selectTask: vi.fn(), onTaskSynced: vi.fn(), removeSelectedTask: vi.fn() },
 };
 
@@ -74,14 +73,6 @@ describe('TaskTable', () => {
 
     expect(await screen.findByRole('row', { name: /Send reminder/ })).toHaveClass('danger');
     expect(screen.getByRole('row', { name: /Prepare workshop/ })).not.toHaveClass('danger');
-  });
-
-  it('offers no way to add or change tasks to read-only users', async () => {
-    renderWithQueryClient(<TaskTable {...tableProps} canWrite={false} />);
-
-    await screen.findByText('Prepare workshop');
-    expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Actions for Prepare workshop' })).not.toBeInTheDocument();
   });
 
   it('reloads the table and overview after a task is added', async () => {
@@ -161,7 +152,7 @@ describe('TaskTable', () => {
   });
 });
 
-/** Shows the loaded task to a writer, with an overview in the cache to watch for reloads. */
+/** Shows the loaded task, with an overview in the cache to watch for reloads. */
 async function renderLoadedTable(appliedFilters = filters) {
   const { queryClient } = renderWithQueryClient(<TaskTable {...tableProps} filters={appliedFilters} />);
   queryClient.setQueryData(['tasks', 'overview'], []);

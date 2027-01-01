@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { sql, type QuerySql } from '../../../common/db/client.ts';
 import { ForbiddenError, UnauthorizedError } from '../../../common/errors.ts';
-import type { Permission, UserRole } from '../../../common/types/auth.ts';
+import type { UserRole } from '../../../common/contracts/access.schemas.ts';
 import type { AuthUser } from '../contracts/auth.schemas.ts';
 
 /** Lifetime of a newly issued or renewed session and its cookie. */
@@ -11,7 +11,6 @@ const SESSION_RENEWAL_INTERVAL_MS = 15 * 60 * 1000;
 interface StoredSession {
   user: AuthUser;
   role: UserRole;
-  permissions: Permission[];
   /** Null when the user no longer has account credentials. */
   status: string | null;
   expiresAt: string;
@@ -35,7 +34,7 @@ export async function createSession(db: QuerySql, userId: string): Promise<strin
 }
 
 /**
- * Reads an unexpired session with its user's current role, permissions, and account status.
+ * Reads an unexpired session with its user's current role and account status.
  * @param token - Raw cookie value.
  * @example await getSession(token) // undefined after logout or expiry
  */
@@ -48,12 +47,6 @@ export async function getSession(token: string): Promise<StoredSession | undefin
       COALESCE(credentials.email, '') AS email,
 
       role.name AS role,
-      COALESCE((
-        SELECT json_agg(permission.name)
-        FROM user_role_has_permissions role_permission
-        JOIN user_permissions permission ON permission.id = role_permission.permission_id
-        WHERE role_permission.role_id = role.id
-      ), '[]') AS permissions,
 
       credentials.status,
       session.expires_at

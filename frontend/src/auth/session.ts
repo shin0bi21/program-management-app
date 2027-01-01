@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { UserRole } from '../../../backend/src/common/contracts/access.schemas';
 import type { AuthSession, AuthUser } from '../../../backend/src/features/auth/contracts/auth.schemas';
 import { ApiError } from '../http/errors';
 import { onUnauthorized } from '../http/unauthorized';
@@ -8,13 +9,12 @@ import { getSession, logout as requestLogout } from './api/auth.api';
 /** Written on sign-in and logout so other tabs re-check the shared cookie; the value itself is unused. */
 const AUTH_CHANGED_KEY = 'auth-changed';
 
-const SIGNED_OUT: AuthSessionSnapshot = { user: null, role: null, permissions: [], prompting: false, loading: false };
+const SIGNED_OUT: AuthSessionSnapshot = { user: null, role: null, prompting: false, loading: false };
 
 interface AuthSessionSnapshot {
   /** The signed-in account, or null when signed out. */
   user: AuthUser | null;
-  role: string | null;
-  permissions: string[];
+  role: UserRole | null;
   /** Whether the session expired and the user must sign in again to continue. */
   prompting: boolean;
   /** Whether the first check for an existing session is still running. */
@@ -109,7 +109,7 @@ onUnauthorized(signal => authSession.requestSignIn(signal));
 
 /**
  * Subscribes a React component to the shared authentication session.
- * @example const { user, isAuthenticated, permissions, logout } = useAuth();
+ * @example const { user, isAuthenticated, role, logout } = useAuth();
  */
 export function useAuth() {
   const snapshot = useSyncExternalStore(authSession.subscribe, authSession.getSnapshot);
@@ -146,13 +146,13 @@ function endSession() {
 /**
  * Shows a session and releases waiting requests. When another account signed in from another tab,
  * the previous one ends first, so its cached data and waiting requests never carry over.
- * @param session - Authenticated account, role, and permissions returned by the server.
+ * @param session - Authenticated account and role returned by the server.
  * @example startSession(session)
  */
-function startSession({ user, role, permissions }: AuthSession) {
+function startSession({ user, role }: AuthSession) {
   if (snapshot.user && snapshot.user.id !== user.id) endSession();
   pendingPromise = null;
-  publish({ user, role, permissions, prompting: false, loading: false });
+  publish({ user, role, prompting: false, loading: false });
   waiters.forEach(waiter => waiter.resolve());
 }
 

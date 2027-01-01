@@ -4,7 +4,7 @@ The backend is a Fastify and TypeScript API. Zod checks each request, and
 postgres.js connects to PostgreSQL.
 
 ```text
-Request → sign-in, permission, and rate limit → schema → route guard → handler → service → PostgreSQL
+Request → sign-in, access, and rate limit → schema → route guard → handler → service → PostgreSQL
 ```
 
 ## Implement a Feature
@@ -14,7 +14,7 @@ when you reach that layer, and skip any your change doesn't touch.
 
 1. [Change the database](01-database.md)
 2. [Define the contract](02-contracts.md)
-3. [Add permissions and policies](03-permissions-and-policies.md)
+3. [Add access and policies](03-access-and-policies.md)
 4. [Write the service](04-services.md)
 5. [Expose the route](05-routes.md)
 6. [Handle failures](06-errors.md)

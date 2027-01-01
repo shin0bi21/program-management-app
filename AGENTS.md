@@ -30,7 +30,7 @@
 - Never check out, reset, commit to, push to, or otherwise modify `main` directly; always verify the active branch before destructive Git commands or branch deletion flags such as `gh pr close --delete-branch`.
 - Do not change pinned runtime, database, framework, or TypeScript versions unless the user explicitly requests it.
 - Never edit a committed migration or one applied to a shared environment. Retire applied files only through the explicitly authorized, verified [reset migrations workflow](docs/local-development/workflows/reset-migrations.md). An uncommitted migration used only in confirmed-disposable local databases may be folded before shipping, but reset every affected database so checksums and generated types match.
-- Preserve the hook ordering, permission checks, and route guards defined in `docs/backend/05-routes.md`.
+- Preserve the hook ordering, access checks, and route guards defined in `docs/backend/05-routes.md`.
 - Use parameterized database queries and join existing transactions rather than opening nested transactions.
 - Use `requireEnv()` for required backend environment variables.
 - Escape user-controlled values interpolated into email HTML.

@@ -7,13 +7,13 @@ import type { ProgramOverview } from '../contracts/programDashboard.schemas.ts';
 /**
  * Loads a program's current cycle with its enrollment count and average attendance.
  * When active cycles overlap, the one that started last is current.
- * @param user - User whose program access and attendance permission limit the result.
+ * @param user - User whose program access limits the result.
  * @param programId - Program to summarize.
  * @example getProgramOverview(user, programId) // { currentCycle: { cycle: 'Fall', enrolledCount: 12, averageAttendance: 75, ... } }
  */
 export async function getProgramOverview(user: SessionUser, programId: string): Promise<ProgramOverview> {
-  // 1. Average the marks from finished sessions, only for users who can read attendance.
-  const averageAttendance = user.permissions.includes('read:attendance') ? sql`
+  // 1. Average the marks from finished sessions.
+  const averageAttendance = sql`
     (
       SELECT ROUND(
         100.0 * COUNT(*) FILTER (WHERE attendance.status IN ('present', 'late')) / NULLIF(COUNT(*), 0),
@@ -26,7 +26,7 @@ export async function getProgramOverview(user: SessionUser, programId: string): 
         AND session.date < CURRENT_DATE
         AND session.cancelled_at IS NULL
     )
-  ` : sql`NULL::float8`;
+  `;
 
   // 2. Read the current cycle.
   const [currentCycle] = await sql<NonNullable<ProgramOverview['currentCycle']>[]>`
