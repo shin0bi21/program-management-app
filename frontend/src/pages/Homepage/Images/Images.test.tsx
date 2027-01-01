@@ -10,6 +10,7 @@ import {
   deleteHomepageImage,
   getManagedHomepage,
   reorderHomepageImages,
+  setHomepageImage,
 } from './api/manageHomepage.api';
 import type { HomepageImage } from '../../../../../backend/src/features/homepage/common/contracts/homepage.schemas';
 import type HomepageImageList from './components/HomepageImageList/HomepageImageList';
@@ -45,26 +46,14 @@ const image: HomepageImage = {
 };
 const otherImage: HomepageImage = { ...image, id: 'image-2', caption: 'Workshop.', displayOrder: 1 };
 
-const auth = vi.hoisted(() => ({ permissions: ['read:homepage', 'write:homepage'] as string[] }));
-vi.mock('../../../auth/session', () => ({ useAuth: () => auth }));
-
 describe('Images', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     children.list = null;
-    auth.permissions = ['read:homepage', 'write:homepage'];
     vi.mocked(getManagedHomepage).mockResolvedValue({ images: [image, otherImage] });
   });
 
   // Entry and readiness.
-  it('keeps homepage content readable and removes write entry points for read-only users', async () => {
-    auth.permissions = ['read:homepage'];
-    await renderPage();
-
-    expect(children.list?.canWrite).toBe(false);
-    expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
-  });
-
   it('does not expose write controls while an image reorder is saving', async () => {
     vi.mocked(reorderHomepageImages).mockReturnValue(new Promise(() => {}));
     await renderPage();
@@ -89,6 +78,19 @@ describe('Images', () => {
     fireEvent.submit(caption.closest('form')!);
 
     await waitFor(() => expect(children.list?.images).toEqual([image, otherImage, savedImage]));
+  });
+
+  it('shows the saved caption after an image is edited', async () => {
+    const savedImage = { ...image, caption: 'Updated trip.' };
+    vi.mocked(setHomepageImage).mockResolvedValue(savedImage);
+    await renderPage();
+
+    act(() => children.list!.onEdit(image));
+    const caption = screen.getByLabelText('Caption');
+    fireEvent.change(caption, { target: { value: 'Updated trip.' } });
+    fireEvent.submit(caption.closest('form')!);
+
+    await waitFor(() => expect(children.list?.images).toEqual([savedImage, otherImage]));
   });
 
   it('deletes the confirmed image and shows the remaining images', async () => {

@@ -36,12 +36,7 @@ describe('homepageService', () => {
 
     const staff = await seedTestUser({ role: 'staff' });
     staffId = staff.userId;
-    staffUser = {
-      userId: staff.userId,
-      role: 'staff',
-      email: staff.email,
-      permissions: ['read:homepage', 'write:homepage'],
-    };
+    staffUser = { userId: staff.userId, role: 'staff' };
 
     const [program] = await sql<{ id: string }[]>`
       SELECT id FROM programs WHERE title = 'Soft Skills'

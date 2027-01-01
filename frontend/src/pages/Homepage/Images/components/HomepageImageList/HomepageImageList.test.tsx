@@ -35,7 +35,6 @@ const defaultProps = {
   onEdit: vi.fn(),
   onDelete: vi.fn(),
   onReorder: vi.fn(),
-  canWrite: true,
   mutationsPending: false,
 };
 
@@ -52,14 +51,6 @@ describe('HomepageImageList', () => {
 
     rerender(<HomepageImageList {...defaultProps} error="Could not save image order" />);
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
-  });
-
-  it('hides write controls for read-only users while keeping image content visible', () => {
-    render(<HomepageImageList {...defaultProps} canWrite={false} />);
-
-    expect(screen.getByText('First image.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'More actions for First image.' })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('listitem').every((row) => row.getAttribute('draggable') === 'false')).toBe(true);
   });
 
   it('disables mutations and dragging while a reorder is pending', () => {

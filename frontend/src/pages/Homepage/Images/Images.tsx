@@ -1,4 +1,3 @@
-import { useAuth } from '../../../auth/session';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import MessageOverlay from '../../../common/components/MessageOverlay/MessageOverlay';
 import Button from '../../../common/components/Button/Button';
@@ -11,26 +10,21 @@ import type { HomepageImage } from '../../../../../backend/src/features/homepage
 import { useManagedHomepage } from './hooks/useManagedHomepage';
 
 /**
- * Displays homepage image management and connects permission-gated editing to saved records.
+ * Displays homepage image management and connects editing to saved records.
  * @example <Images /> // managed image list and image/delete dialogs
  */
 export default function Images() {
-  const { permissions } = useAuth();
-  const canWrite = permissions.includes('write:homepage');
-
   const homepage = useManagedHomepage();
 
-  const openModal = useOpenModal(canWrite ? 'editable' : undefined);
+  const openModal = useOpenModal();
 
   /** Opens the image editor for a new upload or an existing caption. */
   const openEditor = (image?: HomepageImage) => {
-    if (canWrite) openModal(HomepageImageModal, { image, onSave: homepage.saveImage });
+    openModal(HomepageImageModal, { image, onSave: homepage.saveImage });
   };
 
   /** Confirms deletion of the selected homepage image. */
   const requestDelete = (image: HomepageImage) => {
-    if (!canWrite) return;
-
     openModal(ConfirmModal, {
       title: 'Delete Homepage Image',
       message: `Delete “${image.caption}”? This cannot be undone.`,
@@ -54,13 +48,12 @@ export default function Images() {
       onEdit={openEditor}
       onDelete={requestDelete}
       onReorder={homepage.reorderImages}
-      canWrite={canWrite}
       mutationsPending={homepage.reordering}
     />
   );
 
   // Actions and dialogs.
-  const addImageAction = canWrite && (
+  const addImageAction = (
     <Button disabled={homepage.reordering} onClick={() => openEditor()}>+ Add</Button>
   );
 
