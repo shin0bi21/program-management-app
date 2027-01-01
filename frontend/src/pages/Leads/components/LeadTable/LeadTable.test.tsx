@@ -40,7 +40,6 @@ const tableProps = {
   queryKey: ['leads'],
   filters,
   preferences: makeTablePreferences('created', true),
-  canWrite: true,
   selection: {
     selectedLeadId: lead.id, selectLead: vi.fn(), updateSelectedLead: vi.fn(), removeSelectedLead: vi.fn(),
   },
@@ -73,13 +72,6 @@ describe('LeadTable', () => {
     fireEvent.click(row);
 
     expect(tableProps.selection.selectLead).toHaveBeenCalledExactlyOnceWith(lead);
-  });
-
-  it('offers no row actions to read-only users', async () => {
-    renderWithQueryClient(<LeadTable {...tableProps} canWrite={false} />);
-
-    await screen.findByRole('row', { name: /Avery Outreach/ });
-    expect(screen.queryByRole('button', { name: 'More actions for Avery Outreach' })).not.toBeInTheDocument();
   });
 
   it('updates the row and selected lead after an edit without reloading the table', async () => {
@@ -156,7 +148,7 @@ describe('LeadTable', () => {
   });
 });
 
-/** Shows the loaded lead to a writer. */
+/** Shows the loaded lead. */
 async function renderLoadedTable() {
   renderWithQueryClient(<LeadTable {...tableProps} />);
   await screen.findByRole('row', { name: /Avery Outreach/ });

@@ -19,7 +19,6 @@ const statusTones = {
 } as const satisfies Record<LeadStatus, LabelTone>;
 
 interface UseLeadTableOptions {
-  canWrite: boolean;
   actions: {
     edit: (lead: Lead) => void;
     delete: (lead: Lead) => void;
@@ -29,14 +28,11 @@ interface UseLeadTableOptions {
 }
 
 /**
- * Supplies lead columns and permitted intake, signup, and lifecycle actions.
- * @param options - Page write permission and the table's lead callbacks.
- * @example useLeadTable({ canWrite, actions }) // converted leads offer Edit only
+ * Supplies lead columns and intake, signup, and lifecycle actions.
+ * @param options - The table's lead callbacks.
+ * @example useLeadTable({ actions }) // converted leads offer Edit only
  */
-export default function useLeadTable({
-  canWrite,
-  actions,
-}: UseLeadTableOptions) {
+export default function useLeadTable({ actions }: UseLeadTableOptions) {
   const { edit, delete: deleteLead, signUp, setStatus } = actions;
 
   return useMemo<TableColumnDef<Lead>[]>(() => [
@@ -57,7 +53,7 @@ export default function useLeadTable({
       ),
     },
     { id: 'created', header: 'Created', size: 130, accessorFn: lead => formatShortDate(lead.createdAt) },
-    ...(canWrite ? [{
+    {
       ...ACTIONS_COLUMN,
       cell: ({ row: { original: lead } }) => {
         const items: ActionItem[] = [
@@ -82,6 +78,6 @@ export default function useLeadTable({
           items={items}
         />;
       },
-    } satisfies TableColumnDef<Lead>] : []),
-  ], [canWrite, deleteLead, edit, setStatus, signUp]);
+    },
+  ], [deleteLead, edit, setStatus, signUp]);
 }

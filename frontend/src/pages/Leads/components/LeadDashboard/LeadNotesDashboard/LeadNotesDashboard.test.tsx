@@ -31,7 +31,7 @@ describe('LeadNotesDashboard', () => {
   });
 
   it('asks for a lead before loading notes', () => {
-    render(<LeadNotesDashboard lead={null} canWrite />);
+    render(<LeadNotesDashboard lead={null} />);
 
     expect(screen.getByText('Select a lead to view follow-up notes.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'View follow-up notes' })).toBeDisabled();
@@ -43,10 +43,10 @@ describe('LeadNotesDashboard', () => {
     let resolveNotes!: (notes: typeof existingNote[]) => void;
     const pendingNotes = new Promise<typeof existingNote[]>(resolve => { resolveNotes = resolve; });
     api.getLeadNotes.mockResolvedValueOnce([existingNote]).mockReturnValueOnce(pendingNotes);
-    const { rerender } = render(<LeadNotesDashboard lead={lead} canWrite />);
+    const { rerender } = render(<LeadNotesDashboard lead={lead} />);
     expect((await screen.findByText('Follow-up Notes')).nextSibling).toHaveTextContent('1');
 
-    rerender(<LeadNotesDashboard lead={{ ...lead, id: 'lead-2' }} canWrite />);
+    rerender(<LeadNotesDashboard lead={{ ...lead, id: 'lead-2' }} />);
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading follow-up notes…');
     expect(screen.queryByText('Follow-up Notes')).not.toBeInTheDocument();
@@ -60,7 +60,7 @@ describe('LeadNotesDashboard', () => {
 
   it('recovers when notes fail to load', async () => {
     api.getLeadNotes.mockRejectedValueOnce(new Error('Offline'));
-    render(<LeadNotesDashboard lead={lead} canWrite />);
+    render(<LeadNotesDashboard lead={lead} />);
     expect(await screen.findByText('Follow-up notes unavailable')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -70,7 +70,7 @@ describe('LeadNotesDashboard', () => {
 
   it('keeps the count visible during a same-lead background refresh', async () => {
     api.getLeadNotes.mockResolvedValueOnce([existingNote]).mockReturnValueOnce(new Promise(() => {}));
-    const { queryClient } = render(<LeadNotesDashboard lead={lead} canWrite />);
+    const { queryClient } = render(<LeadNotesDashboard lead={lead} />);
     await screen.findByText('Follow-up Notes');
 
     act(() => { void queryClient.invalidateQueries({ queryKey: ['lead-notes', lead.id] }); });
@@ -80,21 +80,11 @@ describe('LeadNotesDashboard', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
-  it('hides note changes without write permission', async () => {
-    render(<LeadNotesDashboard lead={lead} canWrite={false} />);
-
-    const list = await openList();
-    expect(within(list).getByText(existingNote.details)).toBeInTheDocument();
-    for (const name of ['Add follow-up note', 'Edit follow-up note', 'Delete follow-up note']) {
-      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
-    }
-  });
-
   it('adds a follow-up note for a signed-up lead', async () => {
     const addedNote = { ...existingNote, id: 'note-2', details: 'Confirmed attendance.' };
     api.getLeadNotes.mockResolvedValueOnce([existingNote]).mockResolvedValue([addedNote, existingNote]);
     api.setLeadNote.mockResolvedValue(addedNote);
-    render(<LeadNotesDashboard lead={{ ...lead, status: 'signed_up' }} canWrite />);
+    render(<LeadNotesDashboard lead={{ ...lead, status: 'signed_up' }} />);
 
     await screen.findByText('Follow-up Notes');
     fireEvent.click(screen.getByRole('button', { name: 'Add follow-up note' }));
@@ -106,7 +96,7 @@ describe('LeadNotesDashboard', () => {
   });
 
   it('edits note details without offering category changes', async () => {
-    render(<LeadNotesDashboard lead={lead} canWrite />);
+    render(<LeadNotesDashboard lead={lead} />);
 
     await openList();
     fireEvent.click(screen.getByRole('button', { name: 'Edit follow-up note' }));
@@ -119,7 +109,7 @@ describe('LeadNotesDashboard', () => {
 
   it('confirms deletion and removes the note from the dashboard', async () => {
     api.deleteLeadNote.mockResolvedValue(undefined);
-    render(<LeadNotesDashboard lead={lead} canWrite />);
+    render(<LeadNotesDashboard lead={lead} />);
 
     await openList();
     api.getLeadNotes.mockResolvedValue([]);

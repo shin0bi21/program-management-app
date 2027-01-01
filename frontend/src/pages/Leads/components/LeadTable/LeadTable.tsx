@@ -21,7 +21,6 @@ const LEAD_SIGNUP_COHORTS_QUERY_KEY = ['lead-signup-programCycles'] as const;
 
 interface LeadTableProps {
   queryKey: readonly unknown[];
-  canWrite: boolean;
   filters: LeadFilters;
   selection: Pick<
     ReturnType<typeof useLeadSelection>,
@@ -37,7 +36,7 @@ interface LeadTableProps {
  * @example <LeadTable {...tableProps} filters={filters} />
  */
 export default function LeadTable({
-  queryKey, canWrite, filters, preferences, selection, ready = true,
+  queryKey, filters, preferences, selection, ready = true,
 }: LeadTableProps) {
   const { updateSelectedLead, removeSelectedLead } = selection;
   const queryClient = useQueryClient();
@@ -96,7 +95,6 @@ export default function LeadTable({
   }), [openModal, queryClient, queryKey, removeSelectedLead]);
 
   const columns = useLeadTable({
-    canWrite,
     actions: { edit: editLead, delete: requestDelete, signUp: openSignUp, setStatus },
   });
 

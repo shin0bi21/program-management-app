@@ -26,8 +26,7 @@ vi.mock('./components/LeadDashboard/LeadNotesDashboard/api/leadNotes.api', () =>
   deleteLeadNote: vi.fn(),
 }));
 
-const auth = vi.hoisted(() => ({ permissions: [] as string[] }));
-vi.mock('../../auth/session', () => ({ useAuth: () => auth }));
+vi.mock('../../auth/session', () => ({ useAuth: () => ({ user: null }) }));
 vi.mock('../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);
 
 vi.mock('../../common/features/referenceData/api/referenceData.api', () => ({ getProgramReferences: vi.fn() }));
@@ -35,7 +34,6 @@ vi.mock('../../common/features/referenceData/api/referenceData.api', () => ({ ge
 describe('Leads', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    auth.permissions = ['read:outreach', 'write:outreach'];
     preferenceApi.getPreference.mockResolvedValue(null);
     preferenceApi.setPreference.mockImplementation((_key, value) => Promise.resolve(value));
     vi.mocked(getProgramReferences).mockResolvedValue([{ id: 'program-1', title: 'Future Ready' }]);
@@ -45,14 +43,6 @@ describe('Leads', () => {
   });
 
   // Entry and readiness.
-  it('hides write controls for read-only users', async () => {
-    auth.permissions = ['read:outreach'];
-    renderPage();
-
-    await screen.findByRole('row', { name: /Avery Outreach/ });
-    expect(screen.queryByRole('button', { name: 'More actions for Avery Outreach' })).not.toBeInTheDocument();
-  });
-
   it('keeps leads available when programs fail to load', async () => {
     vi.mocked(getProgramReferences).mockRejectedValue(new Error('Programs unavailable'));
     renderPage();
