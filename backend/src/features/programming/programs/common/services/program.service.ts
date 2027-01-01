@@ -12,7 +12,7 @@ const PROGRAM_CONSTRAINTS: ConstraintErrors = {
   programs_title_key: 'A program with this title already exists',
   program_enrollments_one_program_per_youth: 'Youth can only be enrolled in one program at a time',
   fk_tasks_program_category: 'Cannot remove a category that is already used by existing tasks',
-  fk_time_entries_program_category: 'Cannot remove a category that is already used by logged hours',
+  fk_hours_program_category: 'Cannot remove a category that is already used by logged hours',
 };
 
 const programRowColumns = sql`

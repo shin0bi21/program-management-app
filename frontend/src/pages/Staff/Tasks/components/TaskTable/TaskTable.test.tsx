@@ -1,8 +1,10 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { makeTask } from '../../../../../tests/factories/task';
 import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
+import { makeRecordSelection } from '../../../../../tests/selectionTestUtils';
 import { makeTablePreferences } from '../../../../../tests/tableTestUtils';
 import type { TaskFilters } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import { deleteTask, setTaskStatus } from '../../api/tasks.api';
@@ -32,7 +34,7 @@ const tableProps = {
   filters,
   today: '2026-08-11',
   preferences: makeTablePreferences('dueDate', true),
-  selection: { selectedTaskId: task.id, selectTask: vi.fn(), onTaskSynced: vi.fn(), removeSelectedTask: vi.fn() },
+  selection: { ...makeRecordSelection(task), selectedStaff: makeStaffReference(), selectStaff: vi.fn() },
 };
 
 describe('TaskTable', () => {
@@ -61,7 +63,7 @@ describe('TaskTable', () => {
 
     fireEvent.click(row);
 
-    expect(tableProps.selection.selectTask).toHaveBeenCalledExactlyOnceWith(task);
+    expect(tableProps.selection.selectRecord).toHaveBeenCalledExactlyOnceWith(task);
   });
 
   it('marks only overdue tasks red', async () => {
@@ -94,7 +96,7 @@ describe('TaskTable', () => {
     act(() => taskModal.props!.onSaved(saved));
 
     expect(await screen.findByRole('row', { name: /Updated workshop/ })).toBeInTheDocument();
-    expect(tableProps.selection.onTaskSynced).toHaveBeenCalledExactlyOnceWith(saved);
+    expect(tableProps.selection.updateSelectedRecord).toHaveBeenCalledExactlyOnceWith(saved);
     expect(overviewReloads()).toBe(true);
     expect(getTaskTableData).toHaveBeenCalledOnce();
   });
@@ -109,7 +111,7 @@ describe('TaskTable', () => {
 
     chooseAction('Close task');
 
-    await waitFor(() => expect(tableProps.selection.onTaskSynced).toHaveBeenCalledExactlyOnceWith(closed));
+    await waitFor(() => expect(tableProps.selection.updateSelectedRecord).toHaveBeenCalledExactlyOnceWith(closed));
     expect(setTaskStatus).toHaveBeenCalledExactlyOnceWith(task.id, 'closed');
     expect(overviewReloads()).toBe(true);
     expect(getTaskTableData).toHaveBeenCalledTimes(loads);
@@ -122,7 +124,7 @@ describe('TaskTable', () => {
     chooseAction('Close task');
 
     expect(await screen.findByText('Unable to update task status.')).toBeInTheDocument();
-    expect(tableProps.selection.onTaskSynced).not.toHaveBeenCalled();
+    expect(tableProps.selection.updateSelectedRecord).not.toHaveBeenCalled();
   });
 
   it('removes the row and clears its selection after a confirmed delete', async () => {
@@ -135,7 +137,7 @@ describe('TaskTable', () => {
 
     await waitFor(() => expect(screen.queryByRole('row', { name: /Prepare workshop/ })).not.toBeInTheDocument());
     expect(deleteTask).toHaveBeenCalledExactlyOnceWith(task.id);
-    expect(tableProps.selection.removeSelectedTask).toHaveBeenCalledExactlyOnceWith(task.id);
+    expect(tableProps.selection.removeSelectedRecord).toHaveBeenCalledExactlyOnceWith(task.id);
     expect(overviewReloads()).toBe(true);
   });
 
@@ -148,7 +150,7 @@ describe('TaskTable', () => {
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /Prepare workshop/ })).toBeInTheDocument();
-    expect(tableProps.selection.removeSelectedTask).not.toHaveBeenCalled();
+    expect(tableProps.selection.removeSelectedRecord).not.toHaveBeenCalled();
   });
 });
 

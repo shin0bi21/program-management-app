@@ -1,13 +1,13 @@
 import { hasAccess } from '../../../../../backend/src/common/contracts/access.schemas';
 import { useAuth } from '../../../auth/session';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
+import useRecordSelection from '../../../common/components/PageContainer/hooks/useRecordSelection';
 import MessageOverlay from '../../../common/components/MessageOverlay/MessageOverlay';
 import useTablePreferences from '../../../common/features/Preferences/device/table/useTablePreferences';
-import { programSortKeySchema } from '../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
+import { programSortKeySchema, type ProgramTableRow } from '../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
 import ProgramTable from './components/ProgramTable/ProgramTable';
 import ProgramOverviewDashboard from './components/ProgramOverviewDashboard/ProgramOverviewDashboard';
 import { useProgramCycleAssignments } from './hooks/data/useProgramCycleAssignments';
-import useProgramSelection from './hooks/selection/useProgramSelection';
 
 const PROGRAM_QUERY_KEY = ['programs'] as const;
 
@@ -26,11 +26,11 @@ export default function Programs() {
   const assignments = useProgramCycleAssignments();
 
   // Selection.
-  const selection = useProgramSelection();
+  const selection = useRecordSelection<ProgramTableRow>();
 
   // Dashboard.
   const dashboardContainer = (
-    <ProgramOverviewDashboard program={selection.selectedProgram} />
+    <ProgramOverviewDashboard program={selection.selectedRecord} />
   );
 
   return <>

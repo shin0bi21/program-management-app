@@ -1,73 +1,38 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
+import useRecordSelection from '../../../../../common/components/PageContainer/hooks/useRecordSelection';
 import type { StaffReference } from '../../../../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';
 import type { Task } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 
 interface UseTaskSelectionOptions {
-  staff: StaffReference[];
-  staffReady: boolean;
+  staff: readonly StaffReference[];
+  currentUserId?: StaffReference['id'];
 }
 
 /**
- * Keeps the clicked task as temporary selection context for dashboards.
- * @param options - Current staff choices supplied by the page.
- * @example useTaskSelection({ staff, staffReady: true }).selectedTaskId
+ * Keeps the clicked task and its staff member, starting on the signed-in user.
+ * @param options - Visible staff and the signed-in user's ID.
+ * @example useTaskSelection({ staff, currentUserId }).selectedStaff
  */
-export default function useTaskSelection({
-  staff,
-  staffReady,
-}: UseTaskSelectionOptions) {
+export default function useTaskSelection({ staff, currentUserId }: UseTaskSelectionOptions) {
+  const selection = useRecordSelection<Task>();
+  const { selectedRecord, selectRecord } = selection;
   const [staffId, setStaffId] = useState<string | null>(null);
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const selectedStaffId = selectedTask?.staffId ?? staffId;
 
-  const selectedStaff = useMemo(
-    () => staff.find(staffMember => staffMember.id === selectedStaffId) ?? null,
-    [staff, selectedStaffId],
-  );
-
-  // Preserve a valid selection, then prefer a writable staff member before a readable fallback.
+  // The staff member stays selected after their task is deleted.
   useEffect(() => {
-    if (!staffReady) return;
-    if (selectedStaffId && staff.some(staffMember => staffMember.id === selectedStaffId)) {
-      if (staffId !== selectedStaffId) setStaffId(selectedStaffId);
-      return;
-    }
+    if (selectedRecord) setStaffId(selectedRecord.staffId);
+  }, [selectedRecord]);
 
-    const fallbackStaffId = staff.find(staffMember => staffMember.writable)?.id
-      ?? staff[0]?.id
-      ?? null;
+  const selectStaff = useCallback((staffMember: StaffReference) => {
+    setStaffId(staffMember.id);
+    selectRecord(null);
+  }, [selectRecord]);
 
-    setStaffId(fallbackStaffId);
-    setSelectedTask(null);
-  }, [staffId, staff, staffReady, selectedStaffId]);
+  const selectedStaffId = selectedRecord?.staffId ?? staffId;
+  const selectedStaff = staff.find(staffMember => staffMember.id === selectedStaffId)
+    ?? staff.find(staffMember => staffMember.id === currentUserId)
+    ?? null;
 
-  // Selection transitions.
-  const selectTask = useCallback((task: Task) => {
-    setStaffId(task.staffId);
-    setSelectedTask(task);
-  }, []);
-
-  const selectStaff = useCallback((staffId: string) => {
-    setStaffId(staffId);
-    setSelectedTask(null);
-  }, []);
-
-  const removeSelectedTask = useCallback((taskId: string) => {
-    setSelectedTask(current => current?.id === taskId ? null : current);
-  }, []);
-
-  const onTaskSynced = useCallback((task: Task) => {
-    setSelectedTask(current => current?.id === task.id ? task : current);
-  }, []);
-
-  return {
-    selectedStaffId,
-    selectedStaff,
-    selectedTaskId: selectedTask?.id ?? null,
-    selectTask,
-    selectStaff,
-    removeSelectedTask,
-    onTaskSynced,
-  };
+  return { ...selection, selectedStaff, selectStaff };
 }

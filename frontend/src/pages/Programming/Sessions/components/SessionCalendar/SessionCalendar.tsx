@@ -30,10 +30,7 @@ interface SessionCalendarProps {
   dateRange?: DateRange;
   programs: Program[];
   cycles: readonly CycleReference[];
-  selection: Pick<
-    ReturnType<typeof useSessionSelection>,
-    'selectedProgramId' | 'selectedSessionId' | 'selectProgram' | 'selectSession' | 'syncSelectedSession' | 'removeSelectedSession'
-  >;
+  selection: ReturnType<typeof useSessionSelection>;
 }
 
 /**
@@ -52,7 +49,7 @@ export default function SessionCalendar({
   selection,
 }: SessionCalendarProps) {
   const { programIds } = filters;
-  const { selectedProgramId, selectedSessionId, selectProgram, selectSession, syncSelectedSession, removeSelectedSession } = selection;
+  const { selectedRecord, selectedProgram, selectRecord, selectProgram, updateSelectedRecord, removeSelectedRecord } = selection;
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -71,11 +68,11 @@ export default function SessionCalendar({
   // Cache synchronization.
   const syncUpdatedSession = useCallback((session: Session, previousDate: string) => {
     upsertRecord(session);
-    syncSelectedSession(session);
+    updateSelectedRecord(session);
     if (session.date !== previousDate) {
       void queryClient.invalidateQueries({ queryKey: [...queryKey, session.id, 'roster'] });
     }
-  }, [queryClient, queryKey, syncSelectedSession, upsertRecord]);
+  }, [queryClient, queryKey, updateSelectedRecord, upsertRecord]);
 
   // Add and edit workflows.
   const add = useCallback((context: SessionModalProps['context']) => {
@@ -119,9 +116,9 @@ export default function SessionCalendar({
       await deleteSession(session.id);
 
       removeRecord(session);
-      removeSelectedSession(session.id);
+      removeSelectedRecord(session.id);
     },
-  }), [openModal, removeRecord, removeSelectedSession]);
+  }), [openModal, removeRecord, removeSelectedRecord]);
 
   const getItem = useCallback((session: Session) => ({
     ...buildSessionItem(session, {
@@ -135,7 +132,7 @@ export default function SessionCalendar({
     <MessageOverlay messages={[actionError]} />
     <TimelineCalendar
       ariaLabel="Sessions calendar"
-      actions={<Button onClick={() => add({ programId: selectedProgramId ?? undefined })}>+ Add</Button>}
+      actions={<Button onClick={() => add({ programId: selectedProgram?.id })}>+ Add</Button>}
       dateRange={dateRange}
       position={position}
       onPositionChange={setPosition}
@@ -150,14 +147,14 @@ export default function SessionCalendar({
       rows={visiblePrograms}
       rowHeader="Program"
       renderRow={renderProgramRow}
-      selectedRowId={selectedProgramId}
+      selectedRowId={selectedProgram?.id}
       onRowSelect={selectProgram}
 
       records={calendar.records}
       getItem={getItem}
-      selectedItemId={selectedSessionId}
+      selectedItemId={selectedRecord?.id}
 
-      onItemActivate={({ record: session }) => selectSession(session)}
+      onItemActivate={({ record: session }) => selectRecord(session)}
       onItemMove={({ record, nextRange }) => move(record, nextRange.start)}
       canItemMove={canMoveWithinProgram}
 

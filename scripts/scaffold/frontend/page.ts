@@ -9,7 +9,7 @@ const REFERENCE_PAGE = 'frontend/src/pages/Staff/Tasks';
 /** Each page hook's folder under hooks/, name suffix, summary, and test sections; hooks that only load data have no test. */
 const PAGE_HOOKS = {
   preferences: { folder: 'preferences', suffix: 'Preferences', summary: 'Restores saved search, filter, and table preferences.', sections: ['Restore saved choices', 'Failed or changed options'] },
-  selection: { folder: 'selection', suffix: 'Selection', summary: 'Keeps the selected record across table and view updates.', sections: ['Select', 'Update after a save'] },
+  selection: { folder: 'selection', suffix: 'Selection', summary: 'Keeps the selected record and the staff member or program it belongs to.', sections: ['Select', 'Update after a save'] },
   referenceData: { folder: 'data', suffix: 'ReferenceData', summary: 'Loads the shared reference data the page needs.', sections: [] },
 } as const;
 

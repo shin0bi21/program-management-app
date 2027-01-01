@@ -21,7 +21,7 @@ interface TaskTableProps {
   filters: TaskFilters;
   today: string;
   preferences: ReturnType<typeof useTablePreferences<TaskSortKey>>;
-  selection: Pick<ReturnType<typeof useTaskSelection>, 'selectedTaskId' | 'selectTask' | 'onTaskSynced' | 'removeSelectedTask'>;
+  selection: ReturnType<typeof useTaskSelection>;
   ready?: boolean;
 }
 
@@ -34,7 +34,7 @@ interface TaskTableProps {
 export default function TaskTable({
   queryKey, filters, today, preferences, selection, ready = true,
 }: TaskTableProps) {
-  const { onTaskSynced, removeSelectedTask } = selection;
+  const { selectedRecord, selectRecord, updateSelectedRecord, removeSelectedRecord } = selection;
   const { statuses } = filters;
   const queryClient = useQueryClient();
   const openModal = useOpenModal();
@@ -62,9 +62,9 @@ export default function TaskTable({
       replaceInfiniteListRow(queryClient, [...queryKey, 'table'], task);
     }
 
-    onTaskSynced(task);
+    updateSelectedRecord(task);
     refreshTaskOverview();
-  }, [onTaskSynced, queryClient, queryKey, refreshTaskOverview]);
+  }, [queryClient, queryKey, refreshTaskOverview, updateSelectedRecord]);
 
   // Add and edit workflows.
   const openAddTaskModal = useCallback(() => {
@@ -97,10 +97,10 @@ export default function TaskTable({
       await deleteTask(task.id);
 
       removeInfiniteListRow(queryClient, [...queryKey, 'table'], task.id);
-      removeSelectedTask(task.id);
+      removeSelectedRecord(task.id);
       refreshTaskOverview();
     },
-  }), [openModal, queryClient, queryKey, refreshTaskOverview, removeSelectedTask]);
+  }), [openModal, queryClient, queryKey, refreshTaskOverview, removeSelectedRecord]);
 
   const columns = useTaskTable({
     actions: { setStatus, edit: openEditTaskModal, delete: requestDelete },
@@ -115,8 +115,8 @@ export default function TaskTable({
       query={query}
       filtered={hasFilters}
       getRowTone={getTaskTone}
-      selectedKey={selection.selectedTaskId}
-      onRowSelect={selection.selectTask}
+      selectedKey={selectedRecord?.id}
+      onRowSelect={selectRecord}
       state={preferences}
     />
   </>;

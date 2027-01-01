@@ -144,19 +144,19 @@ describe('Sessions', () => {
     localStorage.setItem('device-preferences:v1:user-1:view:session-preferences', JSON.stringify({ view: 'calendar' }));
     renderPage();
     await screen.findByTestId('sessions-calendar');
-    act(() => children.calendar!.selection.selectSession(session));
+    act(() => children.calendar!.selection.selectRecord(session));
 
     act(() => pagePreferences().filters!.apply({ cycleIds: ['cycle-2'] }));
     await waitFor(() => expect(children.calendar?.filters.cycleIds).toEqual(['cycle-2']));
-    expect(children.calendar?.selection.selectedProgramId).toBe(program.id);
-    expect(children.calendar?.selection.selectedSessionId).toBe(session.id);
+    expect(children.calendar?.selection.selectedProgram?.id).toBe(program.id);
+    expect(children.calendar?.selection.selectedRecord).toBe(session);
     expect(children.attendance?.session).toBe(session);
 
     act(() => pagePreferences().filters!.apply({ cycleIds: [], programIds: [], sessionTypes: [], statuses: [] }));
 
     await waitFor(() => expect(children.calendar?.filters.cycleIds).toEqual([]));
-    expect(children.calendar?.selection.selectedProgramId).toBe(program.id);
-    expect(children.calendar?.selection.selectedSessionId).toBe(session.id);
+    expect(children.calendar?.selection.selectedProgram?.id).toBe(program.id);
+    expect(children.calendar?.selection.selectedRecord).toBe(session);
     expect(children.attendance?.session).toBe(session);
   });
 
@@ -164,14 +164,14 @@ describe('Sessions', () => {
     const saved = { ...session, date: '2026-08-11' };
     renderPage();
     await screen.findByTestId('sessions-table');
-    act(() => children.table!.selection.selectSession(session));
-    expect(children.table?.selection.selectedSessionId).toBe(session.id);
+    act(() => children.table!.selection.selectRecord(session));
+    expect(children.table?.selection.selectedRecord).toBe(session);
 
-    act(() => children.table!.selection.syncSelectedSession(saved));
+    act(() => children.table!.selection.updateSelectedRecord(saved));
     expect(children.attendance?.session).toBe(saved);
     expect(children.notes?.session).toBe(saved);
 
-    act(() => children.table!.selection.removeSelectedSession(session.id));
+    act(() => children.table!.selection.removeSelectedRecord(session.id));
     expect(children.attendance?.session).toBeNull();
     expect(children.notes?.session).toBeNull();
   });

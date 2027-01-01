@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeYouthProfile } from '../../../../tests/factories/youth';
 import { renderWithQueryClient } from '../../../../tests/queryClientTestUtils';
+import { makeRecordSelection } from '../../../../tests/selectionTestUtils';
 import { makeTablePreferences } from '../../../../tests/tableTestUtils';
 import type { YouthFilters } from '../../../../../../backend/src/features/youth/common/contracts/youth.schemas';
 import type { YouthModalProps } from '../YouthModal/YouthModal';
@@ -31,7 +32,7 @@ const tableProps = {
   queryKey: ['youth'],
   filters,
   preferences: makeTablePreferences('firstName', true),
-  selection: { selectedProfileId: profile.id, selectProfile: vi.fn(), updateSelectedProfile: vi.fn() },
+  selection: makeRecordSelection(profile),
 };
 
 describe('YouthTable', () => {
@@ -60,7 +61,7 @@ describe('YouthTable', () => {
 
     fireEvent.click(row);
 
-    expect(tableProps.selection.selectProfile).toHaveBeenCalledExactlyOnceWith(profile);
+    expect(tableProps.selection.selectRecord).toHaveBeenCalledExactlyOnceWith(profile);
   });
 
   it('reloads the table after a profile is added without changing the selection', async () => {
@@ -70,7 +71,7 @@ describe('YouthTable', () => {
     act(() => youthModal.props!.onSaved(makeYouthProfile({ id: 'youth-2' })));
 
     await waitFor(() => expect(getYouthTableData).toHaveBeenCalledTimes(2));
-    expect(tableProps.selection.updateSelectedProfile).not.toHaveBeenCalled();
+    expect(tableProps.selection.updateSelectedRecord).not.toHaveBeenCalled();
   });
 
   it('updates the row, selected profile, and edit history after an edit without reloading the table', async () => {
@@ -82,7 +83,7 @@ describe('YouthTable', () => {
     act(() => youthModal.props!.onSaved(saved));
 
     expect(await screen.findByRole('row', { name: /Updated Test/ })).toBeInTheDocument();
-    expect(tableProps.selection.updateSelectedProfile).toHaveBeenCalledExactlyOnceWith(saved);
+    expect(tableProps.selection.updateSelectedRecord).toHaveBeenCalledExactlyOnceWith(saved);
     expect(getYouthTableData).toHaveBeenCalledOnce();
     expect(auditReloads()).toBe(true);
   });
@@ -93,7 +94,7 @@ describe('YouthTable', () => {
     chooseAction('Add Note');
 
     expect(screen.getByRole('dialog', { name: 'Add Profile Note' })).toBeInTheDocument();
-    expect(tableProps.selection.selectProfile).not.toHaveBeenCalled();
+    expect(tableProps.selection.selectRecord).not.toHaveBeenCalled();
   });
 });
 

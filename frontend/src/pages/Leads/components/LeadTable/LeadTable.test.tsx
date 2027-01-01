@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeLead } from '../../../../tests/factories/lead';
 import { renderWithQueryClient } from '../../../../tests/queryClientTestUtils';
+import { makeRecordSelection } from '../../../../tests/selectionTestUtils';
 import { makeTablePreferences } from '../../../../tests/tableTestUtils';
 import type { LeadFilters } from '../../../../../../backend/src/features/outreach/leads/common/contracts/lead.schemas';
 import { deleteLead, setLeadStatus } from '../../api/leads.api';
@@ -40,9 +41,7 @@ const tableProps = {
   queryKey: ['leads'],
   filters,
   preferences: makeTablePreferences('created', true),
-  selection: {
-    selectedLeadId: lead.id, selectLead: vi.fn(), updateSelectedLead: vi.fn(), removeSelectedLead: vi.fn(),
-  },
+  selection: makeRecordSelection(lead),
 };
 
 describe('LeadTable', () => {
@@ -71,7 +70,7 @@ describe('LeadTable', () => {
 
     fireEvent.click(row);
 
-    expect(tableProps.selection.selectLead).toHaveBeenCalledExactlyOnceWith(lead);
+    expect(tableProps.selection.selectRecord).toHaveBeenCalledExactlyOnceWith(lead);
   });
 
   it('updates the row and selected lead after an edit without reloading the table', async () => {
@@ -83,7 +82,7 @@ describe('LeadTable', () => {
     act(() => modals.lead!.onSaved(saved));
 
     expect(await screen.findByRole('row', { name: /Updated High/ })).toBeInTheDocument();
-    expect(tableProps.selection.updateSelectedLead).toHaveBeenCalledExactlyOnceWith(saved);
+    expect(tableProps.selection.updateSelectedRecord).toHaveBeenCalledExactlyOnceWith(saved);
     expect(getLeadTableData).toHaveBeenCalledOnce();
   });
 
@@ -96,7 +95,7 @@ describe('LeadTable', () => {
     act(() => modals.signUp!.onSaved(saved));
 
     expect(await screen.findByRole('row', { name: /Signed Up/i })).toBeInTheDocument();
-    expect(tableProps.selection.updateSelectedLead).toHaveBeenCalledExactlyOnceWith(saved);
+    expect(tableProps.selection.updateSelectedRecord).toHaveBeenCalledExactlyOnceWith(saved);
   });
 
   it('updates the row and selected lead after a status change', async () => {
@@ -108,7 +107,7 @@ describe('LeadTable', () => {
 
     expect(await screen.findByRole('row', { name: /Contacted/ })).toBeInTheDocument();
     expect(setLeadStatus).toHaveBeenCalledExactlyOnceWith(lead.id, 'contacted');
-    expect(tableProps.selection.updateSelectedLead).toHaveBeenCalledExactlyOnceWith(saved);
+    expect(tableProps.selection.updateSelectedRecord).toHaveBeenCalledExactlyOnceWith(saved);
   });
 
   it('shows why a status change failed and keeps the row', async () => {
@@ -119,7 +118,7 @@ describe('LeadTable', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('offline');
     expect(screen.queryByRole('row', { name: /Contacted/ })).not.toBeInTheDocument();
-    expect(tableProps.selection.updateSelectedLead).not.toHaveBeenCalled();
+    expect(tableProps.selection.updateSelectedRecord).not.toHaveBeenCalled();
   });
 
   it('removes the row and clears the selected lead after a confirmed delete', async () => {
@@ -132,7 +131,7 @@ describe('LeadTable', () => {
 
     await waitFor(() => expect(screen.queryByRole('row', { name: /Avery Outreach/ })).not.toBeInTheDocument());
     expect(deleteLead).toHaveBeenCalledExactlyOnceWith(lead.id);
-    expect(tableProps.selection.removeSelectedLead).toHaveBeenCalledExactlyOnceWith(lead.id);
+    expect(tableProps.selection.removeSelectedRecord).toHaveBeenCalledExactlyOnceWith(lead.id);
   });
 
   it('keeps the row when a delete fails', async () => {
@@ -144,7 +143,7 @@ describe('LeadTable', () => {
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.getByRole('row', { name: /Avery Outreach/ })).toBeInTheDocument();
-    expect(tableProps.selection.removeSelectedLead).not.toHaveBeenCalled();
+    expect(tableProps.selection.removeSelectedRecord).not.toHaveBeenCalled();
   });
 });
 

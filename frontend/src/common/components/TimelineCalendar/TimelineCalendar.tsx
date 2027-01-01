@@ -21,7 +21,7 @@ import './TimelineCalendar.css';
  * @param props.dateRange - Earliest/latest dates the user may navigate to; both included.
  * @param props.position - Saved position to open at instead of initialDate.
  * @param props.onPositionChange - Reports the position to save after horizontal scrolling or navigation; keep it stable.
- * @param props.onRowSelect - Reports the selected resource and whether a row header or item selected it.
+ * @param props.onRowSelect - Reports the row of a clicked header or item; an item's own click follows in `onItemActivate`.
  * @param props.onItemMove - Saves an item's new date range and destination resource.
  * @param props.onItemResize - Saves an item's changed start or end date.
  * @param props.error - Load failure reported with errorTitle and Retry; the calendar and its loaded items stay visible.

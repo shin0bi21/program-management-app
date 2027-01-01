@@ -18,8 +18,7 @@ import { makeCycle } from '../../../../../tests/factories/cycle';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils';
-
-type HoursCalendarSelection = ComponentProps<typeof HoursCalendar>['selection'];
+import { makeRecordSelection } from '../../../../../tests/selectionTestUtils';
 
 const staffMember = makeStaffReference();
 const coworker = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan', writable: false });
@@ -94,13 +93,13 @@ describe('HoursCalendar', () => {
   });
 
   it('shows only the filtered staff and selects the clicked staff row', () => {
-    const { onStaffSelect } = renderCalendar({ staff: [staffMember, coworker], staffIds: ['staff-1'] });
+    const { selection } = renderCalendar({ staff: [staffMember, coworker], staffIds: ['staff-1'] });
     const props = calendarState.props!;
 
     expect(props.rows).toEqual([staffMember]);
     expect(props.selectedRowId).toBe('staff-1');
     props.onRowSelect?.(staffMember);
-    expect(onStaffSelect).toHaveBeenCalledWith('staff-1');
+    expect(selection.selectStaff).toHaveBeenCalledWith(staffMember);
   });
 
   it('logs hours for the clicked day, only in writable staff rows', async () => {
@@ -127,16 +126,17 @@ describe('HoursCalendar', () => {
     expect(hoursModal.props).toEqual({ onSaved: expect.any(Function) });
   });
 
-  it('shows an edited entry and reloads the summaries', async () => {
+  it('shows an edited entry, then updates the selection and summaries', async () => {
     const entry = buildItem({ date: '2026-08-10' });
     const saved = { ...entry, hours: 3 };
-    const { summaryReloads } = await renderLoadedCalendar(entry);
+    const { selection, summaryReloads } = await renderLoadedCalendar(entry);
 
     act(() => calendarState.props!.getItem(entry, staffMember).onEdit!());
     expect(hoursModal.props!.entry).toEqual(entry);
     act(() => hoursModal.props!.onSaved(saved));
 
     expect(shownHours()).toEqual([saved]);
+    expect(selection.updateSelectedRecord).toHaveBeenCalledExactlyOnceWith(saved);
     expect(summaryReloads()).toBe(true);
   });
 
@@ -160,10 +160,10 @@ describe('HoursCalendar', () => {
     expect(readOnlyItem.onDelete).toBeUndefined();
   });
 
-  it('removes an entry after a confirmed delete', async () => {
+  it('removes an entry and clears the selection after a confirmed delete', async () => {
     vi.mocked(deleteHours).mockResolvedValue(undefined);
     const entry = buildItem({ date: '2026-08-10' });
-    const { summaryReloads } = await renderLoadedCalendar(entry);
+    const { selection, summaryReloads } = await renderLoadedCalendar(entry);
 
     act(() => calendarState.props!.getItem(entry, staffMember).onDelete!());
     expect(deleteHours).not.toHaveBeenCalled();
@@ -171,6 +171,7 @@ describe('HoursCalendar', () => {
 
     await waitFor(() => expect(shownHours()).toEqual([]));
     expect(deleteHours).toHaveBeenCalledExactlyOnceWith(entry.id);
+    expect(selection.removeSelectedRecord).toHaveBeenCalledExactlyOnceWith(entry.id);
     expect(summaryReloads()).toBe(true);
   });
 
@@ -219,7 +220,7 @@ function renderCalendar({
   filters = {},
   dateRange = { start: '2026-08-01', end: '2026-08-31' },
 }: RenderCalendarOptions = {}) {
-  const onStaffSelect = vi.fn<HoursCalendarSelection['selectStaff']>();
+  const selection = { ...makeRecordSelection<Hours>(null), selectedStaff: staffMember, selectStaff: vi.fn() };
   vi.mocked(getHoursCalendarData).mockResolvedValue(data);
   const { queryClient } = renderWithQueryClient(
     <HoursCalendar
@@ -228,13 +229,13 @@ function renderCalendar({
       cycles={cycles}
       filters={{ staffIds, categories: [], programIds: [], cycleIds: ['cycle-1'], search, ...filters }}
       dateRange={dateRange}
-      selection={{ selectedStaff: staffMember, selectStaff: onStaffSelect }}
+      selection={selection}
     />,
   );
   queryClient.setQueryData(['hours', 'dashboard'], []);
 
   return {
-    onStaffSelect,
+    selection,
     summaryReloads: () => queryClient.getQueryState(['hours', 'dashboard'])?.isInvalidated,
   };
 }
