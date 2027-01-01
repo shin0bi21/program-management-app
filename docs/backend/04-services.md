@@ -108,15 +108,16 @@ Start from the `save` outline and add your feature's own checks and values:
 return transaction(user.userId, async trx => {
   // 1. On update, lock the row and confirm the user may change it.
   let previous: Task | undefined;
-  if (id) previous = await lockTask(trx, id, user);
+  if (id !== undefined) previous = await lockTask(trx, id, user);
 
   // 2. Choice policies: check a newly picked program or staff member.
   await assertProgramChoice(user, input.programId, previous?.programId, trx);
   await assertStaffChoice(user, input.staffId, previous?.staffId, trx);
 
   // 3. Save, adding values that are only set when creating.
-  const values = id ? input : { ...input, status: 'open' };
-  const row = await setRow(trx, TASK_TABLE, values, id);
+  const row = id === undefined
+    ? await insertRow(trx, TASK_TABLE, { ...input, status: 'open' })
+    : await updateRow(trx, TASK_TABLE, input, id);
 
   // 4. Return the saved record from the row query.
   return validateRow(await getTaskRows(user, trx`task.id = ${row.id}`, trx), TASK_TABLE);

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ConflictError, InternalServerError, NotFoundError } from '../errors.ts';
 import { deleteTestUser, seedTestUser, sql } from '../test/db.ts';
 import { sql as appSql, type QuerySql } from '../db/client.ts';
-import { transaction, setRow, deleteRow, lockRow, validateRow } from './dataService.ts';
+import { transaction, insertRow, updateRow, deleteRow, lockRow, validateRow } from './dataService.ts';
 
 const AUDIT_COLUMNS = ['created_by', 'created_at'];
 
@@ -34,8 +34,10 @@ describe('dataService', () => {
   const saveSchool = (name: string, id?: string, actorId = userId, read = readSchool) => transaction(
     actorId,
     async trx => {
-      if (id) await lockRow(trx, 'schools', id, () => read(trx, id), 'School not found');
-      const row = await setRow(trx, 'schools', { name }, id);
+      if (id !== undefined) await lockRow(trx, 'schools', id, () => read(trx, id), 'School not found');
+      const row = id === undefined
+        ? await insertRow(trx, 'schools', { name })
+        : await updateRow(trx, 'schools', { name }, id);
       return validateRow(await read(trx, row.id), 'schools');
     },
   );
@@ -165,7 +167,7 @@ describe('dataService', () => {
 
     const updated = await transaction(userId, async trx => {
       const previous = await lockRow(trx, 'schools', school.id, () => readSchool(trx, school.id), 'School not found');
-      const row = await setRow(trx, 'schools', { name: `${previous.name} (renamed)` }, school.id);
+      const row = await updateRow(trx, 'schools', { name: `${previous.name} (renamed)` }, school.id);
       return validateRow(await readSchool(trx, row.id), 'schools');
     });
 
@@ -189,7 +191,7 @@ describe('dataService', () => {
         await release.promise;
       }
 
-      const row = await setRow(trx, 'schools', { name: `${previous.name} ${suffix}` }, school.id);
+      const row = await updateRow(trx, 'schools', { name: `${previous.name} ${suffix}` }, school.id);
       return validateRow(await readSchool(trx, row.id), 'schools');
     });
 
@@ -259,7 +261,7 @@ describe('dataService', () => {
     const name = `Rolled Back School ${crypto.randomUUID()}`;
 
     await expect(transaction(userId, async trx => {
-      await setRow(trx, 'schools', { name });
+      await insertRow(trx, 'schools', { name });
       throw new ConflictError('Rejected after the write');
     })).rejects.toBeInstanceOf(ConflictError);
 
@@ -381,7 +383,7 @@ describe('write and creation audit columns', () => {
   });
 
   it('stamps creation metadata on insert and preserves it across subsequent partial updates', async () => {
-    const created = await transaction(creatorId, trx => setRow(trx, 'programs', {
+    const created = await transaction(creatorId, trx => insertRow(trx, 'programs', {
       title: `Write ${crypto.randomUUID()}`,
       enrollmentRequired: false,
     }));
@@ -391,7 +393,7 @@ describe('write and creation audit columns', () => {
     `;
 
     // Only update enrollmentRequired — verifies partial UPDATE does not require title or overwrite creation stamps.
-    const updated = await transaction(editorId, trx => setRow(trx, 'programs', {
+    const updated = await transaction(editorId, trx => updateRow(trx, 'programs', {
       enrollmentRequired: true,
     }, programId));
 

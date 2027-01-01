@@ -2,7 +2,8 @@
 export const BACKEND_FEATURE_ROOT = 'backend/src/features';
 export const DELETE_STATUS_CODE = 204;
 export const LOCK_ROW_HELPER = 'lockRow';
-export const SET_ROW_HELPER = 'setRow';
+export const INSERT_ROW_HELPER = 'insertRow';
+export const UPDATE_ROW_HELPER = 'updateRow';
 export const DELETE_ROW_HELPER = 'deleteRow';
 export const REFERENCE_LABEL_HELPER = 'referenceLabel';
 

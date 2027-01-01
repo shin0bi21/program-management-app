@@ -1,7 +1,7 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../../../common/errors.ts';
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
-import { transaction, setRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { transaction, insertRow, updateRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
 import type { ProgramTableRow } from '../../table/contracts/programTable.schemas.ts';
 import type { Program, SetProgramInput } from '../contracts/program.schemas.ts';
@@ -73,7 +73,7 @@ export function getPrograms(user: SessionUser) {
 export async function setProgram(data: SetProgramInput, user: SessionUser, id?: string) {
   return transaction(user.userId, async trx => {
     let previous: Program | undefined;
-    if (id) previous = await lockProgram(trx, id);
+    if (id !== undefined) previous = await lockProgram(trx, id);
 
     // Before switching whether enrollment is required, lock the cycles holding this program's enrollments, in ID order.
     if (previous && previous.enrollmentRequired !== data.enrollmentRequired) {
@@ -91,7 +91,7 @@ export async function setProgram(data: SetProgramInput, user: SessionUser, id?: 
     }
 
     // Save the settings. The database rejects a title another program already uses, ignoring letter case.
-    const row = await setRow(trx, PROGRAM_TABLE, {
+    const values = {
       title: data.title.trim(),
       minAge: data.minAge ?? null,
       maxAge: data.maxAge ?? null,
@@ -100,7 +100,10 @@ export async function setProgram(data: SetProgramInput, user: SessionUser, id?: 
       defaultDayOfWeek: data.defaultDayOfWeek,
       defaultStartTime: data.defaultStartTime,
       defaultEndTime: data.defaultEndTime,
-    }, id);
+    };
+    const row = id === undefined
+      ? await insertRow(trx, PROGRAM_TABLE, values)
+      : await updateRow(trx, PROGRAM_TABLE, values, id);
 
     await trx`
       DELETE FROM program_has_categories
