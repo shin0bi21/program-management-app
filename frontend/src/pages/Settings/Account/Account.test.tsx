@@ -40,7 +40,6 @@ const baseAuth = {
     email: 'softskills.staff@local.test',
   },
   role: 'staff',
-  permissions: [] as string[],
 };
 let currentAuth = baseAuth;
 

@@ -30,7 +30,6 @@ interface SessionCalendarProps {
   dateRange?: DateRange;
   programs: Program[];
   cycles: readonly CycleReference[];
-  canWrite: boolean;
   selection: Pick<
     ReturnType<typeof useSessionSelection>,
     'selectedProgramId' | 'selectedSessionId' | 'selectProgram' | 'selectSession' | 'syncSelectedSession' | 'removeSelectedSession'
@@ -50,7 +49,6 @@ export default function SessionCalendar({
   dateRange,
   programs,
   cycles,
-  canWrite,
   selection,
 }: SessionCalendarProps) {
   const { programIds } = filters;
@@ -127,17 +125,17 @@ export default function SessionCalendar({
 
   const getItem = useCallback((session: Session) => ({
     ...buildSessionItem(session, {
-      onEdit: canWrite ? () => edit(session) : undefined,
-      onDelete: canWrite ? () => remove(session) : undefined,
+      onEdit: () => edit(session),
+      onDelete: () => remove(session),
     }),
-    draggable: canWrite,
-  }), [canWrite, edit, remove]);
+    draggable: true,
+  }), [edit, remove]);
 
   return <>
     <MessageOverlay messages={[actionError]} />
     <TimelineCalendar
       ariaLabel="Sessions calendar"
-      actions={canWrite && <Button onClick={() => add({ programId: selectedProgramId ?? undefined })}>+ Add</Button>}
+      actions={<Button onClick={() => add({ programId: selectedProgramId ?? undefined })}>+ Add</Button>}
       dateRange={dateRange}
       position={position}
       onPositionChange={setPosition}
@@ -163,7 +161,7 @@ export default function SessionCalendar({
       onItemMove={({ record, nextRange }) => move(record, nextRange.start)}
       canItemMove={canMoveWithinProgram}
 
-      onCellActivate={canWrite ? ({ row, period }) => add({ programId: row.id, date: period.key }) : undefined}
+      onCellActivate={({ row, period }) => add({ programId: row.id, date: period.key })}
     />
   </>;
 }

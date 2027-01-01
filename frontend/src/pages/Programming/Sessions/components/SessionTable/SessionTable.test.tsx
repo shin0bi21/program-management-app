@@ -30,7 +30,6 @@ const tableProps = {
   queryKey: ['sessions'],
   filters,
   preferences: makeTablePreferences('date', true),
-  canWrite: true,
   selection: {
     selectedProgramId: 'program-1', selectedSessionId: session.id,
     selectSession: vi.fn(), syncSelectedSession: vi.fn(), removeSelectedSession: vi.fn(),
@@ -64,14 +63,6 @@ describe('SessionTable', () => {
     fireEvent.click(row);
 
     expect(tableProps.selection.selectSession).toHaveBeenCalledExactlyOnceWith(session);
-  });
-
-  it('offers no way to add or change sessions to read-only users', async () => {
-    renderWithQueryClient(<SessionTable {...tableProps} canWrite={false} />);
-
-    await screen.findByText('Communication');
-    expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'More actions for Communication' })).not.toBeInTheDocument();
   });
 
   it('starts a new session in the selected program and reloads the table once it is saved', async () => {
@@ -138,7 +129,7 @@ describe('SessionTable', () => {
   });
 });
 
-/** Shows the loaded session to a writer, with its roster in the cache to watch for reloads. */
+/** Shows the loaded session, with its roster in the cache to watch for reloads. */
 async function renderLoadedTable() {
   const { queryClient } = renderWithQueryClient(<SessionTable {...tableProps} />);
   queryClient.setQueryData(['sessions', session.id, 'roster'], []);

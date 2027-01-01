@@ -17,8 +17,7 @@ const HOURS_QUERY_KEY = ['hours'] as const;
  * @example <Hours /> // table/calendar rows with staff summaries
  */
 export default function Hours() {
-  const { user, permissions } = useAuth();
-  const canWrite = permissions.includes('write:hours');
+  const { user } = useAuth();
   const currentUserId = user?.id;
 
   // Reference data and preferences.
@@ -66,7 +65,6 @@ export default function Hours() {
   const table = (
     <HoursTable
       queryKey={HOURS_QUERY_KEY}
-      canWrite={canWrite}
       filters={preferences.appliedFilters}
       preferences={preferences.table}
       selection={selection}
@@ -81,7 +79,6 @@ export default function Hours() {
       cycles={cycleData.data ?? []}
       filters={preferences.appliedFilters}
       dateRange={preferences.dateRange}
-      canWrite={canWrite}
       selection={selection}
     />
   );

@@ -16,9 +16,7 @@ import TaskCalendar from './TaskCalendar';
 
 type CalendarProps = TimelineCalendarProps<StaffReference, Task>;
 type CalendarSelection = ComponentProps<typeof TaskCalendar>['selection'];
-type RenderCalendarOptions = Partial<Pick<ComponentProps<typeof TaskCalendar>,
-  'staff' | 'canWrite'
->> & { statuses?: Task['status'][]; staffIds?: string[]; selectedTaskId?: Task['id'] | null };
+type RenderCalendarOptions = Partial<Pick<ComponentProps<typeof TaskCalendar>, 'staff'>> & { statuses?: Task['status'][]; staffIds?: string[]; selectedTaskId?: Task['id'] | null };
 
 const calendarState = vi.hoisted(() => ({ props: null as CalendarProps | null }));
 const taskModal = vi.hoisted(() => ({ props: null as TaskModalProps | null }));
@@ -78,14 +76,6 @@ describe('TaskCalendar', () => {
     await waitFor(() => expect(shownTasks(staffMember)).toEqual([task]));
     expect(calendarState.props?.rows).toEqual([staffMember]);
     expect(calendarState.props?.errorTitle).toBe('Task calendar unavailable');
-  });
-
-  it('disables dragging, resizing, adding, and task actions in read-only mode', () => {
-    renderCalendar({ canWrite: false });
-
-    expect(calendarState.props!.onCellActivate).toBeUndefined();
-    expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
-    expectReadOnly(task);
   });
 
   it('disables dragging, resizing, and actions for a read-only task', () => {
@@ -237,12 +227,11 @@ describe('TaskCalendar', () => {
   });
 });
 
-/** Renders a calendar beside a cached overview to watch for reloads. @example renderCalendar({ canWrite: false }) */
+/** Renders a calendar beside a cached overview to watch for reloads. @example renderCalendar({ staffIds: ['staff-2'] }) */
 function renderCalendar({
   staff = [staffMember, coworker],
   staffIds = [],
   statuses = [],
-  canWrite = true,
   selectedTaskId = null,
 }: RenderCalendarOptions = {}) {
   const selection = {
@@ -258,7 +247,6 @@ function renderCalendar({
     staff={staff}
     filters={{ cycleIds: [], search: '', staffIds, programIds: [], categories: [], statuses }}
     dateRange={{ start: '2026-08-01', end: '2026-08-31' }}
-    canWrite={canWrite}
     selection={selection}
   />);
   queryClient.setQueryData(['tasks', 'overview'], []);

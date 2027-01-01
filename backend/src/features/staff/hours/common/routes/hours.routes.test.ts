@@ -18,15 +18,11 @@ describe('Hours HTTP boundary', () => {
   afterEach(async () => { await clearHoursRecords(fixture); });
   afterAll(async () => { await deleteHoursFixture(fixture); });
 
-  it('requires explicit read/write capabilities', async () => {
-    const readOnly = await createTestSession(fixture.firstStaff.userId, ['read:hours']);
-    const writeOnly = await createTestSession(fixture.firstStaff.userId, ['write:hours']);
-    const referenceData = await app.inject({ method: 'GET', url: '/api/hours/reference-data', cookies: { session: readOnly } });
-    expect(referenceData.statusCode).toBe(200);
-    expect(referenceData.json()).toEqual({ categories: await getProgramCategories() });
-    expect((await app.inject({ method: 'GET', url: '/api/hours/reference-data', cookies: { session: writeOnly } })).statusCode).toBe(403);
-    expect((await app.inject({ method: 'GET', url: '/api/hours', cookies: { session: writeOnly } })).statusCode).toBe(403);
-    expect((await app.inject({ method: 'POST', url: '/api/hours', cookies: { session: readOnly }, payload: hoursInput(fixture) })).statusCode).toBe(403);
+  it('lists the categories hours can be logged under', async () => {
+    const response = await app.inject({ method: 'GET', url: '/api/hours/reference-data', cookies: { session: token } });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ categories: await getProgramCategories() });
   });
 
   it('rejects incomplete and unsupported creation fields', async () => {
@@ -69,17 +65,10 @@ describe('Hours HTTP boundary', () => {
     expect(response.statusCode).toBe(400);
   });
 
-  it('validates summary inputs and requires read permission on both summary routes', async () => {
-    const invalid = await app.inject({ method: 'GET', url: '/api/hours/cycle-summary', cookies: { session: token }, query: { staffId: fixture.firstStaff.userId } });
-    expect(invalid.statusCode).toBe(400);
+  it('requires a cycle for the cycle summary', async () => {
+    const response = await app.inject({ method: 'GET', url: '/api/hours/cycle-summary', cookies: { session: token }, query: { staffId: fixture.firstStaff.userId } });
 
-    const noRead = await createTestSession(fixture.firstStaff.userId, []);
-    for (const path of [
-      `/api/hours/pay-period?staffId=${fixture.firstStaff.userId}`,
-      `/api/hours/cycle-summary?staffId=${fixture.firstStaff.userId}&cycleId=${fixture.activeCycleId}`,
-    ]) {
-      expect((await app.inject({ method: 'GET', url: path, cookies: { session: noRead } })).statusCode).toBe(403);
-    }
+    expect(response.statusCode).toBe(400);
   });
 
   it('wires create, read, update, move, and delete requests to their canonical responses', async () => {

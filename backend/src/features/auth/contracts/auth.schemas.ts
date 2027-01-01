@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { userRoleSchema } from '../../../common/contracts/access.schemas.ts';
 
 /** A plain confirmation the auth routes send when nothing else is returned. */
 export const messageSchema = z.object({ message: z.string() });
@@ -11,11 +12,10 @@ const authUserSchema = z.object({
   email: z.string(),
 });
 
-/** Who is signed in and what they may do. The session itself travels only in its cookie. */
+/** Who is signed in and their role, which decides what they can open. The session itself travels only in its cookie. */
 export const authSessionSchema = z.object({
   user: authUserSchema,
-  role: z.string(),
-  permissions: z.array(z.string()),
+  role: userRoleSchema,
 });
 
 export const currentSessionSchema = {

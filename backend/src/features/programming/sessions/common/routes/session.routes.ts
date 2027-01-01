@@ -1,5 +1,5 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate, requirePermission } from '../../../../../common/http/authHooks.ts';
+import { authenticate, requireAccess } from '../../../../../common/http/authHooks.ts';
 import sessionAttachmentsRoutes from '../../attachments/routes/sessionAttachments.routes.ts';
 import sessionAttendanceRoutes from '../../attendance/routes/sessionAttendance.routes.ts';
 import sessionCalendarRoutes from '../../calendar/routes/sessionCalendar.routes.ts';
@@ -15,8 +15,7 @@ import { deleteSession, getSessionReferenceData, setSession } from '../services/
  * @example await app.register(sessionRoutes, { prefix: '/api/sessions' });
  */
 const sessionRoutes: FastifyPluginAsyncZod = async app => {
-  const read = [authenticate, requirePermission('read:sessions'), app.limits.general];
-  const write = [authenticate, requirePermission('write:sessions'), app.limits.general];
+  const staff = [authenticate, requireAccess('staff'), app.limits.general];
 
   app.register(sessionTableRoutes);
   app.register(sessionCalendarRoutes);
@@ -24,16 +23,16 @@ const sessionRoutes: FastifyPluginAsyncZod = async app => {
   app.register(sessionNotesRoutes);
   app.register(sessionAttachmentsRoutes);
 
-  app.get('/reference-data', { preValidation: read, schema: sessionReferenceDataSchema }, request => getSessionReferenceData(request.user));
-  app.post('/', { preValidation: write, schema: setSessionSchema }, async (request, reply) => (
+  app.get('/reference-data', { preValidation: staff, schema: sessionReferenceDataSchema }, request => getSessionReferenceData(request.user));
+  app.post('/', { preValidation: staff, schema: setSessionSchema }, async (request, reply) => (
     reply.code(201).send(await setSession(request.body, request.user))
   ));
   app.put('/:sessionId', {
-    preValidation: write, preHandler: sessionAccessRouteGuard, schema: { ...sessionParamsSchema, ...setSessionSchema },
+    preValidation: staff, preHandler: sessionAccessRouteGuard, schema: { ...sessionParamsSchema, ...setSessionSchema },
   }, request => (
     setSession(request.body, request.user, request.params.sessionId)
   ));
-  app.delete('/:sessionId', { preValidation: write, preHandler: sessionAccessRouteGuard, schema: sessionParamsSchema }, async (request, reply) => {
+  app.delete('/:sessionId', { preValidation: staff, preHandler: sessionAccessRouteGuard, schema: sessionParamsSchema }, async (request, reply) => {
     await deleteSession(request.params.sessionId, request.user);
     return reply.code(204).send();
   });

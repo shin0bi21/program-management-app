@@ -69,7 +69,7 @@ describe('ProgramTable', () => {
     expect(tableProps.selection.selectProgram).toHaveBeenCalledExactlyOnceWith(program);
   });
 
-  it('offers no way to add or change programs to read-only users', async () => {
+  it('offers no way to add or change programs to staff', async () => {
     renderWithQueryClient(<ProgramTable {...tableProps} canWrite={false} />);
 
     await screen.findByRole('row', { name: /Soft Skills/ });
@@ -113,7 +113,7 @@ describe('ProgramTable', () => {
   });
 });
 
-/** Shows the loaded programs to a writer, with an overview in the cache to watch for reloads. */
+/** Shows the loaded programs to an administrator, with an overview in the cache to watch for reloads. */
 async function renderLoadedTable() {
   const { queryClient } = renderWithQueryClient(<ProgramTable {...tableProps} />);
   queryClient.setQueryData(['programs', 'overview'], []);

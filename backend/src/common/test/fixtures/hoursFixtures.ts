@@ -35,10 +35,7 @@ async function seedHoursUser(input: SeedOverrides): Promise<HoursTestUser> {
   const user = await seedTestUser(input);
   return {
     ...user,
-    auth: {
-      userId: user.userId, email: user.email, role: user.role,
-      permissions: ['read:hours', 'write:hours', 'read:tasks', 'write:tasks'],
-    },
+    auth: { userId: user.userId, role: user.role },
   };
 }
 

@@ -1,9 +1,8 @@
 # Authentication
 
 Sign-in is built in. Every protected route gets a verified `request.user` with
-the user's ID, role, and permissions, so features don't handle sessions. This
-page explains how it works, for when you need to debug it or change the auth
-feature itself.
+the user's ID and role, so features don't handle sessions. This page explains how
+it works, for when you need to debug it or change the auth feature itself.
 
 ## Sign-In Flow
 
@@ -38,7 +37,7 @@ On every protected request, `authenticate` looks up the session and sets
 
 - A protected request renews the session and cookie once at least 15 minutes have passed
   since sign-in or the last renewal. The request continues without a retry.
-- The user's role, permissions, and account status are read each time, so a
+- The user's role and account status are read each time, so a
   change applies on their next request.
 - A password reset ends all of the user's sessions and any sign-in in progress.
 

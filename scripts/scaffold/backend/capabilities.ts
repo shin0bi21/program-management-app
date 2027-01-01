@@ -53,7 +53,7 @@ export function addCapabilityFiles(
   capability: string,
   plan: ScaffoldPlan,
 ): void {
-  const { domain, Domain, resource, featureDir, backendSrcRoot } = spec;
+  const { domain, Domain, featureDir, backendSrcRoot } = spec;
   const Cap = toPascalCase(capability);
   const stem = `${domain}${Cap}`;
   const capDir = join(featureDir, capability);
@@ -122,14 +122,14 @@ export function addCapabilityFiles(
 
     plan.set(routesPath, workspace.sourceFile(routesPath, `
       import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-      import { authenticate, requirePermission } from '${authHooksFromRoutes}';
+      import { authenticate, requireAccess } from '${authHooksFromRoutes}';
       import { ${domain}TableQuerySchema } from '../contracts/${stem}.schemas.ts';
       import { get${Domain}TableData } from '../services/${stem}.service.ts';
 
       /** Registers the paginated ${Domain} table read. */
       const ${stem}Routes: FastifyPluginAsyncZod = async app => {
         app.get('/', {
-          preValidation: [authenticate, requirePermission('read:${resource}'), app.limits.general],
+          preValidation: [authenticate, requireAccess('staff'), app.limits.general],
           schema: ${domain}TableQuerySchema,
         }, request => get${Domain}TableData(request.user, request.query));
       };
@@ -178,14 +178,14 @@ export function addCapabilityFiles(
 
     plan.set(routesPath, workspace.sourceFile(routesPath, `
       import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-      import { authenticate, requirePermission } from '${authHooksFromRoutes}';
+      import { authenticate, requireAccess } from '${authHooksFromRoutes}';
       import { ${domain}CalendarQuerySchema } from '../contracts/${stem}.schemas.ts';
       import { get${Domain}CalendarData } from '../services/${stem}.service.ts';
 
       /** Registers the ${Domain} calendar range read. */
       const ${stem}Routes: FastifyPluginAsyncZod = async app => {
         app.get('/calendar', {
-          preValidation: [authenticate, requirePermission('read:${resource}'), app.limits.general],
+          preValidation: [authenticate, requireAccess('staff'), app.limits.general],
           schema: ${domain}CalendarQuerySchema,
         }, request => get${Domain}CalendarData(request.user, request.query));
       };
@@ -223,14 +223,14 @@ export function addCapabilityFiles(
 
     plan.set(routesPath, workspace.sourceFile(routesPath, `
       import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-      import { authenticate, requirePermission } from '${authHooksFromRoutes}';
+      import { authenticate, requireAccess } from '${authHooksFromRoutes}';
       import { ${stem}QuerySchema } from '../contracts/${stem}.schemas.ts';
       import { get${Domain}${Cap}Data } from '../services/${stem}.service.ts';
 
       /** Registers the ${Domain} ${capability} read. */
       const ${stem}Routes: FastifyPluginAsyncZod = async app => {
         app.get('${endpoint}', {
-          preValidation: [authenticate, requirePermission('read:${resource}'), app.limits.general],
+          preValidation: [authenticate, requireAccess('staff'), app.limits.general],
           schema: ${stem}QuerySchema,
         }, request => get${Domain}${Cap}Data(request.user));
       };

@@ -22,7 +22,7 @@ describe('SessionAttendanceDashboard', () => {
   });
 
   it('asks for a session before loading attendance', () => {
-    render(<SessionAttendanceDashboard queryKey={['sessions']} session={null} canWrite />);
+    render(<SessionAttendanceDashboard queryKey={['sessions']} session={null} />);
 
     expect(screen.getByText('Select a session to view attendance.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Manage attendance' })).toBeDisabled();
@@ -31,7 +31,7 @@ describe('SessionAttendanceDashboard', () => {
 
   it('keeps failures distinct from empty attendance and supports retry', async () => {
     vi.mocked(getSessionRoster).mockRejectedValueOnce(new Error('Unavailable')).mockResolvedValueOnce([]);
-    render(<SessionAttendanceDashboard queryKey={['sessions']} session={session} canWrite />);
+    render(<SessionAttendanceDashboard queryKey={['sessions']} session={session} />);
 
     expect(await screen.findByText('Session attendance unavailable')).toBeInTheDocument();
     expect(screen.queryByText('No attendance.')).not.toBeInTheDocument();
@@ -41,21 +41,14 @@ describe('SessionAttendanceDashboard', () => {
 
   it('uses check-in language for open sessions', async () => {
     vi.mocked(getSessionRoster).mockResolvedValue(roster.slice(0, 5).map(member => ({ ...member, status: 'present' })));
-    render(<SessionAttendanceDashboard queryKey={['sessions']} session={{ ...session, enrollmentRequired: false }} canWrite />);
+    render(<SessionAttendanceDashboard queryKey={['sessions']} session={{ ...session, enrollmentRequired: false }} />);
 
     expect(await screen.findByText('5 check-ins')).toBeInTheDocument();
   });
 
-  it('hides Manage without write permission', async () => {
-    render(<SessionAttendanceDashboard queryKey={['sessions']} session={session} canWrite={false} />);
-
-    expect(await screen.findByText('4/6')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Manage attendance' })).not.toBeInTheDocument();
-  });
-
   it('saves marked attendance and reloads the total', async () => {
     vi.mocked(setSessionAttendance).mockResolvedValue(undefined);
-    render(<SessionAttendanceDashboard queryKey={['sessions']} session={session} canWrite />);
+    render(<SessionAttendanceDashboard queryKey={['sessions']} session={session} />);
     expect(await screen.findByText('4/6')).toBeInTheDocument();
     expect(getSessionRoster).toHaveBeenCalledWith(session.id, { signal: expect.any(AbortSignal) });
     vi.mocked(getSessionRoster).mockResolvedValue(roster.map(member => ({ ...member, status: member.status ?? 'present' })));
@@ -73,7 +66,7 @@ describe('SessionAttendanceDashboard', () => {
 
   it('keeps the editor open when attendance fails to save', async () => {
     vi.mocked(setSessionAttendance).mockRejectedValue(new Error('offline'));
-    render(<SessionAttendanceDashboard queryKey={['sessions']} session={session} canWrite />);
+    render(<SessionAttendanceDashboard queryKey={['sessions']} session={session} />);
     await screen.findByText('4/6');
 
     fireEvent.click(screen.getByRole('button', { name: 'Manage attendance' }));

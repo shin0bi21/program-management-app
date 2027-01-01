@@ -10,7 +10,6 @@ import { formatShortDate } from '../../../../../../common/utils/date';
 import SessionTypeLabel from '../../SessionTypeLabel/SessionTypeLabel';
 
 interface UseSessionTableOptions {
-  canWrite: boolean;
   actions: {
     edit: (session: Session) => void;
     delete: (session: Session) => void;
@@ -18,14 +17,11 @@ interface UseSessionTableOptions {
 }
 
 /**
- * Builds session columns using saved dates and clock times, with permitted write actions.
- * @param options - Write capability and the table's edit/delete actions.
- * @example useSessionTable({ canWrite: false, actions })
+ * Builds session columns using saved dates and clock times, with edit and delete actions.
+ * @param options - The table's edit/delete actions.
+ * @example useSessionTable({ actions })
  */
-export default function useSessionTable({
-  canWrite,
-  actions,
-}: UseSessionTableOptions) {
+export default function useSessionTable({ actions }: UseSessionTableOptions) {
   const { edit, delete: remove } = actions;
 
   return useMemo<TableColumnDef<Session>[]>(() => [
@@ -62,7 +58,7 @@ export default function useSessionTable({
       accessorFn: session => session.status,
       cell: ({ row: { original: session } }) => <StatusLabel status={session.status} label={session.statusLabel} />,
     },
-    ...(canWrite ? [{
+    {
       ...ACTIONS_COLUMN,
       cell: ({ row: { original: session } }) => <ActionsMenu
         ariaLabel={`More actions for ${session.title}`}
@@ -71,6 +67,6 @@ export default function useSessionTable({
           { id: 'delete', label: 'Delete', variant: 'danger', onClick: () => remove(session) },
         ]}
       />,
-    } satisfies TableColumnDef<Session>] : []),
-  ], [canWrite, edit, remove]);
+    },
+  ], [edit, remove]);
 }

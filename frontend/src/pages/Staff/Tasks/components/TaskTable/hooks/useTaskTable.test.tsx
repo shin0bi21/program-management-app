@@ -9,7 +9,6 @@ describe('useTaskTable', () => {
   it('shows the program and formatted dates', () => {
     const task = makeTask();
     const { result } = renderHook(() => useTaskTable({
-      canWrite: false,
       actions: { setStatus: vi.fn(), edit: vi.fn(), delete: vi.fn() },
     }));
     const columns = result.current.filter(column => ['program', 'startDate', 'dueDate'].includes(column.id ?? ''));

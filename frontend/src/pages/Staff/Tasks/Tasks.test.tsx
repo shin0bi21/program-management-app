@@ -56,17 +56,13 @@ vi.mock('../../../common/features/Preferences/account/api/preferences.api', () =
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
 }));
-vi.mock('../../../auth/session', () => ({ useAuth: () => currentAuth }));
+vi.mock('../../../auth/session', () => ({ useAuth: () => auth }));
 
 const preferenceState: { value: PreferenceValue | null } = { value: null };
 const staffMember = makeStaffReference();
 const coworker = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Smith', writable: false });
 const task = makeTask();
-const auth = {
-  user: { id: staffMember.id }, role: 'staff',
-  permissions: ['read:tasks', 'write:tasks', 'read:programs'],
-};
-let currentAuth = auth;
+const auth = { user: { id: staffMember.id }, role: 'staff' };
 
 describe('Tasks', () => {
   beforeEach(() => {
@@ -92,15 +88,6 @@ describe('Tasks', () => {
   });
 
   // Entry and readiness.
-  it('gives read-only task users a read-only view', async () => {
-    localStorage.setItem(`device-preferences:v1:${staffMember.id}:view:task-preferences`, JSON.stringify({ view: 'calendar' }));
-    const restrictedAuth = { ...auth, permissions: ['read:tasks'] };
-    renderTasks(restrictedAuth);
-
-    await screen.findByTestId('task-calendar');
-    expect(children.calendar?.canWrite).toBe(false);
-  });
-
   it.each(['empty', 'failed'])('keeps both views available when cycles are %s', async state => {
     localStorage.setItem(`device-preferences:v1:${staffMember.id}:view:task-preferences`, JSON.stringify({ view: 'calendar' }));
     if (state === 'empty') vi.mocked(getCycleReferences).mockResolvedValue([]);
@@ -158,11 +145,9 @@ describe('Tasks', () => {
 });
 
 /** Opens Tasks with real page preferences and an isolated query cache.
- * @param authValue - Account permissions used by the scenario.
  * @example renderTasks() // opens Tasks as the default staff member
  */
-function renderTasks(authValue: typeof auth = auth) {
-  currentAuth = authValue;
+function renderTasks() {
   return renderWithQueryClient(<Tasks />);
 }
 

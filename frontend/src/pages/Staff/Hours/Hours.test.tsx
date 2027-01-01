@@ -70,7 +70,7 @@ vi.mock('../../../auth/session', () => ({ useAuth: () => auth }));
 const preferenceState: { value: PreferenceValue | null } = { value: null };
 const staffMember = makeStaffReference();
 const auth = {
-  user: { id: staffMember.id }, role: 'staff', permissions: ['read:hours', 'write:hours'],
+  user: { id: staffMember.id }, role: 'staff',
 };
 const coworker = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan', writable: false });
 const entry = makeHoursItem({ id: 'entry-1', date: '2026-08-09', hours: 2, note: 'Planning meeting' });
@@ -82,7 +82,6 @@ describe('Hours', () => {
     Object.assign(children, {
       calendar: null, table: null, payPeriod: null, cycleSummary: null,
     });
-    auth.permissions = ['read:hours', 'write:hours'];
     preferenceState.value = {
       search: '',
       filters: { staffIds: [], programIds: [], categories: [], cycleIds: ['cycle-1'] },
@@ -99,13 +98,6 @@ describe('Hours', () => {
   });
 
   // Entry and readiness.
-  it('opens the calendar read-only for hours-only readers', async () => {
-    renderHours({ ...auth, permissions: ['read:hours'] });
-
-    await screen.findByTestId('hours-calendar');
-    expect(children.calendar?.canWrite).toBe(false);
-  });
-
   it.each(['empty', 'failed'])('keeps both views available when cycles are %s', async state => {
     if (state === 'empty') vi.mocked(getCycleReferences).mockResolvedValue([]);
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycles failed'));
@@ -170,12 +162,10 @@ describe('Hours', () => {
 });
 
 /**
- * Opens the Hours route with real page preferences and the scenario's account.
- * @param authValue - Account permissions supplied to the route.
+ * Opens the Hours route with real page preferences.
  * @example renderHours() // opens Hours as the default staff member
  */
-function renderHours(authValue: typeof auth = auth) {
-  auth.permissions = authValue.permissions;
+function renderHours() {
   return renderWithQueryClient(
     <MemoryRouter><Hours /></MemoryRouter>,
   );

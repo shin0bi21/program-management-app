@@ -11,18 +11,14 @@ import useLeadNotes from './hooks/useLeadNotes';
 
 interface LeadNotesDashboardProps {
   lead: Lead | null;
-  canWrite: boolean;
 }
 
 /**
  * Counts the selected lead's notes, adds one, and opens the full list.
- * @param props - Selected lead, or null when no row is selected, and note write permission.
- * @example <LeadNotesDashboard lead={lead} canWrite />
+ * @param props - Selected lead, or null when no row is selected.
+ * @example <LeadNotesDashboard lead={lead} />
  */
-export default function LeadNotesDashboard({
-  lead,
-  canWrite,
-}: LeadNotesDashboardProps) {
+export default function LeadNotesDashboard({ lead }: LeadNotesDashboardProps) {
   const openModal = useOpenModal(lead?.id);
   const { notes, loading, error, retry, saveNote } = useLeadNotes(lead?.id ?? null);
 
@@ -42,9 +38,9 @@ export default function LeadNotesDashboard({
         label: 'View',
         ariaLabel: 'View follow-up notes',
         disabled: !notes?.length,
-        onClick: () => { if (lead) openModal(LeadNotesModal, { leadId: lead.id, canWrite }); },
+        onClick: () => { if (lead) openModal(LeadNotesModal, { leadId: lead.id }); },
       },
-      canWrite && {
+      {
         label: '+ Add',
         ariaLabel: 'Add follow-up note',
         disabled: !lead,
@@ -56,7 +52,6 @@ export default function LeadNotesDashboard({
 
 interface LeadNotesModalProps {
   leadId: Lead['id'];
-  canWrite: boolean;
 }
 
 /** Opens the lead's full list of follow-up notes. */
@@ -65,7 +60,7 @@ function LeadNotesModal(data: LeadNotesModalProps) {
 }
 
 /** Lists the lead's current notes, so it updates after a save or delete. */
-function LeadNoteList({ data: { leadId, canWrite } }: ModalContentProps<LeadNotesModalProps, never>) {
+function LeadNoteList({ data: { leadId } }: ModalContentProps<LeadNotesModalProps, never>) {
   const openModal = useOpenModal();
   const { notes = [], saveNote, removeNote } = useLeadNotes(leadId);
 
@@ -83,9 +78,7 @@ function LeadNoteList({ data: { leadId, canWrite } }: ModalContentProps<LeadNote
     notes={notes}
     noteLabel="follow-up note"
     emptyMessage="No follow-up notes recorded."
-    onEdit={canWrite
-      ? note => openModal(LeadNoteModal, { note, onSave: details => saveNote(details, note.id) })
-      : undefined}
-    onDelete={canWrite ? requestDelete : undefined}
+    onEdit={note => openModal(LeadNoteModal, { note, onSave: details => saveNote(details, note.id) })}
+    onDelete={requestDelete}
   />;
 }

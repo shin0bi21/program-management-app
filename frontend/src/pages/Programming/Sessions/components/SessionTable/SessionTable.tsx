@@ -18,7 +18,6 @@ import type useSessionSelection from '../../hooks/selection/useSessionSelection'
 
 interface SessionTableProps {
   queryKey: readonly unknown[];
-  canWrite: boolean;
   filters: SessionFilters;
   preferences: ReturnType<typeof useTablePreferences<SessionSortKey>>;
   selection: Pick<
@@ -36,7 +35,6 @@ interface SessionTableProps {
  */
 export default function SessionTable({
   queryKey,
-  canWrite,
   filters,
   preferences,
   selection,
@@ -88,12 +86,12 @@ export default function SessionTable({
     },
   }), [openModal, queryClient, queryKey, removeSelectedSession]);
 
-  const columns = useSessionTable({ canWrite, actions: { edit, delete: remove } });
+  const columns = useSessionTable({ actions: { edit, delete: remove } });
 
   return <Table
     label="Sessions"
     columns={columns}
-    actions={canWrite && <Button onClick={add}>+ Add</Button>}
+    actions={<Button onClick={add}>+ Add</Button>}
     query={query}
     filtered={hasFilters}
     selectedKey={selection.selectedSessionId}

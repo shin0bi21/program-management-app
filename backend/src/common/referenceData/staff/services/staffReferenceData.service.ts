@@ -19,7 +19,7 @@ export function getStaffReferenceData(user: SessionUser, feature?: StaffReferenc
 
       role.name AS role,
 
-      ${feature ? staffWriteScope(user, `write:${feature}`, sql`staff.id`) : sql`FALSE`} AS writable
+      ${feature ? staffWriteScope(user, sql`staff.id`) : sql`FALSE`} AS writable
     FROM users staff
     INNER JOIN user_roles role ON role.id = staff.role_id
     INNER JOIN user_credentials credentials ON credentials.user_id = staff.id

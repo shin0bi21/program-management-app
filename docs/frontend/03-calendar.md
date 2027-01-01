@@ -33,8 +33,8 @@ and loading more dates.
 
 ### Set Up
 
-Take the page's `queryKey`, `ready`, `filters`, `dateRange`, `canWrite`, and
-`selection`, as in
+Take the page's `queryKey`, `ready`, `filters`, `dateRange`, and `selection`,
+as in
 [TaskCalendar.tsx](../../frontend/src/pages/Staff/Tasks/components/TaskCalendar/TaskCalendar.tsx).
 
 Keep the same order inside as the table: rows, updates after a save, add and edit,
@@ -48,8 +48,8 @@ cycles. Without it, the calendar loads nothing.
 
 1. **Load.** Once `ready` with dates, the calendar requests the range on screen
    with the page's filters.
-2. **Read-only.** Without `canWrite`, or when the record or row isn't `writable`,
-   it turns off adding, editing, and dragging.
+2. **Read-only.** When the record or row isn't `writable`, the calendar
+   turns off adding, editing, and dragging.
 3. **Select.** Clicking a row or item passes it to the page.
 4. **Add.** "+ Add" opens a blank modal. Clicking an empty day opens it with that row
    and date filled in.
@@ -79,7 +79,7 @@ A new record doesn't need a reload, because its own row and dates say where it g
 | Step | Check |
 |---|---|
 | Load | The request has the date range and filters, and the records appear |
-| Read-only | Nothing can be added, edited, or dragged |
+| Read-only | Nothing can be added to, edited, or dragged when it isn't `writable` |
 | Select | A clicked row or item reaches the page |
 | Add | The modal gets the clicked row and date, only where the user can write; the saved record appears |
 | Edit | The modal gets the record; the item, selection, and dashboards update |

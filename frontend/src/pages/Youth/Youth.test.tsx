@@ -21,7 +21,6 @@ const youthApi = vi.hoisted(() => ({
 const preferenceApi = vi.hoisted(() => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 const authState = vi.hoisted(() => ({
   role: 'admin',
-  permissions: ['read:youth_profiles', 'write:youth_profiles', 'read:programs'],
 }));
 
 vi.mock('./components/YouthTable/api/youthTable.api', () => ({ getYouthTableData: vi.fn() }));
@@ -41,7 +40,6 @@ describe('Youth', () => {
   beforeEach(() => {
     localStorage.clear();
     authState.role = 'admin';
-    authState.permissions = ['read:youth_profiles', 'write:youth_profiles', 'read:programs'];
     vi.mocked(getYouthTableData).mockReset();
     vi.mocked(getProgramReferences).mockResolvedValue([{ id: 'program-1', title: 'Soft Skills' }]);
     vi.mocked(getCycleReferences).mockResolvedValue([makeCycle()]);
@@ -61,15 +59,6 @@ describe('Youth', () => {
   });
 
   // Entry and readiness.
-  it('hides Add without youth write permission', async () => {
-    authState.permissions = ['read:youth_profiles'];
-
-    render(<Youth />);
-    await screen.findByRole('button', { name: 'Filters' });
-
-    expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
-  });
-
   it('shows the audit history only to administrators', async () => {
     authState.role = 'staff';
 

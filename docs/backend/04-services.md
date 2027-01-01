@@ -39,7 +39,7 @@ return query<Task[]>`
 
     ${statusLabel} AS status_label,
     -- Write policy: decides the edit buttons, and is checked again on every save.
-    ${staffWriteScope(user, 'write:tasks', query`task.staff_id`)} AS writable
+    ${staffWriteScope(user, query`task.staff_id`)} AS writable
   FROM tasks task
   -- Read policy: always first in the WHERE, before the filters.
   WHERE ${staffReadScope(user, query`task.staff_id`)}

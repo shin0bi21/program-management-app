@@ -13,7 +13,7 @@ const { getSession, logout } = vi.hoisted(() => ({
 vi.mock('./api/auth.api', () => ({ getSession, logout }));
 
 const user = { id: 'user-1', firstName: 'Test', lastName: 'User', email: 'test@example.com' };
-const session: AuthSession = { user, role: 'staff', permissions: ['read:accounts'] };
+const session: AuthSession = { user, role: 'staff' };
 const unauthorized = new ApiError(401, 'Please sign in to continue.');
 
 describe('authSession', () => {
@@ -120,10 +120,10 @@ describe('authSession', () => {
       expect(authSession.getSnapshot().prompting).toBe(true);
       expect(listener).toHaveBeenCalledOnce();
 
-      authSession.completeSignIn({ ...session, permissions: ['read:tasks'] });
+      authSession.completeSignIn({ ...session, role: 'admin' });
 
       await expect(Promise.all([first, second])).resolves.toEqual([undefined, undefined]);
-      expect(authSession.getSnapshot()).toMatchObject({ permissions: ['read:tasks'], prompting: false });
+      expect(authSession.getSnapshot()).toMatchObject({ role: 'admin', prompting: false });
     } finally {
       unsubscribe();
     }
@@ -171,12 +171,12 @@ describe('authSession', () => {
 
     render(<AuthProbe />);
     expect(screen.getByText('Signed in as test@example.com')).toBeInTheDocument();
-    expect(screen.getByText('Permissions: read:accounts')).toBeInTheDocument();
+    expect(screen.getByText('Role: staff')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
 
     await waitFor(() => expect(screen.getByText('Signed out')).toBeInTheDocument());
-    expect(screen.getByText('Permissions:')).toBeInTheDocument();
+    expect(screen.getByText('Role:')).toBeInTheDocument();
     expect(queryClient.getQueryData(['private', 'user-1'])).toBeUndefined();
   });
 
@@ -227,7 +227,7 @@ function AuthProbe() {
   return (
     <>
       <p>{auth.isAuthenticated ? `Signed in as ${auth.user?.email}` : 'Signed out'}</p>
-      <p>Permissions: {auth.permissions.join(', ')}</p>
+      <p>Role: {auth.role}</p>
       <button onClick={() => void auth.logout()}>Sign out</button>
     </>
   );

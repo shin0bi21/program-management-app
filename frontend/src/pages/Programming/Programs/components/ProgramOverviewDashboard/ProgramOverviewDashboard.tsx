@@ -8,20 +8,14 @@ import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenMo
 
 interface ProgramOverviewDashboardProps {
   program: ProgramTableRow | null;
-  canManageEnrollments: boolean;
-  canViewYouthReport: boolean;
 }
 
 /**
  * Displays the selected program's current cycle and opens its enrollments or attendance report.
- * @param props - Selected program, or null when no row is selected, and the user's permissions.
- * @example <ProgramOverviewDashboard program={selectedProgram} {...permissions} />
+ * @param props - Selected program, or null when no row is selected.
+ * @example <ProgramOverviewDashboard program={selectedProgram} />
  */
-export default function ProgramOverviewDashboard({
-  program,
-  canManageEnrollments,
-  canViewYouthReport,
-}: ProgramOverviewDashboardProps) {
+export default function ProgramOverviewDashboard({ program }: ProgramOverviewDashboardProps) {
   const query = useProgramOverviewData(program?.type === 'youth' ? program.id : null);
   const currentCycle = query.data?.currentCycle;
   const enrolled = (currentCycle?.enrollmentRequired ?? program?.enrollmentRequired) !== false;
@@ -55,14 +49,14 @@ export default function ProgramOverviewDashboard({
         },
       ]}
       actions={[
-        canManageEnrollments && enrolled && {
+        enrolled && {
           label: 'Manage Enrollments',
           disabled: !currentCycle,
           onClick: () => {
             if (currentCycle) openModal(ManageEnrollmentsModal, { assignment: currentCycle, onSaved: refreshProgramCycles });
           },
         },
-        canViewYouthReport && {
+        {
           label: 'Attendance Report',
           disabled: !currentCycle || !enrolled,
           onClick: () => { if (currentCycle) openModal(ProgramAttendanceModal, { programCycle: currentCycle }); },

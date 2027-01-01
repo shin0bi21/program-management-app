@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, type ReactElement } from 'react';
 import { BrowserRouter, Navigate, Outlet, Route, Routes, matchPath, useLocation } from 'react-router';
+import { hasAccess, type Access } from '../../../backend/src/common/contracts/access.schemas';
 import { useAuth } from '../auth/session';
 import { rememberAuthPath } from '../auth/storage';
 import ModalProvider from '../common/components/Modal/ModalProvider';
@@ -22,31 +23,31 @@ const Login = lazy(() => import('../pages/Auth/Login/Login'));
 const ForgotPassword = lazy(() => import('../pages/Auth/ForgotPassword/ForgotPassword'));
 const ResetPassword = lazy(() => import('../pages/Auth/ResetPassword/ResetPassword'));
 
-/** Signed-in pages and the permission each requires; the route guard and sidebar both read this. */
-const PROTECTED_ROUTES: ReadonlyArray<{ path: string; permission?: string; element: ReactElement }> = [
-  { path: '/homepage/images', permission: 'read:homepage', element: <HomepageImages /> },
-  { path: '/youth/profiles', permission: 'read:youth_profiles', element: <Youth /> },
+/** Signed-in pages and the access each requires; the route guard and sidebar both read this. */
+const PROTECTED_ROUTES: ReadonlyArray<{ path: string; access?: Access; element: ReactElement }> = [
+  { path: '/homepage/images', access: 'staff', element: <HomepageImages /> },
+  { path: '/youth/profiles', access: 'staff', element: <Youth /> },
   { path: '/settings/account', element: <Account /> },
-  { path: '/programming/programs', permission: 'read:programs', element: <Programs /> },
-  { path: '/programming/sessions', permission: 'read:sessions', element: <Sessions /> },
-  { path: '/staff/tasks', permission: 'read:tasks', element: <Tasks /> },
-  { path: '/staff/hours', permission: 'read:hours', element: <Hours /> },
-  { path: '/leads', permission: 'read:outreach', element: <Leads /> },
-  { path: '/admin/users', permission: 'read:accounts', element: <Users /> },
+  { path: '/programming/programs', access: 'staff', element: <Programs /> },
+  { path: '/programming/sessions', access: 'staff', element: <Sessions /> },
+  { path: '/staff/tasks', access: 'staff', element: <Tasks /> },
+  { path: '/staff/hours', access: 'staff', element: <Hours /> },
+  { path: '/leads', access: 'staff', element: <Leads /> },
+  { path: '/admin/users', access: 'admin', element: <Users /> },
 ];
 
 /**
- * Enforces sign-in and each page's permission once at the layout boundary, remembers allowed
+ * Enforces sign-in and each page's access once at the layout boundary, remembers allowed
  * destinations for the signed-in user, and tells the sidebar which pages it may link to.
  */
 function AuthenticatedLayout() {
-  const { user, permissions, loading } = useAuth();
+  const { user, role, loading } = useAuth();
   const location = useLocation();
 
   /** Matches paths as the router does, so case and trailing slashes can't skip the check. */
   const canOpen = (path: string) => {
     const route = PROTECTED_ROUTES.find(candidate => matchPath(candidate.path, path));
-    return route !== undefined && (!route.permission || permissions.includes(route.permission));
+    return route !== undefined && (!route.access || hasAccess(role, route.access));
   };
   const allowed = canOpen(location.pathname);
 

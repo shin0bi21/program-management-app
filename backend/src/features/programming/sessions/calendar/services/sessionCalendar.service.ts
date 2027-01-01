@@ -6,7 +6,7 @@ import type { SessionCalendarQuery } from '../contracts/sessionCalendar.schemas.
 
 /**
  * Lists the accessible sessions in one calendar range, earliest first.
- * @param user - User whose program access scopes the rows; callers enforce route permissions.
+ * @param user - User whose program access scopes the rows; the route requires staff access.
  * @param filterValues - Validated calendar range and page filters.
  * @example getSessionCalendarData(user, { ...filters, start: '2026-09-01', end: '2026-09-30' }) // September sessions
  */

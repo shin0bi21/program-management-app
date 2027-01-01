@@ -78,17 +78,6 @@ describe('SessionCalendar', () => {
     expect(buildSessionItem()).toMatchObject({ id: session.id, start: '2026-08-10', end: '2026-08-10' });
   });
 
-  it('omits write actions for a read-only consumer', () => {
-    renderCalendar({}, { canWrite: false });
-    const item = buildSessionItem();
-    const calendar = calendarState.props!;
-    expect(calendar.onCellActivate).toBeUndefined();
-    expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
-    expect(item.draggable).toBe(false);
-    expect(item.onEdit).toBeUndefined();
-    expect(item.onDelete).toBeUndefined();
-  });
-
   it('shows only the filtered programs and selects the clicked program or session', () => {
     const { selection } = renderCalendar({ programIds: ['program-1'] });
     const calendar = calendarState.props!;
@@ -206,11 +195,11 @@ describe('SessionCalendar', () => {
 
 /**
  * Mounts the session calendar beside a cached roster to watch for reloads.
- * @example renderCalendar({ programIds: ['program-1'] }, { canWrite: false }) // read-only filtered calendar
+ * @example renderCalendar({ programIds: ['program-1'] }) // filtered calendar
  */
 function renderCalendar(
   filters: Partial<SessionFilters> = {},
-  { canWrite = true, dateRange = { start: '2026-08-01', end: '2026-08-31' } }: { canWrite?: boolean; dateRange?: DateRange } = {},
+  { dateRange = { start: '2026-08-01', end: '2026-08-31' } }: { dateRange?: DateRange } = {},
 ) {
   const selection = {
     selectedProgramId: programs[0].id,
@@ -226,7 +215,6 @@ function renderCalendar(
     dateRange={dateRange}
     programs={programs}
     cycles={cycles}
-    canWrite={canWrite}
     selection={selection}
   />);
   queryClient.setQueryData(['sessions', session.id, 'roster'], []);

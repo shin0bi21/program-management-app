@@ -21,7 +21,7 @@ describe('Youth audit service', () => {
 
   beforeAll(async () => {
     const admin = await seedTestUser();
-    user = { userId: admin.userId, email: admin.email, role: admin.role, permissions: [] };
+    user = { userId: admin.userId, role: admin.role };
     const [school] = await sql<{ id: string }[]>`INSERT INTO schools (name) VALUES (${schoolName}) RETURNING id`;
     if (!school) throw new Error('Expected seeded school');
     schoolId = school.id;
@@ -43,7 +43,7 @@ describe('Youth audit service', () => {
       contacts: [{ id: youth.contacts![0]!.id, phoneNumber: '4165550101', type: 'guardian' }],
     }, user, youth.id);
 
-    const edits = await getYouthAuditData(youth.id, user);
+    const edits = await getYouthAuditData(youth.id);
 
     expect(edits).toHaveLength(2);
     expect(edits[0]!.changes).toEqual([
@@ -63,7 +63,7 @@ describe('Youth audit service', () => {
       contacts: [{ phoneNumber: '4165550102', type: 'sibling' }],
     }, user, youth.id);
 
-    const [edit] = await getYouthAuditData(youth.id, user);
+    const [edit] = await getYouthAuditData(youth.id);
 
     expect(edit!.changes).toEqual([
       { table: 'Contact', field: 'Phone number', old: null, new: '4165550102' },

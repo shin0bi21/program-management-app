@@ -1,11 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { UserRole } from '../../../backend/src/common/contracts/access.schemas';
 import { getLastAuthPath, rememberAuthPath } from '../auth/storage';
 import App from './App';
 
 const authState = vi.hoisted(() => ({
   user: null as { id: string } | null,
-  permissions: [] as string[],
+  role: 'staff' as UserRole,
   loading: false,
 }));
 
@@ -18,6 +19,7 @@ vi.mock('../pages/Homepage/PublicHomepage/PublicHomepage', () => ({ default: () 
 vi.mock('../pages/Programming/Sessions/Sessions', () => ({ default: () => <h1>Sessions</h1> }));
 vi.mock('../pages/Programming/Programs/Programs', () => ({ default: () => <h1>Programs</h1> }));
 vi.mock('../pages/Homepage/Images/Images', () => ({ default: () => <h1>Images</h1> }));
+vi.mock('../pages/Admin/Users/Users', () => ({ default: () => <h1>Users</h1> }));
 vi.mock('../pages/Settings/Account/Account', () => ({ default: () => <h1>My Account</h1> }));
 vi.mock('../pages/Auth/Login/Login', () => ({ default: () => <h1>Sign in</h1> }));
 
@@ -26,12 +28,12 @@ describe('Application routes', () => {
     localStorage.clear();
     authState.user = { id: 'user-1' };
     authState.loading = false;
-    authState.permissions = ['read:sessions', 'read:programs', 'read:homepage'];
+    authState.role = 'staff';
     window.history.replaceState(null, '', '/');
   });
 
-  it('keeps the public Programming section available without session access', async () => {
-    authState.permissions = [];
+  it('keeps the public Programming section available without staff access', async () => {
+    authState.role = 'youth';
     window.history.replaceState(null, '', '/programming');
 
     render(<App />);
@@ -41,11 +43,12 @@ describe('Application routes', () => {
   });
 
   it.each([
-    ['/programming/sessions', 'read:sessions', 'Sessions'],
-    ['/programming/programs', 'read:programs', 'Programs'],
-    ['/homepage/images', 'read:homepage', 'Images'],
-  ])('allows the matching reader to open %s and remembers the visited path', async (path, permission, title) => {
-    authState.permissions = [permission];
+    ['staff', '/programming/sessions', 'Sessions'],
+    ['staff', '/homepage/images', 'Images'],
+    ['admin', '/programming/programs', 'Programs'],
+    ['admin', '/admin/users', 'Users'],
+  ] as const)('lets %s open %s and remembers the visited path', async (role, path, title) => {
+    authState.role = role;
     window.history.replaceState(null, '', `${path}?tab=1`);
 
     render(<App />);
@@ -56,14 +59,13 @@ describe('Application routes', () => {
   });
 
   it.each([
-    ['/programming/sessions', 'read:programs'],
-    ['/programming/programs', 'read:sessions'],
-    ['/programming/programs/', 'read:sessions'],
-    ['/Programming/Programs', 'read:sessions'],
-    ['/homepage/images', 'write:homepage'],
-  ])('requires the page read permission for %s without overwriting remembered paths', async (path, permission) => {
+    ['youth', '/programming/sessions'],
+    ['staff', '/admin/users'],
+    ['staff', '/admin/users/'],
+    ['staff', '/Admin/Users'],
+  ] as const)('keeps %s out of %s without overwriting remembered paths', async (role, path) => {
     rememberAuthPath('user-1', '/settings/account');
-    authState.permissions = [permission];
+    authState.role = role;
     window.history.replaceState(null, '', path);
 
     render(<App />);
@@ -74,7 +76,7 @@ describe('Application routes', () => {
   });
 
   it('allows any authenticated user to open My Account and redirects signed-out visitors to /login', async () => {
-    authState.permissions = [];
+    authState.role = 'youth';
     window.history.replaceState(null, '', '/settings/account');
 
     const view = render(<App />);

@@ -31,7 +31,6 @@ const tableProps = {
   queryKey: ['youth'],
   filters,
   preferences: makeTablePreferences('firstName', true),
-  canWrite: true,
   selection: { selectedProfileId: profile.id, selectProfile: vi.fn(), updateSelectedProfile: vi.fn() },
 };
 
@@ -62,14 +61,6 @@ describe('YouthTable', () => {
     fireEvent.click(row);
 
     expect(tableProps.selection.selectProfile).toHaveBeenCalledExactlyOnceWith(profile);
-  });
-
-  it('offers no way to add or change profiles to read-only users', async () => {
-    renderWithQueryClient(<YouthTable {...tableProps} canWrite={false} />);
-
-    await screen.findByRole('row', { name: /Jamie Test/ });
-    expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'More actions for Jamie Test' })).not.toBeInTheDocument();
   });
 
   it('reloads the table after a profile is added without changing the selection', async () => {
@@ -106,7 +97,7 @@ describe('YouthTable', () => {
   });
 });
 
-/** Shows the loaded profile to a writer, with its edits in the cache to watch for reloads. */
+/** Shows the loaded profile, with its edits in the cache to watch for reloads. */
 async function renderLoadedTable() {
   const { queryClient } = renderWithQueryClient(<YouthTable {...tableProps} />);
   queryClient.setQueryData(['audit', 'youth'], []);

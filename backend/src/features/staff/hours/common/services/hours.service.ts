@@ -55,7 +55,7 @@ export function getHoursRows(user: SessionUser, appliedFilters = sql`TRUE`, quer
       cycle.title AS cycle,
 
       category.name AS category_label,
-      ${staffWriteScope(user, 'write:hours', query`entry.staff_id`)} AS writable
+      ${staffWriteScope(user, query`entry.staff_id`)} AS writable
     FROM time_entries entry
     INNER JOIN users staff ON staff.id = entry.staff_id
     INNER JOIN programs program ON program.id = entry.program_id

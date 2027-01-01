@@ -38,7 +38,7 @@ Match each service function to a route:
 Every route runs through the same stages, in this order:
 
 1. **`preValidation`** checks the caller: `authenticate`, then
-   `requirePermission(...)`, then a rate limit from `app.limits` (`general`,
+   `requireAccess(...)`, then a rate limit from `app.limits` (`general`,
    `auth`, `strict`, or `passwordReset`).
 2. **`schema`** validates the URL parameters, query, and body against the
    contract.
@@ -49,12 +49,12 @@ A read or write route looks like this:
 
 ```ts
 const taskRoutes: FastifyPluginAsyncZod = async app => {
-  const write = [authenticate, requirePermission('write:tasks'), app.limits.general];
+  const staff = [authenticate, requireAccess('staff'), app.limits.general];
 
-  app.post('/', { preValidation: write, schema: setTaskSchema }, async (request, reply) => (
+  app.post('/', { preValidation: staff, schema: setTaskSchema }, async (request, reply) => (
     reply.code(201).send(await setTask(request.body, request.user))
   ));
-  app.put('/:id', { preValidation: write, schema: { ...taskParamsSchema, ...setTaskSchema } }, request => (
+  app.put('/:id', { preValidation: staff, schema: { ...taskParamsSchema, ...setTaskSchema } }, request => (
     setTask(request.body, request.user, request.params.id)
   ));
 };
@@ -69,7 +69,7 @@ const taskRoutes: FastifyPluginAsyncZod = async app => {
 that record before the handler runs. Pass its guard as the `preHandler`:
 
 ```ts
-app.put('/:programId/cycles/:cycleId/enrollments', { preValidation: write, preHandler: programAccessRouteGuard, schema }, handler);
+app.put('/:programId/cycles/:cycleId/enrollments', { preValidation: staff, preHandler: programAccessRouteGuard, schema }, handler);
 ```
 
 **Upload routes** call `readUpload(request, schema.body)` from
@@ -89,7 +89,7 @@ registrations down to the method and path.
 
 ## Lint
 
-- `preValidation` checks sign-in before permission, and ends with a rate limit.
+- `preValidation` checks sign-in before access, and ends with a rate limit.
 - Every route has a schema, except `DELETE`.
 - A `DELETE` returns 204 with no body.
 
@@ -100,11 +100,10 @@ Build the app with `buildApp()` and send requests with `app.inject()`, in
 
 | Stage | Check |
 |---|---|
-| Permission | A user without it is rejected |
 | Validation | A malformed ID and an invalid body are rejected |
 | Guard | One request each guard should reject |
 | Response | The status code and body |
 
-The auth route tests already check that every route rejects signed-out users.
+The auth route tests already check every route's sign-in and access.
 
 **Example:** [task.routes.test.ts](../../backend/src/features/staff/tasks/common/routes/task.routes.test.ts)

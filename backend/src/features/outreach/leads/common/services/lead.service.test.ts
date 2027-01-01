@@ -31,12 +31,7 @@ describe('leadService', () => {
 
   beforeAll(async () => {
     const staff = await seedTestUser({ email: `lead-service-staff-${Date.now()}@test.local`, role: 'staff' });
-    staffUser = {
-      userId: staff.userId,
-      email: staff.email,
-      role: 'staff',
-      permissions: ['read:outreach', 'write:outreach', 'read:programs', 'write:youth_profiles', 'write:enrollments'],
-    };
+    staffUser = { userId: staff.userId, role: 'staff' };
 
     const [program] = await sql<{ id: string; title: string }[]>`
       SELECT id, title

@@ -35,10 +35,7 @@ describe('setSession', () => {
 
   beforeAll(async () => {
     const account = await seedTestUser({ role: 'admin' });
-    user = {
-      userId: account.userId, email: account.email, role: account.role,
-      permissions: ['write:sessions'],
-    };
+    user = { userId: account.userId, role: account.role };
     const [program] = await sql<{ id: string }[]>`
       INSERT INTO programs (title, default_day_of_week, default_start_time, default_end_time)
       VALUES (${`Session saves ${crypto.randomUUID()}`}, 'tuesday', '17:30', '19:30')
@@ -183,10 +180,7 @@ describe('setSession', () => {
 describe('getSessionReferenceData', () => {
   it('lists only assigned programs, every session type alphabetically, and every session status', async () => {
     const account = await seedTestUser({ role: 'staff' });
-    const staff: SessionUser = {
-      userId: account.userId, email: account.email, role: account.role,
-      permissions: ['read:sessions'],
-    };
+    const staff: SessionUser = { userId: account.userId, role: account.role };
     const [assigned] = await sql<{ id: string }[]>`
       INSERT INTO programs (title) VALUES (${`Assigned ${crypto.randomUUID()}`}) RETURNING id
     `;
@@ -239,10 +233,7 @@ describe('buildSessionFilters', () => {
 
   it('labels and filters sessions by the status shown on their rows', async () => {
     const account = await seedTestUser({ role: 'admin' });
-    const user: SessionUser = {
-      userId: account.userId, email: account.email, role: account.role,
-      permissions: ['read:sessions'],
-    };
+    const user: SessionUser = { userId: account.userId, role: account.role };
     const [program] = await sql<{ id: string }[]>`
       INSERT INTO programs (title) VALUES (${`Session statuses ${crypto.randomUUID()}`}) RETURNING id
     `;

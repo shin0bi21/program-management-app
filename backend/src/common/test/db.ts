@@ -2,6 +2,7 @@
  * Shared database helpers for all test suites.
  * Provides: seedTestUser, deleteTestUser, and the fixture sql client.
  */
+import type { UserRole } from '../contracts/access.schemas.ts';
 import type { ProgramCycleKey } from '../../features/programming/programs/common/contracts/programCycle.schemas.ts';
 import bcrypt from 'bcryptjs';
 import postgres from 'postgres';
@@ -25,7 +26,7 @@ export interface SeededUser {
   password: string;        // plaintext — for login tests
   firstName: string;
   lastName: string;
-  role: string;
+  role: UserRole;
 }
 
 export interface SeedOverrides {
@@ -33,7 +34,7 @@ export interface SeedOverrides {
   password?: string;
   firstName?: string;
   lastName?: string;
-  role?: 'admin' | 'staff' | 'youth';
+  role?: UserRole;
 }
 
 // ─── Defaults ────────────────────────────────────────────────────────────────
@@ -104,7 +105,7 @@ export async function seedTestProgramCycle(input: {
     VALUES (
       ${name},
       ${input.startsOn ?? '2026-01-01'},
-      ${input.endsOn ?? '2026-12-31'}
+      ${input.endsOn ?? sql`CURRENT_DATE + 365`}
     )
     RETURNING id
   `;

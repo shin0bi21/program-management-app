@@ -17,13 +17,13 @@ export default function AppNavigation({ canOpen }: { canOpen: (path: string) => 
   const navigation = useAppNavigation(canOpen);
   const {
     isAuthenticated, signOut, logoutFailed, mobileOpen, setMobileOpen, refs, menus,
-    permissions, active, go, isActive, toggleMenu,
+    access, active, go, isActive, toggleMenu,
   } = navigation;
   const {
     canManageHomepage, canViewYouth, canViewLeads,
     canViewProgramming, canViewPrograms, canViewSessions, canManageUsers,
     canViewTasks, canViewHours, canViewStaff,
-  } = permissions;
+  } = access;
 
   return (
     <>

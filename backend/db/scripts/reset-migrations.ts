@@ -31,8 +31,6 @@ import {
 
 const SEED_TABLES = [
   'public.user_roles',
-  'public.user_permissions',
-  'public.user_role_has_permissions',
   'public.program_categories',
 ] as const;
 

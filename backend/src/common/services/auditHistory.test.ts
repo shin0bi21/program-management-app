@@ -1,11 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { deleteTestUser, seedTestUser, sql } from '../test/db.ts';
-import type { SessionUser } from '../types/auth.ts';
 import { getAuditHistory } from './auditHistory.ts';
 import { setRow, transaction } from './dataService.ts';
 
 describe('getAuditHistory', () => {
-  let admin: SessionUser;
   let creatorId: string;
   let editorId: string;
   const schoolIds: string[] = [];
@@ -16,7 +14,7 @@ describe('getAuditHistory', () => {
     if (!id) schoolIds.push(row.id);
     return row.id;
   };
-  const getSchoolHistory = (id: string) => getAuditHistory(admin, {
+  const getSchoolHistory = (id: string) => getAuditHistory({
     recordTable: 'schools',
     tables: [{
       table: 'schools',
@@ -27,9 +25,7 @@ describe('getAuditHistory', () => {
   });
 
   beforeAll(async () => {
-    const creator = await seedTestUser({ firstName: 'Cass', lastName: 'Creator' });
-    creatorId = creator.userId;
-    admin = { userId: creatorId, email: creator.email, role: creator.role, permissions: [] };
+    creatorId = (await seedTestUser({ firstName: 'Cass', lastName: 'Creator' })).userId;
     editorId = (await seedTestUser({ firstName: 'Eddie', lastName: 'Editor' })).userId;
   });
 

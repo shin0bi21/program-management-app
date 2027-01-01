@@ -10,19 +10,14 @@ import useSessionRoster from '../../../hooks/data/useSessionRoster';
 interface SessionAttendanceDashboardProps {
   queryKey: readonly unknown[];
   session: Session | null;
-  canWrite: boolean;
 }
 
 /**
  * Loads attendance for the selected session and opens its editor.
- * @param props - Query prefix, selected session, and write access.
- * @example <SessionAttendanceDashboard queryKey={['sessions']} session={session} canWrite />
+ * @param props - Query prefix and selected session.
+ * @example <SessionAttendanceDashboard queryKey={['sessions']} session={session} />
  */
-export default function SessionAttendanceDashboard({
-  queryKey,
-  session,
-  canWrite,
-}: SessionAttendanceDashboardProps) {
+export default function SessionAttendanceDashboard({ queryKey, session }: SessionAttendanceDashboardProps) {
   const queryClient = useQueryClient();
   const openModal = useOpenModal(session?.id);
   const query = useSessionRoster(session?.id, queryKey);
@@ -51,7 +46,7 @@ export default function SessionAttendanceDashboard({
     error={{ message: 'Session attendance unavailable', cause: query.error, retry: query.refetch }}
     emptyMessage={emptyMessage}
     details={[{ label: 'Attendance', value: summary }]}
-    actions={[canWrite && {
+    actions={[{
       label: 'Manage',
       ariaLabel: 'Manage attendance',
       disabled: !session || !query.data || query.isLoading || Boolean(query.error),

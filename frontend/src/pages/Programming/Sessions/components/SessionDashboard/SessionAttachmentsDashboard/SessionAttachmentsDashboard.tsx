@@ -19,19 +19,14 @@ import useSessionDashboardItems from '../hooks/useSessionDashboardItems';
 interface SessionAttachmentsDashboardProps {
   queryKey: readonly unknown[];
   session: Session | null;
-  canWrite: boolean;
 }
 
 /**
  * Counts the selected session's attachments, adds one, and opens the full list.
- * @param props - Query prefix, selected session, and write permission.
- * @example <SessionAttachmentsDashboard queryKey={['sessions']} session={session} canWrite />
+ * @param props - Query prefix and selected session.
+ * @example <SessionAttachmentsDashboard queryKey={['sessions']} session={session} />
  */
-export default function SessionAttachmentsDashboard({
-  queryKey,
-  session,
-  canWrite,
-}: SessionAttachmentsDashboardProps) {
+export default function SessionAttachmentsDashboard({ queryKey, session }: SessionAttachmentsDashboardProps) {
   const openModal = useOpenModal(session?.id);
   const { query, save } = useSessionAttachments(queryKey, session);
   const count = query.data?.length;
@@ -52,9 +47,9 @@ export default function SessionAttachmentsDashboard({
         label: 'View',
         ariaLabel: 'View attachments',
         disabled: !count,
-        onClick: () => { if (session) openModal(SessionAttachmentsModal, { queryKey, session, canWrite }); },
+        onClick: () => { if (session) openModal(SessionAttachmentsModal, { queryKey, session }); },
       },
-      canWrite && {
+      {
         label: '+ Add',
         ariaLabel: 'Add attachments',
         disabled: !session,
@@ -74,7 +69,7 @@ function SessionAttachmentsModal(data: SessionAttachmentsModalProps) {
 }
 
 /** Lists the session's current attachments, so it updates after a save or delete, and opens the requested action. */
-function SessionAttachmentList({ data: { queryKey, session, canWrite } }: ModalContentProps<SessionAttachmentsModalProps, never>) {
+function SessionAttachmentList({ data: { queryKey, session } }: ModalContentProps<SessionAttachmentsModalProps, never>) {
   const openModal = useOpenModal();
   const { query, save, remove } = useSessionAttachments(queryKey, session);
 
@@ -95,10 +90,8 @@ function SessionAttachmentList({ data: { queryKey, session, canWrite } }: ModalC
       key={attachment.id}
       attachment={attachment}
       onView={() => openModal(SessionAttachmentViewerModal, { attachment })}
-      onEdit={canWrite
-        ? () => openModal(SessionAttachmentModal, { queryKey, session, attachment, onSave: input => save(input, attachment) })
-        : undefined}
-      onDelete={canWrite ? () => requestDelete(attachment) : undefined}
+      onEdit={() => openModal(SessionAttachmentModal, { queryKey, session, attachment, onSave: input => save(input, attachment) })}
+      onDelete={() => requestDelete(attachment)}
     />)}
   </div>;
 }
