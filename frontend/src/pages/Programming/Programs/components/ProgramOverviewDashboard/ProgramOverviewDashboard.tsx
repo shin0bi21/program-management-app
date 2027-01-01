@@ -27,19 +27,15 @@ export default function ProgramOverviewDashboard({ program }: ProgramOverviewDas
       emptyMessage="Youth enrollment and attendance apply to youth programs." />;
   }
 
-  let emptyMessage: string | undefined;
-  if (!program) emptyMessage = 'Select a program to view its overview.';
-  else if (!currentCycle) emptyMessage = 'No current cycle for this program.';
-
   return (
     <Dashboard
       title={program ? `${program.title} Overview` : 'Program Overview'}
       loading={query.isLoading}
       loadingLabel="Loading program overview…"
       error={{ message: 'Program overview unavailable', cause: query.error, retry: query.refetch }}
-      emptyMessage={emptyMessage}
+      emptyMessage={program ? undefined : 'Select a program to view its overview.'}
       details={[
-        { label: 'Cycle', value: currentCycle?.cycle },
+        { label: 'Cycle', value: query.data && (currentCycle?.cycle ?? 'None') },
         enrolled
           ? { label: 'Enrollment', value: currentCycle?.enrolledCount }
           : { label: 'Youth attended', value: currentCycle?.uniqueAttendeeCount },

@@ -63,11 +63,12 @@ describe('AuditDashboard', () => {
     expect(await screen.findByText('Aug 19, 2026')).toBeInTheDocument();
   });
 
-  it('says when the record has no history', async () => {
+  it('shows 0 changes when the record has no history', async () => {
     vi.mocked(getAuditEdits).mockResolvedValue([]);
     render(<AuditDashboard {...props} />);
 
-    expect(await screen.findByText('No history recorded.')).toBeInTheDocument();
+    expect((await screen.findByText('Changes')).nextSibling).toHaveTextContent('0');
+    expect(screen.getByText('Last Changed').nextSibling).toHaveTextContent('—');
     expect(screen.getByRole('button', { name: 'View history' })).toBeDisabled();
   });
 

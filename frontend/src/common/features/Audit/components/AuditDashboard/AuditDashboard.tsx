@@ -25,16 +25,12 @@ export default function AuditDashboard({ resource, record, recordLabel }: AuditD
   const { data: edits, isLoading, error, refetch } = useAuditData(resource, record?.id ?? null);
   const lastChange = edits?.[0];
 
-  let emptyMessage: string | undefined;
-  if (!record) emptyMessage = `Select a ${recordLabel} to view history.`;
-  else if (!lastChange) emptyMessage = 'No history recorded.';
-
   return <Dashboard
     title="Audit History"
     loading={isLoading}
     loadingLabel="Loading history…"
     error={{ message: 'History unavailable', cause: error, retry: () => { void refetch(); } }}
-    emptyMessage={emptyMessage}
+    emptyMessage={record ? undefined : `Select a ${recordLabel} to view history.`}
     details={[
       { label: 'Created', value: record && formatShortDate(record.createdAt) },
       { label: 'Changes', value: edits?.length },

@@ -51,7 +51,8 @@ Two things keep it correct when the page changes around it:
    overview." No request is sent.
 2. **Loading.** The spinner replaces the previous record's values.
 3. **Failed load and retry.** It shows what failed, with Retry.
-4. **Empty.** It says there's nothing yet: "No follow-up notes recorded."
+4. **Empty.** The labels always show once a record is selected. Each dashboard chooses
+   its own empty value, such as `0`.
 5. **Data.** It shows the record's values.
 6. **Waiting for data.** A button stays visible but disabled until its data is ready.
 7. **Actions.** Each button opens its modal or report. A dashboard that saves its
@@ -69,7 +70,7 @@ Two things keep it correct when the page changes around it:
 | Nothing selected | The message shows and nothing is requested |
 | Loading | The previous record's values are gone |
 | Failed load and retry | The message shows, and Retry loads the data |
-| Empty | The empty message shows |
+| Empty | The labels show with the empty value |
 | Data | The values match the response |
 | Actions | Each button does its job; a save or delete updates the values |
 

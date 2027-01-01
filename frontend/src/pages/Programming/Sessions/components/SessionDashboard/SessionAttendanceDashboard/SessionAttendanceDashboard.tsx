@@ -23,10 +23,6 @@ export default function SessionAttendanceDashboard({ queryKey, session }: Sessio
   const query = useSessionRoster(session?.id, queryKey);
   const summary = session && query.data ? getAttendanceSummary(query.data, session.enrollmentRequired) : null;
 
-  let emptyMessage: string | undefined;
-  if (!session) emptyMessage = 'Select a session to view attendance.';
-  else if (!summary) emptyMessage = 'No attendance.';
-
   /** Opens the attendance editor with the loaded roster. */
   function openAttendance() {
     if (!session || !query.data) return;
@@ -44,7 +40,7 @@ export default function SessionAttendanceDashboard({ queryKey, session }: Sessio
     loading={query.isLoading}
     loadingLabel="Loading attendance…"
     error={{ message: 'Session attendance unavailable', cause: query.error, retry: query.refetch }}
-    emptyMessage={emptyMessage}
+    emptyMessage={session ? undefined : 'Select a session to view attendance.'}
     details={[{ label: 'Attendance', value: summary }]}
     actions={[{
       label: 'Manage',
@@ -56,19 +52,16 @@ export default function SessionAttendanceDashboard({ queryKey, session }: Sessio
 }
 
 /**
- * Shows attended/roster counts for enrolled sessions and recorded check-ins for open sessions.
- * Returns null for an empty roster or an open session without recorded check-ins.
+ * Shows attended/roster counts for enrolled sessions and check-ins for open ones, once someone is marked.
  * @param roster - Loaded session attendees and their recorded statuses.
  * @param enrollmentRequired - Whether to count the full roster, including unmarked members.
  * @example An enrolled session with 4 attendees and 6 roster members returns '4/6'.
  */
 function getAttendanceSummary(roster: readonly SessionRosterMember[], enrollmentRequired: boolean) {
-  if (!roster.length) return null;
-  if (!enrollmentRequired) {
-    const marked = roster.filter(member => member.status !== null);
-    return marked.length ? `${marked.length} check-ins` : null;
-  }
+  const marked = roster.filter(member => member.status !== null);
+  if (!marked.length) return 'Not recorded';
+  if (!enrollmentRequired) return `${marked.length} check-ins`;
 
-  const attended = roster.filter(member => member.status === 'present' || member.status === 'late');
+  const attended = marked.filter(member => member.status === 'present' || member.status === 'late');
   return `${attended.length}/${roster.length}`;
 }

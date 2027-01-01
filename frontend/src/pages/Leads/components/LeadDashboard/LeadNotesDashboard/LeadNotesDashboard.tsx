@@ -22,16 +22,12 @@ export default function LeadNotesDashboard({ lead }: LeadNotesDashboardProps) {
   const openModal = useOpenModal(lead?.id);
   const { notes, loading, error, retry, saveNote } = useLeadNotes(lead?.id ?? null);
 
-  let emptyMessage: string | undefined;
-  if (!lead) emptyMessage = 'Select a lead to view follow-up notes.';
-  else if (!notes?.length) emptyMessage = 'No follow-up notes recorded.';
-
   return <Dashboard
     title="Follow-up Notes"
     loading={loading}
     loadingLabel="Loading follow-up notes…"
     error={{ message: 'Follow-up notes unavailable', cause: error, retry }}
-    emptyMessage={emptyMessage}
+    emptyMessage={lead ? undefined : 'Select a lead to view follow-up notes.'}
     details={[{ label: 'Follow-up Notes', value: notes?.length }]}
     actions={[
       {
