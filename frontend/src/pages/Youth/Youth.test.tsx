@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Youth from './Youth';
 import PageContainer from '../../common/components/PageContainer/PageContainer';
-import { getAuditEdits } from '../../common/features/AuditDashboard/api/audit.api';
+import { getAuditEdits } from '../../common/features/Audit/components/AuditDashboard/api/audit.api';
 import { getCycleReferences, getProgramReferences, getSchoolReferences } from '../../common/features/referenceData/api/referenceData.api';
 import { makeCycle } from '../../tests/factories/cycle';
 import { makeYouthProfile } from '../../tests/factories/youth';
@@ -25,7 +25,7 @@ const authState = vi.hoisted(() => ({
 
 vi.mock('./components/YouthTable/api/youthTable.api', () => ({ getYouthTableData: vi.fn() }));
 vi.mock('./api/youth.api', () => youthApi);
-vi.mock('../../common/features/AuditDashboard/api/audit.api', () => ({ getAuditEdits: vi.fn() }));
+vi.mock('../../common/features/Audit/components/AuditDashboard/api/audit.api', () => ({ getAuditEdits: vi.fn() }));
 vi.mock('../../common/features/Preferences/account/api/preferences.api', () => preferenceApi);
 
 vi.mock('../../common/features/referenceData/api/referenceData.api', () => ({

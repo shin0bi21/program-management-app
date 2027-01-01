@@ -1,6 +1,6 @@
-import type { AuditEdit } from '../../../../../backend/src/common/contracts/audit.schemas';
-import { formatShortDate, isDateKey } from '../../utils/date';
-import '../../components/Table/Table.css';
+import type { AuditEdit } from '../../../../../../../backend/src/common/contracts/audit.schemas';
+import { formatShortDate, isDateKey } from '../../../../utils/date';
+import '../../../../components/Table/Table.css';
 import './AuditHistory.css';
 
 interface AuditHistoryProps {

@@ -1,5 +1,5 @@
-import type { AuditEdit } from '../../../../../../backend/src/common/contracts/audit.schemas';
-import { apiClient, type RequestOptions } from '../../../../http/client';
+import type { AuditEdit } from '../../../../../../../../backend/src/common/contracts/audit.schemas';
+import { apiClient, type RequestOptions } from '../../../../../../http/client';
 
 /**
  * Loads one record's edits, newest first.

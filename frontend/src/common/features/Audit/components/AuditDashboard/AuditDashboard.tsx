@@ -1,7 +1,7 @@
-import Dashboard from '../../components/Dashboard/Dashboard';
-import Modal, { type ModalContentProps } from '../../components/Modal/Modal';
-import useOpenModal from '../../components/Modal/hooks/useOpenModal';
-import { formatShortDate } from '../../utils/date';
+import Dashboard from '../../../../components/Dashboard/Dashboard';
+import Modal, { type ModalContentProps } from '../../../../components/Modal/Modal';
+import useOpenModal from '../../../../components/Modal/hooks/useOpenModal';
+import { formatShortDate } from '../../../../utils/date';
 import AuditHistory from '../AuditHistory/AuditHistory';
 import useAuditData from './hooks/useAuditData';
 

@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { AuditEdit } from '../../../../../backend/src/common/contracts/audit.schemas';
-import { renderWithQueryClient as render } from '../../../tests/queryClientTestUtils';
+import type { AuditEdit } from '../../../../../../../backend/src/common/contracts/audit.schemas';
+import { renderWithQueryClient as render } from '../../../../../tests/queryClientTestUtils';
 import AuditDashboard from './AuditDashboard';
 import { getAuditEdits } from './api/audit.api';
 
