@@ -7,7 +7,7 @@ import { renderWithQueryClient } from '../../../../../tests/queryClientTestUtils
 import { makeRecordSelection } from '../../../../../tests/selectionTestUtils';
 import { makeTablePreferences } from '../../../../../tests/tableTestUtils';
 import type { AccountFilters } from '../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
-import type { YouthModalProps } from '../../../../Youth/components/YouthModal/YouthModal';
+import type { YouthModalProps } from '../../../../Youth/Profiles/components/YouthModal/YouthModal';
 import { revokeAccountInvite, setAccountStatus } from '../../api/accounts.api';
 import type { AccountModalProps } from '../AccountModal/AccountModal';
 import { getUserTableData } from './api/userTable.api';
@@ -25,7 +25,7 @@ vi.mock('../AccountModal/AccountModal', () => ({
     return null;
   },
 }));
-vi.mock('../../../../Youth/components/YouthModal/YouthModal', () => ({
+vi.mock('../../../../Youth/Profiles/components/YouthModal/YouthModal', () => ({
   default: (props: YouthModalProps) => {
     modals.youth = props;
     return null;

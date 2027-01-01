@@ -49,7 +49,7 @@ describe('AppNavigation', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
-    for (const name of ['Homepage', 'Youth', 'Programming', 'Staff', 'Leads', 'Admin']) {
+    for (const name of ['Homepage', 'Youth', 'Programming', 'Staff', 'Admin']) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     }
   });
@@ -89,8 +89,6 @@ describe('AppNavigation', () => {
 
   it.each([
     ['Homepage', '/homepage/images'],
-    ['Youth', '/youth/profiles'],
-    ['Leads', '/leads'],
     ['Settings', '/settings/account'],
   ])('opens %s directly, marks it active, and closes the mobile sidebar', async (name, path) => {
     openPaths = [path];
@@ -110,6 +108,8 @@ describe('AppNavigation', () => {
     ['Programming', 'Sessions', '/programming/sessions'],
     ['Staff', 'Tasks', '/staff/tasks'],
     ['Staff', 'Hours', '/staff/hours'],
+    ['Youth', 'Profiles', '/youth/profiles'],
+    ['Youth', 'Leads', '/youth/leads'],
     ['Admin', 'Users', '/admin/users'],
   ])('opens %s > %s, marks it active, and closes the menu and mobile sidebar', async (group, page, path) => {
     openPaths = [path];

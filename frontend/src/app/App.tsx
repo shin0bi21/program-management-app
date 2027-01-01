@@ -11,11 +11,11 @@ import AppNavigation from './components/AppNavigation/AppNavigation';
 import SessionExpiredModal from './components/SessionExpiredModal/SessionExpiredModal';
 
 const HomepageImages = lazy(() => import('../pages/Homepage/Images/Images'));
-const Youth = lazy(() => import('../pages/Youth/Youth'));
+const Profiles = lazy(() => import('../pages/Youth/Profiles/Profiles'));
+const Leads = lazy(() => import('../pages/Youth/Leads/Leads'));
 const Users = lazy(() => import('../pages/Admin/Users/Users'));
 const Account = lazy(() => import('../pages/Settings/Account/Account'));
 const Programs = lazy(() => import('../pages/Programming/Programs/Programs'));
-const Leads = lazy(() => import('../pages/Leads/Leads'));
 const Sessions = lazy(() => import('../pages/Programming/Sessions/Sessions'));
 const Hours = lazy(() => import('../pages/Staff/Hours/Hours'));
 const Tasks = lazy(() => import('../pages/Staff/Tasks/Tasks'));
@@ -26,13 +26,13 @@ const ResetPassword = lazy(() => import('../pages/Auth/ResetPassword/ResetPasswo
 /** Signed-in pages and the access each requires; the route guard and sidebar both read this. */
 const PROTECTED_ROUTES: ReadonlyArray<{ path: string; access?: Access; element: ReactElement }> = [
   { path: '/homepage/images', access: 'staff', element: <HomepageImages /> },
-  { path: '/youth/profiles', access: 'staff', element: <Youth /> },
+  { path: '/youth/profiles', access: 'staff', element: <Profiles /> },
+  { path: '/youth/leads', access: 'staff', element: <Leads /> },
   { path: '/settings/account', element: <Account /> },
   { path: '/programming/programs', access: 'staff', element: <Programs /> },
   { path: '/programming/sessions', access: 'staff', element: <Sessions /> },
   { path: '/staff/tasks', access: 'staff', element: <Tasks /> },
   { path: '/staff/hours', access: 'staff', element: <Hours /> },
-  { path: '/leads', access: 'staff', element: <Leads /> },
   { path: '/admin/users', access: 'admin', element: <Users /> },
 ];
 
@@ -85,7 +85,6 @@ function App() {
             ))}
             {/* Shortcuts, not pages: each lands on a protected route, whose guard decides access. */}
             <Route path="/youth" element={<Navigate to="/youth/profiles" replace />} />
-            <Route path="/leads/*" element={<Navigate to="/leads" replace />} />
             <Route element={<AuthenticatedLayout />}>
               {PROTECTED_ROUTES.map(route => (
                 <Route key={route.path} path={route.path} element={route.element} />
@@ -94,6 +93,8 @@ function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            {/* Unknown addresses open My Account, whose guard sends signed-out visitors to Login. */}
+            <Route path="*" element={<Navigate to="/settings/account" replace />} />
           </Routes>
         </Suspense>
       </ModalProvider>

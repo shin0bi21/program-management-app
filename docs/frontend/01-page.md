@@ -49,7 +49,7 @@ summaries to the dashboards.
 keeps the selected record, updates it after a save, and clears it after a delete.
 
 - **When the page only needs the record,** call it directly, as in
-  [Leads.tsx](../../frontend/src/pages/Leads/Leads.tsx), and leave `selection` out of
+  [Leads.tsx](../../frontend/src/pages/Youth/Leads/Leads.tsx), and leave `selection` out of
   the scaffold command.
 - **When the page also follows a staff member or program,** its own hook adds that, as in
   [useTaskSelection.ts](../../frontend/src/pages/Staff/Tasks/hooks/selection/useTaskSelection.ts).
