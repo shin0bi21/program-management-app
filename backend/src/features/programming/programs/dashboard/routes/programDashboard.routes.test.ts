@@ -30,14 +30,8 @@ describe('Program overview', () => {
     await deleteTestUser(staffId);
   });
 
-  const load = (programId: string, token = staffToken) => app.inject({
-    method: 'GET', url: `/api/programs/${programId}/overview`, cookies: { session: token },
-  });
-
-  it('requires read:programs', async () => {
-    const attendanceOnly = await createTestSession(staffId, ['read:attendance']);
-
-    expect((await load(programIds[0]!, attendanceOnly)).statusCode).toBe(403);
+  const load = (programId: string) => app.inject({
+    method: 'GET', url: `/api/programs/${programId}/overview`, cookies: { session: staffToken },
   });
 
   it('rejects a malformed program ID', async () => {

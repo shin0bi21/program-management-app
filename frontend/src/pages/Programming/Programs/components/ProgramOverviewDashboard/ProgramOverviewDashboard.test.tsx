@@ -27,7 +27,7 @@ describe('ProgramOverviewDashboard', () => {
   });
 
   it('asks for a program before loading its overview', () => {
-    render(<ProgramOverviewDashboard {...makeProps()} program={null} />);
+    render(<ProgramOverviewDashboard program={null} />);
 
     expect(screen.getByRole('article', { name: 'Program Overview' })).toBeInTheDocument();
     expect(screen.getByText('Select a program to view its overview.')).toBeInTheDocument();
@@ -37,12 +37,11 @@ describe('ProgramOverviewDashboard', () => {
   });
 
   it('replaces the previous program while another loads', async () => {
-    const props = makeProps();
-    const { rerender } = render(<ProgramOverviewDashboard {...props} />);
+    const { rerender } = render(<ProgramOverviewDashboard program={program} />);
     await screen.findByText('75%');
 
     vi.mocked(getProgramOverview).mockReturnValue(new Promise(() => {}));
-    rerender(<ProgramOverviewDashboard {...props} program={{ ...program, id: 'program-2', title: 'Music' }} />);
+    rerender(<ProgramOverviewDashboard program={{ ...program, id: 'program-2', title: 'Music' }} />);
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading program overview…');
     expect(screen.queryByText('75%')).not.toBeInTheDocument();
@@ -52,7 +51,7 @@ describe('ProgramOverviewDashboard', () => {
 
   it('recovers when the overview fails to load', async () => {
     vi.mocked(getProgramOverview).mockRejectedValueOnce(new Error('Offline'));
-    render(<ProgramOverviewDashboard {...makeProps()} />);
+    render(<ProgramOverviewDashboard program={program} />);
 
     expect(await screen.findByText('Program overview unavailable')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Manage Enrollments' })).toBeDisabled();
@@ -64,7 +63,7 @@ describe('ProgramOverviewDashboard', () => {
 
   it('shows the empty message without a current cycle', async () => {
     vi.mocked(getProgramOverview).mockResolvedValue({ currentCycle: null });
-    render(<ProgramOverviewDashboard {...makeProps()} />);
+    render(<ProgramOverviewDashboard program={program} />);
 
     expect(await screen.findByText('No current cycle for this program.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Attendance Report' })).toBeDisabled();
@@ -72,7 +71,6 @@ describe('ProgramOverviewDashboard', () => {
 
   it('shows the internal program overview without requesting an overview', () => {
     render(<ProgramOverviewDashboard
-      {...makeProps()}
       program={{
         id: 'operations', title: 'Operations', description: null, type: 'internal', enrollmentRequired: null,
         minAge: null, maxAge: null, defaultDayOfWeek: null, defaultStartTime: null, defaultEndTime: null,
@@ -86,7 +84,7 @@ describe('ProgramOverviewDashboard', () => {
   });
 
   it('shows enrollment and average attendance for the current cycle', async () => {
-    render(<ProgramOverviewDashboard {...makeProps()} />);
+    render(<ProgramOverviewDashboard program={program} />);
 
     expect((await screen.findByText('Cycle')).nextElementSibling).toHaveTextContent('Fall');
     expect(screen.getByRole('article', { name: 'Art Overview' })).toBeInTheDocument();
@@ -97,28 +95,15 @@ describe('ProgramOverviewDashboard', () => {
 
   it('counts attendees and keeps the report disabled for a drop-in program', async () => {
     vi.mocked(getProgramOverview).mockResolvedValue({ currentCycle: { ...currentCycle, enrollmentRequired: false } });
-    render(<ProgramOverviewDashboard {...makeProps()} />);
+    render(<ProgramOverviewDashboard program={program} />);
 
     expect((await screen.findByText('Youth attended')).nextElementSibling).toHaveTextContent('10');
     expect(screen.getByRole('button', { name: 'Attendance Report' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Manage Enrollments' })).not.toBeInTheDocument();
   });
 
-  it('shows each action only with its own permission', async () => {
-    const props = makeProps();
-    const { rerender } = render(<ProgramOverviewDashboard {...props} canViewYouthReport={false} />);
-
-    await screen.findByText('75%');
-    expect(screen.queryByRole('button', { name: 'Attendance Report' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Manage Enrollments' })).toBeInTheDocument();
-
-    rerender(<ProgramOverviewDashboard {...props} canManageEnrollments={false} />);
-    expect(screen.queryByRole('button', { name: 'Manage Enrollments' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Attendance Report' })).toBeInTheDocument();
-  });
-
   it('reloads the overview after enrollments are saved', async () => {
-    render(<ProgramOverviewDashboard {...makeProps()} />);
+    render(<ProgramOverviewDashboard program={program} />);
     await screen.findByText('75%');
 
     fireEvent.click(screen.getByRole('button', { name: 'Manage Enrollments' }));
@@ -131,7 +116,7 @@ describe('ProgramOverviewDashboard', () => {
   });
 
   it('opens the attendance report for the current cycle', async () => {
-    render(<ProgramOverviewDashboard {...makeProps()} />);
+    render(<ProgramOverviewDashboard program={program} />);
     await screen.findByText('75%');
 
     fireEvent.click(screen.getByRole('button', { name: 'Attendance Report' }));
@@ -139,8 +124,3 @@ describe('ProgramOverviewDashboard', () => {
     await waitFor(() => expect(vi.mocked(ProgramAttendanceModal).mock.lastCall?.[0]).toEqual({ programCycle: currentCycle }));
   });
 });
-
-/** Supplies the selected program context and permissions. @example makeProps().program.title // Art */
-function makeProps() {
-  return { program, canManageEnrollments: true, canViewYouthReport: true };
-}

@@ -18,8 +18,8 @@ interface UseProgramTableOptions {
 }
 
 /**
- * Builds program columns from current assignment status and permitted row actions.
- * @param options - Program actions, write permission, and assignment status state.
+ * Builds program columns from current assignment status and the row actions the user can take.
+ * @param options - Program actions, whether the user can use them, and assignment status state.
  * @example const columns = useProgramTable({ actions, canWrite, status })
  */
 export default function useProgramTable({

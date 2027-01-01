@@ -28,7 +28,7 @@ vi.mock('./components/ProgramOverviewDashboard/ProgramOverviewDashboard', () => 
   },
 }));
 vi.mock('./api/programCycleAssignments.api', () => ({ getProgramCycleAssignments: vi.fn() }));
-const auth = vi.hoisted(() => ({ permissions: [] as string[] }));
+const auth = vi.hoisted(() => ({ role: 'admin' }));
 vi.mock('../../../auth/session', () => ({ useAuth: () => auth }));
 
 const program = makeProgram();
@@ -39,31 +39,20 @@ describe('Programs', () => {
     Object.assign(children, {
       table: null, overview: null,
     });
-    auth.permissions = ['read:programs', 'write:programs', 'read:enrollments', 'write:enrollments', 'read:attendance'];
+    auth.role = 'admin';
     vi.mocked(getProgramCycleAssignments).mockResolvedValue([]);
   });
 
   // Entry and readiness.
-  it('allows enrollment management for assigned staff without program editing', async () => {
-    auth.permissions = ['read:programs', 'read:enrollments', 'write:enrollments'];
-    renderPage();
-    await screen.findByTestId('program-table');
-
-    expect(children.overview?.canManageEnrollments).toBe(true);
-    expect(children.overview?.canViewYouthReport).toBe(false);
-    expect(children.table?.canWrite).toBe(false);
-  });
-
   it.each([
-    ['read:programs'],
-    ['read:programs', 'write:enrollments'],
-    ['read:programs', 'read:enrollments'],
-  ])('requires enrollment read and write access to manage enrollments: %j', async (...permissions) => {
-    auth.permissions = permissions;
+    ['admin', true],
+    ['staff', false],
+  ])('sets program editing for %s to %s', async (role, canWrite) => {
+    auth.role = role;
     renderPage();
     await screen.findByTestId('program-table');
 
-    expect(children.overview?.canManageEnrollments).toBe(false);
+    expect(children.table?.canWrite).toBe(canWrite);
   });
 
   // Selection and coordination.

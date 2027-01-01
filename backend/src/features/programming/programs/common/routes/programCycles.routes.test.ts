@@ -61,36 +61,6 @@ describe('Program cycle assignments', () => {
 
   const setCycles = (ids: string[], token = adminToken) => app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles`, cookies: { session: token }, payload: { cycleIds: ids } });
 
-  it('requires write:programs for assignment management while staff retain enrollment and session capabilities', async () => {
-    const [firstCycle] = cycleIds;
-    if (!firstCycle) throw new Error('Expected seeded cycle');
-    const created = await setCycles([firstCycle]);
-    expect(created.statusCode).toBe(204);
-    const pair = { programId, cycleId: firstCycle };
-
-    expect((await setCycles([], staffToken)).statusCode).toBe(403);
-
-    const enrollmentOnly = await createTestSession(staffId, ['write:enrollments']);
-    const enrolled = await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/enrollments`, cookies: { session: enrollmentOnly }, payload: { youthIds: [youthId] } });
-    expect(enrolled.statusCode).toBe(204);
-    const denied = await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/enrollments`, cookies: { session: await createTestSession(adminId, ['write:programs']) }, payload: { youthIds: [youthId] } });
-    expect(denied.statusCode).toBe(403);
-
-    const readable = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', cookies: { session: await createTestSession(staffId, ['read:programs']) } });
-    expect(readable.statusCode).toBe(200);
-    expect(readable.json()).toEqual(expect.arrayContaining([expect.objectContaining(pair)]));
-    expect((await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', cookies: { session: enrollmentOnly } })).statusCode).toBe(403);
-  });
-
-  it('keeps programming route permissions authoritative for administrators', async () => {
-    const [firstCycle] = cycleIds;
-    if (!firstCycle) throw new Error('Expected seeded cycle');
-    const reader = await createTestSession(adminId, ['read:programs']);
-
-    expect((await setCycles([firstCycle], reader)).statusCode).toBe(403);
-    expect((await app.inject({ method: 'POST', url: '/api/sessions', cookies: { session: reader }, payload: {} })).statusCode).toBe(403);
-  });
-
   it('rejects duplicate and malformed cycle IDs', async () => {
     const [firstCycle] = cycleIds;
     if (!firstCycle) throw new Error('Expected seeded cycle');

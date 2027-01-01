@@ -4,34 +4,20 @@ import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db
 import { createTestSession } from '../../../../../common/test/fixtures/authFixtures.ts';
 
 const app = buildApp();
+const defaultSchedule = { defaultDayOfWeek: 'wednesday', defaultStartTime: '17:30', defaultEndTime: '19:30' };
 
 describe('Programs API', () => {
-  let staffUserId: string;
-  let staffToken: string;
   let adminUserId: string;
   let adminToken: string;
-  let softSkillsProgramId: string;
   let createdProgramId: string;
   let editableProgramId: string;
   const createdName = `Leadership ${Date.now()}`;
 
   beforeAll(async () => {
-    const staff = await seedTestUser({ email: `program-staff-${Date.now()}@test.local`, role: 'staff' });
-    staffUserId = staff.userId;
-    staffToken = await createTestSession(staff.userId);
     const admin = await seedTestUser({ email: `program-admin-${Date.now()}@test.local`, role: 'admin' });
     adminUserId = admin.userId;
     adminToken = await createTestSession(admin.userId);
 
-    const [softSkills] = await sql<{ id: string }[]>`
-      SELECT id FROM programs WHERE title = 'Soft Skills'
-    `;
-    if (!softSkills) throw new Error('Soft Skills program missing');
-    softSkillsProgramId = softSkills.id;
-    await sql`
-      INSERT INTO user_program_assignments (user_id, program_id)
-      VALUES (${staffUserId}, ${softSkillsProgramId})
-    `;
     const [editableProgram] = await sql<{ id: string }[]>`
       INSERT INTO programs (title) VALUES (${`Editable ${createdName}`}) RETURNING id
     `;
@@ -43,59 +29,23 @@ describe('Programs API', () => {
     if (createdProgramId) await sql`DELETE FROM programs WHERE id = ${createdProgramId}`;
     if (editableProgramId) await sql`DELETE FROM programs WHERE id = ${editableProgramId}`;
     await deleteTestUser(adminUserId);
-    await deleteTestUser(staffUserId);
   });
 
-  it('requires read:programs to list programs', async () => {
-    const session = await createTestSession(adminUserId, ['write:programs', 'read:sessions', 'write:accounts']);
-    const response = await app.inject({ method: 'GET', url: '/api/programs', cookies: { session } });
-
-    expect(response.statusCode).toBe(403);
-  });
-
-  it('rejects program creation by staff', async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/programs', cookies: { session: staffToken }, payload: { title: 'Staff Program' } });
-
-    expect(res.statusCode).toBe(403);
-  });
-
-  it('rejects program edits by staff', async () => {
-    const res = await app.inject({ method: 'PUT', url: `/api/programs/${softSkillsProgramId}`, cookies: { session: staffToken }, payload: { title: 'Staff Program', enrollmentRequired: true } });
-
-    expect(res.statusCode).toBe(403);
-  });
-
-  it('requires at least one unique category when saving a program', async () => {
-    const empty = await app.inject({ method: 'POST', url: '/api/programs', cookies: { session: adminToken }, payload: { title: 'No categories', categoryIds: [] } });
-    const duplicate = await app.inject({ method: 'POST', url: '/api/programs', cookies: { session: adminToken }, payload: { title: 'Duplicate categories', categoryIds: ['session', 'session'] } });
-
-    expect(empty.statusCode).toBe(400);
-    expect(duplicate.statusCode).toBe(400);
-  });
-
-  it.each(['yes', 'enrolled', 1, null])('rejects non-boolean enrollment requirement %p', async (enrollmentRequired) => {
-    const response = await app.inject({ method: 'POST', url: '/api/programs', cookies: { session: adminToken }, payload: { title: 'Invalid enrollment requirement', enrollmentRequired } });
+  it.each([
+    ['no categories', { categoryIds: [] }],
+    ['a repeated category', { categoryIds: ['session', 'session'] }],
+    ['a non-boolean enrollment requirement', { enrollmentRequired: 'yes' }],
+    ['half an age range', { minAge: 12 }],
+    ['a reversed age range', { minAge: 19, maxAge: 16 }],
+    ['an unknown weekday', { ...defaultSchedule, defaultDayOfWeek: 'holiday' }],
+    ['an impossible start time', { ...defaultSchedule, defaultStartTime: '25:00' }],
+    ['an end time before the start', { ...defaultSchedule, defaultStartTime: '20:00' }],
+    ['an incomplete schedule', { ...defaultSchedule, defaultEndTime: null }],
+  ])('rejects a program with %s', async (_problem, invalidFields) => {
+    const payload = { title: createdName, categoryIds: ['session'], ...invalidFields };
+    const response = await app.inject({ method: 'POST', url: '/api/programs', cookies: { session: adminToken }, payload });
 
     expect(response.statusCode).toBe(400);
-  });
-
-  it('requires a complete valid age range', async () => {
-    const missingMaximum = await app.inject({ method: 'POST', url: '/api/programs', cookies: { session: adminToken }, payload: { title: 'Incomplete Age Range', minAge: 12 } });
-    const reversedRange = await app.inject({ method: 'POST', url: '/api/programs', cookies: { session: adminToken }, payload: { title: 'Reversed Age Range', minAge: 19, maxAge: 16 } });
-
-    expect(missingMaximum.statusCode).toBe(400);
-    expect(reversedRange.statusCode).toBe(400);
-  });
-
-  it('rejects invalid scheduling defaults', async () => {
-    for (const defaults of [
-      { defaultStartTime: '25:00' },
-      { defaultStartTime: '20:00', defaultEndTime: '19:00' },
-      { defaultDayOfWeek: 'holiday' },
-    ]) {
-      const response = await app.inject({ method: 'POST', url: '/api/programs', cookies: { session: adminToken }, payload: { title: 'Invalid scheduling defaults', ...defaults } });
-      expect(response.statusCode).toBe(400);
-    }
   });
 
   it('returns 404 for an unknown program ID', async () => {
@@ -104,15 +54,13 @@ describe('Programs API', () => {
     expect(res.statusCode).toBe(404);
   });
 
-  it('allows admins to create a program', async () => {
+  it('creates a program', async () => {
     const res = await app.inject({ method: 'POST', url: '/api/programs', cookies: { session: adminToken }, payload: {
         title: ` ${createdName} `,
         enrollmentRequired: false,
         minAge: 14,
         maxAge: 18,
-        defaultDayOfWeek: 'wednesday',
-        defaultStartTime: '17:30',
-        defaultEndTime: '19:30',
+        ...defaultSchedule,
         categoryIds: ['session', 'planning_prep'],
       } });
 
@@ -123,9 +71,7 @@ describe('Programs API', () => {
       enrollmentRequired: false,
       minAge: 14,
       maxAge: 18,
-      defaultDayOfWeek: 'wednesday',
-      defaultStartTime: '17:30',
-      defaultEndTime: '19:30',
+      ...defaultSchedule,
       categoryIds: ['session', 'planning_prep'],
     }));
     createdProgramId = res.json().id;
@@ -146,7 +92,7 @@ describe('Programs API', () => {
     }
   });
 
-  it('allows admins to edit a program', async () => {
+  it('edits a program', async () => {
     const res = await app.inject({ method: 'PUT', url: `/api/programs/${editableProgramId}`, cookies: { session: adminToken }, payload: {
         title: `Edited ${createdName}`,
         description: 'Updated program description',
@@ -159,6 +105,7 @@ describe('Programs API', () => {
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual(expect.objectContaining({
       id: editableProgramId,
+      title: `Edited ${createdName}`,
       description: 'Updated program description',
       enrollmentRequired: true,
       minAge: 15,

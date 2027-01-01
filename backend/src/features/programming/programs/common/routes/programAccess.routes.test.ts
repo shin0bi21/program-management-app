@@ -13,7 +13,6 @@ describe('Program authorization before missing-record responses', () => {
   let programId: string;
   let cycleId: string;
   let sessionId: string;
-  let noPermissionToken: string;
 
   beforeAll(async () => {
     for (const [name, role] of [
@@ -22,7 +21,6 @@ describe('Program authorization before missing-record responses', () => {
       const user = await seedTestUser({ role });
       users.push(user.userId);
       tokens[name] = await createTestSession(user.userId);
-      if (name === 'admin') noPermissionToken = await createTestSession(user.userId, []);
       if (name === 'assigned') {
         const [program] = await sql<{ id: string }[]>`INSERT INTO programs (title) VALUES (${`Access ${randomUUID()}`}) RETURNING id`;
         if (!program) throw new Error('Failed to seed program');
@@ -82,13 +80,5 @@ describe('Program authorization before missing-record responses', () => {
 
     expect(existing.statusCode).toBe(existingStatus);
     expect(missing.statusCode).toBe(404);
-  });
-
-  it('rejects missing route capability before revealing existing or missing targets', async () => {
-    for (const id of [sessionId, missingId]) {
-      const response = await app.inject({ method: 'GET', url: `/api/sessions/${id}/notes`, cookies: { session: noPermissionToken } });
-      expect(response.statusCode).toBe(403);
-      expect(response.json().error).toBe('Insufficient permissions');
-    }
   });
 });

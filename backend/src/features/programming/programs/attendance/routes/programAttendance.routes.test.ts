@@ -64,14 +64,8 @@ describe('Program attendance report', () => {
     for (const userId of [...youthIds, staffId]) await deleteTestUser(userId);
   });
 
-  const load = (programId: string, cycle = cycleId, token = staffToken) => app.inject({
-    method: 'GET', url: `/api/programs/${programId}/cycles/${cycle}/attendance`, cookies: { session: token },
-  });
-
-  it('requires read:attendance', async () => {
-    const programsOnly = await createTestSession(staffId, ['read:programs', 'read:sessions']);
-
-    expect((await load(programIds[0]!, cycleId, programsOnly)).statusCode).toBe(403);
+  const load = (programId: string, cycle = cycleId) => app.inject({
+    method: 'GET', url: `/api/programs/${programId}/cycles/${cycle}/attendance`, cookies: { session: staffToken },
   });
 
   it('rejects malformed IDs', async () => {

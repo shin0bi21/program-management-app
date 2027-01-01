@@ -8,7 +8,7 @@ export const programOverviewSchema = {
     200: z.object({
       /** Null when none of the program's cycles are active today. */
       currentCycle: programCycleAssignmentSchema.extend({
-        /** Percent attended. Null without marked attendance, or without permission to read attendance. */
+        /** Percent attended. Null without marked attendance. */
         averageAttendance: z.number().nullable(),
       }).nullable(),
     }),

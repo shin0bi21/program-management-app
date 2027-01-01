@@ -101,11 +101,6 @@ describe('Programs table list', () => {
     }
   });
 
-  it('requires the explicit program read capability', async () => {
-    const denied = await createTestSession(adminId, ['write:programs']);
-    expect((await list(denied)).statusCode).toBe(403);
-  });
-
   it.each<Record<string, string>>([
     { cursor: 'not-a-cursor' },
     { sort: 'unsupported' }, { direction: 'sideways' },
