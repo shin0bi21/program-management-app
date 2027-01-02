@@ -14,7 +14,7 @@ import {
   type SetAccountInput,
   type SetAccountStatusInput,
 } from '../contracts/account.schemas.ts';
-import { sendStaffInvite, sendYouthInvite, sendInviteEmailChanged, sendEmailChangedOldAddress, sendEmailChangedNewAddress } from '../../../../../common/utils/emailService.ts';
+import { sendStaffInvite, sendYouthInvite, sendInviteEmailChanged, sendEmailChangedOldAddress, sendEmailChangedNewAddress } from '../../../../../common/services/emailService.ts';
 import { ConflictError, NotFoundError, InternalServerError, type ConstraintErrors } from '../../../../../common/errors.ts';
 import { accountRoleScope, assertAccountRoleChoice } from '../policies/account.policies.ts';
 import { requireEnv } from '../../../../../common/utils/env.ts';
