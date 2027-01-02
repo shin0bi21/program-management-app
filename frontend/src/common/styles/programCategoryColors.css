@@ -1,0 +1,33 @@
+/* Program category colors, shared by every page that shows a category. */
+.program-category.session,
+.program-category.planning_prep {
+  --program-category-color: var(--color-success);
+  --program-category-bg: var(--color-success-bg);
+}
+
+.program-category.meeting {
+  --program-category-color: var(--color-info);
+  --program-category-bg: var(--color-info-bg);
+}
+
+.program-category.marketing,
+.program-category.outreach {
+  --program-category-color: var(--color-status-warn);
+  --program-category-bg: var(--color-status-warn-bg);
+}
+
+.program-category.accounting,
+.program-category.purchasing {
+  --program-category-color: var(--color-accent);
+  --program-category-bg: var(--color-accent-soft);
+}
+
+.program-category.maintenance {
+  --program-category-color: var(--color-status-upcoming);
+  --program-category-bg: var(--color-status-upcoming-bg);
+}
+
+.program-category.other {
+  --program-category-color: var(--color-body);
+  --program-category-bg: var(--ink-05);
+}

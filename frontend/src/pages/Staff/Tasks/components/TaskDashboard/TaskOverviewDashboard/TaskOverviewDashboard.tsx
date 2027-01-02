@@ -3,6 +3,7 @@ import { formatShortDateRange, getDate } from '../../../../../../common/utils/da
 import Dashboard from '../../../../../../common/components/Dashboard/Dashboard';
 import useOpenModal from '../../../../../../common/components/Modal/hooks/useOpenModal';
 import Modal, { type ModalContentProps } from '../../../../../../common/components/Modal/Modal';
+import ProgramCategoryLabel from '../../../../../../common/features/ProgramCategoryLabel/ProgramCategoryLabel';
 import type { StaffReference } from '../../../../../../../../backend/src/common/referenceData/staff/contracts/staffReferenceData.schemas';
 import type { ReferenceDataQuery } from '../../../../../../common/features/referenceData/hooks/useReferenceData';
 import useTaskOverviewData from './hooks/useTaskOverviewData';
@@ -126,7 +127,7 @@ function TaskBreakdown({ data: { openCount, sections } }: ModalContentProps<Task
             return <li key={task.id}>
               <div className="task-description">
                 <strong>{task.title}</strong>
-                <span>{task.categoryLabel}</span>
+                <ProgramCategoryLabel category={task.category} label={task.categoryLabel} />
               </div>
               <span className={`task-date text-${tone}${dueThisWeek ? ' due-this-week' : ''}`}
               >{formatShortDateRange(task.startDate, task.dueDate)}</span>

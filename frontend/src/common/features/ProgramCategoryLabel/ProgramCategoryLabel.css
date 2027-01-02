@@ -1,0 +1,4 @@
+.program-category-label {
+  background: var(--program-category-bg);
+  color: var(--program-category-color);
+}

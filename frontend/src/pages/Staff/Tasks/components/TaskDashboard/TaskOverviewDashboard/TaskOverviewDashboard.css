@@ -89,11 +89,6 @@
   overflow-wrap: anywhere;
 }
 
-.task-breakdown .task-description span {
-  color: var(--color-body);
-  font-size: 0.82rem;
-}
-
 .task-breakdown .task-section li strong {
   min-width: 0;
   font-size: 0.85rem;

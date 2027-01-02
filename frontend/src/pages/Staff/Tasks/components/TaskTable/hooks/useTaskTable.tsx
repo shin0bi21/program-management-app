@@ -2,6 +2,7 @@ import { useMemo, type ComponentProps } from 'react';
 
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table';
 import { ACTIONS_COLUMN } from '../../../../../../common/components/Table/table.utils';
+import ProgramCategoryLabel from '../../../../../../common/features/ProgramCategoryLabel/ProgramCategoryLabel';
 import { formatShortDate } from '../../../../../../common/utils/date';
 
 import TaskStatusLabel from '../../TaskStatusLabel/TaskStatusLabel';
@@ -53,6 +54,7 @@ export default function useTaskTable({ actions }: UseTaskTableOptions) {
       header: 'Category',
       size: 150,
       accessorFn: task => task.categoryLabel,
+      cell: ({ row }) => <ProgramCategoryLabel category={row.original.category} label={row.original.categoryLabel} />,
     },
     {
       id: 'startDate',
