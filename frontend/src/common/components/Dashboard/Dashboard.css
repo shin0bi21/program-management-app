@@ -5,7 +5,6 @@
   align-items: flex-start;
   gap: var(--space-3) var(--space-4);
   min-width: 0;
-  min-height: 75px;
   padding: var(--space-4);
   border: var(--border-line-soft);
   border-radius: var(--radius-md);

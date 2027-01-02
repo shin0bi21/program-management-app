@@ -1,13 +1,14 @@
 import { expect, test } from '@playwright/test';
 
-test('uses the standard height while loading and loaded', async ({ mount }) => {
+test('keeps its height while loading', async ({ mount }) => {
   const component = await mount('Dashboard/Loading');
   const dashboard = component.locator('.dashboard');
-  await expect(dashboard).toHaveCSS('height', '75px');
+  await expect(dashboard.getByText('20')).toBeVisible();
+  const height = await dashboard.evaluate(element => getComputedStyle(element).height);
 
   await component.getByRole('button', { name: 'Toggle loading' }).click();
   await expect(component.getByRole('status')).toHaveText('Loading notes…');
-  await expect(dashboard).toHaveCSS('height', '75px');
+  await expect(dashboard).toHaveCSS('height', height);
 });
 
 test('keeps every value and action inside a narrow card', async ({ mount }) => {
