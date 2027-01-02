@@ -33,7 +33,9 @@ sets the layout and height, which are the same on every page.
 1. Take the selected record, or `null`.
 2. Pass `Dashboard` the `title`, `details`, `loading`, `error`, `emptyMessage`, and
    `actions`, as in [ProgramOverviewDashboard.tsx](../../frontend/src/pages/Programming/Programs/components/ProgramOverviewDashboard/ProgramOverviewDashboard.tsx).
-3. Open anything longer than a value, such as a list or paragraph, in a modal from a
+3. To let people browse earlier values, pass `navigation` its label and callbacks. Leave
+   out a callback to turn its arrow off, as in [HoursCycleDashboard.tsx](../../frontend/src/pages/Staff/Hours/components/HoursDashboard/HoursCycleDashboard/HoursCycleDashboard.tsx).
+4. Open anything longer than a value, such as a list or paragraph, in a modal from a
    View button. Give a value an `onClick` only when its label opens something
    the button doesn't, such as one type of note, as in [YouthNotesDashboard.tsx](../../frontend/src/pages/Youth/Profiles/components/YouthDashboard/YouthNotesDashboard/YouthNotesDashboard.tsx).
    The modal's content loads the list itself, so it updates after a save.

@@ -52,6 +52,7 @@ export default function Hours() {
       <HoursPayPeriodDashboard
         queryKey={HOURS_QUERY_KEY}
         staff={selection.selectedStaff}
+        cycles={cycleData.data ?? []}
         ready={!staffData.isLoading}
       />
       <HoursCycleDashboard

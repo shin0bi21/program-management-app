@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import { getErrorMessage } from '../../../http/errors';
 import Button from '../Button/Button';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
@@ -21,6 +23,13 @@ interface DashboardAction {
   onClick: () => void;
 }
 
+interface DashboardNavigation {
+  /** What the arrows move between, such as "cycle" for Previous cycle. */
+  label: string;
+  onPrevious?: () => void;
+  onNext?: () => void;
+}
+
 interface DashboardError {
   message: string;
   cause: unknown;
@@ -31,6 +40,7 @@ interface DashboardProps {
   title: string;
   details?: readonly DashboardDetail[];
   emptyMessage?: string;
+  navigation?: DashboardNavigation;
   actions?: readonly (DashboardAction | false)[];
   loading?: boolean;
   loadingLabel?: string;
@@ -43,6 +53,7 @@ interface DashboardProps {
  * @param props.title - Names the dashboard for screen readers.
  * @param props.details - Summary values with unique labels. A missing value displays an em dash, and `onClick` makes the label open its modal.
  * @param props.emptyMessage - Replaces the labels and values when nothing is selected.
+ * @param props.navigation - Arrows for browsing earlier and later values. Leave out a callback to turn its arrow off.
  * @param props.actions - Buttons with unique labels that each open a modal. Pass `false` for one the user can't use, and disable one whose data isn't ready.
  * @param props.loading - Replaces the values with the loading spinner.
  * @param props.loadingLabel - What is loading, shown beside the spinner.
@@ -53,6 +64,7 @@ export default function Dashboard({
   title,
   details,
   emptyMessage,
+  navigation,
   actions = [],
   loading = false,
   loadingLabel,
@@ -91,7 +103,17 @@ export default function Dashboard({
     <article className="dashboard" aria-label={title} aria-busy={loading}>
       <MessageOverlay messages={messages} />
       <div className="content">{content}</div>
-      {allowedActions.length > 0 && <div className="actions">
+      {(navigation || allowedActions.length > 0) && <div className="actions">
+        {navigation && <>
+          <Button size="icon" variant="secondary" aria-label={`Previous ${navigation.label}`}
+            disabled={!navigation.onPrevious} onClick={navigation.onPrevious}>
+            <FontAwesomeIcon icon={faChevronLeft} aria-hidden="true" />
+          </Button>
+          <Button size="icon" variant="secondary" aria-label={`Next ${navigation.label}`}
+            disabled={!navigation.onNext} onClick={navigation.onNext}>
+            <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" />
+          </Button>
+        </>}
         {allowedActions.map(({ label, ariaLabel, disabled, onClick }) => <Button
           key={label} size="sm" variant="secondary" aria-label={ariaLabel} aria-haspopup="dialog" disabled={disabled} onClick={onClick}
         >{label}</Button>)}
