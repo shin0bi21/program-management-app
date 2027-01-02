@@ -48,6 +48,16 @@ describe('Dashboard', () => {
     expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 
+  it('browses with the arrows and turns off the one with nowhere to go', () => {
+    const onPrevious = vi.fn();
+    render(<Dashboard title="Hours" navigation={{ label: 'cycle', onPrevious }} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Previous cycle' }));
+
+    expect(onPrevious).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: 'Next cycle' })).toBeDisabled();
+  });
+
   it('shows a failed load with its reason and Retry', () => {
     const retry = vi.fn();
     render(<Dashboard title="Notes" error={{ message: 'Notes unavailable', cause: new Error('Offline'), retry }} />);
