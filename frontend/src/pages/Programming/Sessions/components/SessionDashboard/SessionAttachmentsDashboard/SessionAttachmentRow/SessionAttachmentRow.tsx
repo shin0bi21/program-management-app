@@ -26,13 +26,13 @@ export default function SessionAttachmentRow({
     <article className="session-attachment-row">
       <strong>{attachment.title}</strong>
       <div className="actions">
-        <Button size="icon" variant="ghost" aria-label={`View ${attachment.title}`} title="View attachment" onClick={onView}>
+        <Button icon variant="ghost" aria-label={`View ${attachment.title}`} title="View attachment" onClick={onView}>
           <FontAwesomeIcon icon={faEye} aria-hidden="true" />
         </Button>
-        <Button size="icon" variant="ghost" aria-label={`Edit ${attachment.title}`} title="Edit attachment" onClick={onEdit}>
+        <Button icon variant="ghost" aria-label={`Edit ${attachment.title}`} title="Edit attachment" onClick={onEdit}>
           <FontAwesomeIcon icon={faPen} aria-hidden="true" />
         </Button>
-        <Button size="icon" variant="ghost-danger" aria-label={`Delete ${attachment.title}`} title="Delete attachment" onClick={onDelete}>
+        <Button icon variant="ghost-danger" aria-label={`Delete ${attachment.title}`} title="Delete attachment" onClick={onDelete}>
           <FontAwesomeIcon icon={faTrash} aria-hidden="true" />
         </Button>
       </div>

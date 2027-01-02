@@ -3,6 +3,7 @@ import { getErrorMessage } from '../../../http/errors';
 import Button from '../Button/Button';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import MessageOverlay, { type MessageValue } from '../MessageOverlay/MessageOverlay';
+import NavArrows, { type NavArrowsProps } from '../NavArrows/NavArrows';
 import './Dashboard.css';
 
 interface DashboardDetail {
@@ -31,6 +32,7 @@ interface DashboardProps {
   title: string;
   details?: readonly DashboardDetail[];
   emptyMessage?: string;
+  navigation?: NavArrowsProps;
   actions?: readonly (DashboardAction | false)[];
   loading?: boolean;
   loadingLabel?: string;
@@ -43,6 +45,7 @@ interface DashboardProps {
  * @param props.title - Names the dashboard for screen readers.
  * @param props.details - Summary values with unique labels. A missing value displays an em dash, and `onClick` makes the label open its modal.
  * @param props.emptyMessage - Replaces the labels and values when nothing is selected.
+ * @param props.navigation - Arrows for browsing earlier and later values. Leave out a callback to turn its arrow off.
  * @param props.actions - Buttons with unique labels that each open a modal. Pass `false` for one the user can't use, and disable one whose data isn't ready.
  * @param props.loading - Replaces the values with the loading spinner.
  * @param props.loadingLabel - What is loading, shown beside the spinner.
@@ -53,6 +56,7 @@ export default function Dashboard({
   title,
   details,
   emptyMessage,
+  navigation,
   actions = [],
   loading = false,
   loadingLabel,
@@ -91,9 +95,10 @@ export default function Dashboard({
     <article className="dashboard" aria-label={title} aria-busy={loading}>
       <MessageOverlay messages={messages} />
       <div className="content">{content}</div>
-      {allowedActions.length > 0 && <div className="actions">
+      {(navigation || allowedActions.length > 0) && <div className="actions">
+        {navigation && <NavArrows {...navigation} />}
         {allowedActions.map(({ label, ariaLabel, disabled, onClick }) => <Button
-          key={label} size="sm" variant="secondary" aria-label={ariaLabel} aria-haspopup="dialog" disabled={disabled} onClick={onClick}
+          key={label} variant="secondary" aria-label={ariaLabel} aria-haspopup="dialog" disabled={disabled} onClick={onClick}
         >{label}</Button>)}
       </div>}
     </article>

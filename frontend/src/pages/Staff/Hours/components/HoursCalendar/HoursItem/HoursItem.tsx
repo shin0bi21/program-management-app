@@ -1,7 +1,7 @@
 import type { CalendarItem } from '../../../../../../common/components/TimelineCalendar/types';
 import { formatHours } from '../../../../../../common/utils/date';
 import type { Hours } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
-import HoursCategoryLabel from '../../HoursCategoryLabel/HoursCategoryLabel';
+import ProgramCategoryLabel from '../../../../../../common/features/ProgramCategoryLabel/ProgramCategoryLabel';
 import { getHoursRange } from '../hooks/useHoursCalendarData';
 import './HoursItem.css';
 
@@ -24,7 +24,7 @@ export default function buildHoursItem(
     className: 'hours-item',
     ariaLabel: `${entry.categoryLabel}, ${formatHours(entry.hours)}`,
     leading: `${entry.hours}h`,
-    summary: <HoursCategoryLabel entry={entry} />,
+    summary: <ProgramCategoryLabel category={entry.category} label={entry.categoryLabel} />,
     details: [
       { label: 'Program', value: entry.program },
       { label: 'Category', value: entry.categoryLabel },

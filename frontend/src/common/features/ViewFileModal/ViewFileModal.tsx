@@ -50,13 +50,13 @@ function FilePreview({ data }: ModalContentProps<ViewFileData, never>) {
   return <div className="view-file-modal">
     <div className="controls">
       {isImage && previewUrl && <div role="toolbar" aria-label="Image zoom controls">
-        <Button size="sm" variant="secondary" disabled={!isZoomReady} onClick={preview.zoomOut}>
+        <Button variant="secondary" disabled={!isZoomReady} onClick={preview.zoomOut}>
           Zoom out
         </Button>
-        <Button size="sm" variant="secondary" disabled={!isZoomReady} onClick={preview.resetZoom}>
+        <Button variant="secondary" disabled={!isZoomReady} onClick={preview.resetZoom}>
           Reset
         </Button>
-        <Button size="sm" variant="secondary" disabled={!isZoomReady} onClick={preview.zoomIn}>
+        <Button variant="secondary" disabled={!isZoomReady} onClick={preview.zoomIn}>
           Zoom in
         </Button>
       </div>}

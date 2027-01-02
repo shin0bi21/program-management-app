@@ -38,7 +38,7 @@ export default function StaffSection({
           <div className="section-request-error" role="alert">
             <span>Our team couldn’t load.</span>
             {onRetry && (
-              <Button size="sm" variant="secondary" onClick={onRetry}>
+              <Button variant="secondary" onClick={onRetry}>
                 Retry
               </Button>
             )}

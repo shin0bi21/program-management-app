@@ -1,10 +1,11 @@
 import { useRef, type ReactNode } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCheck, faChevronLeft, faChevronRight, faColumns } from '@fortawesome/free-solid-svg-icons';
+import { faCheck, faColumns } from '@fortawesome/free-solid-svg-icons';
 import type { Column, RowData } from '@tanstack/react-table';
 import Button from '../../../Button/Button';
 import FloatingMenuPanel from '../../../FloatingMenu/FloatingMenuPanel';
 import { useFloatingMenu } from '../../../FloatingMenu/hooks/useFloatingMenu';
+import NavArrows from '../../../NavArrows/NavArrows';
 import type { TABLE_FEATURES } from '../../table.utils';
 
 interface TableToolbarProps<T extends RowData> {
@@ -21,7 +22,7 @@ interface TableToolbarProps<T extends RowData> {
 
 /**
  * Displays the caller's actions, the column visibility menu, and cursor pagination arrows above the table viewport.
- * Arrows mirror TimelineCalendar's Toolbar and disable when no page is available in that direction.
+ * Arrows turn off when no page is available in that direction.
  * Column visibility uses TanStack directly, leaves the menu open on toggle, and prevents hiding the last column.
  * @param props.columns - Leaf columns from TanStack Table; enableHiding=false excludes a column, and omitting hides the menu.
  * @example Disabling Next when hasNextPage is false prevents navigating past the final cursor page.
@@ -99,26 +100,11 @@ export default function TableToolbar<T extends RowData>({
           )}
         </>
       )}
-      <div className="nav-arrows">
-        <button
-          type="button"
-          className="nav-arrow"
-          aria-label="Previous page"
-          disabled={pagingDisabled || !hasPreviousPage}
-          onClick={onPreviousPage}
-        >
-          <FontAwesomeIcon icon={faChevronLeft} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className="nav-arrow"
-          aria-label="Next page"
-          disabled={pagingDisabled || !hasNextPage}
-          onClick={onNextPage}
-        >
-          <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" />
-        </button>
-      </div>
+      <NavArrows
+        label="page"
+        onPrevious={pagingDisabled || !hasPreviousPage ? undefined : onPreviousPage}
+        onNext={pagingDisabled || !hasNextPage ? undefined : onNextPage}
+      />
     </div>
   );
 }

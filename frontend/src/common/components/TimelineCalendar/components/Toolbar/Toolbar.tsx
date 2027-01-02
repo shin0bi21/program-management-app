@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
+import Button from '../../../Button/Button';
+import NavArrows from '../../../NavArrows/NavArrows';
 import type { CalendarPeriod } from '../../types';
 import { addDays } from '../../utils/periods';
 
@@ -46,27 +46,12 @@ export default function Toolbar({ actions, year, allPeriods, today, refreshDate,
       <span className="year" aria-label={`Calendar year ${year}`} aria-live="polite">
         {year}
       </span>
-      <button type="button" className="today" onClick={goToToday} disabled={!isInCalendar(today)}>
-        Today
-      </button>
-      <div className="nav-arrows">
-        <button
-          type="button"
-          className="nav-arrow"
-          aria-label="Previous"
-          onClick={() => goToDate(addDays(getFirstVisibleDate(), -NAVIGATION_DAYS))}
-        >
-          <FontAwesomeIcon icon={faChevronLeft} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className="nav-arrow"
-          aria-label="Next"
-          onClick={() => goToDate(addDays(getFirstVisibleDate(), NAVIGATION_DAYS))}
-        >
-          <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" />
-        </button>
-      </div>
+      <Button variant="secondary" onClick={goToToday} disabled={!isInCalendar(today)}>Today</Button>
+      <NavArrows
+        label="week"
+        onPrevious={() => goToDate(addDays(getFirstVisibleDate(), -NAVIGATION_DAYS))}
+        onNext={() => goToDate(addDays(getFirstVisibleDate(), NAVIGATION_DAYS))}
+      />
     </div>
   );
 }
