@@ -7,6 +7,35 @@ const options = Array.from({ length: 120 }, (_, index) => ({
   label: `Option ${index + 1}`,
 }));
 
+it('fills the first batch as a short list grows without scrolling or changing the search', () => {
+  const { result, rerender } = renderHook(
+    rows => useListItems({ options: rows }),
+    { initialProps: options.slice(0, 3) },
+  );
+
+  expect(result.current.items).toEqual(options.slice(0, 3));
+  rerender(options.slice(0, 40));
+  expect(result.current.items).toEqual(options.slice(0, 25));
+
+  act(() => result.current.loadNext());
+  expect(result.current.items).toHaveLength(40);
+  rerender(options);
+  expect(result.current.items).toEqual(options.slice(0, 50));
+});
+
+it('centers a late selection and fills the rest of its window as more options arrive', () => {
+  const { result, rerender } = renderHook(
+    rows => useListItems({ options: rows, anchorId: '50' }),
+    { initialProps: options.slice(0, 0) },
+  );
+
+  expect(result.current.items).toEqual([]);
+  rerender(options.slice(0, 51));
+  expect(result.current.items).toEqual(options.slice(25, 51));
+  rerender(options);
+  expect(result.current.items).toEqual(options.slice(25, 76));
+});
+
 it('starts with 25 items in each direction around anchorId and expands both ways on scroll', () => {
   const { result } = renderHook(() => useListItems({
     options,
