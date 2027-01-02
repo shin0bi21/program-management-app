@@ -18,7 +18,7 @@ describe('Hours dashboard queries', () => {
       SELECT ends_on AS period_start, ends_on + 13 AS period_end FROM program_cycles WHERE id = ${activeCycleId}
     `;
     if (!period) throw new Error('Expected active cycle period');
-    await sql`INSERT INTO time_entries (staff_id, program_id, category, date, hours, note) VALUES
+    await sql`INSERT INTO hours (staff_id, program_id, category, date, hours, note) VALUES
       (${firstStaff.userId}, ${fixture.programId}, 'meeting', ${period.periodStart}, 2, 'Current meeting'),
       (${firstStaff.userId}, ${fixture.programId}, 'outreach', ${date}, 3, 'Current outreach'),
       (${firstStaff.userId}, ${fixture.programId}, 'meeting', ${upcomingDate}, 1, 'Other cycle in period')`;
@@ -61,7 +61,7 @@ describe('Hours dashboard queries', () => {
 
   it('reads shared staff summaries without matching entry metadata', async () => {
     const { firstStaff, secondStaff, activeCycleId, date } = fixture;
-    await sql`INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
+    await sql`INSERT INTO hours (staff_id, program_id, category, date, hours, note)
       VALUES (${secondStaff.userId}, ${fixture.programId}, 'meeting', ${date}, 2, 'Shared overview')`;
     expect(await getHoursPayPeriodData(firstStaff.auth, { staffId: secondStaff.userId }))
       .toEqual(expect.objectContaining({ totalHours: 2, breakdown: [{ category: 'meeting', categoryLabel: 'Meeting', hours: 2 }] }));
@@ -71,7 +71,7 @@ describe('Hours dashboard queries', () => {
 
   it('totals zero hours for staff outside the read scope', async () => {
     const { firstStaff, unrelatedStaff, admin, activeCycleId, date } = fixture;
-    await sql`INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
+    await sql`INSERT INTO hours (staff_id, program_id, category, date, hours, note)
       VALUES (${unrelatedStaff.userId}, ${fixture.programId}, 'meeting', ${date}, 2, 'Hidden overview')`;
     const staffId = unrelatedStaff.userId;
 

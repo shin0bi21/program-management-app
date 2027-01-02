@@ -1,30 +1,24 @@
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import MessageOverlay, { type MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
-import Button from '../../../common/components/Button/Button';
 import TaskCalendar from './components/TaskCalendar/TaskCalendar';
 import TaskOverviewDashboard from './components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard';
 import TaskTable from './components/TaskTable/TaskTable';
 
 import { useAuth } from '../../../auth/session';
-import useTaskActions from './hooks/actions/useTaskActions';
 import useTaskReferenceData from './hooks/data/useTaskReferenceData';
 import useTaskPreferences from './hooks/preferences/useTaskPreferences';
 import useTaskSelection from './hooks/selection/useTaskSelection';
 
 import { getDate } from '../../../common/utils/date';
 
-// Page-owned cache contracts.
 const TASK_QUERY_KEY = ['tasks'] as const;
-const TASK_TABLE_QUERY_KEY = [...TASK_QUERY_KEY, 'table'] as const;
 
 /**
- * Coordinates task preferences, selected row context, drafts, and query views.
+ * Connects task preferences and the shared selection to the table, calendar, and dashboard.
  * @example <Tasks /> // staff task route
  */
 export default function Tasks() {
-  const { permissions } = useAuth();
-  const canWrite = permissions.includes('write:tasks');
-
+  const { user } = useAuth();
   const today = getDate();
 
   // Reference data and preferences.
@@ -32,23 +26,15 @@ export default function Tasks() {
   const staffRows = staffData.data ?? [];
   const preferences = useTaskPreferences({ taskData, staffData, programData, cycleData });
 
-  // Selection and actions.
+  // Selection.
   const selection = useTaskSelection({
     staff: staffRows,
-    staffReady: !staffData.isLoading && !staffData.error,
-  });
-
-  const actions = useTaskActions({
-    taskQueryKey: TASK_QUERY_KEY,
-    taskTableQueryKey: TASK_TABLE_QUERY_KEY,
-    onTaskRemoved: selection.removeSelectedTask,
-    onTaskSynced: selection.onTaskSynced,
+    currentUserId: user?.id,
   });
 
   // Page messages.
   const hasReferenceDataError = Boolean(taskData.error || staffData.error || programData.error);
   const pageMessages: MessageValue[] = [
-    actions.actionError,
     preferences.error,
     hasReferenceDataError ? 'Could not load Tasks reference data.' : null,
     // The calendar needs cycles, so finding none is reported like a failed load.
@@ -71,9 +57,7 @@ export default function Tasks() {
   // Page body.
   const table = (
     <TaskTable
-      queryKey={TASK_TABLE_QUERY_KEY}
-      canWrite={canWrite}
-      actions={actions}
+      queryKey={TASK_QUERY_KEY}
       filters={preferences.appliedFilters}
       today={today}
       preferences={preferences.table}
@@ -84,18 +68,14 @@ export default function Tasks() {
 
   const calendar = (
     <TaskCalendar
+      queryKey={TASK_QUERY_KEY}
       ready={preferences.ready}
       staff={staffRows}
       filters={preferences.appliedFilters}
       dateRange={preferences.dateRange}
-      canWrite={canWrite}
-      actions={actions}
       selection={selection}
-      calendarCacheRef={actions.calendarCacheRef}
     />
   );
-
-  const addTaskAction = canWrite ? <Button onClick={() => actions.add({})}>+ Add</Button> : undefined;
 
   return <>
     <MessageOverlay messages={pageMessages} />
@@ -107,7 +87,6 @@ export default function Tasks() {
       dashboardContainer={dashboardContainer}
       table={table}
       calendar={calendar}
-      actions={addTaskAction}
     />
   </>;
 }

@@ -1,6 +1,6 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../common/db/client.ts';
 import { YOUTH_PROFILE_NOTE_CATEGORY_OPTIONS, type SetYouthProfileNoteInput, type YouthProfileNote } from '../contracts/youthProfileNotes.schemas.ts';
-import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
+import { transaction, insertRow, updateRow, deleteRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
 import { referenceLabel } from '../../../../common/services/referenceOptions.ts';
 
 const PROFILE_NOTE_TABLE = 'youth_profile_notes';
@@ -35,12 +35,12 @@ export function getYouthProfileNotes(youthId: string, query: QuerySql = sql) {
  */
 export async function setYouthProfileNote(youthId: string, data: SetYouthProfileNoteInput, userId: string, noteId?: string) {
   return transaction(userId, async trx => {
-    if (noteId) await lockProfileNote(trx, noteId, youthId);
+    if (noteId !== undefined) await lockProfileNote(trx, noteId, youthId);
 
-    const values = noteId
-      ? { category: data.category, details: data.details }
-      : { youthId, category: data.category, details: data.details };
-    const row = await setRow(trx, PROFILE_NOTE_TABLE, values, noteId);
+    const values = { category: data.category, details: data.details };
+    const row = noteId === undefined
+      ? await insertRow(trx, PROFILE_NOTE_TABLE, { youthId, ...values })
+      : await updateRow(trx, PROFILE_NOTE_TABLE, values, noteId);
     return validateRow(
       (await getYouthProfileNotes(youthId, trx)).filter(note => note.id === row.id),
       PROFILE_NOTE_TABLE,

@@ -19,7 +19,7 @@ describe('Hours service', () => {
   it('enforces own/shared staff scope even when a caller supplies a broad predicate', async () => {
     const { admin, firstStaff, secondStaff, unrelatedStaff, programId, date } = fixture;
     const entries = await sql<Array<{ id: string; staffId: string }>>`
-      INSERT INTO time_entries (staff_id, program_id, category, date, hours, note) VALUES
+      INSERT INTO hours (staff_id, program_id, category, date, hours, note) VALUES
         (${firstStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Own'),
         (${secondStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Shared'),
         (${unrelatedStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Unrelated')
@@ -39,7 +39,7 @@ describe('Hours service', () => {
   it('keeps hours private between staff who share only an internal program', async () => {
     const { firstStaff, unrelatedStaff, programId, operationsId, date } = fixture;
     await sql`INSERT INTO user_program_assignments (user_id, program_id) VALUES (${unrelatedStaff.userId}, ${operationsId})`;
-    await sql`INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
+    await sql`INSERT INTO hours (staff_id, program_id, category, date, hours, note)
       VALUES (${unrelatedStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Unrelated')`;
 
     try {
@@ -53,13 +53,13 @@ describe('Hours service', () => {
   describe('Table and calendar reads', () => {
     it('searches the complete policy-scoped calendar collection', async () => {
       const { firstStaff, programId, date } = fixture;
-      const [entry] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
+      const [entry] = await sql<Array<{ id: string }>>`INSERT INTO hours
         (staff_id, program_id, category, date, hours, note)
         VALUES (${firstStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Search marker') RETURNING id`;
       if (!entry) throw new Error('Expected seeded entry');
       expect(await getHoursCalendarData(firstStaff.auth, { ...emptyHoursFilters, start: date, end: date, search: 'Search marker' }))
         .toEqual([expect.objectContaining({ id: entry.id, note: 'Search marker' })]);
-      expect(await getHoursCalendarData(firstStaff.auth, { ...emptyHoursFilters, search: 'missing-entry' })).toEqual([]);
+      expect(await getHoursCalendarData(firstStaff.auth, { ...emptyHoursFilters, start: date, end: date, search: 'missing-entry' })).toEqual([]);
     });
 
     it.each([
@@ -67,11 +67,11 @@ describe('Hours service', () => {
       ['planning_prep', 'Planning / Prep', 'Planning / Prep'],
     ])('finds %s entries by their category label in both views', async (category, search, categoryLabel) => {
       const { firstStaff, programId, date } = fixture;
-      const [entry] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
+      const [entry] = await sql<Array<{ id: string }>>`INSERT INTO hours
         (staff_id, program_id, category, date, hours, note)
         VALUES (${firstStaff.userId}, ${programId}, ${category}, ${date}, 1, 'Workshop') RETURNING id`;
       if (!entry) throw new Error('Expected seeded entry');
-      const query: HoursCalendarQuery = { ...emptyHoursFilters, search };
+      const query: HoursCalendarQuery = { ...emptyHoursFilters, start: date, end: date, search };
 
       const table = await getHoursTableData(firstStaff.auth, { ...query, sort: 'date', direction: 'asc' });
       const calendar = await getHoursCalendarData(firstStaff.auth, query);
@@ -85,7 +85,7 @@ describe('Hours service', () => {
       const { firstStaff, programId, date, nextDate, placementDate } = fixture;
       const ids: string[] = [];
       for (const workDate of [date, nextDate, placementDate]) {
-        const [entry] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
+        const [entry] = await sql<Array<{ id: string }>>`INSERT INTO hours
           (staff_id, program_id, category, date, hours, note)
           VALUES (${firstStaff.userId}, ${programId}, 'meeting', ${workDate}, 1, 'Date range') RETURNING id`;
         if (!entry) throw new Error('Expected seeded entry');
@@ -101,13 +101,13 @@ describe('Hours service', () => {
       const { firstStaff, unrelatedStaff, activeCycleId, upcomingCycleId, programId, date, upcomingDate } = fixture;
       const ids: string[] = [];
       for (const workDate of [date, upcomingDate]) {
-        const [entry] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
+        const [entry] = await sql<Array<{ id: string }>>`INSERT INTO hours
           (staff_id, program_id, category, date, hours, note)
           VALUES (${firstStaff.userId}, ${programId}, 'meeting', ${workDate}, 1, 'Multiple cycles') RETURNING id`;
         if (!entry) throw new Error('Failed to seed time entry');
         ids.push(entry.id);
       }
-      await sql`INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
+      await sql`INSERT INTO hours (staff_id, program_id, category, date, hours, note)
         VALUES (${unrelatedStaff.userId}, ${programId}, 'meeting', ${date}, 1, 'Hidden cycle entry')`;
       const cases = [
         { cycleIds: [], expected: ids },
@@ -115,7 +115,7 @@ describe('Hours service', () => {
         { cycleIds: [activeCycleId, upcomingCycleId], expected: ids },
       ];
       for (const { cycleIds, expected } of cases) {
-        const query = { ...emptyHoursFilters, cycleIds };
+        const query = { ...emptyHoursFilters, start: date, end: upcomingDate, cycleIds };
         const table = await getHoursTableData(firstStaff.auth, { ...query, sort: 'date', direction: 'asc' });
         const calendar = await getHoursCalendarData(firstStaff.auth, query);
 
@@ -131,7 +131,7 @@ describe('Hours service', () => {
 
     it('filters table and calendar records by category, program, and staff', async () => {
       const { firstStaff, secondStaff, programId, operationsId, date } = fixture;
-      const [operations, session, shared] = await sql<Array<{ id: string }>>`INSERT INTO time_entries
+      const [operations, session, shared] = await sql<Array<{ id: string }>>`INSERT INTO hours
         (staff_id, program_id, category, date, hours, note) VALUES
         (${firstStaff.userId}, ${operationsId}, 'other', ${date}, 1, 'Operations'),
         (${firstStaff.userId}, ${programId}, 'session', ${date}, 1, 'Session'),
@@ -146,7 +146,7 @@ describe('Hours service', () => {
         { filters: { staffIds: [secondStaff.userId] }, expected: [shared.id] },
       ];
       for (const { filters, expected } of cases) {
-        const query = { ...emptyHoursFilters, ...filters };
+        const query = { ...emptyHoursFilters, start: date, end: date, ...filters };
         const table = await getHoursTableData(firstStaff.auth, { ...query, sort: 'date', direction: 'asc' });
         const calendar = await getHoursCalendarData(firstStaff.auth, query);
 
@@ -156,13 +156,13 @@ describe('Hours service', () => {
       }
     });
 
-    it('reads own and shared staff across cycles when no date range is supplied', async () => {
+    it('reads own and shared staff across cycles within the date range', async () => {
       const { firstStaff, secondStaff, programId, date, upcomingDate } = fixture;
-      const entries = await sql<Array<{ id: string }>>`INSERT INTO time_entries
+      const entries = await sql<Array<{ id: string }>>`INSERT INTO hours
         (staff_id, program_id, category, date, hours, note) VALUES
         (${firstStaff.userId}, ${programId}, 'session', ${date}, 2, 'Delivered workshop'),
         (${secondStaff.userId}, ${programId}, 'outreach', ${upcomingDate}, 1, 'Campaign materials') RETURNING id`;
-      const rows = await getHoursCalendarData(firstStaff.auth, emptyHoursFilters);
+      const rows = await getHoursCalendarData(firstStaff.auth, { ...emptyHoursFilters, start: date, end: upcomingDate });
       expect(rows.map(row => row.id).sort()).toEqual(entries.map(entry => entry.id).sort());
       expect(rows).toEqual(expect.arrayContaining([
         expect.objectContaining({ staffId: firstStaff.userId, date, note: 'Delivered workshop' }),
@@ -231,14 +231,14 @@ describe('Hours service', () => {
       ['accounting', 'Accounting'],
       ['marketing', 'Marketing'],
     ] as const)('creates a canonical own %s entry that agrees with subsequent reads', async (category, categoryLabel) => {
-      const { firstStaff, programId, program } = fixture;
+      const { firstStaff, programId, program, date } = fixture;
       const entry = await setHours(hoursInput(fixture, { category, hours: 2.5, note: 'Direct program time' }), firstStaff.auth);
 
       expect(entry).toEqual(expect.objectContaining({
         staffId: firstStaff.userId, firstName: 'Zoe', lastName: 'Wilson', programId, program,
         category, categoryLabel, hours: 2.5, note: 'Direct program time', writable: true,
       }));
-      expect(await getHoursCalendarData(firstStaff.auth, emptyHoursFilters)).toEqual([entry]);
+      expect(await getHoursCalendarData(firstStaff.auth, { ...emptyHoursFilters, start: date, end: date })).toEqual([entry]);
     });
 
     it('updates and deletes an own entry', async () => {

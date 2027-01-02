@@ -4,9 +4,9 @@ import type { TSESLint, TSESTree } from '@typescript-eslint/utils';
 const ROUTE_METHODS = new Set(['get', 'post', 'put', 'patch', 'delete']);
 
 /**
- * Enforces the backend route contract from docs/backend/04-routes.md:
+ * Enforces the backend route contract from docs/backend/05-routes.md:
  * - Every `app.{get,post,put,patch,delete}` call supplies an options object with `preValidation`.
- * - `preValidation` ends with an `app.limits.<tier>` rate limiter, and `authenticate` precedes permission checks.
+ * - `preValidation` ends with an `app.limits.<tier>` rate limiter, and `authenticate` precedes the access check.
  * - Non-`delete` routes declare a `schema` option.
  */
 export const backendRouteGuards: TSESLint.RuleModule<'missingOptions' | 'invalidPreValidation' | 'missingSchema', []> = {
@@ -15,9 +15,9 @@ export const backendRouteGuards: TSESLint.RuleModule<'missingOptions' | 'invalid
     docs: { description: 'Require preValidation hook ordering, rate limiters, and schemas on backend routes.' },
     schema: [],
     messages: {
-      missingOptions: 'Declare route options with preValidation (and schema on non-DELETE routes) on every app.<method>() handler (docs/backend/04-routes.md).',
-      invalidPreValidation: 'Order preValidation as [authenticate, requirePermission(...), app.limits.<tier>] (or [app.limits.<tier>] on public routes) so rate limits and auth run before validation (docs/backend/04-routes.md).',
-      missingSchema: 'Declare a route schema on every non-DELETE endpoint (docs/backend/04-routes.md).',
+      missingOptions: 'Declare route options with preValidation (and schema on non-DELETE routes) on every app.<method>() handler (docs/backend/05-routes.md).',
+      invalidPreValidation: 'Order preValidation as [authenticate, requireAccess(...), app.limits.<tier>] (or [app.limits.<tier>] on public routes) so rate limits and auth run before validation (docs/backend/05-routes.md).',
+      missingSchema: 'Declare a route schema on every non-DELETE endpoint (docs/backend/05-routes.md).',
     },
   },
   defaultOptions: [],
@@ -94,8 +94,8 @@ function resolveHookArray(
 }
 
 /**
- * Checks that `preValidation` ends with `app.limits.<tier>` and places `authenticate` before any permission hook.
- * @example isValidPreValidationOrder(arrayNode) // true for [authenticate, requirePermission('read:tasks'), app.limits.general]
+ * Checks that `preValidation` ends with `app.limits.<tier>` and places `authenticate` before the access check.
+ * @example isValidPreValidationOrder(arrayNode) // true for [authenticate, requireAccess('staff'), app.limits.general]
  */
 function isValidPreValidationOrder(array: TSESTree.ArrayExpression): boolean {
   const elements = array.elements;
@@ -105,20 +105,20 @@ function isValidPreValidationOrder(array: TSESTree.ArrayExpression): boolean {
   if (!last || !isAppLimitMember(last)) return false;
 
   let authIndex = -1;
-  let permissionIndex = -1;
+  let accessIndex = -1;
   elements.forEach((element, index) => {
     if (!element) return;
     if (element.type === 'Identifier' && element.name === 'authenticate') authIndex = index;
     if (
       element.type === 'CallExpression'
       && element.callee.type === 'Identifier'
-      && element.callee.name === 'requirePermission'
+      && element.callee.name === 'requireAccess'
     ) {
-      permissionIndex = index;
+      accessIndex = index;
     }
   });
 
-  return permissionIndex === -1 || (authIndex !== -1 && authIndex < permissionIndex);
+  return accessIndex === -1 || (authIndex !== -1 && authIndex < accessIndex);
 }
 
 /** Returns true when `node` is `app.limits.<tier>`. @example isAppLimitMember(node) */

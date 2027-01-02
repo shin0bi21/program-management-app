@@ -24,7 +24,7 @@ interface UseTableResizeOptions<T extends RowData> {
   /** Supplies the saved widths and saves new ones. */
   table: ReactTable<typeof TABLE_FEATURES, T>;
   /** Scroll container that positions the drag guide. */
-  viewportRef: RefObject<HTMLDivElement>;
+  viewportRef: RefObject<HTMLDivElement | null>;
   /** Rendered viewport width used to keep visible columns filling the viewport. */
   viewportWidth: number;
 }

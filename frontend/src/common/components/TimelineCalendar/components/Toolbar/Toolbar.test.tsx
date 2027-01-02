@@ -13,10 +13,10 @@ describe('Toolbar', () => {
   it('steps one week from the first visible day', () => {
     const { goToDate } = renderToolbar({ getFirstVisibleDate: () => '2026-10-05' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
     expect(goToDate).toHaveBeenLastCalledWith('2026-10-12');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Previous week' }));
     expect(goToDate).toHaveBeenLastCalledWith('2026-09-28');
   });
 
@@ -45,6 +45,12 @@ describe('Toolbar', () => {
     renderToolbar({ today });
 
     expect(screen.getByRole('button', { name: 'Today' })).toHaveProperty('disabled', disabled);
+  });
+
+  it('shows the actions it is given', () => {
+    renderToolbar({ actions: <button type="button">+ Add</button> });
+
+    expect(screen.getByRole('button', { name: '+ Add' })).toBeInTheDocument();
   });
 
   it('shows the visible year', () => {

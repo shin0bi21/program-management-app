@@ -1,27 +1,25 @@
 import { useMemo } from 'react';
 
-import HoursCategoryLabel from '../../HoursCategoryLabel/HoursCategoryLabel';
+import ProgramCategoryLabel from '../../../../../../common/features/ProgramCategoryLabel/ProgramCategoryLabel';
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table';
 import { ACTIONS_COLUMN } from '../../../../../../common/components/Table/table.utils';
 import type { Hours } from '../../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import { formatShortDate } from '../../../../../../common/utils/date';
-import type useHoursActions from '../../../hooks/actions/useHoursActions';
 
-export interface UseHoursTableOptions {
-  canWrite: boolean;
-  actions: Pick<ReturnType<typeof useHoursActions>, 'edit' | 'delete'>;
+interface UseHoursTableOptions {
+  actions: {
+    edit: (entry: Hours) => void;
+    delete: (entry: Hours) => void;
+  };
 }
 
 /**
  * Builds hours columns with notes capped at 160px and actions for writable entries.
- * @param options - Page write permission and edit/delete callbacks.
+ * @param options - The table's edit/delete callbacks.
  * @example A long note scrolls within its cell while read-only entries omit actions.
  */
-export default function useHoursTable({
-  canWrite,
-  actions,
-}: UseHoursTableOptions) {
+export default function useHoursTable({ actions }: UseHoursTableOptions) {
   const { edit, delete: deleteHours } = actions;
 
   return useMemo(() => {
@@ -49,7 +47,7 @@ export default function useHoursTable({
       { id: 'program', header: 'Program', accessorFn: entry => entry.program },
       {
         id: 'category', header: 'Category', accessorFn: entry => entry.categoryLabel,
-        cell: ({ row }) => <HoursCategoryLabel entry={row.original} />,
+        cell: ({ row }) => <ProgramCategoryLabel category={row.original.category} label={row.original.categoryLabel} />,
       },
       { id: 'hours', header: 'Hours', size: 100, accessorFn: entry => entry.hours },
       {
@@ -60,15 +58,12 @@ export default function useHoursTable({
           <div style={{ maxHeight: 160, overflowY: 'auto' }}>{row.original.note}</div>
         ),
       },
-    ];
-
-    if (canWrite) {
-      tableColumns.push({
+      {
         ...ACTIONS_COLUMN,
         cell: ({ row }) => renderActionsMenu(row.original),
-      });
-    }
+      },
+    ];
 
     return tableColumns;
-  }, [canWrite, deleteHours, edit]);
+  }, [deleteHours, edit]);
 }

@@ -1,97 +1,106 @@
 import type { ReactNode } from 'react';
+import { getErrorMessage } from '../../../http/errors';
+import Button from '../Button/Button';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
+import MessageOverlay, { type MessageValue } from '../MessageOverlay/MessageOverlay';
+import NavArrows, { type NavArrowsProps } from '../NavArrows/NavArrows';
 import './Dashboard.css';
 
 interface DashboardDetail {
   label: string;
   value: ReactNode;
   tone?: 'info' | 'warning' | 'danger';
+  /** Opens what the value sums up; leave out while there is nothing to open. */
+  onClick?: () => void;
+}
+
+interface DashboardAction {
+  label: string;
+  /** Says what a short label acts on, such as "View notes" for View. */
+  ariaLabel?: string;
+  disabled?: boolean;
+  onClick: () => void;
+}
+
+interface DashboardError {
+  message: string;
+  cause: unknown;
+  retry: () => void;
 }
 
 interface DashboardProps {
-  title?: string;
-  children?: ReactNode;
+  title: string;
+  details?: readonly DashboardDetail[];
   emptyMessage?: string;
-  className?: string;
-  action?: ReactNode;
+  navigation?: NavArrowsProps;
+  actions?: readonly (DashboardAction | false)[];
   loading?: boolean;
   loadingLabel?: string;
-  details?: readonly DashboardDetail[];
-}
-
-interface DashboardLoadingProps {
-  label?: string;
+  error?: DashboardError;
 }
 
 /**
- * Keeps the dashboard's shell and actions mounted while its data changes.
- * @param props.children - Content or a message below the summary. Standard dashboards show emptyMessage when content is omitted.
- * @param props.details - Compact summary values with unique labels. A missing value displays an em dash.
- * @param props.loading - Replaces the content region with one centered loading status.
- * @param props.action - Caller-owned actions; disable when their required data is unavailable.
- * @param props.className - Scope styles owned by the caller.
- * @example <Dashboard title="Notes" loading={hasTarget && query.isLoading} action={addNote}>{content}</Dashboard>
+ * Shows a selected record's summary values beside its actions, at one short height on every page.
+ * Keeps its shell and actions mounted while its data loads, fails, or changes.
+ * @param props.title - Names the dashboard for screen readers.
+ * @param props.details - Summary values with unique labels. A missing value displays an em dash, and `onClick` makes the label open its modal.
+ * @param props.emptyMessage - Replaces the labels and values when nothing is selected.
+ * @param props.navigation - Arrows for browsing earlier and later values. Leave out a callback to turn its arrow off.
+ * @param props.actions - Buttons with unique labels that each open a modal. Pass `false` for one the user can't use, and disable one whose data isn't ready.
+ * @param props.loading - Replaces the values with the loading spinner.
+ * @param props.loadingLabel - What is loading, shown beside the spinner.
+ * @param props.error - Failed load, shown with its reason and Retry while `cause` is set. Values already loaded stay visible.
+ * @example <Dashboard title="Notes" details={[{ label: 'Notes', value: notes?.length }]} loading={query.isLoading} error={{ message: 'Notes unavailable', cause: query.error, retry: query.refetch }} actions={[{ label: 'View', ariaLabel: 'View notes', disabled: !notes?.length, onClick: openNotes }]} />
  */
-export function Dashboard({
+export default function Dashboard({
   title,
-  children,
+  details,
   emptyMessage,
-  className,
-  action,
+  navigation,
+  actions = [],
   loading = false,
   loadingLabel,
-  details,
+  error,
 }: DashboardProps) {
-  const classes = className ? `dashboard ${className}` : 'dashboard';
+  // Messages
+  const failed = !loading && Boolean(error?.cause);
+  const messages: MessageValue[] = [
+    failed && error && {
+      message: error.message,
+      details: getErrorMessage(error.cause),
+      action: { label: 'Retry', onClick: error.retry },
+    },
+  ];
 
-  return (
-    <article className={classes} aria-label={details ? title : undefined} aria-busy={loading}>
-      {details ? <>
-        <div className="content">
-          {loading ? (
-            <DashboardLoading label={loadingLabel} />
-          ) : <>
-            <dl className="details">
-              {details.map(({ label, value, tone }) => {
-                const color = tone && `text-${tone}`;
+  // Actions
+  const allowedActions = actions.filter(action => action !== false);
 
-                return <div key={label}>
-                  <dt className={color ?? 'text-muted'}>{label}</dt>
-                  <dd className={color}>{value ?? '—'}</dd>
-                </div>;
-              })}
-            </dl>
-            {children}
-          </>}
+  // Content
+  let content = details && (
+    <dl className="details">
+      {details.map(({ label, value, tone, onClick }) => (
+        <div key={label}>
+          <dt className={tone ? `text-${tone}` : 'text-muted'}>
+            {onClick ? <button type="button" aria-haspopup="dialog" onClick={onClick}>{label}</button> : label}
+          </dt>
+          <dd className={tone && `text-${tone}`}>{value ?? '—'}</dd>
         </div>
-        {action && <div className="actions">{action}</div>}
-      </> : <>
-        {(title || action) && (
-          <div className="header">
-            {title && <h2>{title}</h2>}
-            {action}
-          </div>
-        )}
-        <div className="content">
-          {loading ? (
-            <DashboardLoading label={loadingLabel} />
-          ) : (
-            children ?? <p className="empty">{emptyMessage ?? 'No data available.'}</p>
-          )}
-        </div>
-      </>}
-    </article>
+      ))}
+    </dl>
   );
-}
+  if (emptyMessage) content = <p className="empty">{emptyMessage}</p>;
+  if (loading) content = <LoadingSpinner inline label={loadingLabel} />;
 
-/**
- * Renders an accessible spinner centered inside a dashboard's loading content area.
- * @example <div className="content"><DashboardLoading label="Loading notes…" /></div>
- */
-export function DashboardLoading({ label = 'Loading dashboard data…' }: DashboardLoadingProps) {
   return (
-    <div className="loading" role="status" aria-label={label}>
-      <LoadingSpinner size="sm" />
-    </div>
+    <article className="dashboard" aria-label={title} aria-busy={loading}>
+      <MessageOverlay messages={messages} />
+      <div className="content">{content}</div>
+      {(navigation || allowedActions.length > 0) && <div className="actions">
+        {navigation && <NavArrows {...navigation} />}
+        {allowedActions.map(({ label, ariaLabel, disabled, onClick }) => <Button
+          key={label} variant="secondary" aria-label={ariaLabel} aria-haspopup="dialog" disabled={disabled} onClick={onClick}
+        >{label}</Button>)}
+      </div>}
+    </article>
   );
 }

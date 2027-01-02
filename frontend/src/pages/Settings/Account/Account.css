@@ -74,23 +74,3 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-
-.account-photo-button {
-  padding: 6px 12px;
-  border-radius: 6px;
-  border: var(--border-line);
-  background: var(--color-white);
-  color: var(--color-ink);
-  font-size: 0.85rem;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.account-photo-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.account-photo-remove {
-  color: var(--color-danger);
-}

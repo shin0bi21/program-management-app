@@ -74,12 +74,36 @@ describe('Row', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Task item' }));
 
-    expect(onRowSelect).toHaveBeenCalledWith({ id: 'staff-1' }, 'item');
+    expect(onRowSelect).toHaveBeenCalledWith({ id: 'staff-1' });
     expect(onItemActivate).toHaveBeenCalledWith({
       row: { id: 'staff-1' },
       record,
       item,
     });
+  });
+
+  it('activates an item without selecting its row again when the row is already selected', () => {
+    const onItemActivate = vi.fn();
+    const onRowSelect = vi.fn();
+
+    render(
+      <Row
+        {...periodProps}
+        row={{ id: 'staff-1' }}
+        records={[{ id: 'task-1' }]}
+        selected
+        selectedItemId={null}
+        getItem={() => item}
+        onRowSelect={onRowSelect}
+        onItemActivate={onItemActivate}
+        rowSelectable
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Task item' }));
+
+    expect(onRowSelect).not.toHaveBeenCalled();
+    expect(onItemActivate).toHaveBeenCalledOnce();
   });
 
   it('positions draggable items directly inside the row item layer', () => {

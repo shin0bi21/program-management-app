@@ -44,7 +44,7 @@ describe('Program cycle assignments', () => {
   });
 
   afterEach(async () => {
-    await sql`DELETE FROM time_entries WHERE program_id = ${programId}`;
+    await sql`DELETE FROM hours WHERE program_id = ${programId}`;
     await sql`DELETE FROM program_enrollments WHERE program_id = ${programId}`;
     await sql`DELETE FROM program_sessions WHERE program_id = ${programId}`;
     await sql`DELETE FROM program_cycle_assignments WHERE program_id = ${programId}`;
@@ -61,16 +61,47 @@ describe('Program cycle assignments', () => {
 
   const setCycles = (ids: string[], token = adminToken) => app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles`, cookies: { session: token }, payload: { cycleIds: ids } });
 
+  it('rejects duplicate and malformed cycle IDs', async () => {
+    const [firstCycle] = cycleIds;
+    if (!firstCycle) throw new Error('Expected seeded cycle');
+    expect((await setCycles([firstCycle, firstCycle])).statusCode).toBe(400);
+    expect((await setCycles(['invalid'])).statusCode).toBe(400);
+  });
+
+  it.each(['enrollments', 'withdrawn enrollments'])('rejects removing an assignment with %s', async dependency => {
+    const [firstCycle] = cycleIds;
+    if (!firstCycle) throw new Error('Expected seeded cycle');
+    await setCycles([firstCycle]);
+    await sql`INSERT INTO program_enrollments (program_id, cycle_id, youth_id, enrolled_on, withdrawn_on)
+      VALUES (${programId}, ${firstCycle}, ${youthId}, '2026-10-01', ${dependency === 'withdrawn enrollments' ? '2026-10-02' : null})`;
+
+    expect((await setCycles([])).statusCode).toBe(409);
+  });
+
   it('keeps the program cycle lookup ordered by newest cycle first', async () => {
     const [firstCycle, secondCycle] = cycleIds;
     if (!firstCycle || !secondCycle) throw new Error('Expected two seeded cycles');
     await sql`UPDATE program_cycles SET starts_on = '2025-01-01' WHERE id = ${firstCycle}`;
     await setCycles(cycleIds);
 
-    const response = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', cookies: { session: staffToken }, query: { programId } });
+    const response = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', cookies: { session: staffToken } });
 
     expect(response.statusCode).toBe(200);
     expect(response.json().map((pair: { cycleId: string }) => pair.cycleId)).toEqual([secondCycle, firstCycle]);
+  });
+
+  it('replaces the checked set and preserves existing pairs and unrelated program fields', async () => {
+    const [firstCycle] = cycleIds;
+    if (!firstCycle) throw new Error('Expected seeded cycle');
+    expect((await setCycles([firstCycle])).statusCode).toBe(204);
+    await sql`UPDATE programs SET description = 'Unrelated edit' WHERE id = ${programId}`;
+
+    expect((await setCycles(cycleIds)).statusCode).toBe(204);
+    expect(await sql`SELECT cycle_id FROM program_cycle_assignments WHERE program_id = ${programId}`).toHaveLength(cycleIds.length);
+    expect(await sql`SELECT program_id FROM program_cycle_assignments WHERE program_id = ${programId} AND cycle_id = ${firstCycle}`).toHaveLength(1);
+    expect((await sql`SELECT description FROM programs WHERE id = ${programId}`)[0]?.description).toBe('Unrelated edit');
+    expect((await setCycles([])).statusCode).toBe(204);
+    expect(await sql`SELECT program_id FROM program_cycle_assignments WHERE program_id = ${programId}`).toHaveLength(0);
   });
 
   it('removes an assignment while preserving sessions and logged hours', async () => {
@@ -89,7 +120,7 @@ describe('Program cycle assignments', () => {
       ON CONFLICT DO NOTHING
     `;
     const [hours] = await sql<{ id: string }[]>`
-      INSERT INTO time_entries (staff_id, program_id, category, date, hours, note)
+      INSERT INTO hours (staff_id, program_id, category, date, hours, note)
       VALUES (${staffId}, ${programId}, 'planning_prep', '2026-06-01', 1, 'Assignment history')
       RETURNING id
     `;
@@ -97,68 +128,7 @@ describe('Program cycle assignments', () => {
 
     expect((await setCycles([])).statusCode).toBe(204);
     expect(await sql`SELECT id FROM program_sessions WHERE id = ${session.id}`).toHaveLength(1);
-    expect(await sql`SELECT id FROM time_entries WHERE id = ${hours.id}`).toHaveLength(1);
-  });
-
-  it('requires write:programs for assignment management while staff retain enrollment and session capabilities', async () => {
-    const [firstCycle] = cycleIds;
-    if (!firstCycle) throw new Error('Expected seeded cycle');
-    const created = await setCycles([firstCycle]);
-    expect(created.statusCode).toBe(204);
-    const pair = { programId, cycleId: firstCycle };
-
-    expect((await setCycles([], staffToken)).statusCode).toBe(403);
-
-    const enrollmentOnly = await createTestSession(staffId, ['write:enrollments']);
-    const enrolled = await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/enrollments`, cookies: { session: enrollmentOnly }, payload: { youthIds: [youthId] } });
-    expect(enrolled.statusCode).toBe(204);
-    const denied = await app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${firstCycle}/enrollments`, cookies: { session: await createTestSession(adminId, ['write:programs']) }, payload: { youthIds: [youthId] } });
-    expect(denied.statusCode).toBe(403);
-
-    const readable = await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', cookies: { session: await createTestSession(staffId, ['read:programs']) } });
-    expect(readable.statusCode).toBe(200);
-    expect(readable.json()).toEqual(expect.arrayContaining([expect.objectContaining(pair)]));
-    expect((await app.inject({ method: 'GET', url: '/api/programs/cycle-assignments', cookies: { session: enrollmentOnly } })).statusCode).toBe(403);
-  });
-
-  it('keeps programming route permissions authoritative for administrators', async () => {
-    const [firstCycle] = cycleIds;
-    if (!firstCycle) throw new Error('Expected seeded cycle');
-    const reader = await createTestSession(adminId, ['read:programs']);
-
-    expect((await setCycles([firstCycle], reader)).statusCode).toBe(403);
-    expect((await app.inject({ method: 'POST', url: '/api/sessions', cookies: { session: reader }, payload: {} })).statusCode).toBe(403);
-  });
-
-  it('replaces the checked set and preserves existing pairs and unrelated program fields', async () => {
-    const [firstCycle] = cycleIds;
-    if (!firstCycle) throw new Error('Expected seeded cycle');
-    expect((await setCycles([firstCycle])).statusCode).toBe(204);
-    await sql`UPDATE programs SET description = 'Unrelated edit' WHERE id = ${programId}`;
-
-    expect((await setCycles(cycleIds)).statusCode).toBe(204);
-    expect(await sql`SELECT cycle_id FROM program_cycle_assignments WHERE program_id = ${programId}`).toHaveLength(cycleIds.length);
-    expect(await sql`SELECT program_id FROM program_cycle_assignments WHERE program_id = ${programId} AND cycle_id = ${firstCycle}`).toHaveLength(1);
-    expect((await sql`SELECT description FROM programs WHERE id = ${programId}`)[0]?.description).toBe('Unrelated edit');
-    expect((await setCycles([])).statusCode).toBe(204);
-    expect(await sql`SELECT program_id FROM program_cycle_assignments WHERE program_id = ${programId}`).toHaveLength(0);
-  });
-
-  it('rejects duplicate and malformed cycle IDs', async () => {
-    const [firstCycle] = cycleIds;
-    if (!firstCycle) throw new Error('Expected seeded cycle');
-    expect((await setCycles([firstCycle, firstCycle])).statusCode).toBe(400);
-    expect((await setCycles(['invalid'])).statusCode).toBe(400);
-  });
-
-  it.each(['enrollments', 'withdrawn enrollments'])('rejects removing an assignment with %s', async dependency => {
-    const [firstCycle] = cycleIds;
-    if (!firstCycle) throw new Error('Expected seeded cycle');
-    await setCycles([firstCycle]);
-    await sql`INSERT INTO program_enrollments (program_id, cycle_id, youth_id, enrolled_on, withdrawn_on)
-      VALUES (${programId}, ${firstCycle}, ${youthId}, '2026-10-01', ${dependency === 'withdrawn enrollments' ? '2026-10-02' : null})`;
-
-    expect((await setCycles([])).statusCode).toBe(409);
+    expect(await sql`SELECT id FROM hours WHERE id = ${hours.id}`).toHaveLength(1);
   });
 
   it('serializes concurrent checklist replacements into one complete set', async () => {

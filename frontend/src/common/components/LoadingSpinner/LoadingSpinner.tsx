@@ -1,27 +1,17 @@
 import './LoadingSpinner.css';
 
-type LoadingSpinnerProps = {
-  size?: 'sm' | 'md' | 'lg';
-  label?: string;
-};
-
 /**
- * Renders a decorative reduced-motion-aware spinner with optional visible label text.
- * The parent owns live status semantics when an announcement is needed.
- * @example <div role="status"><LoadingSpinner label="Loading rows…" /></div>
+ * Shows the app's standard loading state: a centered spinner beside its message, announced to screen readers.
+ * It fills the space its parent gives it, so parents add layout only to cover or reserve an area.
+ * @param props.label - What is loading, shown and announced.
+ * @param props.inline - Lines up with surrounding text, for parents that already have their own padding.
+ * @example <LoadingSpinner label="Loading notes…" />
  */
-export default function LoadingSpinner({ size = 'md', label }: LoadingSpinnerProps) {
-  const spinner = (
-    <span
-      className={`loading-spinner ${size}`}
-      aria-hidden="true"
-    />
-  );
-
-  return label ? (
-    <span className="loading-spinner-label">
-      {spinner}
+export default function LoadingSpinner({ label = 'Loading…', inline = false }: { label?: string; inline?: boolean }) {
+  return (
+    <div className={inline ? 'loading-spinner inline' : 'loading-spinner'} role="status">
+      <span className="circle" aria-hidden="true" />
       <span>{label}</span>
-    </span>
-  ) : spinner;
+    </div>
+  );
 }

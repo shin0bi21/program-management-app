@@ -28,13 +28,6 @@ describe('TaskItem', () => {
     expect(tooltip).toHaveTextContent('Prepare activities.');
   });
 
-  it('uses the green Closed badge and calendar color for a closed task', () => {
-    render(<Item {...buildTaskItem(makeTask({ status: 'closed' }))} />);
-
-    expect(screen.getByRole('button', { name: /Prepare workshop, Closed/ })).toHaveClass('task-item', 'closed');
-    expect(within(showDetails()).getByText('Closed')).toHaveClass('text-success');
-  });
-
   it('shows Operations as the program for an internal task', () => {
     render(<Item {...buildTaskItem(task)} />);
 

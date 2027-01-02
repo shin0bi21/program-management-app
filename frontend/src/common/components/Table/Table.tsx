@@ -7,7 +7,7 @@ import {
   type RowData,
   type SortingState,
 } from '@tanstack/react-table';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type useInfiniteListQuery from '../../../query/hooks/useInfiniteListQuery';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import MessageOverlay, { type MessageValue } from '../MessageOverlay/MessageOverlay';
@@ -37,6 +37,8 @@ interface TableProps<T extends { id: string }> {
   /** Plural record name, such as "Hours"; names the table and its empty and unavailable messages. */
   label: string;
   columns: TableColumnDef<T>[];
+  /** Buttons shown at the start of the toolbar, such as "+ Add". */
+  actions?: ReactNode;
 
   // Rows, loading, and failure
   /**
@@ -46,6 +48,8 @@ interface TableProps<T extends { id: string }> {
   query: ReturnType<typeof useInfiniteListQuery<T>>;
   /** Search or filters are applied, so an empty list says no records match them. */
   filtered?: boolean;
+  /** Colors a row's background; 'danger' is red. */
+  getRowTone?: (item: T) => 'danger' | undefined;
 
   // Selection
   /** Selected row ID. */
@@ -80,8 +84,10 @@ interface TableProps<T extends { id: string }> {
 export default function Table<T extends { id: string }>({
   label,
   columns,
+  actions,
   query,
   filtered = false,
+  getRowTone,
   selectedKey,
   onRowSelect,
   state,
@@ -172,6 +178,7 @@ export default function Table<T extends { id: string }>({
     <div className="table-container">
       <MessageOverlay messages={messages} />
       <TableToolbar
+        actions={actions}
         columns={state ? table.getAllLeafColumns() : undefined}
         hasPreviousPage={query.hasPreviousPage}
         hasNextPage={query.hasNextPage}
@@ -211,11 +218,12 @@ export default function Table<T extends { id: string }>({
             emptyMessage={emptyMessage}
             selectedKey={selectedKey}
             onRowSelect={onRowSelect}
+            getRowTone={getRowTone}
           />
         </table>
         {resize.guide && <div className="table-resize-guide" aria-hidden="true" style={resize.guide} />}
         {updating && data.length > 0 && (
-          <div className="table-refresh-status" role="status" aria-label="Updating rows">
+          <div className="table-refresh-status">
             <LoadingSpinner label="Updating rows…" />
           </div>
         )}

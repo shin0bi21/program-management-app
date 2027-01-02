@@ -1,76 +1,65 @@
 .dashboard {
-  --dashboard-height-short: 75px;
-
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   flex-shrink: 0;
+  align-items: flex-start;
+  gap: var(--space-3) var(--space-4);
   min-width: 0;
-  height: 125px;
-  overflow: hidden;
+  min-height: 75px;
   padding: var(--space-4);
   border: var(--border-line-soft);
   border-radius: var(--radius-md);
   background: var(--color-white);
   box-shadow: var(--shadow-card);
-}
-
-.dashboard > .header {
-  flex: none;
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  min-height: var(--space-8);
-  margin-bottom: var(--space-1);
-}
-
-.dashboard > .header h2 {
-  min-width: 0;
-  margin: 0 auto 0 0;
   color: var(--color-ink);
-  font-size: 1rem;
-  overflow-wrap: anywhere;
 }
 
 .dashboard > .content {
-  flex: 1;
+  /* Actions wrap below the values only when less than this is left beside them. */
+  flex: 1 1 140px;
   min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.dashboard p {
-  margin: 0;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-
-.dashboard p.empty {
-  color: var(--color-body);
-}
-
-.dashboard .loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--space-8);
-}
-
-.dashboard > .content > .loading {
-  width: 100%;
-  height: 100%;
+  /* One row of values, so the card keeps its height while loading. */
+  min-height: 37px;
 }
 
 .dashboard > .content > .details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) clamp(var(--space-5), 8%, 6rem);
   margin: 0;
+}
+
+.dashboard > .content > .details > div {
+  min-width: 0;
 }
 
 .dashboard > .content > .details dt {
   font-size: 0.74rem;
   line-height: 1.15;
   overflow-wrap: anywhere;
+}
+
+.dashboard > .content > .details dt button {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.dashboard > .content > .details dt button:hover {
+  color: var(--color-accent);
+}
+
+.dashboard > .content > .details dt button:focus-visible {
+  outline: none;
+  border-radius: 2px;
+  box-shadow: 0 0 0 3px var(--accent-35);
 }
 
 .dashboard > .content > .details dd {
@@ -80,7 +69,18 @@
   overflow-wrap: anywhere;
 }
 
+.dashboard > .content > .empty {
+  margin: 0;
+  color: var(--color-body);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
 .dashboard > .actions {
+  display: flex;
   flex: none;
-  align-self: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  max-width: 100%;
 }

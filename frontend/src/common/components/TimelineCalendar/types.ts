@@ -98,6 +98,7 @@ export interface CalendarCellContext<TRow> {
 
 export interface TimelineCalendarProps<TRow extends CalendarRecord, TRecord extends CalendarRecord> {
   ariaLabel?: string;
+  actions?: ReactNode;
 
   initialDate?: string;
   position?: CalendarPosition | null;
@@ -111,7 +112,7 @@ export interface TimelineCalendarProps<TRow extends CalendarRecord, TRecord exte
   rowHeader?: ReactNode;
   renderRow: (context: RenderRowContext<TRow>) => ReactNode;
   selectedRowId?: string | null;
-  onRowSelect?: (row: TRow, source?: 'row' | 'item') => void;
+  onRowSelect?: (row: TRow) => void;
 
   records: RowRecords<TRecord>;
   getItem: (record: TRecord, row: TRow) => CalendarItem;

@@ -1,12 +1,10 @@
 import type { ComponentProps } from 'react';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { makeProgram } from '../../../tests/factories/program';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
-import { getCycleReferences, getProgramCategoryReferences } from '../../../common/features/referenceData/api/referenceData.api';
 import { getProgramCycleAssignments } from './api/programCycleAssignments.api';
-import { setProgram } from './api/programs.api';
-import type { Program } from '../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import Programs from './Programs';
 import type ProgramTable from './components/ProgramTable/ProgramTable';
 import type ProgramOverviewDashboard from './components/ProgramOverviewDashboard/ProgramOverviewDashboard';
@@ -30,22 +28,10 @@ vi.mock('./components/ProgramOverviewDashboard/ProgramOverviewDashboard', () => 
   },
 }));
 vi.mock('./api/programCycleAssignments.api', () => ({ getProgramCycleAssignments: vi.fn() }));
-vi.mock('./api/programs.api', () => ({ setProgram: vi.fn(), setProgramCycles: vi.fn() }));
-vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
-  getCycleReferences: vi.fn(),
-  getProgramCategoryReferences: vi.fn(),
-}));
-const auth = vi.hoisted(() => ({ permissions: [] as string[] }));
+const auth = vi.hoisted(() => ({ role: 'admin' }));
 vi.mock('../../../auth/session', () => ({ useAuth: () => auth }));
 
-const program: Program = {
-  id: 'program-1', title: 'Soft Skills', description: 'Life skills', enrollmentRequired: true,
-  minAge: 12, maxAge: 15, defaultDayOfWeek: 'tuesday', defaultStartTime: '17:00',
-  defaultEndTime: '19:30', categoryIds: ['session', 'planning_prep'], type: 'youth',
-};
-const cycle = {
-  id: 'cycle-1', title: 'Fall 2026', startsOn: '2026-09-01', endsOn: '2027-01-31', status: 'upcoming' as const,
-};
+const program = makeProgram();
 
 describe('Programs', () => {
   beforeEach(() => {
@@ -53,37 +39,20 @@ describe('Programs', () => {
     Object.assign(children, {
       table: null, overview: null,
     });
-    auth.permissions = ['read:programs', 'write:programs', 'read:enrollments', 'write:enrollments', 'read:attendance'];
-    vi.mocked(getCycleReferences).mockResolvedValue([cycle]);
-    vi.mocked(getProgramCategoryReferences).mockResolvedValue([
-      { id: 'session', name: 'Session' },
-      { id: 'planning_prep', name: 'Planning / Prep' },
-    ]);
+    auth.role = 'admin';
     vi.mocked(getProgramCycleAssignments).mockResolvedValue([]);
   });
 
   // Entry and readiness.
-  it('allows enrollment management for assigned staff without program editing', async () => {
-    auth.permissions = ['read:programs', 'read:enrollments', 'write:enrollments'];
-    renderPage();
-    await screen.findByTestId('program-table');
-
-    expect(children.overview?.canManageEnrollments).toBe(true);
-    expect(children.overview?.canViewYouthReport).toBe(false);
-    expect(children.table?.canWrite).toBe(false);
-    expect(screen.queryByRole('button', { name: '+ Add Program' })).not.toBeInTheDocument();
-  });
-
   it.each([
-    ['read:programs'],
-    ['read:programs', 'write:enrollments'],
-    ['read:programs', 'read:enrollments'],
-  ])('requires enrollment read and write access to manage enrollments: %j', async (...permissions) => {
-    auth.permissions = permissions;
+    ['admin', true],
+    ['staff', false],
+  ])('sets program editing for %s to %s', async (role, canWrite) => {
+    auth.role = role;
     renderPage();
     await screen.findByTestId('program-table');
 
-    expect(children.overview?.canManageEnrollments).toBe(false);
+    expect(children.table?.canWrite).toBe(canWrite);
   });
 
   // Selection and coordination.
@@ -91,54 +60,25 @@ describe('Programs', () => {
     renderPage();
     await screen.findByTestId('program-table');
 
-    act(() => children.table!.onProgramSelect!(program));
+    act(() => children.table!.selection.selectRecord(program));
 
     expect(children.overview?.program).toBe(program);
+    expect(children.table?.selection.selectedRecord).toBe(program);
   });
 
-  // Commands and dialogs.
-  it('opens assignment management for the selected existing program', async () => {
-    renderPage();
-    await screen.findByTestId('program-table');
-
-    act(() => children.table!.actions.manageProgramCycles(program));
-    expect(await screen.findByRole('dialog', { name: `Assigned Cycles — ${program.title}` })).toBeInTheDocument();
-    expect(await screen.findByText(cycle.title)).toBeInTheDocument();
-  });
-
-  it('updates the selected program overview after editing', async () => {
+  it('shows the saved program in its overview', async () => {
     const saved = { ...program, title: 'Updated Skills' };
-    vi.mocked(setProgram).mockResolvedValue(saved);
     renderPage();
     await screen.findByTestId('program-table');
-    act(() => children.table!.onProgramSelect!(program));
-    act(() => children.table!.actions.editProgram(program));
+    act(() => children.table!.selection.selectRecord(program));
 
-    expect(screen.getByRole('textbox', { name: 'Program Title' })).toHaveValue(program.title);
-    await screen.findByLabelText('Session');
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    act(() => children.table!.selection.updateSelectedRecord(saved));
 
-    await waitFor(() => expect(children.overview?.program).toBe(saved));
-    expect(children.table?.selectedProgramId).toBe(saved.id);
-  });
-
-  it('refreshes the program list after creation', async () => {
-    vi.mocked(setProgram).mockResolvedValue({ ...program, id: 'program-2' });
-    const { queryClient } = renderPage();
-    await screen.findByTestId('program-table');
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
-    expect(screen.queryByRole('button', { name: 'Manage Cycles' })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: '+ Add Program' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'Program Title' }), { target: { value: 'New program' } });
-    fireEvent.click(await screen.findByLabelText('Session'));
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    await waitFor(() => expect(invalidate).toHaveBeenCalledWith({ queryKey: ['programs', 'table'] }));
+    expect(children.overview?.program).toBe(saved);
   });
 });
 
-/** Opens Programs with its real page data, actions, and an isolated query cache. @example renderPage() */
+/** Opens Programs with its real page data and an isolated query cache. @example renderPage() */
 function renderPage() {
   return renderWithQueryClient(<Programs />);
 }

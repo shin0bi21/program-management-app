@@ -2,6 +2,7 @@ import { faCheck } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import type { ReactNode } from 'react';
 
+import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import SearchInput from '../SearchInput/SearchInput';
 import { useListItems } from '../../hooks/useListItems';
 import { withSavedOptions } from '../../utils/savedOptions';
@@ -73,7 +74,7 @@ export default function Checklist({
     searchEnabled,
   });
 
-  if (loading) return <p className="checklist-empty" role="status">Loading…</p>;
+  if (loading) return <LoadingSpinner />;
   if (error) return <p className="form-error" role="alert">{error}</p>;
   if (choices.length === 0 && emptyMessage) return <p className="checklist-empty">{emptyMessage}</p>;
 

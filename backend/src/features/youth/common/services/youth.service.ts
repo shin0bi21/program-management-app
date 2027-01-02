@@ -1,12 +1,13 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../common/db/client.ts';
-import { InternalServerError, NotFoundError } from '../../../../common/errors.ts';
-import { transaction, setRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
+import { hasAccess } from '../../../../common/contracts/access.schemas.ts';
+import { ForbiddenError, InternalServerError } from '../../../../common/errors.ts';
+import { transaction, insertRow, updateRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
 import type { SessionUser } from '../../../../common/types/auth.ts';
 import type { Addresses, Contacts } from '../../../../common/types/database.ts';
 import type { DbRow } from '../../../../common/types/db.ts';
 import { normalizeSearch } from '../../../../common/utils/normalizeSearch.ts';
 import { inviteYouthAccount } from '../../../admin/accounts/common/services/account.service.ts';
-import type { SetYouthContactsInput, SetYouthInput, YouthFilters, YouthProfile } from '../contracts/youth.schemas.ts';
+import type { SetYouthInput, YouthFilters, YouthProfile } from '../contracts/youth.schemas.ts';
 
 const YOUTH_TABLE = 'users';
 const YOUTH_NOT_FOUND = 'Youth profile not found';
@@ -15,7 +16,7 @@ const YOUTH_NOT_FOUND = 'Youth profile not found';
  * Builds youth profiles for table lists, direct reads, and save responses.
  * @param appliedFilters - Additional SQL conditions using the youth, profile, or school aliases.
  * @param query - Database connection to use; pass trx to read inside an existing transaction.
- * @returns An unexecuted query for matching profiles, including the active program and contacts.
+ * @returns An unexecuted query for matching profiles, including their account, addresses and contacts.
  * @example getYouthRows(sql`youth.id = ${youthId}`) // query for one youth
  */
 export function getYouthRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) {
@@ -38,23 +39,6 @@ export function getYouthRows(appliedFilters = sql`TRUE`, query: QuerySql = sql) 
           'status', credentials.status
         )
       END AS account,
-      (
-        SELECT json_build_object(
-          'programId', program.id,
-          'program', program.title
-        )
-        FROM programs program
-        WHERE program.enrollment_required = TRUE
-          AND EXISTS (
-            SELECT 1
-            FROM program_enrollments enrollment
-            INNER JOIN program_cycles cycle ON cycle.id = enrollment.cycle_id
-            WHERE enrollment.program_id = program.id AND enrollment.youth_id = youth.id
-              AND enrollment.enrolled_on <= CURRENT_DATE
-              AND (enrollment.withdrawn_on IS NULL OR enrollment.withdrawn_on > CURRENT_DATE)
-              AND CURRENT_DATE BETWEEN cycle.starts_on AND cycle.ends_on
-          )
-      ) AS active_program,
       (
         SELECT json_agg(
           json_build_object(
@@ -189,21 +173,23 @@ export async function getYouthRoleId(trx: TransactionSql) {
  * after the profile has been saved.
  * @param data - Validated profile fields. An omitted DOB keeps the saved value; explicit null records an unknown DOB.
  * Omitted addresses and contacts are removed.
- * @param user - Staff user recorded on the save.
+ * @param user - User recorded on the save; only administrators can supply an email.
  * @param id - Existing youth to replace; omit to create. Unknown or non-youth IDs are 404.
  * @returns The saved profile with its participation, addresses, and contacts.
  * @example setYouth({ firstName: 'Sam', lastName: 'Lee' }, user, youthId) // the saved youth
  */
 export async function setYouth(data: SetYouthInput, user: SessionUser, id?: string): Promise<YouthProfile> {
+  if (data.email && !hasAccess(user.role, 'admin')) throw new ForbiddenError('Only administrators can invite youth');
+
   const youth = await transaction(user.userId, async trx => {
     let previous: YouthProfile | undefined;
-    if (id) previous = await lockYouth(trx, id);
+    if (id !== undefined) previous = await lockYouth(trx, id);
 
     // 1. Save the youth's name, then their profile.
-    const userValues = id
-      ? { firstName: data.firstName, lastName: data.lastName }
-      : { firstName: data.firstName, lastName: data.lastName, roleId: await getYouthRoleId(trx) };
-    const row = await setRow(trx, YOUTH_TABLE, userValues, id);
+    const values = { firstName: data.firstName, lastName: data.lastName };
+    const row = id === undefined
+      ? await insertRow(trx, YOUTH_TABLE, { ...values, roleId: await getYouthRoleId(trx) })
+      : await updateRow(trx, YOUTH_TABLE, values, id);
 
     const profile = {
       dateOfBirth: data.dateOfBirth === undefined ? previous?.dateOfBirth ?? null : data.dateOfBirth,
@@ -225,38 +211,6 @@ export async function setYouth(data: SetYouthInput, user: SessionUser, id?: stri
   // Invite the supplied email after commit when the youth has no account yet.
   if (!data.email || youth.account) return youth;
   return { ...youth, account: await inviteYouthAccount(youth.id, data.email, user.userId) };
-}
-
-/**
- * Replaces a youth's contacts after checking submitted contact IDs.
- * @param id - ID of the youth whose contacts should be replaced.
- * @param data - Complete list of contacts to keep; an empty list removes all active contacts.
- * @param currentUserId - Signed-in user recorded on the change.
- * @example setYouthContacts(youthId, data, currentUserId)
- */
-export async function setYouthContacts(id: string, data: SetYouthContactsInput, currentUserId: string) {
-  const { contacts } = data;
-
-  return transaction(currentUserId, async trx => {
-    await lockYouth(trx, id);
-
-    // 1. Check that submitted contacts belong to this youth.
-    const activeContacts = await trx<{ contactId: string }[]>`
-      SELECT contact_id
-      FROM user_has_contacts
-      WHERE user_id = ${id} AND active = true
-    `;
-    const activeContactIds = new Set(activeContacts.map(contact => contact.contactId));
-    const hasUnavailableContact = contacts.some(contact => (
-      contact.id !== undefined && !activeContactIds.has(contact.id)
-    ));
-    if (hasUnavailableContact) throw new NotFoundError('One or more youth contacts were not found');
-
-    // 2. Save the replacement contacts.
-    await setContacts(trx, id, contacts);
-
-    return validateRow(await getYouthRows(trx`youth.id = ${id}`, trx), YOUTH_TABLE);
-  });
 }
 
 /**

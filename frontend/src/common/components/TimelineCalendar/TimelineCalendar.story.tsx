@@ -57,7 +57,6 @@ export function Interactive({ withItemShell = false }: { withItemShell?: boolean
   const [items, setItems] = useState(initialItems);
   const [dropRecord, setDropRecord] = useState('');
   const [activationRecord, setActivationRecord] = useState('');
-  const [cellClicks, setCellClicks] = useState(0);
   const [resizeRecord, setResizeRecord] = useState('');
   const [rangeMoveRecord, setRangeMoveRecord] = useState('');
   const [itemAction, setItemAction] = useState('');
@@ -106,12 +105,11 @@ export function Interactive({ withItemShell = false }: { withItemShell?: boolean
         canItemMove={({ record, row, destinationRow }) => (
           record.id === 'ranged-task' || row.id === destinationRow.id
         )}
-        onCellActivate={() => setCellClicks(count => count + 1)}
+        onCellActivate={() => undefined}
       />
       <form hidden>
         <input data-testid="drop-record" readOnly value={dropRecord} />
         <input data-testid="activation-record" readOnly value={activationRecord} />
-        <input data-testid="cell-clicks" readOnly value={String(cellClicks)} />
         <input data-testid="resize-record" readOnly value={resizeRecord} />
         <input data-testid="range-move-record" readOnly value={rangeMoveRecord} />
         <input data-testid="item-action" readOnly value={itemAction} />

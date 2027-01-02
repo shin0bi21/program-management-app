@@ -1,6 +1,6 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import { BadRequestError, NotFoundError } from '../../../../../common/errors.ts';
-import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { transaction, insertRow, updateRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import {
   createStorageKey,
   deleteFileRecord,
@@ -146,7 +146,7 @@ export async function createSessionAttachment(
         createdBy: user.userId,
       });
 
-      const row = await setRow(trx, ATTACHMENT_TABLE, {
+      const row = await insertRow(trx, ATTACHMENT_TABLE, {
         sessionId,
         fileId,
         title: data.title,
@@ -187,7 +187,7 @@ export async function setSessionAttachment(
   return transaction(user.userId, async trx => {
     const previous = await lockSessionAttachment(trx, attachmentId, sessionId);
 
-    await setRow(trx, ATTACHMENT_TABLE, {
+    await updateRow(trx, ATTACHMENT_TABLE, {
       title: data.title,
       description: data.description,
     }, attachmentId);

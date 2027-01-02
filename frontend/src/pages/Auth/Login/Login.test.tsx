@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getSession, login } from '../../../auth/api/auth.api';
@@ -12,7 +12,7 @@ import Login from './Login';
 vi.mock('../../../auth/api/auth.api', () => ({ getSession: vi.fn(), login: vi.fn(), logout: vi.fn() }));
 
 const user = { id: 'user-1', firstName: 'Test', lastName: 'User', email: 'test@example.com' };
-const session = { user, role: 'staff', permissions: [] };
+const session = { user, role: 'staff' as const };
 
 describe('Login', () => {
   beforeEach(async () => {

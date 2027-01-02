@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi, type MockInstance } from 'vitest
 import type { LightMyRequestResponse } from 'fastify';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
-import * as emailService from '../../../../../common/utils/emailService.ts';
+import * as emailService from '../../../../../common/services/emailService.ts';
 import { buildApp } from '../../../../../app.ts';
 import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db.ts';
 import { createTestSession } from '../../../../../common/test/fixtures/authFixtures.ts';
@@ -14,7 +14,7 @@ let invitationEmail: MockInstance<typeof emailService.sendYouthInvite>;
 
 interface YouthAccountFixture {
   youthId: string;
-  /** Session cookie value for the inviting staff member. */
+  /** Session cookie value for the inviting administrator. */
   session: string;
 }
 
@@ -142,13 +142,13 @@ it('consumes an activation link only once when password resets overlap', async (
 });
 
 /**
- * Runs a scenario with a credential-free youth profile and a staff user, then removes both users.
+ * Runs a scenario with a credential-free youth profile and an administrator, then removes both users.
  * @example withYouthAccount(async fixture => { await inviteYouth(fixture, 'alex@test.local'); });
  */
 async function withYouthAccount(run: (fixture: YouthAccountFixture) => Promise<void>): Promise<void> {
   const userIds: string[] = [];
   try {
-    const user = await seedTestUser({ role: 'staff' });
+    const user = await seedTestUser({ role: 'admin' });
     userIds.push(user.userId);
     const youth = await seedTestUser({ role: 'youth' });
     userIds.push(youth.userId);

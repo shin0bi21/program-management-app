@@ -2,7 +2,7 @@
 import { renderHook } from '@testing-library/react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { StartPointerSession } from '../../../../hooks/usePointerSession/usePointerSession';
+import type { usePointerSession } from '../../../../hooks/usePointerSession/usePointerSession';
 import {
   PERIOD_WIDTH,
   ROW_HEADER_WIDTH,
@@ -150,7 +150,7 @@ function setup({ rowUnderPointer = 'row-2', canItemMove }: {
   document.body.appendChild(viewport);
   Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => rowElement });
 
-  const startPointerSession = vi.fn<StartPointerSession>(() => true);
+  const startPointerSession = vi.fn<ReturnType<typeof usePointerSession>['startPointerSession']>(() => true);
   const suppressNextClick = vi.fn<() => void>();
   const onItemMove = vi.fn<NonNullable<MoveProps['onItemMove']>>();
   const initialProps: Pick<MoveProps, 'rows' | 'canItemMove' | 'onItemMove'> = { rows, canItemMove, onItemMove };
@@ -164,7 +164,7 @@ function setup({ rowUnderPointer = 'row-2', canItemMove }: {
   function press(overrides: Partial<CalendarItem> = {}) {
     const event = { pointerId: 7, clientX: START_X, clientY: START_Y } as ReactPointerEvent;
     result.current(event, source, { row: rows[0], record, item: { ...item, ...overrides } });
-    return startPointerSession.mock.calls[0]?.[0] as Parameters<StartPointerSession>[0];
+    return startPointerSession.mock.calls[0]?.[0] as Parameters<ReturnType<typeof usePointerSession>['startPointerSession']>[0];
   }
 
   return { press, viewport, source, rerender, startPointerSession, suppressNextClick, onItemMove };

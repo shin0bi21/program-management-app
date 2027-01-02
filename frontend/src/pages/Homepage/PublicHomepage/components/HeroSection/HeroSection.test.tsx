@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import HeroSection from './HeroSection';
 import type { HomepageImage } from '../../../../../../../backend/src/features/homepage/common/contracts/homepage.schemas';
@@ -29,21 +29,6 @@ const photos: HomepageImage[] = [
 ];
 
 describe('HeroSection', () => {
-  it('navigates client-side to programming and signup from the hero CTAs', () => {
-    renderHeroSection({ photos });
-
-    const exploreLink = screen.getByRole('link', { name: /explore programs/i });
-    const signupLink = screen.getByRole('link', { name: /sign up/i });
-    expect(exploreLink).toHaveAttribute('href', '/programming');
-    expect(signupLink).toHaveAttribute('href', '/sign-up');
-
-    fireEvent.click(exploreLink);
-    expect(screen.getByTestId('router-path')).toHaveTextContent('/programming');
-
-    fireEvent.click(signupLink);
-    expect(screen.getByTestId('router-path')).toHaveTextContent('/sign-up');
-  });
-
   it('shows loading while photos load', () => {
     renderHeroSection({ photos: [], loading: true });
 
@@ -69,6 +54,21 @@ describe('HeroSection', () => {
     fireEvent.click(screen.getByRole('button', { name: /show previous photo/i }));
     expect(screen.getByAltText('First hero photo')).toBeInTheDocument();
     expect(screen.getByText('First caption.')).toBeInTheDocument();
+  });
+
+  it('navigates client-side to programming and signup from the hero CTAs', () => {
+    renderHeroSection({ photos });
+
+    const exploreLink = screen.getByRole('link', { name: /explore programs/i });
+    const signupLink = screen.getByRole('link', { name: /sign up/i });
+    expect(exploreLink).toHaveAttribute('href', '/programming');
+    expect(signupLink).toHaveAttribute('href', '/sign-up');
+
+    fireEvent.click(exploreLink);
+    expect(screen.getByTestId('router-path')).toHaveTextContent('/programming');
+
+    fireEvent.click(signupLink);
+    expect(screen.getByTestId('router-path')).toHaveTextContent('/sign-up');
   });
 });
 

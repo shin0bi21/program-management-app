@@ -1,15 +1,17 @@
 import type { ComponentProps } from 'react';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { act, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 
+import { getAuditEdits } from '../../../common/features/Audit/components/AuditDashboard/api/audit.api';
 import { getPreference, setPreference } from '../../../common/features/Preferences/account/api/preferences.api';
 import {
   getCycleReferences,
   getProgramReferences,
   getStaffReferences,
 } from '../../../common/features/referenceData/api/referenceData.api';
+import { makeCycle } from '../../../tests/factories/cycle';
 import { makeHoursItem } from '../../../tests/factories/hours';
 import { makeStaffReference } from '../../../tests/factories/staff';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
@@ -47,9 +49,6 @@ vi.mock('./components/HoursTable/HoursTable', () => ({
     return <div data-testid="hours-table" />;
   },
 }));
-vi.mock('./components/HoursTable/hooks/useHoursTable', () => ({
-  default: () => [],
-}));
 vi.mock('./components/HoursDashboard/HoursPayPeriodDashboard/HoursPayPeriodDashboard', () => ({
   default: (props: ComponentProps<typeof HoursPayPeriodDashboard>) => {
     children.payPeriod = props;
@@ -62,11 +61,8 @@ vi.mock('./components/HoursDashboard/HoursCycleDashboard/HoursCycleDashboard', (
     return null;
   },
 }));
-vi.mock('./api/hours.api', () => ({
-  getHoursReferenceData: vi.fn(),
-  setHours: vi.fn(),
-  deleteHours: vi.fn(),
-}));
+vi.mock('../../../common/features/Audit/components/AuditDashboard/api/audit.api', () => ({ getAuditEdits: vi.fn() }));
+vi.mock('./api/hours.api', () => ({ getHoursReferenceData: vi.fn() }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
 }));
@@ -76,7 +72,7 @@ vi.mock('../../../auth/session', () => ({ useAuth: () => auth }));
 const preferenceState: { value: PreferenceValue | null } = { value: null };
 const staffMember = makeStaffReference();
 const auth = {
-  user: { id: staffMember.id }, role: 'staff', permissions: ['read:hours', 'write:hours'],
+  user: { id: staffMember.id }, role: 'staff',
 };
 const coworker = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan', writable: false });
 const entry = makeHoursItem({ id: 'entry-1', date: '2026-08-09', hours: 2, note: 'Planning meeting' });
@@ -85,10 +81,10 @@ describe('Hours', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     localStorage.clear();
+    auth.role = 'staff';
     Object.assign(children, {
       calendar: null, table: null, payPeriod: null, cycleSummary: null,
     });
-    auth.permissions = ['read:hours', 'write:hours'];
     preferenceState.value = {
       search: '',
       filters: { staffIds: [], programIds: [], categories: [], cycleIds: ['cycle-1'] },
@@ -101,20 +97,11 @@ describe('Hours', () => {
     vi.mocked(getHoursReferenceData).mockResolvedValue({
       categories: [{ id: 'meeting', name: 'Meeting' }],
     });
-    vi.mocked(getCycleReferences).mockResolvedValue([{
-      id: 'cycle-1', title: 'Summer 2026', startsOn: '2026-07-01', endsOn: '2026-09-01', status: 'active',
-    }]);
+    vi.mocked(getCycleReferences).mockResolvedValue([makeCycle()]);
+    vi.mocked(getAuditEdits).mockResolvedValue([]);
   });
 
   // Entry and readiness.
-  it('opens the calendar read-only for hours-only readers', async () => {
-    renderHours({ ...auth, permissions: ['read:hours'] });
-
-    await screen.findByTestId('hours-calendar');
-    expect(children.calendar?.canWrite).toBe(false);
-    expect(screen.queryByRole('button', { name: 'Add hours' })).not.toBeInTheDocument();
-  });
-
   it.each(['empty', 'failed'])('keeps both views available when cycles are %s', async state => {
     if (state === 'empty') vi.mocked(getCycleReferences).mockResolvedValue([]);
     else vi.mocked(getCycleReferences).mockRejectedValue(new Error('Cycles failed'));
@@ -127,6 +114,13 @@ describe('Hours', () => {
     expect(await screen.findByTestId('hours-table')).toBeInTheDocument();
   });
 
+  it('shows the audit history only to administrators', async () => {
+    renderHours();
+    await screen.findByTestId('hours-calendar');
+
+    expect(screen.queryByRole('article', { name: 'Audit History' })).not.toBeInTheDocument();
+  });
+
   // Controls and views.
   it('retains selected staff across view and filter changes', async () => {
     vi.mocked(getStaffReferences).mockResolvedValue([staffMember, coworker]);
@@ -135,8 +129,8 @@ describe('Hours', () => {
     act(() => pagePreferences().setView!('table'));
     await screen.findByTestId('hours-table');
     const selectedEntry = makeHoursItem({ staffId: coworker.id });
-    act(() => children.table!.selection.selectRow(selectedEntry));
-    expect(children.table?.selection.selectedRowId).toBe(selectedEntry.id);
+    act(() => children.table!.selection.selectRecord(selectedEntry));
+    expect(children.table?.selection.selectedRecord).toBe(selectedEntry);
 
     act(() => pagePreferences().search!.apply('missing'));
     await waitFor(() => expect(children.table?.filters.search).toBe('missing'));
@@ -166,46 +160,40 @@ describe('Hours', () => {
     await waitFor(() => expect(children.calendar?.ready).toBe(true));
     expect(children.calendar?.selection.selectedStaff?.id).toBe(staffMember.id);
 
-    act(() => children.calendar!.selection.selectStaff(coworker.id));
+    act(() => children.calendar!.selection.selectStaff(coworker));
     expect(children.payPeriod?.staff?.id).toBe(coworker.id);
     expect(children.cycleSummary?.staff?.id).toBe(coworker.id);
     act(() => pagePreferences().setView!('table'));
     await screen.findByTestId('hours-table');
 
-    act(() => children.table!.selection.selectRow(entry));
+    act(() => children.table!.selection.selectRecord(entry));
     expect(children.payPeriod?.staff?.id).toBe(staffMember.id);
     expect(children.cycleSummary?.staff?.id).toBe(staffMember.id);
   });
 
-  // Commands and dialogs.
-  it('opens the entry modal from the Add button even with no staff options', async () => {
-    vi.mocked(getStaffReferences).mockResolvedValue([]);
+  it('shows an administrator the history of the entry selected in either view', async () => {
+    auth.role = 'admin';
     renderHours();
     await screen.findByTestId('hours-calendar');
+    expect(screen.getByText('Select a logged entry to view history.')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add hours' }));
+    act(() => children.calendar!.selection.selectRecord(entry));
+    await waitFor(() => expect(getAuditEdits).toHaveBeenLastCalledWith('hours', entry.id, { signal: expect.any(AbortSignal) }));
 
-    expect(screen.getByRole('dialog', { name: 'Log Hours' })).toBeInTheDocument();
-  });
+    act(() => pagePreferences().setView!('table'));
+    await screen.findByTestId('hours-table');
+    expect(children.table?.selection.selectedRecord).toEqual(entry);
 
-  it('opens the delete confirmation from the calendar', async () => {
-    renderHours();
-    await screen.findByTestId('hours-calendar');
-    const calendar = children.calendar!;
-
-    act(() => calendar.actions.delete(entry));
-
-    expect(screen.getByRole('dialog', { name: 'Delete logged hours' })).toBeInTheDocument();
+    act(() => children.table!.selection.selectRecord({ ...entry, id: 'entry-2' }));
+    await waitFor(() => expect(getAuditEdits).toHaveBeenLastCalledWith('hours', 'entry-2', { signal: expect.any(AbortSignal) }));
   });
 });
 
 /**
- * Opens the Hours route with real page preferences and the scenario's account.
- * @param authValue - Account permissions supplied to the route.
+ * Opens the Hours route with real page preferences.
  * @example renderHours() // opens Hours as the default staff member
  */
-function renderHours(authValue: typeof auth = auth) {
-  auth.permissions = authValue.permissions;
+function renderHours() {
   return renderWithQueryClient(
     <MemoryRouter><Hours /></MemoryRouter>,
   );

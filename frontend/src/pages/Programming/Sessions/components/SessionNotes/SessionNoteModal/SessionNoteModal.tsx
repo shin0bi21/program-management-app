@@ -1,15 +1,10 @@
 import NoteForm from '../../../../../../common/features/Notes/NoteForm/NoteForm';
 import Modal, { type ModalContentProps } from '../../../../../../common/components/Modal/Modal';
-import type { Session } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import type { SessionNote, SetSessionNoteInput } from '../../../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
-import useSessionNoteModal from './hooks/useSessionNoteModal';
+import type { SetSessionNoteInput } from '../../../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
+import useSessionNoteModal, { type UseSessionNoteModalOptions } from './hooks/useSessionNoteModal';
 import SessionYouthChecklist from './SessionYouthChecklist';
 
-export interface SessionNoteModalProps {
-  session: Pick<Session, 'id' | 'enrollmentRequired'>;
-  note?: SessionNote | null;
-  youthId?: string;
-  hideYouthSelection?: boolean;
+export interface SessionNoteModalProps extends UseSessionNoteModalOptions {
   onSave: (input: SetSessionNoteInput) => Promise<void>;
 }
 
@@ -41,7 +36,7 @@ function SessionNoteForm(props: ModalContentProps<SessionNoteModalProps, SetSess
     onCategoryChange={form.selectCategory}
     onSubmit={form.handleSubmit(props.onSave)}
   >
-    {!props.data.hideYouthSelection && <SessionYouthChecklist
+    <SessionYouthChecklist
       enrollmentRequired={props.data.session.enrollmentRequired}
       roster={form.roster}
       savedYouth={note?.youth}
@@ -49,6 +44,6 @@ function SessionNoteForm(props: ModalContentProps<SessionNoteModalProps, SetSess
       loading={form.rosterLoading}
       error={form.rosterError}
       onChange={form.selectYouthIds}
-    />}
+    />
   </NoteForm>;
 }

@@ -1,4 +1,4 @@
-import type { CreateSessionInput, Session, SessionFilters, SessionReferenceData, SetSessionInput } from '../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import type { Session, SessionFilters, SessionReferenceData, SetSessionInput } from '../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import type { SessionNote, SessionNoteReferenceData, SetSessionNoteInput } from '../../../../../../backend/src/features/programming/sessions/notes/contracts/sessionNotes.schemas';
 import type { SessionRosterMember, SetSessionAttendanceInput } from '../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import { apiClient, type RequestOptions } from '../../../../http/client';
@@ -14,13 +14,11 @@ export function getSessionReferenceData(opts?: RequestOptions): Promise<SessionR
 
 /**
  * Creates or updates a session; its program is fixed once created.
- * @param data - Creation fields with a program ID, or every editable field on edit.
+ * @param data - Complete session fields.
  * @param id - Saved session ID to update; omit it to create a session.
  * @example await setSession(data, sessionId) // replaces the session's saved fields
  */
-export function setSession(data: CreateSessionInput): Promise<Session>;
-export function setSession(data: SetSessionInput, id: Session['id']): Promise<Session>;
-export function setSession(data: CreateSessionInput | SetSessionInput, id?: Session['id']): Promise<Session> {
+export function setSession(data: SetSessionInput, id?: Session['id']): Promise<Session> {
   if (id) return apiClient.put<Session>(`/sessions/${id}`, data);
 
   return apiClient.post<Session>('/sessions', data);
@@ -98,17 +96,6 @@ export function setSessionNote(sessionId: string, data: SetSessionNoteInput, not
  */
 export function deleteSessionNote(sessionId: string, noteId: string): Promise<void> {
   return apiClient.delete<void>(`/sessions/${sessionId}/notes/${noteId}`);
-}
-
-/**
- * Removes one youth link from a saved session note without deleting the note.
- * @param sessionId - Session owning the note.
- * @param noteId - Saved note ID to unlink.
- * @param youthId - Linked youth ID to remove.
- * @example unlinkSessionNoteYouth('session-1', 'note-1', 'youth-1')
- */
-export function unlinkSessionNoteYouth(sessionId: string, noteId: string, youthId: string): Promise<void> {
-  return apiClient.delete<void>(`/sessions/${sessionId}/notes/${noteId}/youth/${youthId}`);
 }
 
 /**

@@ -3,7 +3,7 @@ import { NotFoundError, type ConstraintErrors } from '../../../../../common/erro
 import { programAccessScope } from '../../../../../common/policies/program.policies.ts';
 import { transaction } from '../../../../../common/services/dataService.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
-import type { ProgramCycleAssignment, ProgramCycleQuery } from '../contracts/programCycle.schemas.ts';
+import type { ProgramCycleAssignment } from '../contracts/programCycle.schemas.ts';
 
 const ASSIGNMENT_CONSTRAINTS: ConstraintErrors = {
   fk_program_enrollments_assignment: 'Cycle assignment cannot be removed because it has enrollments',
@@ -61,11 +61,11 @@ const programCycleRowFrom = sql`
 `;
 
 /**
- * Builds rows for table and calendar items.
+ * Builds program-cycle rows for the assignment list and the program overview.
  * @param appliedFilters - SQL filters supplied by the service.
  * @example getProgramCycleRows(appliedFilters)
  */
-function getProgramCycleRows(appliedFilters = sql`TRUE`) {
+export function getProgramCycleRows(appliedFilters = sql`TRUE`) {
   return sql<ProgramCycleAssignment[]>`
     SELECT ${programCycleRowColumns}
     ${programCycleRowFrom}
@@ -74,29 +74,13 @@ function getProgramCycleRows(appliedFilters = sql`TRUE`) {
 }
 
 /**
- * Lists matching program-cycle summaries.
+ * Lists the cycle assignments of every program the user can access.
  * @param user - User whose program access limits the results.
- * @param filterValues - Validated program and cycle selections.
- * @example getProgramCycles(user, filterValues) // newest cycles first
+ * @example getProgramCycles(user) // newest cycles first
  */
-export function getProgramCycles(user: SessionUser, filterValues: ProgramCycleQuery) {
-  // 1. Collect the selected filters.
-  const filters = [programAccessScope(user, sql`pc.program_id`)];
-  if (filterValues.programId) {
-    filters.push(sql`pc.program_id = ${filterValues.programId}`);
-  }
-  if (filterValues.cycleId) {
-    filters.push(sql`pc.cycle_id = ${filterValues.cycleId}`);
-  }
-
-  let appliedFilters = sql`TRUE`;
-  for (const filter of filters) {
-    appliedFilters = sql`${appliedFilters} AND ${filter}`;
-  }
-
-  // 2. Load matching program-cycle rows.
+export function getProgramCycles(user: SessionUser) {
   return sql<ProgramCycleAssignment[]>`
-    ${getProgramCycleRows(appliedFilters)}
+    ${getProgramCycleRows(programAccessScope(user, sql`pc.program_id`))}
     ORDER BY cycle.starts_on DESC, pc.program_id DESC, pc.cycle_id DESC
   `;
 }

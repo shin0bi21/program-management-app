@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { lazy, Suspense } from 'react';
-import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, Suspense, type ReactElement } from 'react';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSectionRouting } from './useSectionRouting';
 
@@ -56,12 +56,12 @@ describe('useSectionRouting', () => {
   });
 
   it('does not let homepage scrolling replace navigation while the account route loads', async () => {
-    let finishLoading!: (module: { default: () => JSX.Element }) => void;
-    const Account = lazy(() => new Promise<{ default: () => JSX.Element }>(resolve => {
+    let finishLoading!: (module: { default: () => ReactElement }) => void;
+    const Account = lazy(() => new Promise<{ default: () => ReactElement }>(resolve => {
       finishLoading = resolve;
     }));
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/']} useTransitions={false}>
         <Suspense fallback={<p>Loading account</p>}>
           <Routes>
             <Route path="/" element={<><SectionRoutingHarness /><Link to="/settings/account">My Account</Link></>} />

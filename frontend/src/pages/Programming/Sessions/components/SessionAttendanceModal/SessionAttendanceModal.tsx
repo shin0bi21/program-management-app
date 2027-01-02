@@ -3,35 +3,40 @@ import { formatShortDate } from '../../../../../common/utils/date';
 
 import Checklist from '../../../../../common/components/Checklist/Checklist';
 import FormDescription from '../../../../../common/components/FormField/FormDescription';
+import { setSessionAttendance } from '../../api/sessions.api';
 import SessionAttendanceRoster from './SessionAttendanceRoster';
-import useSessionAttendanceModal from './hooks/useSessionAttendanceModal';
+import useSessionAttendanceModal, { type UseSessionAttendanceModalOptions } from './hooks/useSessionAttendanceModal';
 
-import type { Session } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import type { SessionRosterMember, SetSessionAttendanceInput } from '../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
+import type { SetSessionAttendanceInput } from '../../../../../../../backend/src/features/programming/sessions/attendance/contracts/sessionAttendance.schemas';
 import Button from '../../../../../common/components/Button/Button';
 
 type AttendanceRecords = SetSessionAttendanceInput['records'];
 
-export interface SessionAttendanceModalProps {
-  session: Session;
-  roster: SessionRosterMember[];
-  onSave: (records: AttendanceRecords) => Promise<void>;
+export interface SessionAttendanceModalProps extends UseSessionAttendanceModalOptions {
+  onSaved: () => Promise<void>;
 }
 
-/** Supplies the attendance form for the selected session and loaded roster. */
+/**
+ * Marks attendance for a session and saves it.
+ * @param data - Session, its loaded roster, and a callback that reloads the roster before the editor closes.
+ * @example openModal(SessionAttendanceModal, { session, roster, onSaved })
+ */
 export default function SessionAttendanceModal(data: SessionAttendanceModalProps) {
   return <Modal
     data={data}
     title="Attendance"
     maxWidth="720px"
-    content={AttendanceForm}
-    onSave={records => data.onSave(records)}
+    content={SessionAttendanceForm}
+    onSave={async records => {
+      await setSessionAttendance(data.session.id, records);
+      await data.onSaved();
+    }}
     successMessage={({ session }) => `Attendance successfully saved for ${session.title || `${session.program} session`}.`}
   />;
 }
 
 /** Renders and validates check-ins or enrolled roster statuses. */
-function AttendanceForm(props: ModalContentProps<SessionAttendanceModalProps, AttendanceRecords>) {
+function SessionAttendanceForm(props: ModalContentProps<SessionAttendanceModalProps, AttendanceRecords>) {
   const form = useSessionAttendanceModal(props.data);
 
   return <form id={props.formId} ref={form.youthLoading || form.youthError ? undefined : props.formRef}

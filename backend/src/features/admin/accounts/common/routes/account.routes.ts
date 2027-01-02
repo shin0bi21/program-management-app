@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate, requirePermission } from '../../../../../common/http/authHooks.ts';
+import { authenticate, requireAccess } from '../../../../../common/http/authHooks.ts';
 import { readUpload } from '../../../../../common/http/fileUpload.ts';
 import { revokeAccountInvite, setAccount, setAccountStatus } from '../services/account.service.ts';
 import { deleteUserPhoto, getUserPhoto, setUserPhoto } from '../services/accountPhoto.service.ts';
@@ -21,7 +21,7 @@ import {
  */
 const accountRoutes: FastifyPluginAsyncZod = async app => {
   const self = [authenticate, app.limits.general];
-  const write = [authenticate, requirePermission('write:accounts'), app.limits.general];
+  const admin = [authenticate, requireAccess('admin'), app.limits.general];
 
   app.register(accountTableRoutes);
 
@@ -41,16 +41,16 @@ const accountRoutes: FastifyPluginAsyncZod = async app => {
     return reply.code(204).send();
   });
 
-  app.post('/', { preValidation: write, schema: setAccountSchema }, async (request, reply) => (
+  app.post('/', { preValidation: admin, schema: setAccountSchema }, async (request, reply) => (
     reply.code(201).send(await setAccount(request.body, request.user))
   ));
-  app.put('/:id', { preValidation: write, schema: { ...accountParamsSchema, ...setAccountSchema } }, request => (
+  app.put('/:id', { preValidation: admin, schema: { ...accountParamsSchema, ...setAccountSchema } }, request => (
     setAccount(request.body, request.user, request.params.id)
   ));
-  app.patch('/:id/status', { preValidation: write, schema: { ...accountParamsSchema, ...setAccountStatusSchema } }, request => (
+  app.patch('/:id/status', { preValidation: admin, schema: { ...accountParamsSchema, ...setAccountStatusSchema } }, request => (
     setAccountStatus(request.params.id, request.body.status, request.user)
   ));
-  app.delete('/:id', { preValidation: write, schema: accountParamsSchema }, async (request, reply) => {
+  app.delete('/:id', { preValidation: admin, schema: accountParamsSchema }, async (request, reply) => {
     await revokeAccountInvite(request.params.id, request.user);
     return reply.code(204).send();
   });

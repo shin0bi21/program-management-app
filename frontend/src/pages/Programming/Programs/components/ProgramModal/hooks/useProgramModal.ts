@@ -3,12 +3,16 @@ import { zodResolver } from '@hookform/resolvers/zod';
 
 import { setProgramSchema, type Program } from '../../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 
+export interface UseProgramModalOptions {
+  program?: Program;
+}
+
 /**
  * Initializes one program draft and validates its fields before submission.
  * @param options - Saved program when editing.
  * @example useProgramModal({}) // empty new-program draft
  */
-export default function useProgramModal({ program }: { program?: Program }) {
+export default function useProgramModal({ program }: UseProgramModalOptions) {
   const form = useForm({
     resolver: zodResolver(setProgramSchema.body),
     defaultValues: {

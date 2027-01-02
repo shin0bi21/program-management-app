@@ -23,8 +23,8 @@ afterAll(async () => {
   await deleteTestUser(staffId);
 });
 
-it('lists cycles with their dates and status for any signed-in user', async () => {
-  const session = await createTestSession(staffId, []);
+it('lists cycles with their dates and status', async () => {
+  const session = await createTestSession(staffId);
   const response = await app.inject({ method: 'GET', url: '/api/reference-data/cycles', cookies: { session } });
 
   expect(response.statusCode).toBe(200);

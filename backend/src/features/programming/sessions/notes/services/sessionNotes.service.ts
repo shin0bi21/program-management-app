@@ -1,6 +1,5 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
-import { NotFoundError } from '../../../../../common/errors.ts';
-import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { transaction, insertRow, updateRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import { referenceLabel } from '../../../../../common/services/referenceOptions.ts';
 import { assertSessionRosterYouth, syncSessionYouthLinks } from '../../common/services/session.service.ts';
 import { SESSION_NOTE_CATEGORY_OPTIONS, type SessionNote, type SetSessionNoteInput } from '../contracts/sessionNotes.schemas.ts';
@@ -37,7 +36,7 @@ export async function setSessionNote(
 ) {
   return transaction(userId, async trx => {
     let previous: SessionNote | undefined;
-    if (noteId) previous = await lockSessionNote(trx, noteId, sessionId);
+    if (noteId !== undefined) previous = await lockSessionNote(trx, noteId, sessionId);
 
     // 1. Validate newly linked youth against the roster (locking the session when creating).
     if (!previous) {
@@ -51,10 +50,10 @@ export async function setSessionNote(
     }
 
     // 2. Save the note and sync its youth links.
-    const values = noteId
-      ? { category: data.category, details: data.details }
-      : { sessionId, category: data.category, details: data.details };
-    const row = await setRow(trx, SESSION_NOTE_TABLE, values, noteId);
+    const values = { category: data.category, details: data.details };
+    const row = noteId === undefined
+      ? await insertRow(trx, SESSION_NOTE_TABLE, { sessionId, ...values })
+      : await updateRow(trx, SESSION_NOTE_TABLE, values, noteId);
 
     if (previous) {
       await syncSessionYouthLinks(
@@ -111,32 +110,6 @@ function lockSessionNote(trx: TransactionSql, noteId: string, sessionId: string)
     () => getSessionNoteRows(trx`note.id = ${noteId} AND note.session_id = ${sessionId}`, trx),
     SESSION_NOTE_NOT_FOUND,
   );
-}
-
-/**
- * Removes one youth link without deleting the session note.
- * @param sessionId - Accessible session owning the note.
- * @param noteId - Note whose link changes.
- * @param youthId - Linked youth; missing links are not-found errors.
- * @param userId - User recorded on the change.
- * @example await unlinkYouthFromSessionNote(sessionId, noteId, youthId, userId)
- */
-export async function unlinkYouthFromSessionNote(
-  sessionId: string,
-  noteId: string,
-  youthId: string,
-  userId: string,
-) {
-  const unlinked = await transaction(userId, trx => trx`
-    DELETE FROM session_note_has_youth link
-    USING session_notes note
-    WHERE link.note_id = note.id
-      AND note.id = ${noteId}
-      AND note.session_id = ${sessionId}
-      AND link.youth_id = ${youthId}
-    RETURNING link.note_id
-  `);
-  if (!unlinked.length) throw new NotFoundError('Session note youth link not found');
 }
 
 /**

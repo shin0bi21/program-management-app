@@ -3,25 +3,30 @@ import FormField from '../../../../../common/components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import type { SetTaskInput, Task } from '../../../../../../../backend/src/features/staff/tasks/common/contracts/task.schemas';
 import { useProgramCategoryReferences, useProgramReferences, useStaffReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
+import { setTask } from '../../api/tasks.api';
 import useTaskModal, { type UseTaskModalOptions } from './hooks/useTaskModal';
 
-export interface TaskModalData extends UseTaskModalOptions {
-  onSave: (input: SetTaskInput, task?: Task) => Promise<void>;
+export interface TaskModalProps extends UseTaskModalOptions {
+  onSaved: (task: Task) => void;
 }
 
-/** Mounts the shared task editor for calendar and table actions. */
-export default function TaskModal(data: TaskModalData) {
+/**
+ * Adds or edits a task and saves it.
+ * @param data - Task to edit, or starting values for a new one, and a callback that receives the saved task.
+ * @example openModal(TaskModal, { task, onSaved })
+ */
+export default function TaskModal(data: TaskModalProps) {
   return <Modal
     data={data}
-    title={(data: TaskModalData) => data.task ? 'Edit Task' : 'Add Task'}
+    title={(data: TaskModalProps) => data.task ? 'Edit Task' : 'Add Task'}
     maxWidth="620px"
     content={TaskForm}
-    onSave={(input, data) => data.onSave(input, data.task)}
+    onSave={async (input: SetTaskInput, data) => data.onSaved(await setTask(input, data.task?.id))}
   />;
 }
 
 /** Displays and validates the fields for the current task opening. */
-function TaskForm(props: ModalContentProps<TaskModalData, SetTaskInput>) {
+function TaskForm(props: ModalContentProps<TaskModalProps, SetTaskInput>) {
   const form = useTaskModal(props.data);
   const staffData = useStaffReferences('tasks');
   const programData = useProgramReferences({ scope: 'assigned', includeInternal: true });
@@ -35,7 +40,7 @@ function TaskForm(props: ModalContentProps<TaskModalData, SetTaskInput>) {
 
   return (
     <form id={props.formId} ref={props.formRef} onSubmit={form.handleSubmit(props.onSave)}>
-      <FormField id="task-title" label="Task title *" error={form.errors.title?.message}>
+      <FormField id="task-title" label="Title *" error={form.errors.title?.message}>
         <input
           id="task-title"
           {...form.register('title')}

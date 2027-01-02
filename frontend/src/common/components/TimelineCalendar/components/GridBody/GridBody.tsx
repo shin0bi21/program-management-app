@@ -31,7 +31,7 @@ interface GridBodyProps<TRow extends CalendarRecord, TRecord extends CalendarRec
   > {
   first: number;
   last: number;
-  viewportRef: RefObject<HTMLDivElement>;
+  viewportRef: RefObject<HTMLDivElement | null>;
   periods: readonly CalendarPeriod[];
   allPeriods: readonly CalendarPeriod[];
   gridColumns: string;
@@ -81,7 +81,7 @@ export default function GridBody<TRow extends CalendarRecord, TRecord extends Ca
   useLayoutEffect(() => {
     latestRef.current = { onRowSelect, onItemActivate, onCellActivate };
   });
-  const selectRow = useCallback((row: TRow, source: 'row' | 'item') => latestRef.current.onRowSelect?.(row, source), []);
+  const selectRow = useCallback((row: TRow) => latestRef.current.onRowSelect?.(row), []);
   const activateItem = useCallback((item: CalendarItemContext<TRow, TRecord>) => latestRef.current.onItemActivate?.(item), []);
   const activateCell = useCallback((cell: CalendarCellContext<TRow>) => latestRef.current.onCellActivate?.(cell), []);
 

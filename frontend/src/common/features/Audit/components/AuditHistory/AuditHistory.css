@@ -1,0 +1,88 @@
+.audit-history {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.audit-history > li {
+  min-width: 0;
+  overflow: hidden;
+  border: var(--border-line);
+  border-radius: var(--radius-md);
+}
+
+.audit-history summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-ink);
+  color: var(--color-white);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.audit-history summary:focus-visible {
+  outline: 2px solid var(--color-white);
+  outline-offset: -4px;
+}
+
+.audit-history details[open] .chevron {
+  transform: rotate(90deg);
+}
+
+.audit-history h3 {
+  margin: 0;
+  color: inherit;
+  font-size: 0.95rem;
+}
+
+.audit-history .count {
+  margin-left: auto;
+}
+
+.audit-history .changes {
+  overflow-x: auto;
+  margin: var(--space-4);
+  border: var(--border-line);
+  border-radius: var(--radius-md);
+}
+
+/* Adds to the shared table styles in Table.css. Fixed widths line the columns up from card to card. */
+.audit-history .table {
+  width: 100%;
+  min-width: 480px;
+}
+
+.audit-history .table caption {
+  padding: var(--space-3);
+  border-bottom: var(--border-line);
+  background: var(--color-page-surface);
+  color: var(--color-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.audit-history .table thead th {
+  background: var(--color-white);
+}
+
+.audit-history .table th:first-child {
+  width: 26%;
+}
+
+.audit-history .table td {
+  vertical-align: top;
+}
+
+.audit-history .table .old {
+  color: var(--color-body);
+}
+
+.audit-history .table .new {
+  font-weight: 600;
+}

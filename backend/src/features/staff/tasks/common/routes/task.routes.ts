@@ -1,5 +1,5 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { authenticate, requirePermission } from '../../../../../common/http/authHooks.ts';
+import { authenticate, requireAccess } from '../../../../../common/http/authHooks.ts';
 import { getProgramCategories } from '../../../../../common/referenceData/programs/services/programCategoryReferenceData.service.ts';
 import taskCalendarRoutes from '../../calendar/routes/taskCalendar.routes.ts';
 import taskDashboardRoutes from '../../dashboard/routes/taskDashboard.routes.ts';
@@ -19,14 +19,14 @@ import { deleteTask, setTask, setTaskStatus } from '../services/task.service.ts'
  * @example await app.register(taskRoutes, { prefix: '/api/tasks' });
  */
 const taskRoutes: FastifyPluginAsyncZod = async app => {
-  const write = [authenticate, requirePermission('write:tasks'), app.limits.general];
+  const staff = [authenticate, requireAccess('staff'), app.limits.general];
 
   app.register(taskCalendarRoutes);
   app.register(taskTableRoutes);
   app.register(taskDashboardRoutes);
 
   app.get('/reference-data', {
-    preValidation: [authenticate, requirePermission('read:tasks'), app.limits.general],
+    preValidation: staff,
     schema: taskReferenceDataSchema,
   }, async () => ({
     categories: await getProgramCategories(),
@@ -34,16 +34,16 @@ const taskRoutes: FastifyPluginAsyncZod = async app => {
     schedules: TASK_SCHEDULE_OPTIONS,
   }));
 
-  app.post('/', { preValidation: write, schema: setTaskSchema }, async (request, reply) => (
+  app.post('/', { preValidation: staff, schema: setTaskSchema }, async (request, reply) => (
     reply.code(201).send(await setTask(request.body, request.user))
   ));
-  app.put('/:id', { preValidation: write, schema: { ...taskParamsSchema, ...setTaskSchema } }, request => (
+  app.put('/:id', { preValidation: staff, schema: { ...taskParamsSchema, ...setTaskSchema } }, request => (
     setTask(request.body, request.user, request.params.id)
   ));
-  app.patch('/:id/status', { preValidation: write, schema: { ...taskParamsSchema, ...setTaskStatusSchema } }, request => (
+  app.patch('/:id/status', { preValidation: staff, schema: { ...taskParamsSchema, ...setTaskStatusSchema } }, request => (
     setTaskStatus(request.params.id, request.body.status, request.user)
   ));
-  app.delete('/:id', { preValidation: write, schema: taskParamsSchema }, async (request, reply) => {
+  app.delete('/:id', { preValidation: staff, schema: taskParamsSchema }, async (request, reply) => {
     await deleteTask(request.params.id, request.user);
     return reply.code(204).send();
   });

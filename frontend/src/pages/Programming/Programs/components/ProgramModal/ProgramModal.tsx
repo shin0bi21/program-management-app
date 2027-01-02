@@ -6,25 +6,29 @@ import Modal, { type ModalContentProps } from '../../../../../common/components/
 import { useProgramCategoryReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import { getErrorMessage } from '../../../../../http/errors';
 import { programWeekdaySchema, type Program, type SetProgramInput } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
-import useProgramModal from './hooks/useProgramModal';
+import { setProgram } from '../../api/programs.api';
+import useProgramModal, { type UseProgramModalOptions } from './hooks/useProgramModal';
 
-export interface ProgramModalData {
-  program?: Program;
-  onSave: (data: SetProgramInput, program?: Program) => Promise<void>;
+export interface ProgramModalProps extends UseProgramModalOptions {
+  onSaved: (program: Program) => void;
 }
 
-/** Supplies the Program form and hands the saved draft to Programs actions. */
-export default function ProgramModal(data: ProgramModalData) {
+/**
+ * Adds or edits a program and saves it.
+ * @param data - Program to edit, if any, and a callback that receives the saved program.
+ * @example openModal(ProgramModal, { program, onSaved })
+ */
+export default function ProgramModal(data: ProgramModalProps) {
   return <Modal
     data={data}
-    title={({ program }: ProgramModalData) => program ? 'Edit Program' : 'Add Program'}
+    title={({ program }: ProgramModalProps) => program ? 'Edit Program' : 'Add Program'}
     content={ProgramForm}
-    onSave={(input, { program, onSave }) => onSave(input, program)}
+    onSave={async (input: SetProgramInput, { program, onSaved }) => onSaved(await setProgram(input, program?.id))}
   />;
 }
 
 /** Renders the fields and submits the validated draft. */
-function ProgramForm(props: ModalContentProps<ProgramModalData, SetProgramInput>) {
+function ProgramForm(props: ModalContentProps<ProgramModalProps, SetProgramInput>) {
   const form = useProgramModal(props.data);
   const categories = useProgramCategoryReferences();
   const { data: categoryOptions = [], isLoading, error, refetch } = categories;

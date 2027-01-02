@@ -33,20 +33,20 @@ function main(): void {
  */
 function usage(): string {
   return `Usage:
-  npm run scaffold:frontend -- page <PagePath> [Domain] [--with preferences,actions,selection,referenceData] [--backend <feature-path>] [--dry-run]
-  npm run scaffold:frontend -- hook <PagePath> <preferences|actions|selection|referenceData> [Domain] [--backend <feature-path>] [--dry-run]
+  npm run scaffold:frontend -- page <PagePath> [Domain] [--with referenceData,preferences,selection] [--backend <feature-path>] [--dry-run]
+  npm run scaffold:frontend -- hook <PagePath> <referenceData|preferences|selection> [Domain] [--backend <feature-path>] [--dry-run]
   npm run scaffold:frontend -- table <owner-path> <NameTable> [--backend <feature-path>] [--dry-run]
   npm run scaffold:frontend -- calendar <owner-path> <NameCalendar> [--backend <feature-path>] [--dry-run]
   npm run scaffold:frontend -- modal <owner-path> <NameModal> [--backend <feature-path>] [--dry-run]
   npm run scaffold:frontend -- dashboard <owner-path> <NameDashboard> [--dry-run]
   npm run scaffold:frontend -- -h | --help
 
-Every preset creates new stub files in their canonical folders without editing existing files. Each stub's JSDoc
-names the live file to build it like and, for contract-linked presets, the backend contract it is typed from; the
-contract must already exist. Write the tests with the implementation.
+Every preset creates its main file, the files that support it, and test outlines, without editing existing files.
+Each stub's JSDoc names the live file to build it like and, for contract-linked presets, the backend contract it is
+typed from; the contract must already exist. Stubs and outlines fail until you build them.
 
 Examples:
-  npm run scaffold:frontend -- page Admin/Budgets Budget --with preferences,actions,selection --dry-run
+  npm run scaffold:frontend -- page Admin/Budgets Budget --with referenceData,preferences,selection --dry-run
   npm run scaffold:frontend -- hook Admin/Budgets referenceData Budget --dry-run
   npm run scaffold:frontend -- table frontend/src/pages/Admin/Budgets/components BudgetTable --dry-run
   npm run scaffold:frontend -- calendar frontend/src/pages/Admin/Budgets/components BudgetCalendar --dry-run

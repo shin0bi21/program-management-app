@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import escapeHtml from 'escape-html';
 import { sql, type TransactionSql } from '../../../common/db/client.ts';
-import { sendEmail, send2FACode } from '../../../common/utils/emailService.ts';
+import { sendEmail, send2FACode } from '../../../common/services/emailService.ts';
 import { hashDeviceFingerprint } from './deviceUtils.service.ts';
 import { createSession, deleteSession, getSession } from './session.service.ts';
 import { authLog as logAuthEvent } from './authLog.service.ts';
@@ -545,7 +545,7 @@ async function completeLogin(
 /**
  * Records the completed sign-in, clearing earlier failures, then reads back who the new session signs in.
  * A password reset since the credential was loaded rejects the sign-in.
- * @example await startSession(credential) // { token, session: { user, role, permissions } }
+ * @example await startSession(credential) // { token, session: { user, role } }
  */
 async function startSession(credential: SignInCredential): Promise<StartedSession> {
   const token = await transaction(credential.userId, async trx => {
@@ -561,8 +561,8 @@ async function startSession(credential: SignInCredential): Promise<StartedSessio
   const stored = await getSession(token);
   if (!stored) throw new InternalServerError('Session creation returned no record');
 
-  const { user, role, permissions } = stored;
-  return { token, session: { user, role, permissions } };
+  const { user, role } = stored;
+  return { token, session: { user, role } };
 }
 
 /**

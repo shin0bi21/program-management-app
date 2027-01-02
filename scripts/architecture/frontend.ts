@@ -8,6 +8,7 @@
  * - APIs:       <owner>/api/<camelName>.api.ts (under auth/, pages/, or common/features/)
  * - Widgets:    *Table, *Calendar, *Dashboard, *Modal each own <Name>/<Name>.tsx
  * - Modal hook: <NameModal>/hooks/use<NameModal>.ts
+ * - Saves:      in the component that starts them; pages have no hooks/actions/
  */
 import { isPascalCase } from './backend.ts';
 
@@ -44,6 +45,9 @@ export function frontendStructureViolation(path: string): string | undefined {
 
   if (inPages && !isValidPageEntry(parts.slice(3))) {
     return 'Place page files under frontend/src/pages/<Page>/ or frontend/src/pages/<RouteFamily>/<Page|common>/ in PascalCase.';
+  }
+  if (inPages && path.includes('/hooks/actions/')) {
+    return 'Run saves from the table, calendar, dashboard, or modal that starts them, not from a page hook in hooks/actions/.';
   }
   if (inFeatures && (!parts[4] || !/^[A-Za-z][A-Za-z0-9]*$/.test(parts[4]))) {
     return 'Place shared features under frontend/src/common/features/<FeatureName>/.';

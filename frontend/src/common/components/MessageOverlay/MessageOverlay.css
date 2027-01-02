@@ -26,11 +26,11 @@
   border-radius: 8px;
   background: var(--color-danger-bg);
   box-shadow: 0 10px 30px var(--ink-20);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
 }
 
 :where(.message-overlay) {
-  color: var(--color-danger);
+  color: var(--color-danger-dark);
 }
 
 .message-overlay > ul {

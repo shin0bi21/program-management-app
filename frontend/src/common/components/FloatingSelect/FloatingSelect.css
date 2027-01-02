@@ -3,7 +3,6 @@
   background: var(--color-white);
   border: 1px solid var(--color-border);
   border-radius: 6px;
-  box-sizing: border-box;
   color: var(--color-ink);
   cursor: pointer;
   display: flex;
@@ -21,7 +20,6 @@
 }
 
 .floating-menu-panel.floating-select-menu {
-  box-sizing: border-box;
   max-height: min(280px, calc(100vh - 16px));
   min-width: 0;
   overflow: hidden;

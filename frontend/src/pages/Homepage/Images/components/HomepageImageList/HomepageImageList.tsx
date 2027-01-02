@@ -3,6 +3,7 @@ import { faGripVertical } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
 import ActionsMenu from '../../../../../common/components/ActionsMenu/ActionsMenu';
+import LoadingSpinner from '../../../../../common/components/LoadingSpinner/LoadingSpinner';
 
 import type { HomepageImage } from '../../../../../../../backend/src/features/homepage/common/contracts/homepage.schemas';
 
@@ -15,16 +16,15 @@ interface HomepageImageListProps {
   onEdit: (image: HomepageImage) => void;
   onDelete: (image: HomepageImage) => void;
   onReorder: (sourceImageId: string, targetImageId: string) => void | Promise<void>;
-  canWrite: boolean;
   mutationsPending: boolean;
 }
 
 /**
- * Lists saved homepage images in display order; writers can drag rows to reorder and open edit or delete actions.
+ * Lists saved homepage images in display order; drag rows to reorder, and open edit or delete actions from each row.
  * @param props.error - Failure the page reports; an empty list then makes no claim that there are no images.
  * @param props.onReorder - Moves the dragged image into the drop target's position.
  * @param props.mutationsPending - Disables dragging and row actions while an order save is in flight.
- * @example <HomepageImageList images={images} loading={false} error={null} canWrite onReorder={reorderImages} … />
+ * @example <HomepageImageList images={images} loading={false} error={null} onReorder={reorderImages} … />
  */
 export default function HomepageImageList({
   images,
@@ -33,7 +33,6 @@ export default function HomepageImageList({
   onEdit,
   onDelete,
   onReorder,
-  canWrite,
   mutationsPending,
 }: HomepageImageListProps) {
   const [draggedImageId, setDraggedImageId] = useState<string | null>(null);
@@ -46,7 +45,7 @@ export default function HomepageImageList({
 
   let content;
   if (loading) {
-    content = <p className="homepage-management-empty">Loading images…</p>;
+    content = <LoadingSpinner label="Loading images…" />;
   } else if (!images.length) {
     content = error ? null : <p className="homepage-management-empty">No homepage images</p>;
   } else {
@@ -65,23 +64,23 @@ export default function HomepageImageList({
             className={`homepage-image-row${
               draggedImageId === image.id ? ' dragging' : ''
             }${dragOverImageId === image.id ? ' drag-over' : ''}`}
-            draggable={canWrite && !mutationsPending}
+            draggable={!mutationsPending}
             onDragStart={(event) => {
-              if (!canWrite || mutationsPending) return;
+              if (mutationsPending) return;
               event.dataTransfer.effectAllowed = 'move';
               event.dataTransfer.setData('text/plain', image.id);
               setDraggedImageId(image.id);
             }}
             onDragEnter={() => {
-              if (canWrite && !mutationsPending) setDragOverImageId(image.id);
+              if (!mutationsPending) setDragOverImageId(image.id);
             }}
             onDragOver={(event) => {
-              if (!canWrite || mutationsPending) return;
+              if (mutationsPending) return;
               event.preventDefault();
               event.dataTransfer.dropEffect = 'move';
             }}
             onDrop={(event) => {
-              if (!canWrite || mutationsPending) return;
+              if (mutationsPending) return;
               event.preventDefault();
               const sourceImageId = event.dataTransfer.getData('text/plain') || draggedImageId;
               if (sourceImageId) void onReorder(sourceImageId, image.id);
@@ -101,7 +100,7 @@ export default function HomepageImageList({
             <span className="caption" title={image.caption}>
               {image.caption}
             </span>
-            {canWrite && <ActionsMenu
+            <ActionsMenu
               ariaLabel={`More actions for ${image.caption}`}
               disabled={mutationsPending}
               items={[
@@ -113,7 +112,7 @@ export default function HomepageImageList({
                   onClick: () => onDelete(image),
                 },
               ]}
-            />}
+            />
           </div>
         ))}
       </>

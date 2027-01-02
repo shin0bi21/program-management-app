@@ -64,6 +64,30 @@ describe('Manage enrollments submission', () => {
    */
   const save = (selected: string[], token = adminToken) => app.inject({ method: 'PUT', url: `/api/programs/${programId}/cycles/${cycleId}/enrollments`, cookies: { session: token }, payload: { youthIds: selected } });
 
+  it('allows assigned staff and rejects unrelated staff', async () => {
+    expect((await save(youthIds.slice(0, 2), await createTestSession(staffId))).statusCode).toBe(204);
+    expect((await save([], await createTestSession(unassignedId))).statusCode).toBe(404);
+  });
+
+  it('validates duplicate and malformed IDs and rejects open attendance programs', async () => {
+    const [first] = youthIds;
+    if (!first) throw new Error('Expected seeded youth');
+    expect((await save([first, first])).statusCode).toBe(400);
+    expect((await save(['invalid'])).statusCode).toBe(400);
+    await sql`UPDATE programs SET enrollment_required = FALSE WHERE id = ${programId}`;
+    expect((await save([])).statusCode).toBe(409);
+  });
+
+  it('rejects an ineligible addition and still allows aged-out retained members', async () => {
+    const [first, , third] = youthIds;
+    if (!first || !third) throw new Error('Expected seeded youth');
+    await sql`UPDATE programs SET min_age = 12, max_age = 13 WHERE id = ${programId}`;
+    const response = await save([first, third]);
+    expect(response.statusCode).toBe(409);
+    // Retained members are allowed even after aging out; saving them does not rewrite their dates.
+    expect((await save(youthIds.slice(0, 2))).statusCode).toBe(204);
+  });
+
   it('diffs current membership and preserves retained dates', async () => {
     const [first, second, third] = youthIds;
     if (!first || !second || !third) throw new Error('Expected three seeded youth');
@@ -84,36 +108,5 @@ describe('Manage enrollments submission', () => {
     expect(await sql`SELECT id FROM program_enrollments WHERE program_id = ${programId} AND withdrawn_on IS NULL`).toHaveLength(0);
     expect((await save([first])).statusCode).toBe(204);
     expect(await sql`SELECT id FROM program_enrollments WHERE program_id = ${programId} AND withdrawn_on IS NULL`).toHaveLength(1);
-  });
-
-  it('rejects an ineligible addition and still allows aged-out retained members', async () => {
-    const [first, , third] = youthIds;
-    if (!first || !third) throw new Error('Expected seeded youth');
-    await sql`UPDATE programs SET min_age = 12, max_age = 13 WHERE id = ${programId}`;
-    const response = await save([first, third]);
-    expect(response.statusCode).toBe(409);
-    // Retained members are allowed even after aging out; saving them does not rewrite their dates.
-    expect((await save(youthIds.slice(0, 2))).statusCode).toBe(204);
-  });
-
-  it('requires write permission independently from read access', async () => {
-    const reader = await createTestSession(adminId, ['read:enrollments', 'read:youth_profiles']);
-    expect((await save([], reader)).statusCode).toBe(403);
-    const writer = await createTestSession(adminId, ['write:enrollments']);
-    expect((await save(youthIds.slice(0, 2), writer)).statusCode).toBe(204);
-  });
-
-  it('allows assigned staff and rejects unrelated staff', async () => {
-    expect((await save(youthIds.slice(0, 2), await createTestSession(staffId))).statusCode).toBe(204);
-    expect((await save([], await createTestSession(unassignedId))).statusCode).toBe(404);
-  });
-
-  it('validates duplicate and malformed IDs and rejects open attendance programs', async () => {
-    const [first] = youthIds;
-    if (!first) throw new Error('Expected seeded youth');
-    expect((await save([first, first])).statusCode).toBe(400);
-    expect((await save(['invalid'])).statusCode).toBe(400);
-    await sql`UPDATE programs SET enrollment_required = FALSE WHERE id = ${programId}`;
-    expect((await save([])).statusCode).toBe(409);
   });
 });

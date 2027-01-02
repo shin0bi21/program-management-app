@@ -28,7 +28,7 @@ interface QueryPagination {
  * precision must remain strings.
  * @param rowsQuery - Unexecuted canonical rows with domain access and filters already applied.
  * @param pagination - Trusted sort expression, direction, optional cursor.
- * @returns A bounded cursor page without internal cursor values.
+ * @returns A bounded cursor page. Rows also carry `cursorValue`, which the route's response contract drops.
  * @example paginateQuery(rows, { sortValue: sql`LOWER("row".name)`, direction: 'asc' })
  */
 export async function paginateQuery<T extends { id: string }>(
@@ -59,13 +59,11 @@ export async function paginateQuery<T extends { id: string }>(
     LIMIT ${BATCH_SIZE + 1}
   `;
 
-  // 3. Drop the extra row and the reserved sort column, and derive the next cursor.
+  // 3. Drop the extra row and derive the next cursor from the last one kept.
   const hasMore = rows.length > BATCH_SIZE;
-  const visible = hasMore ? rows.slice(0, BATCH_SIZE) : rows;
-  const last = visible.at(-1);
+  const pageRows = hasMore ? rows.slice(0, BATCH_SIZE) : rows;
+  const last = pageRows.at(-1);
   const nextCursor = hasMore && last ? encodeCursor({ value: last.cursorValue, id: last.id }) : null;
-  // Each row is T plus cursor_value, so removing that column leaves T, including row unions.
-  const pageRows = visible.map(({ cursorValue: _cursorValue, ...row }) => row as unknown as T);
   return { rows: pageRows, nextCursor };
 }
 

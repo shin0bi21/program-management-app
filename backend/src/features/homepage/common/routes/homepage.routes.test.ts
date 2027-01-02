@@ -11,10 +11,6 @@ describe('Homepage & public HTTP boundary', () => {
   let pngFixture: Buffer;
   let staffId: string;
   let staffToken: string;
-  let readOnlyToken: string;
-  let writeOnlyToken: string;
-  let youthId: string;
-  let youthToken: string;
   let uploadedImageId: string | undefined;
 
   beforeAll(async () => {
@@ -25,12 +21,6 @@ describe('Homepage & public HTTP boundary', () => {
     const staff = await seedTestUser({ role: 'staff' });
     staffId = staff.userId;
     staffToken = await createTestSession(staff.userId);
-    readOnlyToken = await createTestSession(staff.userId, ['read:homepage']);
-    writeOnlyToken = await createTestSession(staff.userId, ['write:homepage']);
-
-    const youth = await seedTestUser({ role: 'youth' });
-    youthId = youth.userId;
-    youthToken = await createTestSession(youth.userId);
   });
 
   afterEach(async () => {
@@ -42,7 +32,6 @@ describe('Homepage & public HTTP boundary', () => {
   });
 
   afterAll(async () => {
-    await deleteTestUser(youthId);
     await deleteTestUser(staffId);
   });
 
@@ -56,26 +45,21 @@ describe('Homepage & public HTTP boundary', () => {
     expect(Array.isArray(programs.json().programs)).toBe(true);
   });
 
-  it('enforces explicit read/write capabilities on managed routes', async () => {
-    expect((await app.inject({ method: 'GET', url: '/api/homepage', cookies: { session: youthToken } })).statusCode).toBe(403);
-
-    const readAllowed = await app.inject({ method: 'GET', url: '/api/homepage', cookies: { session: readOnlyToken } });
-    expect(readAllowed.statusCode).toBe(200);
-    expect(Array.isArray(readAllowed.json().images)).toBe(true);
-
-    expect((await app.inject({ method: 'POST', url: '/api/homepage/images', cookies: { session: readOnlyToken } })).statusCode).toBe(403);
-
-    // Writes need only write:homepage, so this request reaches the unknown-image check.
-    const writeWithoutRead = await app.inject({
+  it('lists the managed images and rejects editing an unknown one', async () => {
+    const images = await app.inject({ method: 'GET', url: '/api/homepage', cookies: { session: staffToken } });
+    const unknown = await app.inject({
       method: 'PUT',
       url: '/api/homepage/images/00000000-0000-0000-0000-000000000000',
-      cookies: { session: writeOnlyToken },
+      cookies: { session: staffToken },
       payload: { caption: 'Unknown image.' },
     });
-    expect(writeWithoutRead.statusCode).toBe(404);
+
+    expect(images.statusCode).toBe(200);
+    expect(Array.isArray(images.json().images)).toBe(true);
+    expect(unknown.statusCode).toBe(404);
   });
 
-  it('wires multipart upload, variant headers, caption edit, and deletion with 404 cleanup', async () => {
+  it('wires multipart upload, caption edit, ordering, variant headers, and deletion with 404 cleanup', async () => {
     const upload = new FormData();
     upload.append('caption', 'HTTP workshop.');
     upload.append('file', new Blob([pngFixture], { type: 'image/png' }), 'workshop.png');
@@ -86,6 +70,13 @@ describe('Homepage & public HTTP boundary', () => {
     const updated = await app.inject({ method: 'PUT', url: `/api/homepage/images/${uploadedImageId}`, cookies: { session: staffToken }, payload: { caption: 'HTTP workshop updated.' } });
     expect(updated.statusCode).toBe(200);
     expect(updated.json().caption).toBe('HTTP workshop updated.');
+
+    const saved = await app.inject({ method: 'GET', url: '/api/homepage', cookies: { session: staffToken } });
+    const imageIds = saved.json().images.map((image: { id: string }) => image.id);
+    expect(imageIds).toContain(uploadedImageId);
+    const ordered = await app.inject({ method: 'PUT', url: '/api/homepage/images/order', cookies: { session: staffToken }, payload: { imageIds } });
+    expect(ordered.statusCode).toBe(200);
+    expect(ordered.json()).toEqual({ imageIds });
 
     const file = await app.inject({ method: 'GET', url: `/api/public/homepage/images/${uploadedImageId}/file` });
     const thumbnail = await app.inject({ method: 'GET', url: `/api/public/homepage/images/${uploadedImageId}/thumbnail` });

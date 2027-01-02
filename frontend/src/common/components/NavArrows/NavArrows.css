@@ -1,0 +1,19 @@
+.nav-arrows {
+  display: inline-flex;
+  flex: none;
+}
+
+.nav-arrows > .btn:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.nav-arrows > .btn:last-child {
+  margin-left: -1px;
+  border-radius: 0 6px 6px 0;
+}
+
+/* Keeps the highlighted arrow's shared edge on top. */
+.nav-arrows > .btn:is(:hover, :focus-visible) {
+  position: relative;
+  z-index: 1;
+}

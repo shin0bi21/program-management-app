@@ -14,13 +14,14 @@ import './TimelineCalendar.css';
 /**
  * Displays items across date columns and resource rows, rendering only the nearby rows/columns.
  * The position is read once on mount; callers own item updates and handle rejected save requests.
+ * @param props.actions - Buttons shown at the start of the toolbar, such as "+ Add".
  * @param props.rows - Resources shown down the calendar, such as staff members or programs.
  * @param props.records - Source records grouped by resource row ID, such as each staff member's tasks.
  * @param props.getItem - Converts a record into the item the calendar shows; keep it stable so unchanged rows are not rebuilt.
  * @param props.dateRange - Earliest/latest dates the user may navigate to; both included.
  * @param props.position - Saved position to open at instead of initialDate.
  * @param props.onPositionChange - Reports the position to save after horizontal scrolling or navigation; keep it stable.
- * @param props.onRowSelect - Reports the selected resource and whether a row header or item selected it.
+ * @param props.onRowSelect - Reports the row of a clicked header or item; an item's own click follows in `onItemActivate`.
  * @param props.onItemMove - Saves an item's new date range and destination resource.
  * @param props.onItemResize - Saves an item's changed start or end date.
  * @param props.error - Load failure reported with errorTitle and Retry; the calendar and its loaded items stay visible.
@@ -30,6 +31,9 @@ import './TimelineCalendar.css';
 export default function TimelineCalendar<TRow extends CalendarRecord, TRecord extends CalendarRecord>({
   // Accessibility
   ariaLabel = 'Timeline calendar',
+
+  // Toolbar
+  actions,
 
   // Periods and range loading
   initialDate = getDate(),
@@ -85,11 +89,12 @@ export default function TimelineCalendar<TRow extends CalendarRecord, TRecord ex
         action: onRetry ? { label: 'Retry', onClick: onRetry } : undefined,
       }]} />
       {loading && (
-        <div className="timeline-calendar-loading" role="status" aria-label="Loading calendar">
-          <LoadingSpinner label="Loading…" />
+        <div className="timeline-calendar-loading">
+          <LoadingSpinner label="Loading calendar…" />
         </div>
       )}
       <Toolbar
+        actions={actions}
         year={visibleYear}
         allPeriods={allPeriods}
         today={today}

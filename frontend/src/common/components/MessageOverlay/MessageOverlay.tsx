@@ -84,9 +84,14 @@ export default function MessageOverlay({ messages, inline = false }: MessageOver
   if (tone === 'warning') classes.push('text-warning');
   if (tone === 'pending') classes.push('text-info');
 
+  let role: 'alert' | 'status' | undefined = 'status';
+  if (tone === 'error') role = 'alert';
+  // A pending message's spinner announces itself.
+  if (tone === 'pending') role = undefined;
+
   const overlay = <div
     className={classes.filter(Boolean).join(' ')}
-    role={tone === 'error' ? 'alert' : 'status'}
+    role={role}
   >
     {(tone === 'error' || tone === 'warning') && <button
       type="button"
@@ -94,7 +99,6 @@ export default function MessageOverlay({ messages, inline = false }: MessageOver
       aria-label="Dismiss messages"
       onClick={() => setDismissedSignature(signature)}
     >×</button>}
-    {tone === 'pending' && <LoadingSpinner size="sm" />}
     {visibleMessages.length === 1
       ? <MessageContent item={visibleMessages[0]} />
       : <ul>{visibleMessages.map(item => <li key={`${item.severity ?? 'error'}:${item.message}`}>
@@ -107,10 +111,13 @@ export default function MessageOverlay({ messages, inline = false }: MessageOver
 
 /**
  * Renders one message's text, optional expandable details, and controlled action.
+ * A pending message is the loading spinner with its text.
  * @param item - A message whose action callback and disabled state are controlled by the caller.
  * @example An item with action { label: 'Retry', onClick: retry } displays a Retry button.
  */
 function MessageContent({ item }: { item: MessageItem }) {
+  if (item.severity === 'pending') return <LoadingSpinner inline label={item.message} />;
+
   return <div className={item.severity === 'warning' ? 'content warning text-warning' : 'content'}>
     <div>
       <span>{item.message}</span>

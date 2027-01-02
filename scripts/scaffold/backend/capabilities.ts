@@ -2,19 +2,27 @@
 import { join } from 'node:path';
 import {
   createEmptyPlan,
+  liveReference,
+  testOutline,
   toKebabCase,
   toPascalCase,
   type ScaffoldPlan,
   type ScaffoldWorkspace,
 } from '../shared/workspace.ts';
 import {
-  liveReference,
   resolveFeatureSpec,
   validateCapabilities,
   type BackendFeatureSpec,
 } from './feature.ts';
 
 const REFERENCE_FEATURE = 'backend/src/features/staff/tasks';
+
+/** Each capability's live service test and the sections to cover; custom reads follow the dashboard. */
+const SERVICE_TESTS = {
+  table: { reference: 'table/services/taskTable.service.test.ts', sections: ['Filters', 'Sort order and pages', 'Which records each user sees'] },
+  calendar: { reference: 'calendar/services/taskCalendar.service.test.ts', sections: ['Date range', 'Filters', 'Which records each user sees'] },
+  dashboard: { reference: 'dashboard/services/taskDashboard.service.test.ts', sections: ['Returned data', 'Which records each user sees'] },
+} as const;
 
 /**
  * Plans one new capability folder under a backend feature without editing existing files.
@@ -35,7 +43,8 @@ export function planBackendCapability(
 }
 
 /**
- * Populates `<capability>/{contracts,routes,services}`; the contract's feature-specific schemas and the service are stubs.
+ * Populates `<capability>/{contracts,routes,services}`; the contract's feature-specific schemas and the service are stubs,
+ * and the service gets a test outline.
  * @example addCapabilityFiles(workspace, spec, 'table', plan)
  */
 export function addCapabilityFiles(
@@ -44,7 +53,7 @@ export function addCapabilityFiles(
   capability: string,
   plan: ScaffoldPlan,
 ): void {
-  const { domain, Domain, resource, featureDir, backendSrcRoot } = spec;
+  const { domain, Domain, featureDir, backendSrcRoot } = spec;
   const Cap = toPascalCase(capability);
   const stem = `${domain}${Cap}`;
   const capDir = join(featureDir, capability);
@@ -54,10 +63,14 @@ export function addCapabilityFiles(
 
   const schemasPath = join(contractsDir, `${stem}.schemas.ts`);
   const servicePath = join(servicesDir, `${stem}.service.ts`);
+  const serviceTestPath = join(servicesDir, `${stem}.service.test.ts`);
   const routesPath = join(routesDir, `${stem}.routes.ts`);
 
   const authHooksFromRoutes = workspace.relativeImport(routesDir, join(backendSrcRoot, 'common/http/authHooks'), '.ts');
   const authTypesFromServices = workspace.relativeImport(servicesDir, join(backendSrcRoot, 'common/types/auth'), '.ts');
+
+  const { reference, sections } = SERVICE_TESTS[capability === 'table' || capability === 'calendar' ? capability : 'dashboard'];
+  plan.set(serviceTestPath, testOutline(workspace, serviceTestPath, `${Domain} ${capability} service`, sections, `${REFERENCE_FEATURE}/${reference}`));
 
   if (capability === 'table') {
     const queryParamsFromServices = workspace.relativeImport(
@@ -109,14 +122,14 @@ export function addCapabilityFiles(
 
     plan.set(routesPath, workspace.sourceFile(routesPath, `
       import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-      import { authenticate, requirePermission } from '${authHooksFromRoutes}';
+      import { authenticate, requireAccess } from '${authHooksFromRoutes}';
       import { ${domain}TableQuerySchema } from '../contracts/${stem}.schemas.ts';
       import { get${Domain}TableData } from '../services/${stem}.service.ts';
 
       /** Registers the paginated ${Domain} table read. */
       const ${stem}Routes: FastifyPluginAsyncZod = async app => {
         app.get('/', {
-          preValidation: [authenticate, requirePermission('read:${resource}'), app.limits.general],
+          preValidation: [authenticate, requireAccess('staff'), app.limits.general],
           schema: ${domain}TableQuerySchema,
         }, request => get${Domain}TableData(request.user, request.query));
       };
@@ -165,14 +178,14 @@ export function addCapabilityFiles(
 
     plan.set(routesPath, workspace.sourceFile(routesPath, `
       import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-      import { authenticate, requirePermission } from '${authHooksFromRoutes}';
+      import { authenticate, requireAccess } from '${authHooksFromRoutes}';
       import { ${domain}CalendarQuerySchema } from '../contracts/${stem}.schemas.ts';
       import { get${Domain}CalendarData } from '../services/${stem}.service.ts';
 
       /** Registers the ${Domain} calendar range read. */
       const ${stem}Routes: FastifyPluginAsyncZod = async app => {
         app.get('/calendar', {
-          preValidation: [authenticate, requirePermission('read:${resource}'), app.limits.general],
+          preValidation: [authenticate, requireAccess('staff'), app.limits.general],
           schema: ${domain}CalendarQuerySchema,
         }, request => get${Domain}CalendarData(request.user, request.query));
       };
@@ -210,14 +223,14 @@ export function addCapabilityFiles(
 
     plan.set(routesPath, workspace.sourceFile(routesPath, `
       import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-      import { authenticate, requirePermission } from '${authHooksFromRoutes}';
+      import { authenticate, requireAccess } from '${authHooksFromRoutes}';
       import { ${stem}QuerySchema } from '../contracts/${stem}.schemas.ts';
       import { get${Domain}${Cap}Data } from '../services/${stem}.service.ts';
 
       /** Registers the ${Domain} ${capability} read. */
       const ${stem}Routes: FastifyPluginAsyncZod = async app => {
         app.get('${endpoint}', {
-          preValidation: [authenticate, requirePermission('read:${resource}'), app.limits.general],
+          preValidation: [authenticate, requireAccess('staff'), app.limits.general],
           schema: ${stem}QuerySchema,
         }, request => get${Domain}${Cap}Data(request.user));
       };

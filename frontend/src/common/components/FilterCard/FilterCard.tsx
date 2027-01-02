@@ -66,11 +66,7 @@ export default function FilterCard({ categories, values, loading = false, onAppl
 
   let menuContent;
   if (loading) {
-    menuContent = (
-      <div className="filter-card-loading" role="status">
-        <LoadingSpinner size="sm" label="Loading…" />
-      </div>
-    );
+    menuContent = <LoadingSpinner />;
   } else if (activeCategory) {
     menuContent = (
       <FilterCategoryCard
@@ -107,7 +103,6 @@ export default function FilterCard({ categories, values, loading = false, onAppl
         <div className="filter-card-root-footer">
           <Button
             role="menuitem"
-            size="sm"
             onClick={onClearAll}
             disabled={appliedCount === 0}
           >

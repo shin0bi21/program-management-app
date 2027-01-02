@@ -2,8 +2,6 @@ import { sql, type SqlFragment } from '../../../../../common/db/client.ts';
 import { ForbiddenError } from '../../../../../common/errors.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
 
-export type AccountPermission = 'read:accounts' | 'write:accounts';
-
 // Access policies, read: SQL conditions on saved rows, limiting which ones a user sees.
 
 /**
@@ -28,5 +26,5 @@ export function assertAccountRoleChoice(user: SessionUser, accountRole: string) 
   if (user.role === 'admin') return;
   if (user.role === 'staff' && accountRole === 'youth') return;
 
-  throw new ForbiddenError('Insufficient permissions for this account');
+  throw new ForbiddenError('Staff can only manage youth accounts');
 }

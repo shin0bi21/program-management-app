@@ -11,15 +11,10 @@ import {
   availableIds,
   preferenceList,
 } from '../../../../../common/features/Preferences/preferences.utils';
-import { sessionStatusSchema, type SessionFilters, type SessionReferenceData } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import { sessionStatusSchema, type SessionReferenceData } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 import { sessionTypeSchema } from '../../../../../../../backend/src/common/contracts/validation/programming';
 import type { ReferenceDataQuery } from '../../../../../common/features/referenceData/hooks/useReferenceData';
 import type { CycleReference } from '../../../../../../../backend/src/common/referenceData/cycles/contracts/cycleReferenceData.schemas';
-
-export interface SavedSessionPreferences {
-  search: string;
-  filters: Omit<SessionFilters, 'search'>;
-}
 
 interface SessionReferences {
   sessionData: ReferenceDataQuery<SessionReferenceData>;

@@ -4,7 +4,7 @@
 
 DB_CONTAINER="myapp_db"
 
-# Temporary snapshot files, and whether cleanup must restore from them.
+# This deploy's snapshot, its unfinished dump, and whether cleanup must restore from it.
 SNAPSHOT=""
 SNAPSHOT_TMP=""
 ROLLBACK_NEEDED=false
@@ -51,28 +51,31 @@ WHERE datname = :'dbname'
   AND pid <> pg_backend_pid();
 SQL
 
-  docker exec "$DB_CONTAINER" psql -U "$DB_USER" -d "$DB_NAME" \
-    -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" \
-    > /dev/null 2>&1 || true
-
-  if gunzip -c "$SNAPSHOT" | docker exec -i "$DB_CONTAINER" psql -X --set=ON_ERROR_STOP=1 -U "$DB_USER" -d "$DB_NAME"; then
+  if docker exec -e PGOPTIONS='--client-min-messages=warning' "$DB_CONTAINER" \
+      psql -X -q --set=ON_ERROR_STOP=1 -U "$DB_USER" -d "$DB_NAME" \
+      -c "DROP SCHEMA public CASCADE; CREATE SCHEMA public;" \
+    && gunzip -c "$SNAPSHOT" | docker exec -i "$DB_CONTAINER" psql -X --set=ON_ERROR_STOP=1 -U "$DB_USER" -d "$DB_NAME"; then
     echo "Database restored."
   else
     echo "ERROR: Restore failed — manual intervention required" >&2
   fi
 }
 
-# Export and verify a private rollback archive; cleanup owns SNAPSHOT and SNAPSHOT_TMP.
-# Example: take_database_snapshot
+# Export and verify a private snapshot. main deletes it once the deploy passes; a failed deploy keeps it.
+# Example: take_database_snapshot # ~/deploy-snapshots/20261231T051200Z.sql.gz
 take_database_snapshot() {
   require_database
 
   echo ""
   echo "Taking pre-migration snapshot..."
-  # Create both paths via mktemp (0600) so the production dump is never world-readable.
-  SNAPSHOT="$(mktemp "${TMPDIR:-/tmp}/migration-snapshot.XXXXXX.sql.gz")"
-  SNAPSHOT_TMP="$(mktemp "${TMPDIR:-/tmp}/migration-snapshot.XXXXXX.tmp")"
-  docker exec "$DB_CONTAINER" pg_dump --clean --if-exists -U "$DB_USER" "$DB_NAME" | gzip > "$SNAPSHOT_TMP"
+  SNAPSHOT="$HOME/deploy-snapshots/$(date -u +%Y%m%dT%H%M%SZ).sql.gz"
+  SNAPSHOT_TMP="$SNAPSHOT.tmp"
+  # The umask keeps the folder and the production dump owner-only.
+  (
+    umask 077
+    mkdir -p "$HOME/deploy-snapshots"
+    docker exec "$DB_CONTAINER" pg_dump --clean --if-exists -U "$DB_USER" "$DB_NAME" | gzip > "$SNAPSHOT_TMP"
+  )
 
   if ! gzip -t "$SNAPSHOT_TMP" 2>/dev/null || [ ! -s "$SNAPSHOT_TMP" ]; then
     echo "ERROR: Snapshot is empty or corrupt — aborting" >&2

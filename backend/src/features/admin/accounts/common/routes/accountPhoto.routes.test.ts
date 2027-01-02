@@ -16,7 +16,7 @@ describe('User profile photo API', () => {
   beforeAll(async () => {
     const user = await seedTestUser({ email: `photo-user-${Date.now()}@test.local`, role: 'youth' });
     userId = user.userId;
-    userToken = await createTestSession(userId, []);
+    userToken = await createTestSession(userId);
     pngBuffer = await sharp({
       create: { width: 8, height: 8, channels: 3, background: '#3366cc' },
     }).png().toBuffer();
@@ -37,7 +37,7 @@ describe('User profile photo API', () => {
     expect(initial.statusCode).toBe(200);
     expect(initial.json()).toEqual({ photoUrl: null });
 
-    // Upload first photo (no admin permission required for own photo).
+    // Upload first photo (any role can change its own photo).
     const first = multipartPayload(pngBuffer, 'avatar.png', 'image/png');
     const uploaded = await app.inject({
       method: 'PUT',

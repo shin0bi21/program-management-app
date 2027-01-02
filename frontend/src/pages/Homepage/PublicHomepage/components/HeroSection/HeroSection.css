@@ -61,7 +61,6 @@
 
 .hero-action.primary:hover {
   background: var(--color-accent-selected);
-  color: var(--color-ink);
 }
 
 .hero-image-container {

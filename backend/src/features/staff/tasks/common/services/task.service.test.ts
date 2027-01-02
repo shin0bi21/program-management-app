@@ -2,7 +2,6 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { clearTaskRecords, createTaskFixture, deleteTaskFixture, emptyTaskFilters, seedTask, taskInput, type TaskFixture } from '../../../../../common/test/fixtures/taskFixtures.ts';
 import { sql } from '../../../../../common/test/db.ts';
 import { ForbiddenError, NotFoundError } from '../../../../../common/errors.ts';
-import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { buildTaskFilters, deleteTask, getTaskRows, setTask, setTaskStatus } from './task.service.ts';
 
 describe('Task service', () => {
@@ -153,10 +152,9 @@ describe('Task service', () => {
       const ownId = await seedTask(fixture, { category: 'planning_prep' });
       const sharedId = await seedTask(fixture, { staffId: secondStaff.userId });
       const unrelatedId = await seedTask(fixture, { staffId: unrelatedStaff.userId });
-      const readOnly: SessionUser = { ...firstStaff.auth, permissions: ['read:tasks'] };
 
       const ownAndShared = await getTaskRows(firstStaff.auth);
-      const restricted = await getTaskRows(readOnly, sql`TRUE OR task.id = ${unrelatedId}`);
+      const restricted = await getTaskRows(firstStaff.auth, sql`TRUE OR task.id = ${unrelatedId}`);
       const adminRows = await getTaskRows(admin.auth, sql`task.id IN (${ownId}, ${sharedId}, ${unrelatedId})`);
 
       expect(ownAndShared).toHaveLength(2);
@@ -165,7 +163,6 @@ describe('Task service', () => {
         expect.objectContaining({ id: sharedId, programId: fixture.programId, writable: false }),
       ]));
       expect(restricted.map(row => row.id).sort()).toEqual([ownId, sharedId].sort());
-      expect(restricted.every(row => !row.writable)).toBe(true);
       expect(adminRows.map(row => row.id).sort()).toEqual([ownId, sharedId, unrelatedId].sort());
       expect(adminRows.every(row => row.writable)).toBe(true);
       await expect(getTaskRows(firstStaff.auth, sql`task.id = ${unrelatedId}`)).resolves.toEqual([]);

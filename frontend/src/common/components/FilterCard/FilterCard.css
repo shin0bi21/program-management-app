@@ -1,7 +1,3 @@
-.filter-card-trigger {
-  min-height: 42px;
-}
-
 .filter-card-count {
   display: inline-grid;
   min-width: 20px;
@@ -88,18 +84,7 @@
   border-top: var(--border-line);
 }
 
-.filter-card-loading {
-  display: flex;
-  justify-content: center;
-  padding: 18px 10px;
-  color: var(--color-body);
-}
-
 @media (max-width: 1000px) {
-  .filter-card-trigger {
-    padding-inline: 0.65rem;
-  }
-
   .filter-card-trigger .caption {
     display: none;
   }

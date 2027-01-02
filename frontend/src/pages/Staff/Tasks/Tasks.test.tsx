@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 
@@ -9,6 +9,7 @@ import {
   getStaffReferences,
 } from '../../../common/features/referenceData/api/referenceData.api';
 import { getPreference, setPreference } from '../../../common/features/Preferences/account/api/preferences.api';
+import { makeCycle } from '../../../tests/factories/cycle';
 import { makeStaffReference } from '../../../tests/factories/staff';
 import { makeTask } from '../../../tests/factories/task';
 import { renderWithQueryClient } from '../../../tests/queryClientTestUtils';
@@ -50,25 +51,18 @@ vi.mock('./components/TaskDashboard/TaskOverviewDashboard/TaskOverviewDashboard'
     return null;
   },
 }));
-vi.mock('./api/tasks.api', () => ({
-  getTaskReferenceData: vi.fn(), setTask: vi.fn(),
-  setTaskStatus: vi.fn(), deleteTask: vi.fn(),
-}));
+vi.mock('./api/tasks.api', () => ({ getTaskReferenceData: vi.fn() }));
 vi.mock('../../../common/features/Preferences/account/api/preferences.api', () => ({ getPreference: vi.fn(), setPreference: vi.fn() }));
 vi.mock('../../../common/features/referenceData/api/referenceData.api', () => ({
   getCycleReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
 }));
-vi.mock('../../../auth/session', () => ({ useAuth: () => currentAuth }));
+vi.mock('../../../auth/session', () => ({ useAuth: () => auth }));
 
 const preferenceState: { value: PreferenceValue | null } = { value: null };
 const staffMember = makeStaffReference();
 const coworker = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Smith', writable: false });
 const task = makeTask();
-const auth = {
-  user: { id: staffMember.id }, role: 'staff',
-  permissions: ['read:tasks', 'write:tasks', 'read:programs'],
-};
-let currentAuth = auth;
+const auth = { user: { id: staffMember.id }, role: 'staff' };
 
 describe('Tasks', () => {
   beforeEach(() => {
@@ -81,9 +75,9 @@ describe('Tasks', () => {
     localStorage.setItem(`device-preferences:v1:${staffMember.id}:view:task-preferences`, JSON.stringify({ view: 'table' }));
     vi.mocked(getPreference).mockImplementation(async () => preferenceState.value);
     vi.mocked(setPreference).mockImplementation(async (_key, value) => value);
-    vi.mocked(getCycleReferences).mockResolvedValue([{
-      id: 'cycle-1', title: 'Long cycle', startsOn: '2025-01-01', endsOn: '2027-12-31', status: 'active',
-    }]);
+    vi.mocked(getCycleReferences).mockResolvedValue([
+      makeCycle({ startsOn: '2025-01-01', endsOn: '2027-12-31' }),
+    ]);
     vi.mocked(getStaffReferences).mockResolvedValue([staffMember]);
     vi.mocked(getProgramReferences).mockResolvedValue([]);
     vi.mocked(getTaskReferenceData).mockResolvedValue({
@@ -94,16 +88,6 @@ describe('Tasks', () => {
   });
 
   // Entry and readiness.
-  it('hides write controls for read-only task users', async () => {
-    localStorage.setItem(`device-preferences:v1:${staffMember.id}:view:task-preferences`, JSON.stringify({ view: 'calendar' }));
-    const restrictedAuth = { ...auth, permissions: ['read:tasks'] };
-    renderTasks(restrictedAuth);
-
-    await screen.findByTestId('task-calendar');
-    expect(children.calendar?.canWrite).toBe(false);
-    expect(screen.queryByRole('button', { name: '+ Add' })).not.toBeInTheDocument();
-  });
-
   it.each(['empty', 'failed'])('keeps both views available when cycles are %s', async state => {
     localStorage.setItem(`device-preferences:v1:${staffMember.id}:view:task-preferences`, JSON.stringify({ view: 'calendar' }));
     if (state === 'empty') vi.mocked(getCycleReferences).mockResolvedValue([]);
@@ -141,40 +125,29 @@ describe('Tasks', () => {
     renderTasks();
     await screen.findByTestId('task-table');
 
-    act(() => children.table!.selection.selectTask(makeTask({ staffId: coworker.id, writable: false })));
+    act(() => children.table!.selection.selectRecord(makeTask({ staffId: coworker.id, writable: false })));
 
     expect(children.overview?.staff?.id).toBe(coworker.id);
   });
 
-  // Commands and dialogs.
-  it('opens Add when staff and task options are unavailable', async () => {
-    vi.mocked(getStaffReferences).mockResolvedValue([]);
-    vi.mocked(getTaskReferenceData).mockRejectedValue(new Error('Options unavailable'));
+  it('follows the selected task to its new staff member, then clears it once deleted', async () => {
+    vi.mocked(getStaffReferences).mockResolvedValue([staffMember, coworker]);
     renderTasks();
+    await screen.findByTestId('task-table');
+    act(() => children.table!.selection.selectRecord(task));
 
-    fireEvent.click(await screen.findByRole('button', { name: '+ Add' }));
+    act(() => children.table!.selection.updateSelectedRecord(makeTask({ staffId: coworker.id })));
+    expect(children.overview?.staff?.id).toBe(coworker.id);
 
-    expect(screen.getByRole('dialog', { name: 'Add Task' })).toBeInTheDocument();
-  });
-
-  it('opens the delete confirmation from the calendar', async () => {
-    localStorage.setItem(`device-preferences:v1:${staffMember.id}:view:task-preferences`, JSON.stringify({ view: 'calendar' }));
-    renderTasks();
-    await screen.findByTestId('task-calendar');
-    const calendar = children.calendar!;
-
-    act(() => calendar.actions.delete(task));
-
-    expect(screen.getByRole('dialog', { name: 'Delete Task' })).toBeInTheDocument();
+    act(() => children.table!.selection.removeSelectedRecord(task.id));
+    expect(children.table?.selection.selectedRecord).toBeNull();
   });
 });
 
 /** Opens Tasks with real page preferences and an isolated query cache.
- * @param authValue - Account permissions used by the scenario.
  * @example renderTasks() // opens Tasks as the default staff member
  */
-function renderTasks(authValue: typeof auth = auth) {
-  currentAuth = authValue;
+function renderTasks() {
   return renderWithQueryClient(<Tasks />);
 }
 

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from 'react-router';
 import Button from '../../../../../common/components/Button/Button';
 import LoadingSpinner from '../../../../../common/components/LoadingSpinner/LoadingSpinner';
 import { useHeroPhotoCarousel } from './useHeroPhotoCarousel';
@@ -92,9 +92,8 @@ function renderHeroPhotoStage({
 }: HeroPhotoStageProps) {
   if (loading) {
     return (
-      <div className="hero-photo-state" role="status">
-        <LoadingSpinner />
-        Loading photos…
+      <div className="hero-photo-state">
+        <LoadingSpinner label="Loading photos…" />
       </div>
     );
   }
@@ -104,7 +103,7 @@ function renderHeroPhotoStage({
       <div className="hero-photo-state" role="alert">
         <span>Photos couldn’t load.</span>
         {onRetry && (
-          <Button size="sm" variant="secondary" onClick={onRetry}>
+          <Button variant="secondary" onClick={onRetry}>
             Retry
           </Button>
         )}

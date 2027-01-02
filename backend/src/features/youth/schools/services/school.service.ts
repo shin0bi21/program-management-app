@@ -2,7 +2,7 @@ import type { TransactionSql } from '../../../../common/db/client.ts';
 import type { ConstraintErrors } from '../../../../common/errors.ts';
 import type { SchoolReference } from '../../../../common/referenceData/schools/contracts/schoolReferenceData.schemas.ts';
 import type { SetSchoolInput } from '../contracts/school.schemas.ts';
-import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
+import { transaction, insertRow, updateRow, deleteRow, lockRow, validateRow } from '../../../../common/services/dataService.ts';
 
 const SCHOOL_TABLE = 'schools';
 const SCHOOL_NOT_FOUND = 'School not found';
@@ -22,9 +22,11 @@ const SCHOOL_CONSTRAINTS: ConstraintErrors = {
  */
 export function setSchool(data: SetSchoolInput, userId: string, id?: string): Promise<SchoolReference> {
   return transaction(userId, async trx => {
-    if (id) await lockSchool(trx, id);
+    if (id !== undefined) await lockSchool(trx, id);
 
-    const row = await setRow(trx, SCHOOL_TABLE, { name: data.name }, id);
+    const row = id === undefined
+      ? await insertRow(trx, SCHOOL_TABLE, { name: data.name })
+      : await updateRow(trx, SCHOOL_TABLE, { name: data.name }, id);
     return validateRow(await getSchoolRows(trx, row.id), SCHOOL_TABLE);
   }, SCHOOL_CONSTRAINTS);
 }

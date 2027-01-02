@@ -114,15 +114,13 @@ export async function seedTask(
 
 /**
  * Supplies a seeded account and the task identity used for direct service calls.
- * @example await seedTaskUser({ role: 'staff' }) // account with task read and write access
+ * @example await seedTaskUser({ role: 'staff' }) // active staff account and its identity
  */
 async function seedTaskUser(input: Parameters<typeof seedTestUser>[0]): Promise<TaskTestUser> {
   const user = await seedTestUser(input);
   return {
     ...user,
-    auth: {
-      userId: user.userId, email: user.email, role: user.role, permissions: ['read:tasks', 'write:tasks'],
-    },
+    auth: { userId: user.userId, role: user.role },
   };
 }
 

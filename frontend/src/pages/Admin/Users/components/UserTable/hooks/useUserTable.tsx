@@ -5,59 +5,52 @@ import ActionsMenu from '../../../../../../common/components/ActionsMenu/Actions
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table';
 import { ACTIONS_COLUMN } from '../../../../../../common/components/Table/table.utils';
 import { formatShortDate } from '../../../../../../common/utils/date';
-import type { AccountStatus, Account } from '../../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
-import type useAccountActions from '../../../hooks/actions/useAccountActions';
+import type { AccountStatus, Account, SetAccountStatusInput } from '../../../../../../../../backend/src/features/admin/accounts/common/contracts/account.schemas';
 
-export interface UseUserTableOptions {
-  canWrite: boolean;
+interface UseUserTableOptions {
   isAdmin: boolean;
-  actions: Pick<ReturnType<typeof useAccountActions>, 'edit' | 'revoke' | 'setStatus'>;
+  actions: {
+    edit: (account: Account) => void;
+    revoke: (account: Account) => void;
+    setStatus: (account: Account, status: SetAccountStatusInput['status']) => void;
+  };
 }
 
 /**
- * Builds account table columns and permitted row actions for the Users table.
- * @param options - Permissions and page-coordinated account actions.
- * @example const columns = useUserTable({ canWrite, isAdmin, actions })
+ * Builds account table columns and row actions for the Users table.
+ * @param options - Whether the user can edit staff accounts, and the table's account callbacks.
+ * @example const columns = useUserTable({ isAdmin, actions })
  */
-export default function useUserTable({
-  canWrite,
-  isAdmin,
-  actions,
-}: UseUserTableOptions) {
+export default function useUserTable({ isAdmin, actions }: UseUserTableOptions) {
   const { edit, revoke, setStatus } = actions;
 
-  return useMemo<TableColumnDef<Account>[]>(() => {
-    const accountColumns: TableColumnDef<Account>[] = [
-      {
-        id: 'name',
-        header: 'Name',
-        accessorFn: account => `${account.firstName} ${account.lastName}`,
-      },
-      { id: 'email', header: 'Email', accessorFn: account => account.email },
-      {
-        id: 'role',
-        header: 'Role',
-        size: 110,
-        accessorFn: account => account.roleLabel,
-      },
-      {
-        id: 'status',
-        header: 'Status',
-        size: 120,
-        accessorFn: account => account.statusLabel,
-        cell: ({ row }) => statusBadge(row.original.status, row.original.statusLabel),
-      },
-      {
-        id: 'createdAt',
-        header: 'Created',
-        size: 150,
-        accessorFn: account => formatShortDate(account.createdAt),
-      },
-    ];
-
-    if (!canWrite) return accountColumns;
-
-    return [...accountColumns, {
+  return useMemo<TableColumnDef<Account>[]>(() => [
+    {
+      id: 'name',
+      header: 'Name',
+      accessorFn: account => `${account.firstName} ${account.lastName}`,
+    },
+    { id: 'email', header: 'Email', accessorFn: account => account.email },
+    {
+      id: 'role',
+      header: 'Role',
+      size: 110,
+      accessorFn: account => account.roleLabel,
+    },
+    {
+      id: 'status',
+      header: 'Status',
+      size: 120,
+      accessorFn: account => account.statusLabel,
+      cell: ({ row }) => statusBadge(row.original.status, row.original.statusLabel),
+    },
+    {
+      id: 'createdAt',
+      header: 'Created',
+      size: 150,
+      accessorFn: account => formatShortDate(account.createdAt),
+    },
+    {
       ...ACTIONS_COLUMN,
       cell: ({ row: { original: account } }) => <ActionsMenu
         ariaLabel={`More actions for ${account.firstName} ${account.lastName}`}
@@ -76,8 +69,8 @@ export default function useUserTable({
             : []),
         ]}
       />,
-    }];
-  }, [canWrite, edit, isAdmin, revoke, setStatus]);
+    },
+  ], [edit, isAdmin, revoke, setStatus]);
 }
 
 function statusBadge(status: AccountStatus, label: string) {

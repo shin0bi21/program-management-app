@@ -40,7 +40,7 @@ interface RowProps {
 
   // Selection and activation
   rowSelectable: boolean;
-  onRowSelect?(row: CalendarRecord, source: 'row' | 'item'): void;
+  onRowSelect?(row: CalendarRecord): void;
   onItemActivate?(target: RowItem): void;
   cellsActivatable: boolean;
   canActivateRowCells?(row: CalendarRecord): boolean;
@@ -74,7 +74,7 @@ const Row = memo(function Row({
     : undefined;
 
   const selectRow = () => {
-    if (!selected) onRowSelect?.(row, 'item');
+    if (!selected) onRowSelect?.(row);
   };
 
   const rowItems = useMemo(
@@ -99,7 +99,7 @@ const Row = memo(function Row({
             type="button"
             className="row-select"
             aria-pressed={selected}
-            onClick={() => onRowSelect?.(row, 'row')}
+            onClick={() => onRowSelect?.(row)}
           >
             {renderRow({ row })}
           </button>

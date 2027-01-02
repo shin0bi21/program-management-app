@@ -3,16 +3,16 @@ import { ForbiddenError, type ConstraintErrors } from '../../../../../common/err
 import { assertProgramChoice } from '../../../../../common/policies/program.policies.ts';
 import { assertStaffChoice, staffReadScope, staffWriteScope } from '../../../../../common/policies/staff.policies.ts';
 import { cycleOverlapFilter } from '../../../../../common/services/cycleFilter.ts';
-import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { transaction, insertRow, updateRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
 import { normalizeSearch } from '../../../../../common/utils/normalizeSearch.ts';
 import type { Hours, HoursFilters, SetHoursInput } from '../contracts/hours.schemas.ts';
 
-const HOURS_TABLE = 'time_entries';
+const HOURS_TABLE = 'hours';
 const HOURS_NOT_FOUND = 'Logged hours not found';
 const HOURS_FORBIDDEN = 'You can only change your own hours';
 const HOURS_CONSTRAINTS: ConstraintErrors = {
-  fk_time_entries_program_category: 'This category is not enabled for the selected program.',
+  fk_hours_program_category: 'This category is not enabled for the selected program.',
 };
 
 /** Searchable hours values shared by calendar and table collection reads. */
@@ -46,6 +46,7 @@ export function getHoursRows(user: SessionUser, appliedFilters = sql`TRUE`, quer
       entry.category,
       entry.hours::double precision,
       entry.note,
+      entry.created_at,
 
       staff.first_name,
       staff.last_name,
@@ -55,8 +56,8 @@ export function getHoursRows(user: SessionUser, appliedFilters = sql`TRUE`, quer
       cycle.title AS cycle,
 
       category.name AS category_label,
-      ${staffWriteScope(user, 'write:hours', query`entry.staff_id`)} AS writable
-    FROM time_entries entry
+      ${staffWriteScope(user, query`entry.staff_id`)} AS writable
+    FROM hours entry
     INNER JOIN users staff ON staff.id = entry.staff_id
     INNER JOIN programs program ON program.id = entry.program_id
     INNER JOIN program_categories category ON category.id = entry.category
@@ -120,11 +121,13 @@ export function buildHoursFilters(filterValues: HoursFilters) {
 export function setHours(input: SetHoursInput, user: SessionUser, id?: string): Promise<Hours> {
   return transaction(user.userId, async trx => {
     let previous: Hours | undefined;
-    if (id) previous = await lockHours(trx, id, user);
+    if (id !== undefined) previous = await lockHours(trx, id, user);
     await assertProgramChoice(user, input.programId, previous?.programId, trx);
     await assertStaffChoice(user, input.staffId, previous?.staffId, trx);
 
-    const row = await setRow(trx, HOURS_TABLE, input, id);
+    const row = id === undefined
+      ? await insertRow(trx, HOURS_TABLE, input)
+      : await updateRow(trx, HOURS_TABLE, input, id);
     return validateRow(await getHoursRows(user, trx`entry.id = ${row.id}`, trx), HOURS_TABLE);
   }, HOURS_CONSTRAINTS);
 }

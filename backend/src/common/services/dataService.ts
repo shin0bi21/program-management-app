@@ -5,7 +5,7 @@ import type { DataTable, DbInsert, DbUpdate } from '../types/db.ts';
 /**
  * Runs an operation in a transaction tagged with the acting user and translates named constraint violations to 409.
  * Audit triggers enforce this flag, stamp creation columns, and record every row change on one audit row.
- * @example await transaction(userId, async trx => setRow(trx, 'schools', { name }), SCHOOL_CONSTRAINTS)
+ * @example await transaction(userId, async trx => insertRow(trx, 'schools', { name }), SCHOOL_CONSTRAINTS)
  */
 export function transaction<T>(
   userId: string | null,
@@ -22,66 +22,45 @@ export function transaction<T>(
   }) as Promise<T>).catch(error => rethrowConstraintError(error, constraints));
 }
 
-/**
- * Inserts a new row (when `id` is omitted) or updates the given columns on an existing row (when `id` is set).
- * Table names and camelCase column keys are checked against the generated database schema.
- * Call `lockRow` first on updates so unknown or unreadable IDs fail with 404.
- * For create-only fields on a shared create/edit path, merge them at the caller when `id` is omitted.
- * @example const { id } = await setRow(trx, 'time_entries', input)
- */
-export function setRow<T extends DataTable>(
+/** Inserts a row and returns its ID. @example await insertRow(trx, 'hours', input) */
+export async function insertRow<T extends DataTable>(
   trx: TransactionSql,
   table: T,
   values: DbInsert<T>,
-): Promise<{ id: string }>;
-export function setRow<T extends DataTable>(
+): Promise<{ id: string }> {
+  const [row] = await trx<{ id: string }[]>`
+    INSERT INTO ${trx(table as string)}
+    ${trx(values as Record<string, unknown>)}
+    RETURNING id
+  `;
+  if (!row) throw new InternalServerError(`${table} write returned no record`);
+  return row;
+}
+
+/** Updates the supplied columns after the caller locks the row. @example await updateRow(trx, 'schools', { name }, id) */
+export async function updateRow<T extends DataTable>(
   trx: TransactionSql,
   table: T,
   values: DbUpdate<T>,
   id: string,
-): Promise<{ id: string }>;
-export function setRow<T extends DataTable>(
-  trx: TransactionSql,
-  table: T,
-  values: DbInsert<T> | DbUpdate<T>,
-  id?: string,
-): Promise<{ id: string }>;
-export async function setRow(
-  trx: TransactionSql,
-  table: string,
-  values: Record<string, unknown>,
-  id?: string,
 ): Promise<{ id: string }> {
-  const rows = id !== undefined
-    ? await trx<{ id: string }[]>`
-      UPDATE ${trx(table)}
-      SET ${trx(values)}
-      WHERE id = ${id}
-      RETURNING id
-    `
-    : await trx<{ id: string }[]>`
-      INSERT INTO ${trx(table)}
-      ${trx(values)}
-      RETURNING id
-    `;
-
-  const [row] = rows;
+  const [row] = await trx<{ id: string }[]>`
+    UPDATE ${trx(table as string)}
+    SET ${trx(values as Record<string, unknown>)}
+    WHERE id = ${id}
+    RETURNING id
+  `;
   if (!row) throw new InternalServerError(`${table} write returned no record`);
   return row;
 }
 
 /**
  * Deletes a row by ID inside an active transaction. Call `lockRow` first to verify access and existence.
- * @example await deleteRow(trx, 'time_entries', id)
+ * @example await deleteRow(trx, 'hours', id)
  */
-export function deleteRow<T extends DataTable>(
-  trx: TransactionSql,
-  table: T,
-  id: string,
-): Promise<void>;
 export async function deleteRow(
   trx: TransactionSql,
-  table: string,
+  table: DataTable,
   id: string,
 ): Promise<void> {
   await trx`
@@ -92,18 +71,11 @@ export async function deleteRow(
 
 /**
  * Locks a target row (holding it until commit so concurrent writes serialize), then reads it; a row outside the read scope is 404.
- * @example const previous = await lockRow(trx, 'time_entries', id, () => read(id), 'Logged hours not found')
+ * @example const previous = await lockRow(trx, 'hours', id, () => read(id), 'Logged hours not found')
  */
-export function lockRow<T extends DataTable, Row>(
-  trx: TransactionSql,
-  table: T,
-  id: string,
-  read: () => PromiseLike<Row[]>,
-  notFound: string,
-): Promise<Row>;
 export async function lockRow<Row>(
   trx: TransactionSql,
-  table: string,
+  table: DataTable,
   id: string,
   read: () => PromiseLike<Row[]>,
   notFound: string,

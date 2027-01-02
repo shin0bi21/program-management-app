@@ -26,14 +26,9 @@ export const programCycleAssignmentSchema = programCycleKeySchema.extend({
   status: cycleStatusSchema,
 });
 
-export const programCycleQuerySchema = {
-  querystring: z.object({
-    programId: z.string().uuid('Invalid program ID').optional(),
-    cycleId: z.string().uuid('Invalid cycle ID').optional(),
-  }),
+export const programCycleListSchema = {
   response: { 200: z.array(programCycleAssignmentSchema) },
 };
 
 export type ProgramCycleKey = z.infer<typeof programCycleKeySchema>;
 export type ProgramCycleAssignment = z.infer<typeof programCycleAssignmentSchema>;
-export type ProgramCycleQuery = z.infer<typeof programCycleQuerySchema.querystring>;

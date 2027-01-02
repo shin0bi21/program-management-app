@@ -1,52 +1,32 @@
-import { useAuth } from '../../../auth/session';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import MessageOverlay, { type MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
-import Button from '../../../common/components/Button/Button';
 import SessionAttendanceDashboard from './components/SessionDashboard/SessionAttendanceDashboard/SessionAttendanceDashboard';
 import SessionNotesDashboard from './components/SessionDashboard/SessionNotesDashboard/SessionNotesDashboard';
 import SessionAttachmentsDashboard from './components/SessionDashboard/SessionAttachmentsDashboard/SessionAttachmentsDashboard';
 import SessionCalendar from './components/SessionCalendar/SessionCalendar';
 import SessionTable from './components/SessionTable/SessionTable';
-import useSessionActions from './hooks/actions/useSessionActions';
 import useSessionReferenceData from './hooks/data/useSessionReferenceData';
 import useSessionPreferences from './hooks/preferences/useSessionPreferences';
 import useSessionSelection from './hooks/selection/useSessionSelection';
 
 const SESSION_QUERY_KEY = ['sessions'] as const;
-const SESSION_TABLE_QUERY_KEY = [...SESSION_QUERY_KEY, 'table'] as const;
 
 /**
- * Coordinates session preferences, selection, dialogs, and collection views.
+ * Connects session preferences and the shared selection to the table, calendar, and dashboards.
  * @example <Sessions /> // programming sessions route
  */
 export default function Sessions() {
-  // Permissions.
-  const { permissions } = useAuth();
-  const canReadAttendance = permissions.includes('read:attendance');
-  const canWriteAttendance = permissions.includes('write:attendance');
-  const canWriteSessions = permissions.includes('write:sessions');
-
   // Reference data and saved preferences.
   const { sessionData, cycleData } = useSessionReferenceData();
   const programs = sessionData.data?.programs ?? [];
   const preferences = useSessionPreferences({ sessionData, cycleData });
 
-  // Selection and actions.
-  const selection = useSessionSelection({
-    programs,
-    programsReady: !sessionData.isLoading && !sessionData.error,
-  });
-  const actions = useSessionActions({
-    sessionQueryKey: SESSION_QUERY_KEY,
-    sessionTableQueryKey: SESSION_TABLE_QUERY_KEY,
-    onSessionRemoved: selection.removeSelectedSession,
-    onSessionSynced: selection.syncSelectedSession,
-  });
+  // Selection.
+  const selection = useSessionSelection({ programs });
 
   // Page messages.
   const pageMessages: MessageValue[] = [
     preferences.error,
-    actions.actionError,
     sessionData.error ? 'Could not load Sessions reference data.' : null,
     // The calendar needs cycles, so finding none is reported like a failed load.
     cycleData.error || cycleData.data?.length === 0 ? {
@@ -58,21 +38,17 @@ export default function Sessions() {
   // Dashboard.
   const dashboardContainer = (
     <>
-      {canReadAttendance && <SessionAttendanceDashboard
+      <SessionAttendanceDashboard
         queryKey={SESSION_QUERY_KEY}
-        session={selection.selectedSession}
-        canWrite={canWriteAttendance}
-        onManage={actions.openAttendance}
-      />}
+        session={selection.selectedRecord}
+      />
       <SessionNotesDashboard
         queryKey={SESSION_QUERY_KEY}
-        session={selection.selectedSession}
-        canWrite={canWriteSessions}
+        session={selection.selectedRecord}
       />
       <SessionAttachmentsDashboard
         queryKey={SESSION_QUERY_KEY}
-        session={selection.selectedSession}
-        canWrite={canWriteSessions}
+        session={selection.selectedRecord}
       />
     </>
   );
@@ -80,9 +56,7 @@ export default function Sessions() {
   // Page body.
   const table = (
     <SessionTable
-      queryKey={SESSION_TABLE_QUERY_KEY}
-      canWrite={canWriteSessions}
-      actions={actions}
+      queryKey={SESSION_QUERY_KEY}
       filters={preferences.appliedFilters}
       preferences={preferences.table}
       selection={selection}
@@ -91,22 +65,15 @@ export default function Sessions() {
   );
   const calendar = (
     <SessionCalendar
+      queryKey={SESSION_QUERY_KEY}
       ready={preferences.ready}
-      revision={actions.calendarRevision}
       programs={programs}
       cycles={cycleData.data ?? []}
       filters={preferences.appliedFilters}
       dateRange={preferences.dateRange}
-      canWrite={canWriteSessions}
-      actions={actions}
       selection={selection}
-      calendarCacheRef={actions.calendarCacheRef}
     />
   );
-
-  const addSessionAction = canWriteSessions ? (
-    <Button onClick={() => actions.add({ programId: selection.selectedProgram?.id })}>+ Add</Button>
-  ) : undefined;
 
   return <>
     <MessageOverlay messages={pageMessages} />
@@ -121,7 +88,6 @@ export default function Sessions() {
       dashboardContainer={dashboardContainer}
       table={table}
       calendar={calendar}
-      actions={addSessionAction}
     />
   </>;
 }

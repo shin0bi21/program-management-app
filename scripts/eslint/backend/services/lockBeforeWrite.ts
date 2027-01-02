@@ -4,19 +4,19 @@ import { isFunctionNode, type FunctionNode } from '../../helpers.ts';
 import {
   DELETE_ROW_HELPER,
   LOCK_ROW_HELPER,
-  SET_ROW_HELPER,
+  UPDATE_ROW_HELPER,
 } from '../../../architecture/backend.ts';
 
 const LOCK_DOMAIN_NAME = /^lock[A-Z]\w*$/;
 const LOCK_HELPER_NAME = new RegExp(`^(?:${LOCK_ROW_HELPER}|lock[A-Z]\\w*)$`);
 const LOCK_TARGET_ARG = { lockRow: 2, lockDomain: 1 } as const;
 const MUTATION_CALLS = {
-  [SET_ROW_HELPER]: { minArgs: 4, targetArg: 3 },
+  [UPDATE_ROW_HELPER]: { minArgs: 4, targetArg: 3 },
   [DELETE_ROW_HELPER]: { minArgs: 3, targetArg: 2 },
 } as const;
 const MUTATION_SCAFFOLD_COMMAND = 'npm run scaffold:backend -- mutation <save|update|delete> <table>';
 
-type LockMap = Map<string, 'any' | 'setRow'>;
+type LockMap = Map<string, 'always' | 'whenDefined'>;
 
 interface TxFrame {
   fn: TSESTree.ArrowFunctionExpression | TSESTree.FunctionExpression;
@@ -62,18 +62,25 @@ function getTargetKey(node: TSESTree.Node | null | undefined): string | null {
   return null;
 }
 
-/** Returns the target ID checked by `if (id)` or `if (id !== undefined)`. @example getGuardedId(test) */
-function getGuardedId(test: TSESTree.Expression): string | null {
-  if (test.type === 'Identifier') return test.name;
-  if (test.type === 'BinaryExpression' && (test.operator === '!==' || test.operator === '!=')) {
-    const isUndefinedOrNull = (node: TSESTree.Node) => (
-      (node.type === 'Identifier' && node.name === 'undefined')
-      || (node.type === 'Literal' && node.value === null)
-    );
-    if (isUndefinedOrNull(test.right) && test.left.type === 'Identifier') return test.left.name;
-    if (isUndefinedOrNull(test.left) && test.right.type === 'Identifier') return test.right.name;
+/** Returns the ID tested by the save scaffold's defined/undefined check. */
+function getTestedId(test: TSESTree.Expression, operator: '===' | '!=='): string | undefined {
+  if (test.type === 'BinaryExpression' && test.operator === operator
+    && test.left.type === 'Identifier' && test.right.type === 'Identifier' && test.right.name === 'undefined') {
+    return test.left.name;
   }
-  return null;
+  return undefined;
+}
+
+/** Checks whether the write is in the branch where its target ID is defined. */
+function isDefinedBranch(node: TSESTree.Node, target: string): boolean {
+  for (let child = node; child.parent; child = child.parent) {
+    const parent = child.parent;
+    if (isFunctionNode(parent)) break;
+    if (parent.type !== 'ConditionalExpression' && parent.type !== 'IfStatement') continue;
+    if (child === parent.consequent && getTestedId(parent.test, '!==') === target) return true;
+    if (child === parent.alternate && getTestedId(parent.test, '===') === target) return true;
+  }
+  return false;
 }
 
 /** Returns the locked target key from an awaited `lockRow(trx, table, id, ...)` or `lock<Domain>(trx, id, ...)`. @example getLockTarget(expr) */
@@ -105,24 +112,24 @@ function recordLock(
 ): void {
   const target = getLockTarget(expr);
   if (!target) return;
-  if (bindingName !== target) locked.set(target, 'any');
-  if (bindingName) locked.set(`${bindingName}.id`, 'any');
+  if (bindingName !== target) locked.set(target, 'always');
+  if (bindingName) locked.set(`${bindingName}.id`, 'always');
 }
 
 /**
  * Enforces one standard locking flow inside `transaction()` callbacks:
- * each `setRow(..., id)` or `deleteRow(..., id)` must follow an awaited lock for that target
- * (or `if (id) await lock...(..., id)` for `setRow` only) in the same callback body.
+ * each `updateRow(..., id)` or `deleteRow(..., id)` must follow an awaited lock for that target
+ * (or `if (id !== undefined) await lock...(..., id)` for a guarded `updateRow`) in the same callback body.
  * Also requires `lock<Domain>` helpers to take the locked row's ID as their second parameter.
  */
 export const lockBeforeWrite: TSESLint.RuleModule<'lockBeforeWrite' | 'lockParamOrder', []> = {
   meta: {
     type: 'problem',
-    docs: { description: 'Require an awaited lockRow() or lock<Domain>() before setRow(..., id) and deleteRow() inside transaction().' },
+    docs: { description: 'Require an awaited lockRow() or lock<Domain>() before updateRow(..., id) and deleteRow() inside transaction().' },
     schema: [],
     messages: {
       lockBeforeWrite:
-        `Await a lock for this target row with lockRow() or a lock<Domain>() helper before calling setRow(..., id) or deleteRow() inside transaction() (${MUTATION_SCAFFOLD_COMMAND}).`,
+        `Await a lock for this target row with lockRow() or a lock<Domain>() helper before calling updateRow(..., id) or deleteRow() inside transaction(). When the lock only runs on edit, guard both the lock and updateRow() with "id !== undefined" (${MUTATION_SCAFFOLD_COMMAND}).`,
       lockParamOrder:
         `Keep the locked row ID as the second parameter of lock<Domain>(trx, id, ...rest) and pass that parameter to lockRow() or the returned lock<Domain>() (${MUTATION_SCAFFOLD_COMMAND}).`,
     },
@@ -174,31 +181,26 @@ export const lockBeforeWrite: TSESLint.RuleModule<'lockBeforeWrite' | 'lockParam
         if (!base) return;
         frame.locked = base;
 
-        // Only propagate `if (id) await lock(..., id)` for later `setRow(..., id)` calls, never `deleteRow`.
+        // A lock taken only on edit applies to the matching edit branch later in this save.
         const { parent } = node;
         if (parent?.type === 'IfStatement' && parent.consequent === node && !parent.alternate) {
-          const guardedId = getGuardedId(parent.test);
-          if (guardedId && branchLocked.has(guardedId)) {
-            for (const key of branchLocked.keys()) {
-              if ((key === guardedId || key.endsWith('.id')) && frame.locked.get(key) !== 'any') {
-                frame.locked.set(key, 'setRow');
-              }
-            }
-          }
+          const id = getTestedId(parent.test, '!==');
+          if (id && branchLocked.get(id) === 'always' && !base.has(id)) base.set(id, 'whenDefined');
         }
       },
-      [`CallExpression[callee.name=/^(?:${SET_ROW_HELPER}|${DELETE_ROW_HELPER})$/]`](node: TSESTree.CallExpression) {
+      [`CallExpression[callee.name=/^(?:${UPDATE_ROW_HELPER}|${DELETE_ROW_HELPER})$/]`](node: TSESTree.CallExpression) {
         const frame = activeTx(node);
         if (!frame || node.callee.type !== 'Identifier') return;
 
         const isDelete = node.callee.name === DELETE_ROW_HELPER;
-        const spec = isDelete ? MUTATION_CALLS[DELETE_ROW_HELPER] : MUTATION_CALLS[SET_ROW_HELPER];
+        const spec = isDelete ? MUTATION_CALLS[DELETE_ROW_HELPER] : MUTATION_CALLS[UPDATE_ROW_HELPER];
         const targetArg = node.arguments.length >= spec.minArgs ? node.arguments[spec.targetArg] : undefined;
         if (!targetArg) return;
 
         const targetKey = getTargetKey(targetArg);
         const lockKind = targetKey ? frame.locked.get(targetKey) : undefined;
-        const allowed = isDelete ? lockKind === 'any' : lockKind !== undefined;
+        const allowed = lockKind === 'always'
+          || (!isDelete && lockKind === 'whenDefined' && targetKey && isDefinedBranch(node, targetKey));
         if (!allowed) context.report({ node, messageId: 'lockBeforeWrite' });
       },
       'ExpressionStatement > AwaitExpression'(node: TSESTree.AwaitExpression) {

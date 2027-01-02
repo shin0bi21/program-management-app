@@ -1,0 +1,57 @@
+.attendance-summary {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: min(625px, 78dvh);
+  gap: 1rem;
+  min-width: 0;
+}
+
+.attendance-summary .view-switch {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.attendance-summary .chart-scroll,
+.attendance-summary .table-scroll {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.attendance-summary .plot {
+  position: relative;
+  height: 100%;
+}
+
+/* Shrinks to its rows, and scrolls once they fill the report. */
+.attendance-summary .table-scroll {
+  align-self: start;
+  max-height: 100%;
+  border: var(--border-line);
+  border-radius: var(--radius-md);
+}
+
+/* Adds to the shared table styles in Table.css. */
+.attendance-summary .table {
+  width: 100%;
+  min-width: 560px;
+  font-variant-numeric: tabular-nums;
+}
+
+.attendance-summary .table :is(th, td):not(:first-child) {
+  text-align: right;
+}
+
+.attendance-summary .table tbody th {
+  font-size: inherit;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+
+.attendance-summary .table tbody tr:last-child th {
+  border-bottom: none;
+}
+
+.attendance-summary .table td:last-child {
+  font-weight: 600;
+}

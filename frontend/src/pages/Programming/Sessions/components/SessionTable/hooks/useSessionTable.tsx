@@ -8,22 +8,20 @@ import type { Session } from '../../../../../../../../backend/src/features/progr
 import { formatSessionTime } from '../../../utils/sessionSchedule';
 import { formatShortDate } from '../../../../../../common/utils/date';
 import SessionTypeLabel from '../../SessionTypeLabel/SessionTypeLabel';
-import type useSessionActions from '../../../hooks/actions/useSessionActions';
 
-export interface UseSessionTableOptions {
-  canWrite: boolean;
-  actions: Pick<ReturnType<typeof useSessionActions>, 'edit' | 'delete'>;
+interface UseSessionTableOptions {
+  actions: {
+    edit: (session: Session) => void;
+    delete: (session: Session) => void;
+  };
 }
 
 /**
- * Builds session columns using saved dates and clock times, with permitted write actions.
- * @param options - Write capability and page-owned edit/delete actions.
- * @example useSessionTable({ canWrite: false, actions })
+ * Builds session columns using saved dates and clock times, with edit and delete actions.
+ * @param options - The table's edit/delete actions.
+ * @example useSessionTable({ actions })
  */
-export default function useSessionTable({
-  canWrite,
-  actions,
-}: UseSessionTableOptions) {
+export default function useSessionTable({ actions }: UseSessionTableOptions) {
   const { edit, delete: remove } = actions;
 
   return useMemo<TableColumnDef<Session>[]>(() => [
@@ -60,7 +58,7 @@ export default function useSessionTable({
       accessorFn: session => session.status,
       cell: ({ row: { original: session } }) => <StatusLabel status={session.status} label={session.statusLabel} />,
     },
-    ...(canWrite ? [{
+    {
       ...ACTIONS_COLUMN,
       cell: ({ row: { original: session } }) => <ActionsMenu
         ariaLabel={`More actions for ${session.title}`}
@@ -69,6 +67,6 @@ export default function useSessionTable({
           { id: 'delete', label: 'Delete', variant: 'danger', onClick: () => remove(session) },
         ]}
       />,
-    } satisfies TableColumnDef<Session>] : []),
-  ], [canWrite, edit, remove]);
+    },
+  ], [edit, remove]);
 }

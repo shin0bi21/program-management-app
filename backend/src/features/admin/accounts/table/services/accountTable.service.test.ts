@@ -5,12 +5,7 @@ import type { SessionUser } from '../../../../../common/types/auth.ts';
 import type { AccountTableQuery } from '../contracts/accountTable.schemas.ts';
 import { getAccountTableData } from './accountTable.service.ts';
 
-const admin: SessionUser = {
-  userId: randomUUID(),
-  email: 'account-table-admin@test.local',
-  role: 'admin',
-  permissions: ['read:accounts'],
-};
+const admin: SessionUser = { userId: randomUUID(), role: 'admin' };
 
 const baseQuery: AccountTableQuery = {
   search: '',

@@ -31,11 +31,9 @@ export type JsonPrimitive = boolean | number | string | null;
 
 export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
-export type LeadOrigin = "external" | "internal";
-
 export type LeadStatus = "closed" | "contacted" | "deferred" | "eligible" | "ineligible" | "new" | "signed_up";
 
-export type LeadSubmitterRole = "guardian" | "parent" | "staff" | "youth";
+export type LeadSubmitterRole = "guardian" | "parent" | "youth";
 
 export type Numeric = ColumnType<string, number | string, number | string>;
 
@@ -112,6 +110,18 @@ export interface HomepageImages {
   id: Generated<string>;
 }
 
+export interface Hours {
+  category: string;
+  created_at: Generated<Timestamp>;
+  created_by: string | null;
+  date: string;
+  hours: Numeric;
+  id: Generated<string>;
+  note: string;
+  program_id: string;
+  staff_id: string;
+}
+
 export interface LeadNotes {
   category: string;
   created_at: Generated<Timestamp>;
@@ -131,11 +141,10 @@ export interface Leads {
   discovery_source: DiscoverySource;
   id: Generated<string>;
   notes: string | null;
-  origin: LeadOrigin;
   school: string;
   status: Generated<LeadStatus>;
   status_updated_at: Generated<Timestamp>;
-  submitted_by_role: Generated<LeadSubmitterRole>;
+  submitted_by_role: LeadSubmitterRole;
   youth_first_name: string;
   youth_last_name: string;
 }
@@ -292,18 +301,6 @@ export interface Tasks {
   title: string;
 }
 
-export interface TimeEntries {
-  category: string;
-  created_at: Generated<Timestamp>;
-  created_by: string | null;
-  date: string;
-  hours: Numeric;
-  id: Generated<string>;
-  note: string;
-  program_id: string;
-  staff_id: string;
-}
-
 export interface UserAuthCodes {
   code: string;
   created_at: Generated<Timestamp | null>;
@@ -354,13 +351,6 @@ export interface UserPasswordResetTokens {
   user_id: string;
 }
 
-export interface UserPermissions {
-  created_at: Generated<Timestamp>;
-  created_by: string | null;
-  id: Generated<string>;
-  name: string;
-}
-
 export interface UserPreferences {
   created_at: Generated<Timestamp>;
   preference_key: string;
@@ -373,13 +363,6 @@ export interface UserProgramAssignments {
   created_by: string | null;
   program_id: string;
   user_id: string;
-}
-
-export interface UserRoleHasPermissions {
-  created_at: Generated<Timestamp>;
-  created_by: string | null;
-  permission_id: string;
-  role_id: string;
 }
 
 export interface UserRoles {
@@ -443,6 +426,7 @@ export interface DB {
   contacts: Contacts;
   files: Files;
   homepage_images: HomepageImages;
+  hours: Hours;
   lead_notes: LeadNotes;
   leads: Leads;
   program_categories: ProgramCategories;
@@ -460,16 +444,13 @@ export interface DB {
   session_notes: SessionNotes;
   staff_profiles: StaffProfiles;
   tasks: Tasks;
-  time_entries: TimeEntries;
   user_auth_codes: UserAuthCodes;
   user_credentials: UserCredentials;
   user_has_addresses: UserHasAddresses;
   user_has_contacts: UserHasContacts;
   user_password_reset_tokens: UserPasswordResetTokens;
-  user_permissions: UserPermissions;
   user_preferences: UserPreferences;
   user_program_assignments: UserProgramAssignments;
-  user_role_has_permissions: UserRoleHasPermissions;
   user_roles: UserRoles;
   user_sessions: UserSessions;
   user_trusted_devices: UserTrustedDevices;

@@ -87,14 +87,14 @@ describe('TimelineCalendar', () => {
 
     expect(screen.getByRole('button', { name: 'Alex Morgan' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'Zoe Wilson' }));
-    expect(onRowSelect).toHaveBeenCalledWith(rows[0], 'row');
+    expect(onRowSelect).toHaveBeenCalledWith(rows[0]);
     onRowSelect.mockClear();
     fireEvent.click(screen.getByRole('button', { name: 'entry-1' }));
-    expect(onRowSelect).toHaveBeenCalledWith(rows[0], 'item');
+    expect(onRowSelect).toHaveBeenCalledWith(rows[0]);
     expect(onItemClick).toHaveBeenCalledOnce();
 
     fireEvent.click(screen.getByRole('button', { name: 'Alex Morgan' }));
-    expect(onRowSelect).toHaveBeenLastCalledWith(rows[1], 'row');
+    expect(onRowSelect).toHaveBeenLastCalledWith(rows[1]);
   });
 
   it('positions one-period and multi-period items through one item layer and getItem contract', () => {
@@ -180,9 +180,9 @@ describe('TimelineCalendar', () => {
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(27 * PERIOD_WIDTH);
     const onPositionChange = vi.fn<NonNullable<CalendarProps['onPositionChange']>>();
     renderCalendar({ dateRange: { start: '2026-08-05', end: '2026-08-31' }, onPositionChange });
-    const previous = screen.getByRole('button', { name: 'Previous' });
+    const previous = screen.getByRole('button', { name: 'Previous week' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
     expect(onPositionChange).toHaveBeenLastCalledWith({ date: '2026-08-16', offset: 0 });
     fireEvent.click(previous);
     expect(onPositionChange).toHaveBeenLastCalledWith({ date: '2026-08-09', offset: 0 });
@@ -196,7 +196,7 @@ describe('TimelineCalendar', () => {
 
     // Ten columns past August 5 is August 15.
     screen.getByRole('grid').scrollLeft = 10 * PERIOD_WIDTH;
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
 
     expect(onPositionChange).toHaveBeenLastCalledWith({ date: '2026-08-22', offset: 0 });
   });
@@ -243,7 +243,7 @@ describe('TimelineCalendar', () => {
     const { rerender } = renderCalendar({
       ...base, selectedRowId: 'staff-1', selectedItemId: null,
       records: { 'staff-1': [pointItem('task-1', '2026-08-09')], 'staff-2': rowTwo, 'staff-3': rowThree },
-      onRowSelect: (row, source) => onRowSelectFirst(row, source),
+      onRowSelect: row => onRowSelectFirst(row),
     });
 
     // Updating staff-1 only re-renders staff-1.
@@ -253,7 +253,7 @@ describe('TimelineCalendar', () => {
     rerender(buildCalendar({
       ...base, selectedRowId: 'staff-1', selectedItemId: null,
       records: { 'staff-1': updatedRowOne, 'staff-2': rowTwo, 'staff-3': rowThree },
-      onRowSelect: (row, source) => onRowSelectLatest(row, source),
+      onRowSelect: row => onRowSelectLatest(row),
     }));
     expect(renderRow.mock.calls.map(([ctx]) => ctx.row.id)).toEqual(['staff-1']);
     expect(getItem.mock.calls.map(([record]) => record.id)).toEqual(['task-1']);
@@ -264,7 +264,7 @@ describe('TimelineCalendar', () => {
     rerender(buildCalendar({
       ...base, selectedRowId: 'staff-1', selectedItemId: 'task-2',
       records: { 'staff-1': updatedRowOne, 'staff-2': rowTwo, 'staff-3': rowThree },
-      onRowSelect: (row, source) => onRowSelectLatest(row, source),
+      onRowSelect: row => onRowSelectLatest(row),
     }));
     expect(renderRow.mock.calls.map(([ctx]) => ctx.row.id)).toEqual(['staff-2']);
     expect(getItem).not.toHaveBeenCalled();
@@ -276,13 +276,13 @@ describe('TimelineCalendar', () => {
     rerender(buildCalendar({
       ...base, selectedRowId: 'staff-2', selectedItemId: 'task-2',
       records: { 'staff-1': updatedRowOne, 'staff-2': rowTwo, 'staff-3': rowThree },
-      onRowSelect: (row, source) => onRowSelectLatest(row, source),
+      onRowSelect: row => onRowSelectLatest(row),
     }));
     expect(renderRow.mock.calls.map(([ctx]) => ctx.row.id)).toEqual(['staff-1', 'staff-2']);
 
     fireEvent.click(screen.getByRole('button', { name: 'Sam Patel' }));
     expect(onRowSelectFirst).not.toHaveBeenCalled();
-    expect(onRowSelectLatest).toHaveBeenCalledWith(allRows[2], 'row');
+    expect(onRowSelectLatest).toHaveBeenCalledWith(allRows[2]);
   });
 });
 

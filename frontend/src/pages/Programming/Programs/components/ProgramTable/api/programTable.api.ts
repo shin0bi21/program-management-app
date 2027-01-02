@@ -1,20 +1,19 @@
 import { apiClient, type RequestOptions } from '../../../../../../http/client';
-import type { CursorRequest } from '../../../../../../query/types';
 import type { CursorPage } from '../../../../../../../../backend/src/common/contracts/validation/queryParams';
-import type { ProgramSortKey, ProgramTableRow } from '../../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
+import type { ProgramTableQuery, ProgramTableRow } from '../../../../../../../../backend/src/features/programming/programs/table/contracts/programTable.schemas';
 
 /**
  * Loads one page of the user's accessible programs in the requested table order.
+ * @param query - Sort, direction, and optional continuation cursor.
  * @param opts - Request cancellation options.
- * @param pagination - Required sort, direction, and optional continuation cursor.
- * @example getProgramTableData({ signal }, { key: 'title', direction: 'asc' })
+ * @example getProgramTableData({ sort: 'title', direction: 'asc' }, { signal })
  */
 export function getProgramTableData(
-  opts: RequestOptions | undefined,
-  pagination: CursorRequest<ProgramSortKey>,
+  query: ProgramTableQuery,
+  opts?: RequestOptions,
 ): Promise<CursorPage<ProgramTableRow>> {
-  const params = new URLSearchParams({ sort: pagination.key, direction: pagination.direction });
-  if (pagination.cursor) params.set('cursor', pagination.cursor);
+  const params = new URLSearchParams({ sort: query.sort, direction: query.direction });
+  if (query.cursor) params.set('cursor', query.cursor);
 
   return apiClient.get<CursorPage<ProgramTableRow>>(`/programs?${params}`, opts);
 }

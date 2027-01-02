@@ -1,30 +1,32 @@
 import { useController, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
-import { createSessionSchema, type CreateSessionInput, type SessionReferenceData } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
-import type { SessionModalTarget } from '../SessionModal';
+import { setSessionSchema, type Session, type SessionReferenceData, type SetSessionInput } from '../../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
 
 export interface UseSessionModalOptions {
-  target: SessionModalTarget;
+  session?: Session;
+  context?: Partial<Pick<Session, 'programId' | 'date'>>;
   programs: SessionReferenceData['programs'];
 }
 
 /**
- * Initializes one session draft from a saved session or the selected program's defaults.
- * An edit saves without its program ID; a new session saves with the chosen program.
- * @param options - Page-owned programs, active add/edit modal target.
- * @example useSessionModal({ target: { mode: 'edit', session }, programs })
+ * Initializes and validates a session draft using the saved session, or calendar context and program defaults.
+ * @param options - Saved session when editing, calendar context when adding, and the loaded programs.
+ * @example useSessionModal({ session, programs }) // edits the saved session
  */
-export default function useSessionModal({
-  target,
-  programs,
-}: UseSessionModalOptions) {
-  const session = target.mode === 'edit' ? target.session : undefined;
-  const calendarDate = target.mode === 'add' ? target.context.date : undefined;
-
-  const form = useForm<CreateSessionInput>({
-    resolver: zodResolver(createSessionSchema.body),
-    defaultValues: createSessionDraft(target, programs),
+export default function useSessionModal({ session, context, programs }: UseSessionModalOptions) {
+  const program = programs.find(candidate => candidate.id === context?.programId);
+  const form = useForm<SetSessionInput>({
+    resolver: zodResolver(setSessionSchema.body),
+    defaultValues: {
+      programId: session?.programId ?? context?.programId ?? '',
+      sessionType: session?.sessionType,
+      title: session?.title ?? '',
+      date: session?.date ?? context?.date ?? program?.nextSessionDate ?? '',
+      startTime: session?.startTime ?? program?.defaultStartTime ?? '',
+      endTime: session?.endTime ?? program?.defaultEndTime ?? '',
+      description: session?.description ?? '',
+    },
   });
   const { field: sessionTypeField } = useController({ control: form.control, name: 'sessionType' });
   const draft = form.watch();
@@ -39,7 +41,7 @@ export default function useSessionModal({
     if (!nextProgram) return;
 
     form.setValue('programId', id);
-    if (!calendarDate && !form.getFieldState('date').isDirty) {
+    if (!context?.date && !form.getFieldState('date').isDirty) {
       form.setValue('date', nextProgram.nextSessionDate ?? '');
     }
     form.setValue('startTime', nextProgram.defaultStartTime ?? '');
@@ -53,30 +55,5 @@ export default function useSessionModal({
     selectProgramId,
     selectSessionType: sessionTypeField.onChange,
     handleSubmit: form.handleSubmit,
-  };
-}
-
-/**
- * Builds the initial form values from a saved session or calendar and program defaults.
- * @param target - Active add/edit modal target.
- * @param programs - Available programs supplying default schedule times.
- * @example createSessionDraft({ mode: 'edit', session }, programs)
- */
-function createSessionDraft(target: SessionModalTarget, programs: UseSessionModalOptions['programs']) {
-  const session = target.mode === 'edit' ? target.session : undefined;
-  const programId = target.mode === 'add' ? target.context.programId : undefined;
-  const date = target.mode === 'add' ? target.context.date : undefined;
-  const program = target.mode === 'add'
-    ? programs.find(candidate => candidate.id === programId)
-    : undefined;
-
-  return {
-    programId: session?.programId ?? programId ?? '',
-    sessionType: session?.sessionType,
-    title: session?.title ?? '',
-    date: session?.date ?? date ?? program?.nextSessionDate ?? '',
-    startTime: session?.startTime ?? program?.defaultStartTime ?? '',
-    endTime: session?.endTime ?? program?.defaultEndTime ?? '',
-    description: session?.description ?? '',
   };
 }

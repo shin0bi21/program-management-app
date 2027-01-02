@@ -5,7 +5,7 @@ import { ConflictError, NotFoundError } from '../../../../../common/errors.ts';
 import type { SessionUser } from '../../../../../common/types/auth.ts';
 import type { SetLeadInput } from '../contracts/lead.schemas.ts';
 import { deleteLeadNote, setLeadNote } from '../../notes/services/leadNote.service.ts';
-import { setExternalLead, deleteLead, setLead, setLeadStatus, signUpLead } from './lead.service.ts';
+import { createLead, deleteLead, setLead, setLeadStatus, signUpLead } from './lead.service.ts';
 import { birthDateForAge } from '../../../../../common/test/fixtures/dateFixtures.ts';
 
 describe('leadService', () => {
@@ -31,12 +31,7 @@ describe('leadService', () => {
 
   beforeAll(async () => {
     const staff = await seedTestUser({ email: `lead-service-staff-${Date.now()}@test.local`, role: 'staff' });
-    staffUser = {
-      userId: staff.userId,
-      email: staff.email,
-      role: 'staff',
-      permissions: ['read:outreach', 'write:outreach', 'read:programs', 'write:youth_profiles', 'write:enrollments'],
-    };
+    staffUser = { userId: staff.userId, role: 'staff' };
 
     const [program] = await sql<{ id: string; title: string }[]>`
       SELECT id, title
@@ -76,10 +71,10 @@ describe('leadService', () => {
       await sql`DELETE FROM users WHERE id = ${youthId}`;
     }
     while (createdLeadIds.length) {
-      await sql`DELETE FROM leads WHERE id = ${createdLeadIds.pop()!}`;
+      const leadId = createdLeadIds.pop()!;
+      await sql`DELETE FROM lead_notes WHERE lead_id = ${leadId}`;
+      await sql`DELETE FROM leads WHERE id = ${leadId}`;
     }
-    await sql`DELETE FROM lead_notes WHERE lead_id IN (SELECT id FROM leads WHERE created_by = ${staffUser.userId})`;
-    await sql`DELETE FROM leads WHERE created_by = ${staffUser.userId}`;
     await sql`UPDATE programs SET enrollment_required = TRUE WHERE id = ${otherProgramId}`;
   });
 
@@ -90,15 +85,16 @@ describe('leadService', () => {
     await deleteTestUser(staffUser.userId);
   });
 
-  it('creates an internal lead and preserves its metadata across saves', async () => {
-    const created = await setLead({ ...baseInput, youthFirstName: 'UpsertIdentity' }, staffUser);
+  it('creates a lead and keeps its submitter and status across edits', async () => {
+    const created = await createLead({ ...baseInput, youthFirstName: 'UpsertIdentity' }, 'guardian');
     createdLeadIds.push(created.id);
 
     expect(created).toEqual(expect.objectContaining({
-      origin: 'internal',
+      submittedByRole: 'guardian',
       youthFirstName: 'UpsertIdentity',
       youthLastName: 'Prospect',
       status: 'new',
+      age: 14,
       recommendedProgramId: eligibleProgramId,
       recommendedProgram: eligibleProgramName,
     }));
@@ -111,7 +107,7 @@ describe('leadService', () => {
     expect(updated).toMatchObject({
       id: created.id,
       school: 'Clarified School',
-      origin: created.origin,
+      submittedByRole: created.submittedByRole,
       status: created.status,
       statusUpdatedAt: created.statusUpdatedAt,
     });
@@ -121,35 +117,20 @@ describe('leadService', () => {
     await expect(setLead(baseInput, staffUser, randomUUID())).rejects.toBeInstanceOf(NotFoundError);
   });
 
-  it.each([11, 20])('accepts age %i before a program assignment', async age => {
-    const created = await setLead({ ...baseInput, dateOfBirth: birthDateForAge(age) }, staffUser);
+  it('updates only the status of an unsigned lead', async () => {
+    const created = await createLead(baseInput, 'guardian');
     createdLeadIds.push(created.id);
-    expect(created.dateOfBirth).toBe(birthDateForAge(age));
-    expect(created.age).toBe(age);
+    await setLead({ ...baseInput, school: 'Clarified School' }, staffUser, created.id);
+
+    const updated = await setLeadStatus(created.id, 'contacted', staffUser.userId);
+
+    expect(updated).toMatchObject({ id: created.id, status: 'contacted', school: 'Clarified School' });
+    expect(updated.statusUpdatedAt).not.toBe(created.statusUpdatedAt);
   });
 
-  it.each(['contacted', 'eligible', 'ineligible', 'deferred', 'closed'] as const)(
-    'updates an unsigned lead status to %s without creating a note',
-    async status => {
-      const created = await setLead(baseInput, staffUser);
-      createdLeadIds.push(created.id);
-
-      const updated = await setLeadStatus(created.id, status, staffUser.userId);
-      expect(updated).toEqual(expect.objectContaining({
-        id: created.id,
-        status,
-        statusUpdatedAt: expect.any(String),
-      }));
-
-      const [countRow] = await sql<{ count: number }[]>`
-        SELECT COUNT(*)::int AS count FROM lead_notes WHERE lead_id = ${created.id}
-      `;
-      expect(countRow?.count).toBe(0);
-    },
-  );
-
   it('rejects deleting an unsigned lead with notes and deletes it once they are removed', async () => {
-    const created = await setLead({ ...baseInput, youthFirstName: 'Delete' }, staffUser);
+    const created = await createLead({ ...baseInput, youthFirstName: 'Delete' }, 'guardian');
+    createdLeadIds.push(created.id);
     const note = await setLeadNote(created.id, { details: 'Keeps the lead.' }, staffUser.userId);
 
     await expect(deleteLead(created.id, staffUser.userId)).rejects.toBeInstanceOf(ConflictError);
@@ -160,7 +141,7 @@ describe('leadService', () => {
   });
 
   it('signs up a lead, locks post-signup status/delete/repeat signup, and keeps later intake edits separate from the Youth profile', async () => {
-    const created = await setLead(baseInput, staffUser);
+    const created = await createLead(baseInput, 'guardian');
     createdLeadIds.push(created.id);
 
     const result = await signUpLead(created.id, {
@@ -231,24 +212,14 @@ describe('leadService', () => {
     expect(unchangedYouth).toEqual({ firstName: baseInput.youthFirstName, dateOfBirth: baseInput.dateOfBirth });
   });
 
-  it('signs up without enrolling in a program cycle and supports external leads and cross-program enrollment', async () => {
-    const optionalLead = await setLead({ ...baseInput, youthFirstName: 'Optional' }, staffUser);
+  it('signs up without enrolling in a program cycle and supports cross-program enrollment', async () => {
+    const optionalLead = await createLead({ ...baseInput, youthFirstName: 'Optional' }, 'guardian');
     createdLeadIds.push(optionalLead.id);
     const noEnroll = await signUpLead(optionalLead.id, { programId: null, cycleId: null, noteCategory: 'general' }, staffUser);
     createdYouthIds.push(noEnroll.convertedYouthId!);
     expect(await sql`SELECT id FROM program_enrollments WHERE youth_id = ${noEnroll.convertedYouthId!}`).toHaveLength(0);
 
-    const external = await setExternalLead({ ...baseInput, youthFirstName: 'External' }, 'guardian');
-    createdLeadIds.push(external.id);
-    const externalSignedUp = await signUpLead(external.id, { programId: null, cycleId: null, noteCategory: 'general' }, staffUser);
-    createdYouthIds.push(externalSignedUp.convertedYouthId!);
-    expect(externalSignedUp).toEqual(expect.objectContaining({
-      id: external.id,
-      recommendedProgramId: eligibleProgramId,
-      status: 'signed_up',
-    }));
-
-    const crossLead = await setLead({ ...baseInput, youthFirstName: 'CrossProgram' }, staffUser);
+    const crossLead = await createLead({ ...baseInput, youthFirstName: 'CrossProgram' }, 'guardian');
     createdLeadIds.push(crossLead.id);
     const crossResult = await signUpLead(crossLead.id, { programId: otherProgramId, cycleId: otherCycleId, noteCategory: 'general' }, staffUser);
     createdYouthIds.push(crossResult.convertedYouthId!);
@@ -258,28 +229,22 @@ describe('leadService', () => {
     expect(enrollment?.cycleId).toBe(otherCycleId);
   });
 
-  it('rechecks enrollment requirement, requires DOB for legacy null leads, and rejects signups outside the program age range', async () => {
-    const openAttendanceLead = await setLead({ ...baseInput, youthFirstName: 'CurrentRules' }, staffUser);
+  it('rechecks enrollment requirement, requires a saved date of birth, and rejects signups outside the program age range', async () => {
+    const openAttendanceLead = await createLead({ ...baseInput, youthFirstName: 'CurrentRules' }, 'guardian');
     createdLeadIds.push(openAttendanceLead.id);
     await sql`UPDATE programs SET enrollment_required = FALSE WHERE id = ${otherProgramId}`;
     await expect(signUpLead(openAttendanceLead.id, { programId: otherProgramId, cycleId: otherCycleId, noteCategory: 'general' }, staffUser))
       .rejects.toThrow('Open attendance programs do not use enrollment');
-    const legacyLead = await setLead({ ...baseInput, youthFirstName: 'Legacy' }, staffUser);
+    const legacyLead = await createLead({ ...baseInput, youthFirstName: 'Legacy' }, 'guardian');
     createdLeadIds.push(legacyLead.id);
     await sql`UPDATE leads SET date_of_birth = NULL WHERE id = ${legacyLead.id}`;
     await expect(signUpLead(legacyLead.id, { noteCategory: 'general' }, staffUser)).rejects.toBeInstanceOf(ConflictError);
 
-    const correctedDob = birthDateForAge(25);
-    const signedLegacy = await signUpLead(legacyLead.id, { dateOfBirth: correctedDob, noteCategory: 'general' }, staffUser);
-    createdYouthIds.push(signedLegacy.convertedYouthId!);
-    expect(signedLegacy.dateOfBirth).toBe(correctedDob);
-
-    const ageLead = await setLead(baseInput, staffUser);
+    const ageLead = await createLead({ ...baseInput, dateOfBirth: birthDateForAge(50) }, 'guardian');
     createdLeadIds.push(ageLead.id);
     await expect(signUpLead(ageLead.id, {
       programId: eligibleProgramId,
       cycleId: eligibleCycleId,
-      dateOfBirth: birthDateForAge(50),
       noteCategory: 'general',
     }, staffUser)).rejects.toBeInstanceOf(ConflictError);
   });

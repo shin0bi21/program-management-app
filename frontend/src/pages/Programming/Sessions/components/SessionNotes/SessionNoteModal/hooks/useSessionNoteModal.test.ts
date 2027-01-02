@@ -48,7 +48,6 @@ describe('useSessionNoteModal', () => {
     const { result } = renderHook(() => useSessionNoteModal({
       session,
       note,
-      youthId: 'other-youth',
     }), { wrapper: wrapper() });
 
     expect(result.current.draft).toEqual({
@@ -67,17 +66,16 @@ describe('useSessionNoteModal', () => {
     }));
   });
 
-  it('loads optional roster links and preselects the context youth', async () => {
+  it('starts a new note without youth links and loads the roster', async () => {
     vi.mocked(getSessionRoster).mockResolvedValue([
       { youthId: firstYouthId, firstName: 'Maya', lastName: 'Thompson', status: null, notes: null },
     ]);
     const { result } = renderHook(() => useSessionNoteModal({
       session,
-      youthId: firstYouthId,
     }), { wrapper: wrapper() });
 
     await waitFor(() => expect(result.current.roster).toHaveLength(1));
-    expect(result.current.draft.youthIds).toEqual([firstYouthId]);
+    expect(result.current.draft.youthIds).toEqual([]);
   });
 });
 

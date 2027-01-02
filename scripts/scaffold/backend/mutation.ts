@@ -2,8 +2,9 @@
 import {
   DELETE_ROW_HELPER,
   DELETE_STATUS_CODE,
+  INSERT_ROW_HELPER,
   LOCK_ROW_HELPER,
-  SET_ROW_HELPER,
+  UPDATE_ROW_HELPER,
 } from '../../architecture/backend.ts';
 
 export const mutationPresets = new Map<string, (table: string) => string>([
@@ -38,9 +39,11 @@ function renderSave(table: string): string {
 
 // POST / -> setRecord(input, user) | PUT /:id -> setRecord(input, user, id)
 return transaction(user.userId, async trx => {
-  if (id) await lockRecord(trx, id, user);
+  if (id !== undefined) await lockRecord(trx, id, user);
 
-  const row = await ${SET_ROW_HELPER}(trx, RECORD_TABLE, input, id);
+  const row = id === undefined
+    ? await ${INSERT_ROW_HELPER}(trx, RECORD_TABLE, input)
+    : await ${UPDATE_ROW_HELPER}(trx, RECORD_TABLE, input, id);
   return validateRow(await getRecordRows(user, trx\`record.id = \${row.id}\`, trx), RECORD_TABLE);
 }, RECORD_CONSTRAINTS);
 `;
@@ -56,7 +59,7 @@ return transaction(user.userId, async trx => {
 
   // Check the transition against the saved state, then update only this endpoint's fields.
   if (previous.status === 'closed') throw new ConflictError('Closed records cannot change status');
-  const row = await ${SET_ROW_HELPER}(trx, RECORD_TABLE, { status: input.status }, id);
+  const row = await ${UPDATE_ROW_HELPER}(trx, RECORD_TABLE, { status: input.status }, id);
   return validateRow(await getRecordRows(user, trx\`record.id = \${row.id}\`, trx), RECORD_TABLE);
 }, RECORD_CONSTRAINTS);
 `;

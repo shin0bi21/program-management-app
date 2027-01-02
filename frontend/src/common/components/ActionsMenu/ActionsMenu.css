@@ -1,14 +1,9 @@
-.actions-menu-trigger {
-  width: 20px;
-  height: 28px;
-  padding: 0;
-}
-
 .actions-menu .danger {
   color: var(--color-danger);
 }
 
 .actions-menu .danger:hover {
+  color: var(--color-danger-dark);
   background: var(--color-danger-bg);
 }
 

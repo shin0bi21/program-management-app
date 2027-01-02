@@ -91,7 +91,7 @@ function isTypeOnlyModuleSource(node: ModuleSourceNode): boolean {
 
 /**
  * Names the ownership rule an import breaks, or returns undefined when the direction is allowed.
- * @example importDirectionViolation('frontend/src/common/features/a.ts', 'frontend/src/pages/Leads/Leads.tsx', false) // 'Common features cannot import pages'
+ * @example importDirectionViolation('frontend/src/common/features/a.ts', 'frontend/src/pages/Youth/Leads/Leads.tsx', false) // 'Common features cannot import pages'
  */
 function importDirectionViolation(importer: string, target: string, isTypeOnly: boolean): string | undefined {
   if (CONTRACT_PATH.test(importer)) {

@@ -1,4 +1,10 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+
+import Button from '../../../../../common/components/Button/Button';
+import ConfirmModal from '../../../../../common/components/ConfirmModal/ConfirmModal';
+import MessageOverlay from '../../../../../common/components/MessageOverlay/MessageOverlay';
+import useOpenModal from '../../../../../common/components/Modal/hooks/useOpenModal';
 import TimelineCalendar from '../../../../../common/components/TimelineCalendar/TimelineCalendar';
 import useCalendarPreference from '../../../../../common/features/Preferences/device/calendar/useCalendarPreference';
 import type {
@@ -8,47 +14,49 @@ import type {
 import type { Program } from '../../../../../../../backend/src/features/programming/programs/common/contracts/program.schemas';
 import type { CycleReference } from '../../../../../../../backend/src/common/referenceData/cycles/contracts/cycleReferenceData.schemas';
 import type { DateRange } from '../../../../../common/utils/dateRange';
+import { formatShortDate } from '../../../../../common/utils/date';
+import { getErrorMessage } from '../../../../../http/errors';
 import type { Session, SessionFilters } from '../../../../../../../backend/src/features/programming/sessions/common/contracts/session.schemas';
+import SessionModal, { type SessionModalProps } from '../SessionModal/SessionModal';
 import useSessionCalendarData from './hooks/useSessionCalendarData';
 import buildSessionItem from './SessionItem/SessionItem';
-import type useSessionActions from '../../hooks/actions/useSessionActions';
+import { deleteSession, setSession } from '../../api/sessions.api';
 import type useSessionSelection from '../../hooks/selection/useSessionSelection';
 
 interface SessionCalendarProps {
+  queryKey: readonly unknown[];
   ready?: boolean;
-  revision?: number;
   filters: SessionFilters;
   dateRange?: DateRange;
   programs: Program[];
   cycles: readonly CycleReference[];
-  canWrite: boolean;
-  actions: Pick<ReturnType<typeof useSessionActions>, 'add' | 'edit' | 'delete' | 'move'>;
-  selection: Pick<ReturnType<typeof useSessionSelection>, 'selectedProgramId' | 'selectedSessionId' | 'selectProgram' | 'selectSession'>;
-  calendarCacheRef: ReturnType<typeof useSessionActions>['calendarCacheRef'];
+  selection: ReturnType<typeof useSessionSelection>;
 }
 
 /**
- * Displays complete sessions through a date-range buffer.
+ * Displays sessions by program and day, and saves the changes made on the calendar.
+ * @param props.queryKey - Page namespace for session queries.
+ * @param props.selection - Shared program and session selection, told about each saved or deleted session.
  * @example <SessionCalendar ready={preferences.ready} filters={filters} {...viewProps} />
  */
 export default function SessionCalendar({
+  queryKey,
   ready = true,
-  revision = 0,
   filters,
   dateRange,
   programs,
   cycles,
-  canWrite,
-  actions,
   selection,
-  calendarCacheRef,
 }: SessionCalendarProps) {
   const { programIds } = filters;
-  const { add, edit, delete: remove, move } = actions;
-  const { selectedProgramId, selectedSessionId, selectProgram, selectSession } = selection;
-
+  const { selectedRecord, selectedProgram, selectRecord, selectProgram, updateSelectedRecord, removeSelectedRecord } = selection;
+  const queryClient = useQueryClient();
+  const openModal = useOpenModal();
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [calendarRevision, setCalendarRevision] = useState(0);
   const { position, setPosition } = useCalendarPreference('session-preferences');
-  const calendar = useSessionCalendarData(filters, dateRange, cycles, calendarCacheRef, ready, revision);
+  const calendar = useSessionCalendarData(filters, dateRange, cycles, ready, calendarRevision);
+  const { upsertRecord, removeRecord } = calendar;
 
   const visiblePrograms = useMemo(() => {
     if (!dateRange) return [];
@@ -57,25 +65,74 @@ export default function SessionCalendar({
     return programs.filter(program => programIds.includes(program.id));
   }, [dateRange, programIds, programs]);
 
+  // Cache synchronization.
+  const syncUpdatedSession = useCallback((session: Session, previousDate: string) => {
+    upsertRecord(session);
+    updateSelectedRecord(session);
+    if (session.date !== previousDate) {
+      void queryClient.invalidateQueries({ queryKey: [...queryKey, session.id, 'roster'] });
+    }
+  }, [queryClient, queryKey, updateSelectedRecord, upsertRecord]);
+
+  // Add and edit workflows.
+  const add = useCallback((context: SessionModalProps['context']) => {
+    openModal(SessionModal, {
+      context,
+      // Only the server knows whether a new session matches the filters.
+      onSaved: () => setCalendarRevision(revision => revision + 1),
+    });
+  }, [openModal]);
+
+  const edit = useCallback((session: Session) => {
+    openModal(SessionModal, { session, onSaved: saved => syncUpdatedSession(saved, session.date) });
+  }, [openModal, syncUpdatedSession]);
+
+  // Placement workflow (drag-and-drop move).
+  const move = useCallback(async (session: Session, date: string) => {
+    setActionError(null);
+
+    try {
+      const saved = await setSession({
+        programId: session.programId,
+        sessionType: session.sessionType,
+        title: session.title,
+        date,
+        startTime: session.startTime,
+        endTime: session.endTime,
+        description: session.description,
+      }, session.id);
+      syncUpdatedSession(saved, session.date);
+    } catch (cause) {
+      setActionError(getErrorMessage(cause, 'Could not move session'));
+    }
+  }, [syncUpdatedSession]);
+
+  // Delete workflow (confirmation and removal).
+  const remove = useCallback((session: Session) => openModal(ConfirmModal, {
+    title: 'Delete Session',
+    message: `Delete the ${session.title} session for the ${session.program} program on ${formatShortDate(session.date)}? This cannot be undone.`,
+    action: 'delete',
+    onConfirm: async () => {
+      await deleteSession(session.id);
+
+      removeRecord(session);
+      removeSelectedRecord(session.id);
+    },
+  }), [openModal, removeRecord, removeSelectedRecord]);
+
   const getItem = useCallback((session: Session) => ({
     ...buildSessionItem(session, {
-      onEdit: canWrite ? () => edit(session) : undefined,
-      onDelete: canWrite ? () => remove(session) : undefined,
+      onEdit: () => edit(session),
+      onDelete: () => remove(session),
     }),
-    draggable: canWrite,
-  }), [canWrite, edit, remove]);
+    draggable: true,
+  }), [edit, remove]);
 
-  /**
-   * Reports the requested date to the session mutation owner.
-   * @example moveSession(context) // saves the new start day
-   */
-  async function moveSession({ record: session, nextRange }: ItemMoveContext<Program, Session>) {
-    await move(session, nextRange.start);
-  }
-
-  return (
+  return <>
+    <MessageOverlay messages={[actionError]} />
     <TimelineCalendar
       ariaLabel="Sessions calendar"
+      actions={<Button onClick={() => add({ programId: selectedProgram?.id })}>+ Add</Button>}
       dateRange={dateRange}
       position={position}
       onPositionChange={setPosition}
@@ -90,20 +147,20 @@ export default function SessionCalendar({
       rows={visiblePrograms}
       rowHeader="Program"
       renderRow={renderProgramRow}
-      selectedRowId={selectedProgramId}
+      selectedRowId={selectedProgram?.id}
       onRowSelect={selectProgram}
 
       records={calendar.records}
       getItem={getItem}
-      selectedItemId={selectedSessionId}
+      selectedItemId={selectedRecord?.id}
 
-      onItemActivate={({ record: session }) => selectSession(session)}
-      onItemMove={moveSession}
+      onItemActivate={({ record: session }) => selectRecord(session)}
+      onItemMove={({ record, nextRange }) => move(record, nextRange.start)}
       canItemMove={canMoveWithinProgram}
 
-      onCellActivate={canWrite ? ({ row, period }) => add({ programId: row.id, date: period.key }) : undefined}
+      onCellActivate={({ row, period }) => add({ programId: row.id, date: period.key })}
     />
-  );
+  </>;
 }
 
 /**

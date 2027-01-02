@@ -1,6 +1,6 @@
 import { sql, type QuerySql, type TransactionSql } from '../../../../../common/db/client.ts';
 import type { LeadNote, SetLeadNoteInput } from '../contracts/leadNote.schemas.ts';
-import { transaction, setRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
+import { transaction, insertRow, updateRow, deleteRow, lockRow, validateRow } from '../../../../../common/services/dataService.ts';
 
 const LEAD_NOTE_TABLE = 'lead_notes';
 const LEAD_NOTE_NOT_FOUND = 'Lead note not found';
@@ -32,12 +32,12 @@ export function getLeadNotes(leadId: string, query: QuerySql = sql) {
  */
 export async function setLeadNote(leadId: string, data: SetLeadNoteInput, userId: string, noteId?: string) {
   return transaction(userId, async trx => {
-    if (noteId) await lockLeadNote(trx, noteId, leadId);
+    if (noteId !== undefined) await lockLeadNote(trx, noteId, leadId);
 
-    const values = noteId
-      ? { details: data.details }
-      : { leadId, category: 'follow_up', details: data.details };
-    const row = await setRow(trx, LEAD_NOTE_TABLE, values, noteId);
+    const values = { details: data.details };
+    const row = noteId === undefined
+      ? await insertRow(trx, LEAD_NOTE_TABLE, { leadId, category: 'follow_up', ...values })
+      : await updateRow(trx, LEAD_NOTE_TABLE, values, noteId);
     return validateRow(
       (await getLeadNotes(leadId, trx)).filter(note => note.id === row.id),
       LEAD_NOTE_TABLE,

@@ -20,6 +20,7 @@ export const hoursSchema = z.object({
   category: programCategorySchema,
   hours: z.number(),
   note: z.string(),
+  createdAt: z.string(),
   firstName: z.string(),
   lastName: z.string(),
   program: z.string(),
@@ -39,11 +40,6 @@ export const hoursFiltersSchema = z.object({
   programIds: commaSeparated(z.string().uuid('Invalid program ID')),
   cycleIds: commaSeparated(z.string().uuid('Invalid cycle ID')),
   search: z.string().trim().max(120).optional().default(''),
-});
-
-export const hoursDateFiltersSchema = hoursFiltersSchema.extend({
-  start: dateSchema.optional(),
-  end: dateSchema.optional(),
 });
 
 const hoursFields = z.strictObject({

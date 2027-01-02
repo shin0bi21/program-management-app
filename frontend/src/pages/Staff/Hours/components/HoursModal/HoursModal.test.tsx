@@ -1,12 +1,22 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import {
+  getProgramCategoryReferences,
+  getProgramReferences,
+  getStaffReferences,
+} from '../../../../../common/features/referenceData/api/referenceData.api';
 import { makeHoursItem } from '../../../../../tests/factories/hours';
 import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
-import HoursModal, { type HoursModalData } from './HoursModal';
+import { setHours } from '../../api/hours.api';
+import HoursModal, { type HoursModalProps } from './HoursModal';
 
 vi.mock('../../../../../auth/session', () => ({ useAuth: () => ({ user: { id: zoe.id } }) }));
+vi.mock('../../../../../common/features/referenceData/api/referenceData.api', () => ({
+  getProgramCategoryReferences: vi.fn(), getProgramReferences: vi.fn(), getStaffReferences: vi.fn(),
+}));
+vi.mock('../../api/hours.api', () => ({ setHours: vi.fn() }));
 
 const zoe = makeStaffReference({ id: '00000000-0000-4000-8000-000000000001' });
 const alex = makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan' });
@@ -16,35 +26,31 @@ const categories = [
   { id: 'session' as const, name: 'Session' },
   { id: 'meeting' as const, name: 'Meeting' },
 ];
-
-const useProgramCategoryReferences = vi.hoisted(() => vi.fn());
-vi.mock('../../../../../common/features/referenceData/hooks/useReferenceData', () => ({
-  useProgramCategoryReferences,
-  useStaffReferences: () => ({ data: staff }),
-  useProgramReferences: () => ({ data: programs }),
-}));
+const entry = makeHoursItem({ staffId: zoe.id, programId: programs[0].id });
 
 describe('HoursModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    useProgramCategoryReferences.mockImplementation((programId?: string) => ({
-      data: programId ? categories : undefined,
-      isLoading: false,
-    }));
+    vi.mocked(getStaffReferences).mockResolvedValue(staff);
+    vi.mocked(getProgramReferences).mockResolvedValue(programs);
+    vi.mocked(getProgramCategoryReferences).mockResolvedValue(categories);
   });
 
-  it('defaults to the signed-in staff member while keeping the choice editable', () => {
+  it('defaults to the signed-in staff member while keeping the choice editable', async () => {
     openHoursModal();
 
-    expect(screen.getByRole('combobox', { name: 'Staff member' })).toHaveValue('Zoe Wilson');
-    expect(screen.getByRole('combobox', { name: 'Staff member' })).toBeEnabled();
+    const staffPicker = screen.getByRole('combobox', { name: 'Staff member' });
+    await waitFor(() => expect(staffPicker).toHaveValue('Zoe Wilson'));
+    expect(staffPicker).toBeEnabled();
+    expect(getStaffReferences).toHaveBeenCalledWith('hours', { signal: expect.any(AbortSignal) });
   });
 
-  it('prefills calendar staff and enables Categories only after selecting a program', () => {
+  it('prefills the calendar date and staff, and enables Categories only after selecting a program', async () => {
     openHoursModal({ context: { date: '2026-08-18', staffId: zoe.id } });
 
+    expect(screen.getByLabelText('Date')).toHaveValue('2026-08-18');
     const staffPicker = screen.getByRole('combobox', { name: 'Staff member' });
-    expect(staffPicker).toHaveValue('Zoe Wilson');
+    await waitFor(() => expect(staffPicker).toHaveValue('Zoe Wilson'));
     fireEvent.click(staffPicker);
     expect(screen.queryByRole('option', { name: 'Robin Lee' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('option', { name: 'Alex Morgan' }));
@@ -53,48 +59,63 @@ describe('HoursModal', () => {
     const categoryPicker = screen.getByRole('combobox', { name: 'Category' });
     expect(categoryPicker).toBeDisabled();
     expect(categoryPicker).toHaveAttribute('placeholder', 'Select a program first');
+    expect(getProgramCategoryReferences).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('combobox', { name: 'Program' }));
+    const programPicker = screen.getByRole('combobox', { name: 'Program' });
+    await waitFor(() => expect(programPicker).toBeEnabled());
+    fireEvent.click(programPicker);
     fireEvent.click(screen.getByRole('option', { name: 'Soft Skills' }));
-    expect(useProgramCategoryReferences).toHaveBeenLastCalledWith(programs[0].id, { enabled: true });
-    expect(categoryPicker).toBeEnabled();
+    await waitFor(() => expect(categoryPicker).toBeEnabled());
+    expect(getProgramReferences).toHaveBeenCalledWith(
+      { scope: 'assigned', includeInternal: true },
+      { signal: expect.any(AbortSignal) },
+    );
+    expect(getProgramCategoryReferences).toHaveBeenCalledExactlyOnceWith(programs[0].id, { signal: expect.any(AbortSignal) });
 
     fireEvent.click(categoryPicker);
     expect(screen.getByRole('option', { name: 'Session' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'Meeting' })).toBeInTheDocument();
   });
 
-  it('keeps calendar date and staff editable', () => {
-    openHoursModal({ context: { date: '2026-08-18', staffId: alex.id } });
+  it('saves new hours and hands back the saved entry', async () => {
+    const saved = makeHoursItem({ hours: 2, note: 'Planning' });
+    vi.mocked(setHours).mockResolvedValue(saved);
+    const onSaved = openHoursModal({ context: { date: '2026-08-18', staffId: zoe.id } });
 
-    expect(screen.getByLabelText('Date')).toHaveValue('2026-08-18');
-    expect(screen.getByLabelText('Date')).toBeEnabled();
-    expect(screen.getByRole('combobox', { name: 'Staff member' })).toHaveValue('Alex Morgan');
-    expect(screen.getByRole('combobox', { name: 'Staff member' })).toBeEnabled();
+    const programPicker = screen.getByRole('combobox', { name: 'Program' });
+    await waitFor(() => expect(programPicker).toBeEnabled());
+    fireEvent.click(programPicker);
+    fireEvent.click(screen.getByRole('option', { name: 'Soft Skills' }));
+    const categoryPicker = screen.getByRole('combobox', { name: 'Category' });
+    await waitFor(() => expect(categoryPicker).toBeEnabled());
+    fireEvent.click(categoryPicker);
+    fireEvent.click(screen.getByRole('option', { name: 'Session' }));
+    fireEvent.change(screen.getByLabelText('Hours'), { target: { value: '2' } });
+    fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Planning' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledExactlyOnceWith(saved));
+    expect(setHours).toHaveBeenCalledExactlyOnceWith({
+      staffId: zoe.id, programId: programs[0].id, category: 'session', date: '2026-08-18', hours: 2, note: 'Planning',
+    }, undefined);
   });
 
-  it('lets staff edit the work date on a Session-category entry', async () => {
-    const entry = makeHoursItem({ staffId: zoe.id, programId: programs[0].id, date: '2026-08-18', category: 'session' });
-    const onSave = vi.fn<HoursModalData['onSave']>().mockResolvedValue(undefined);
-    openHoursModal({ entry, onSave });
+  it('saves edited hours and hands back the saved entry', async () => {
+    const saved = { ...entry, note: 'Updated planning' };
+    vi.mocked(setHours).mockResolvedValue(saved);
+    const onSaved = openHoursModal({ entry });
 
-    expect(screen.getByRole('heading', { name: 'Edit Logged Hours' })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'Staff member' })).toBeEnabled();
-
-    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-08-19' } });
+    fireEvent.change(screen.getByLabelText('Note'), { target: { value: saved.note } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(onSave).toHaveBeenCalledWith({
-      staffId: entry.staffId, programId: entry.programId, category: 'session', date: '2026-08-19', hours: entry.hours, note: entry.note,
-    }, entry));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledExactlyOnceWith(saved));
+    expect(setHours).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ note: saved.note }), entry.id);
   });
 });
 
-/** Opens the Hours modal with the supplied draft context or entry. */
-function openHoursModal(overrides: Partial<HoursModalData> = {}) {
-  const data: HoursModalData = {
-    context: {},
-    onSave: vi.fn<HoursModalData['onSave']>().mockResolvedValue(undefined),
-    ...overrides,
-  };
-  renderOpenModal(HoursModal, data);
+/** Opens the Hours modal with the supplied starting values or entry, and returns its saved callback. */
+function openHoursModal(overrides: Omit<HoursModalProps, 'onSaved'> = {}) {
+  const onSaved = vi.fn<HoursModalProps['onSaved']>();
+  renderOpenModal(HoursModal, { ...overrides, onSaved });
+  return onSaved;
 }

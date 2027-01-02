@@ -1,28 +1,25 @@
-import Button from '../../../common/components/Button/Button';
+import { hasAccess } from '../../../../../backend/src/common/contracts/access.schemas';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import MessageOverlay, { type MessageValue } from '../../../common/components/MessageOverlay/MessageOverlay';
+import AuditDashboard from '../../../common/features/Audit/components/AuditDashboard/AuditDashboard';
 import HoursCalendar from './components/HoursCalendar/HoursCalendar';
 import HoursPayPeriodDashboard from './components/HoursDashboard/HoursPayPeriodDashboard/HoursPayPeriodDashboard';
 import HoursCycleDashboard from './components/HoursDashboard/HoursCycleDashboard/HoursCycleDashboard';
 import HoursTable from './components/HoursTable/HoursTable';
 
 import { useAuth } from '../../../auth/session';
-import useHoursActions from './hooks/actions/useHoursActions';
 import useHoursReferenceData from './hooks/data/useHoursReferenceData';
 import useHoursPreferences from './hooks/preferences/useHoursPreferences';
 import useHoursSelection from './hooks/selection/useHoursSelection';
 
-// Page-owned cache contracts.
 const HOURS_QUERY_KEY = ['hours'] as const;
-const HOURS_TABLE_QUERY_KEY = [...HOURS_QUERY_KEY, 'table'] as const;
 
 /**
  * Composes page-owned Hours choices with independent body and dashboard queries.
  * @example <Hours /> // table/calendar rows with staff summaries
  */
 export default function Hours() {
-  const { user, permissions } = useAuth();
-  const canWrite = permissions.includes('write:hours');
+  const { user, role } = useAuth();
   const currentUserId = user?.id;
 
   // Reference data and preferences.
@@ -30,15 +27,10 @@ export default function Hours() {
   const staffRows = staffData.data ?? [];
   const preferences = useHoursPreferences({ hoursData, staffData, programData, cycleData });
 
-  // Selection and actions.
+  // Selection.
   const selection = useHoursSelection({
     staff: staffRows,
     currentUserId,
-  });
-
-  const actions = useHoursActions({
-    hoursQueryKey: HOURS_QUERY_KEY,
-    hoursTableQueryKey: HOURS_TABLE_QUERY_KEY,
   });
 
   // Page messages.
@@ -52,7 +44,6 @@ export default function Hours() {
       details: 'Cycle filters and cycle-based totals may be unavailable.',
     } : null,
     preferences.error,
-    actions.actionError,
   ];
 
   // Dashboard.
@@ -61,6 +52,7 @@ export default function Hours() {
       <HoursPayPeriodDashboard
         queryKey={HOURS_QUERY_KEY}
         staff={selection.selectedStaff}
+        cycles={cycleData.data ?? []}
         ready={!staffData.isLoading}
       />
       <HoursCycleDashboard
@@ -69,15 +61,18 @@ export default function Hours() {
         cycles={cycleData.data ?? []}
         ready={!staffData.isLoading && !cycleData.isLoading}
       />
+      {hasAccess(role, 'admin') && <AuditDashboard
+        resource="hours"
+        record={selection.selectedRecord}
+        recordLabel="logged entry"
+      />}
     </>
   );
 
   // Page body.
   const table = (
     <HoursTable
-      queryKey={HOURS_TABLE_QUERY_KEY}
-      canWrite={canWrite}
-      actions={actions}
+      queryKey={HOURS_QUERY_KEY}
       filters={preferences.appliedFilters}
       preferences={preferences.table}
       selection={selection}
@@ -86,21 +81,15 @@ export default function Hours() {
   );
   const calendar = (
     <HoursCalendar
+      queryKey={HOURS_QUERY_KEY}
       ready={preferences.ready}
       staff={staffRows}
       cycles={cycleData.data ?? []}
       filters={preferences.appliedFilters}
       dateRange={preferences.dateRange}
-      canWrite={canWrite}
-      calendarCacheRef={actions.calendarCacheRef}
-      actions={actions}
       selection={selection}
     />
   );
-
-  const addHoursAction = canWrite ? (
-    <Button aria-label="Add hours" onClick={() => actions.add({})}>+ Add</Button>
-  ) : undefined;
 
   return <>
     <MessageOverlay messages={pageMessages} />
@@ -112,7 +101,6 @@ export default function Hours() {
       dashboardContainer={dashboardContainer}
       table={table}
       calendar={calendar}
-      actions={addHoursAction}
     />
   </>;
 }

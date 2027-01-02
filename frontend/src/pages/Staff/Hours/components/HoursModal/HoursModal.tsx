@@ -3,26 +3,31 @@ import FormField from '../../../../../common/components/FormField/FormField';
 import Modal, { type ModalContentProps } from '../../../../../common/components/Modal/Modal';
 import type { Hours, SetHoursInput } from '../../../../../../../backend/src/features/staff/hours/common/contracts/hours.schemas';
 import { useProgramCategoryReferences, useProgramReferences, useStaffReferences } from '../../../../../common/features/referenceData/hooks/useReferenceData';
+import { setHours } from '../../api/hours.api';
 import useHoursModal, { type UseHoursModalOptions } from './hooks/useHoursModal';
 import './HoursModal.css';
 
-export interface HoursModalData extends UseHoursModalOptions {
-  onSave: (input: SetHoursInput, entry?: Hours) => Promise<void>;
+export interface HoursModalProps extends UseHoursModalOptions {
+  onSaved: (entry: Hours) => void;
 }
 
-/** Mounts the Hours editor for add and edit actions. */
-export default function HoursModal(data: HoursModalData) {
+/**
+ * Logs or edits hours and saves them.
+ * @param data - Entry to edit, or starting values for a new one, and a callback that receives the saved entry.
+ * @example openModal(HoursModal, { entry, onSaved })
+ */
+export default function HoursModal(data: HoursModalProps) {
   return <Modal
     data={data}
-    title={(data: HoursModalData) => data.entry ? 'Edit Logged Hours' : 'Log Hours'}
+    title={(data: HoursModalProps) => data.entry ? 'Edit Logged Hours' : 'Log Hours'}
     maxWidth="620px"
     content={HoursForm}
-    onSave={(input, data) => data.onSave(input, data.entry)}
+    onSave={async (input: SetHoursInput, data) => data.onSaved(await setHours(input, data.entry?.id))}
   />;
 }
 
 /** Displays the draft and loads the staff, program, and Hours options used by its fields. */
-function HoursForm(props: ModalContentProps<HoursModalData, SetHoursInput>) {
+function HoursForm(props: ModalContentProps<HoursModalProps, SetHoursInput>) {
   const form = useHoursModal(props.data);
   const staffData = useStaffReferences('hours');
   const programData = useProgramReferences({ scope: 'assigned', includeInternal: true });

@@ -1,5 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { forgotPassword } from '../../../auth/api/auth.api';
@@ -7,12 +7,6 @@ import { renderWithQueryClient as render } from '../../../tests/queryClientTestU
 import ForgotPassword from './ForgotPassword';
 
 vi.mock('../../../auth/api/auth.api', () => ({ forgotPassword: vi.fn() }));
-
-/** Enters an email and submits the reset request. @example requestReset('test@example.com') */
-function requestReset(email: string) {
-  fireEvent.change(screen.getByLabelText('Email address'), { target: { value: email } });
-  fireEvent.submit(screen.getByRole('button', { name: 'Send reset link' }).closest('form')!);
-}
 
 describe('ForgotPassword', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -39,3 +33,9 @@ describe('ForgotPassword', () => {
     expect(screen.getByLabelText('Email address')).toHaveValue('test@example.com');
   });
 });
+
+/** Enters an email and submits the reset request. @example requestReset('test@example.com') */
+function requestReset(email: string) {
+  fireEvent.change(screen.getByLabelText('Email address'), { target: { value: email } });
+  fireEvent.submit(screen.getByRole('button', { name: 'Send reset link' }).closest('form')!);
+}

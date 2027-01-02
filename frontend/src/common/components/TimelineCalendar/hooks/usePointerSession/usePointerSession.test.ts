@@ -1,10 +1,10 @@
 // This suite owns the shared pointer threshold, exclusivity, capture, completion, and cleanup lifecycle.
 import { act, renderHook } from '@testing-library/react';
-import { createElement, StrictMode } from 'react';
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { usePointerSession, type StartPointerSession } from './usePointerSession';
+import { usePointerSession } from './usePointerSession';
 
-type PointerSessionOptions = Parameters<StartPointerSession>[0];
+type PointerSessionOptions = Parameters<ReturnType<typeof usePointerSession>['startPointerSession']>[0];
 
 describe('usePointerSession', () => {
   beforeEach(() => {
@@ -44,7 +44,7 @@ describe('usePointerSession', () => {
     const onEnd = vi.fn<PointerSessionOptions['onEnd']>();
     const onCancel = vi.fn<PointerSessionOptions['onCancel']>();
     const { result, rerender } = renderHook(() => usePointerSession(), {
-      wrapper: ({ children }) => createElement(StrictMode, null, children),
+      wrapper: StrictMode,
     });
 
     act(() => expect(result.current.startPointerSession({
@@ -280,6 +280,35 @@ describe('usePointerSession', () => {
 
     expect(onEnd).toHaveBeenCalledOnce();
     expect(onCancel).not.toHaveBeenCalled();
+    expect(result.current.activeType).toBeNull();
+  });
+
+  it('cancels the session without completing it when the browser cancels its pointer', () => {
+    const onEnd = vi.fn<PointerSessionOptions['onEnd']>();
+    const onCancel = vi.fn<PointerSessionOptions['onCancel']>();
+    const { result } = renderHook(() => usePointerSession());
+
+    act(() => result.current.startPointerSession({
+      type: 'item-move',
+      pointerId: 7,
+      startX: 100,
+      startY: 100,
+      captureElement: document.createElement('div'),
+      onActivate: vi.fn(),
+      onMove: vi.fn(),
+      onEnd,
+      onCancel,
+    }));
+    act(() => dispatchPointer('pointermove', {
+      pointerId: 7, pointerType: 'mouse', buttons: 1, clientX: 120, clientY: 100,
+    }));
+    act(() => dispatchPointer('pointercancel', { pointerId: 8 }));
+    expect(onCancel).not.toHaveBeenCalled();
+
+    act(() => dispatchPointer('pointercancel', { pointerId: 7 }));
+
+    expect(onCancel).toHaveBeenCalledExactlyOnceWith('pointer-cancel');
+    expect(onEnd).not.toHaveBeenCalled();
     expect(result.current.activeType).toBeNull();
   });
 

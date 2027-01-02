@@ -1,81 +1,44 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { makeStaffReference } from '../../../../../tests/factories/staff';
 import { makeTask } from '../../../../../tests/factories/task';
+import { makeStaffReference } from '../../../../../tests/factories/staff';
 import useTaskSelection from './useTaskSelection';
 
 const staff = [
-  makeStaffReference({ id: 'staff-read', firstName: 'Read', lastName: 'Only', writable: false }),
   makeStaffReference(),
-  makeStaffReference({ id: 'staff-2', firstName: 'Ana', lastName: 'Diaz' }),
+  makeStaffReference({ id: 'staff-2', firstName: 'Alex', lastName: 'Morgan' }),
 ];
+const task = makeTask({ staffId: 'staff-2' });
 
 describe('useTaskSelection', () => {
-  it('selects a task and clears task state when the staff member changes directly', async () => {
-    const task = makeTask();
-    const { result } = renderHook(() => useTaskSelection({ staff, staffReady: true }));
+  it('starts on the signed-in user, then follows the clicked task or staff member', () => {
+    const { result } = renderSelection();
+    expect(result.current.selectedStaff).toBe(staff[0]);
 
-    await waitFor(() => expect(result.current.selectedStaffId).toBe('staff-1'));
+    act(() => result.current.selectRecord(task));
+    expect(result.current.selectedRecord).toBe(task);
+    expect(result.current.selectedStaff).toBe(staff[1]);
 
-    act(() => result.current.selectTask(task));
-    expect(result.current.selectedTask).toEqual(task);
-    expect(result.current.selectedTaskId).toBe(task.id);
-    expect(result.current.selectedStaff?.id).toBe('staff-1');
-
-    act(() => result.current.selectStaff('staff-2'));
-    expect(result.current.selectedTaskId).toBeNull();
-    expect(result.current.selectedTask).toBeNull();
-    expect(result.current.selectedStaff?.id).toBe('staff-2');
+    act(() => result.current.selectStaff(staff[0]));
+    expect(result.current.selectedRecord).toBeNull();
+    expect(result.current.selectedStaff).toBe(staff[0]);
   });
 
-  it('follows reassignment after a successful task action synchronizes the selection', async () => {
-    const task = makeTask();
-    const updated = makeTask({
-      title: 'Updated workshop',
-      staffId: 'staff-2', firstName: 'Alex', lastName: 'Smith',
-    });
-    const { result } = renderHook(() => useTaskSelection({ staff, staffReady: true }));
+  it('follows the selected task to a new staff member and stays there after a delete', () => {
+    const { result } = renderSelection();
+    act(() => result.current.selectRecord({ ...task, staffId: 'staff-1' }));
 
-    await waitFor(() => expect(result.current.selectedStaffId).toBe('staff-1'));
+    act(() => result.current.updateSelectedRecord(task));
+    expect(result.current.selectedStaff).toBe(staff[1]);
 
-    act(() => result.current.selectTask(task));
-    act(() => result.current.onTaskSynced(updated));
-    await waitFor(() => expect(result.current.selectedTask).toEqual(updated));
-    expect(result.current.selectedStaff?.id).toBe('staff-2');
-
-    act(() => result.current.removeSelectedTask(task.id));
-    expect(result.current.selectedTask).toBeNull();
-  });
-
-  it('falls back to a valid readable staff member when options change', async () => {
-    const { result, rerender } = renderHook(
-      ({ currentStaff }) => useTaskSelection({ staff: currentStaff, staffReady: true }),
-      { initialProps: { currentStaff: staff } },
-    );
-
-    await waitFor(() => expect(result.current.selectedStaffId).toBe('staff-1'));
-    act(() => result.current.selectTask(makeTask()));
-
-    rerender({ currentStaff: [staff[0]] });
-
-    await waitFor(() => expect(result.current.selectedStaffId).toBe('staff-read'));
-    expect(result.current.selectedStaff?.firstName).toBe('Read');
-    expect(result.current.selectedTask).toBeNull();
-  });
-
-  it('preserves selected task context while staff choices are still loading', () => {
-    const task = makeTask();
-    const { result, rerender } = renderHook(
-      ({ currentStaff, ready }) => useTaskSelection({ staff: currentStaff, staffReady: ready }),
-      { initialProps: { currentStaff: [] as typeof staff, ready: false } },
-    );
-
-    act(() => result.current.selectTask(task));
-    expect(result.current.selectedTask).toEqual(task);
-
-    rerender({ currentStaff: staff, ready: true });
-    expect(result.current.selectedTask).toEqual(task);
-    expect(result.current.selectedStaff?.id).toBe('staff-1');
+    act(() => result.current.removeSelectedRecord(task.id));
+    expect(result.current.selectedRecord).toBeNull();
+    expect(result.current.selectedStaff).toBe(staff[1]);
   });
 });
+
+/** Selects among two staff members, signed in as the first. */
+function renderSelection() {
+  return renderHook(() => useTaskSelection({ staff, currentUserId: staff[0].id }));
+}

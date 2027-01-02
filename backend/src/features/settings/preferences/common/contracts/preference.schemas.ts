@@ -7,8 +7,7 @@ const preferenceKeys = [
   'session-preferences',
   'hours-preferences',
   'task-preferences',
-  'external-leads-preferences',
-  'internal-leads-preferences',
+  'lead-preferences',
 ] as const;
 
 export type PreferenceKey = (typeof preferenceKeys)[number];

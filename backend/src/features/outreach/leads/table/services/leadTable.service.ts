@@ -5,7 +5,7 @@ import type { LeadTableQuery } from '../contracts/leadTable.schemas.ts';
 
 /**
  * Lists one page of matching leads.
- * @param filterValues - Validated origin, submitter, status, program, search, and optional cursor inputs.
+ * @param filterValues - Validated submitter, status, program, search, and optional cursor inputs.
  * @returns A page of up to 50 canonical lead rows and the cursor for the next page.
  * @example getLeadTableData(filterValues) // { rows, nextCursor }
  */
@@ -18,8 +18,8 @@ export function getLeadTableData(filterValues: LeadTableQuery) {
   const sortValue = {
     firstName: sql`LOWER("row".youth_first_name)`,
     lastName: sql`LOWER("row".youth_last_name)`,
+    dateOfBirth: sql`"row".date_of_birth`,
     school: sql`LOWER("row".school)`,
-    program: sql`LOWER("row".recommended_program)`,
     status: sql`"row".status::text`,
     created: sql`"row".created_at::text`,
   }[filterValues.sort]!;

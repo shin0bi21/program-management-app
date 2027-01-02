@@ -1,51 +1,59 @@
-import type { ComponentProps } from 'react';
-import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getProgramReferences } from '../../../../../common/features/referenceData/api/referenceData.api';
+import { makeAccount } from '../../../../../tests/factories/account';
 import { renderOpenModal } from '../../../../../tests/queryClientTestUtils';
-import { getAccountReferenceData } from '../../api/accounts.api';
-import AccountModal from './AccountModal';
+import { getAccountReferenceData, setAccount } from '../../api/accounts.api';
+import AccountModal, { type AccountModalProps } from './AccountModal';
 
-vi.mock('../../api/accounts.api', () => ({
-  getAccountReferenceData: vi.fn(),
-}));
+vi.mock('../../api/accounts.api', () => ({ getAccountReferenceData: vi.fn(), setAccount: vi.fn() }));
+vi.mock('../../../../../common/features/referenceData/api/referenceData.api', () => ({ getProgramReferences: vi.fn() }));
 
-vi.mock('../../../../../common/features/referenceData/api/referenceData.api', () => ({
-  getProgramReferences: vi.fn(),
-}));
+const account = makeAccount();
 
-it('submits an invitation for the selected role', async () => {
-  vi.mocked(getProgramReferences).mockResolvedValue([]);
-  vi.mocked(getAccountReferenceData).mockResolvedValue({
-    roles: [
-      { id: 'staff', name: 'Staff' },
-      { id: 'admin', name: 'Admin' },
-      { id: 'youth', name: 'Youth' },
-    ],
-    statuses: [
-      { id: 'invited', name: 'Invited' },
-      { id: 'active', name: 'Active' },
-      { id: 'inactive', name: 'Inactive' },
-    ],
+describe('AccountModal', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(getProgramReferences).mockResolvedValue([]);
+    vi.mocked(getAccountReferenceData).mockResolvedValue({
+      roles: [{ id: 'staff', name: 'Staff' }, { id: 'admin', name: 'Admin' }],
+      statuses: [],
+    });
   });
-  const user = userEvent.setup();
-  const onSave = vi.fn<ComponentProps<typeof AccountModal>['onSave']>().mockResolvedValue(undefined);
-  renderOpenModal(AccountModal, { onSave });
 
-  await user.type(screen.getByLabelText('First Name *'), 'Alex');
-  await user.type(screen.getByLabelText('Last Name *'), 'Lee');
-  await user.type(screen.getByLabelText('Email *'), 'alex@example.com');
-  await user.click(screen.getByRole('combobox', { name: 'Role' }));
-  await user.click(screen.getByRole('option', { name: 'Admin' }));
-  await user.click(screen.getByRole('button', { name: 'Save' }));
+  it('sends a staff invitation and hands back the saved account', async () => {
+    const saved = makeAccount({ role: 'staff', roleLabel: 'Staff', status: 'invited', statusLabel: 'Invited' });
+    vi.mocked(setAccount).mockResolvedValue(saved);
+    const onSaved = openAccountModal();
 
-  await waitFor(() => expect(onSave).toHaveBeenCalledWith({
-    firstName: 'Alex',
-    lastName: 'Lee',
-    email: 'alex@example.com',
-    role: 'admin',
-    programIds: [],
-  }));
+    fireEvent.change(screen.getByLabelText('First Name *'), { target: { value: 'Alice' } });
+    fireEvent.change(screen.getByLabelText('Last Name *'), { target: { value: 'Admin' } });
+    fireEvent.change(screen.getByLabelText('Email *'), { target: { value: 'alice@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledExactlyOnceWith(saved));
+    expect(setAccount).toHaveBeenCalledExactlyOnceWith({
+      firstName: 'Alice', lastName: 'Admin', email: 'alice@example.com', role: 'staff', programIds: [],
+    }, undefined);
+  });
+
+  it('saves an edited account and hands it back', async () => {
+    const saved = makeAccount({ firstName: 'Alicia' });
+    vi.mocked(setAccount).mockResolvedValue(saved);
+    const onSaved = openAccountModal({ account });
+
+    fireEvent.change(screen.getByLabelText('First Name *'), { target: { value: 'Alicia' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledExactlyOnceWith(saved));
+    expect(setAccount).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ firstName: 'Alicia' }), account.id);
+  });
 });
+
+/** Opens the editor for a new or saved account, and returns its saved callback. */
+function openAccountModal(overrides: Omit<AccountModalProps, 'onSaved'> = {}) {
+  const onSaved = vi.fn<AccountModalProps['onSaved']>();
+  renderOpenModal(AccountModal, { ...overrides, onSaved });
+  return onSaved;
+}

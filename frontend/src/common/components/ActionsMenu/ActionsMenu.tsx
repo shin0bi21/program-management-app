@@ -56,13 +56,12 @@ export default function ActionsMenu({ items, disabled = false, triggerLabel, ari
       <Button
         ref={triggerRef}
         variant={triggerLabel ? 'primary' : 'secondary'}
-        size={triggerLabel ? 'md' : 'sm'}
         onClick={toggle}
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-label={ariaLabel}
         disabled={disabled}
-        className={triggerLabel ? undefined : 'actions-menu-trigger'}
+        icon={!triggerLabel}
       >
         {triggerLabel ?? <FontAwesomeIcon icon={faEllipsisVertical} />}
       </Button>
