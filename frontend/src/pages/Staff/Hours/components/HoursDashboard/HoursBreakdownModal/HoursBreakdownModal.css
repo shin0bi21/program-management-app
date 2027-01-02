@@ -33,8 +33,8 @@
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border: var(--border-line-soft);
-  border-left: 4px solid var(--hours-category-color);
-  background: var(--hours-category-bg);
+  border-left: 4px solid var(--program-category-color);
+  background: var(--program-category-bg);
 }
 
 .hours-breakdown .categories dt {
@@ -47,7 +47,7 @@
 }
 
 .hours-breakdown .segments .segment {
-  background: var(--hours-category-color);
+  background: var(--program-category-color);
 }
 
 .hours-breakdown .empty {

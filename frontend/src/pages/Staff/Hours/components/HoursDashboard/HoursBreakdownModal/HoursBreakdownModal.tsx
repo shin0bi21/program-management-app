@@ -1,6 +1,5 @@
 import Modal, { type ModalContentProps } from '../../../../../../common/components/Modal/Modal';
 import type { HoursPayPeriod } from '../../../../../../../../backend/src/features/staff/hours/dashboard/contracts/hoursDashboard.schemas';
-import '../../../utils/hoursCategoryColors.css';
 import './HoursBreakdownModal.css';
 
 interface HoursBreakdownData {
@@ -27,7 +26,7 @@ function HoursBreakdown({ data }: ModalContentProps<HoursBreakdownData, never>) 
       <div className="segments" role="img" aria-label={`Breakdown of ${data.total.toFixed(2)} hours`}>
         {data.breakdown.map(({ category, hours }) => <span
           key={category}
-          className={`segment hours-category ${category}`}
+          className={`segment program-category ${category}`}
           style={{ width: `${data.total > 0 ? (hours / data.total) * 100 : 0}%` }}
           aria-hidden="true"
         />)}
@@ -35,7 +34,7 @@ function HoursBreakdown({ data }: ModalContentProps<HoursBreakdownData, never>) 
       <dl className="categories">
         {data.breakdown.map(({ category, categoryLabel, hours }) => <div
           key={category}
-          className={`category-row hours-category ${category}`}
+          className={`category-row program-category ${category}`}
         >
           <dt>{categoryLabel}</dt>
           <dd>{hours.toFixed(2)}</dd>

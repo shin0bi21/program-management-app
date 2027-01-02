@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import HoursCategoryLabel from '../../HoursCategoryLabel/HoursCategoryLabel';
+import ProgramCategoryLabel from '../../../../../../common/features/ProgramCategoryLabel/ProgramCategoryLabel';
 import ActionsMenu from '../../../../../../common/components/ActionsMenu/ActionsMenu';
 import type { TableColumnDef } from '../../../../../../common/components/Table/Table';
 import { ACTIONS_COLUMN } from '../../../../../../common/components/Table/table.utils';
@@ -47,7 +47,7 @@ export default function useHoursTable({ actions }: UseHoursTableOptions) {
       { id: 'program', header: 'Program', accessorFn: entry => entry.program },
       {
         id: 'category', header: 'Category', accessorFn: entry => entry.categoryLabel,
-        cell: ({ row }) => <HoursCategoryLabel entry={row.original} />,
+        cell: ({ row }) => <ProgramCategoryLabel category={row.original.category} label={row.original.categoryLabel} />,
       },
       { id: 'hours', header: 'Hours', size: 100, accessorFn: entry => entry.hours },
       {
