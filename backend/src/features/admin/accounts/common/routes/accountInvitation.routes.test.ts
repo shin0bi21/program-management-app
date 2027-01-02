@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi, type MockInstance } from 'vitest
 import type { LightMyRequestResponse } from 'fastify';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
-import * as emailService from '../../../../../common/utils/emailService.ts';
+import * as emailService from '../../../../../common/services/emailService.ts';
 import { buildApp } from '../../../../../app.ts';
 import { deleteTestUser, seedTestUser, sql } from '../../../../../common/test/db.ts';
 import { createTestSession } from '../../../../../common/test/fixtures/authFixtures.ts';

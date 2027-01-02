@@ -3,7 +3,7 @@ import { buildApp } from '../../../../../app.ts';
 import { seedTestUser, deleteTestUser, createTestSession } from '../../../../../common/test/fixtures/accountFixtures.ts';
 import { sql } from '../../../../../common/test/db.ts';
 import type { SeededUser } from '../../../../../common/test/db.ts';
-import * as emailService from '../../../../../common/utils/emailService.ts';
+import * as emailService from '../../../../../common/services/emailService.ts';
 
 const app = buildApp();
 

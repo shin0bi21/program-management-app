@@ -1,6 +1,6 @@
 import escapeHtml from 'escape-html';
 import nodemailer, { type Transporter } from 'nodemailer';
-import { requireEnv } from './env.ts';
+import { requireEnv } from '../utils/env.ts';
 
 let transporter: Transporter | null = null;
 
@@ -10,7 +10,10 @@ let transporter: Transporter | null = null;
  */
 function getTransporter(): Transporter {
   transporter ??= nodemailer.createTransport({
-    service: 'gmail',
+    host: requireEnv('EMAIL_HOST'),
+    port: 587,
+    secure: false,
+    requireTLS: true,
     auth: {
       user: requireEnv('EMAIL_USER'),
       pass: requireEnv('EMAIL_PASS'),
@@ -49,7 +52,7 @@ export const send2FACode = async (to: string, code: string, firstName: string) =
       <p>If you didn't request this code, please ignore this email.</p>
     </div>
   `;
-  
+
   await sendEmail(to, subject, html);
 };
 

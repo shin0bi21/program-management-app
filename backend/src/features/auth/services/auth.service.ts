@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import escapeHtml from 'escape-html';
 import { sql, type TransactionSql } from '../../../common/db/client.ts';
-import { sendEmail, send2FACode } from '../../../common/utils/emailService.ts';
+import { sendEmail, send2FACode } from '../../../common/services/emailService.ts';
 import { hashDeviceFingerprint } from './deviceUtils.service.ts';
 import { createSession, deleteSession, getSession } from './session.service.ts';
 import { authLog as logAuthEvent } from './authLog.service.ts';
