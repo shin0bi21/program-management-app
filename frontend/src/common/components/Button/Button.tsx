@@ -1,18 +1,18 @@
 import { forwardRef, type ButtonHTMLAttributes, type PropsWithChildren } from 'react';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'ghost-danger';
-type ButtonSize = 'md' | 'sm' | 'icon';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   fullWidth?: boolean;
-  size?: ButtonSize;
+  /** Makes the button square, for an icon with no text. */
+  icon?: boolean;
 }
 
 /**
- * Renders a styled native button and forwards its ref and native attributes.
+ * Renders a styled native button at the app's one button size and forwards its ref and native attributes.
  * Defaults to type="button"; form submission requires type="submit".
- * @param props - Content, visual variant, size, optional full width, and native button attributes.
+ * @param props - Content, visual variant, icon shape, optional full width, and native button attributes.
  * @param ref - Receives the underlying button for focus or other DOM access.
  * @example <Button type="submit" variant="primary" disabled={pending}>Save</Button>
  */
@@ -22,13 +22,13 @@ const Button = forwardRef<HTMLButtonElement, PropsWithChildren<ButtonProps>>(fun
     className = '',
     variant = 'primary',
     fullWidth = false,
-    size = 'md',
+    icon = false,
     type = 'button',
     ...props
   },
   ref,
 ) {
-  const classes = ['btn', variant !== 'primary' && variant, size !== 'md' && size, fullWidth && 'full-width', className]
+  const classes = ['btn', variant !== 'primary' && variant, icon && 'icon', fullWidth && 'full-width', className]
     .filter(Boolean).join(' ');
 
   return (

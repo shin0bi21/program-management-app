@@ -36,7 +36,7 @@ export default function ProgrammingSection({
           <div className="section-request-error" role="alert">
             <span>Programming couldn’t load.</span>
             {onRetry && (
-              <Button size="sm" variant="secondary" onClick={onRetry}>
+              <Button variant="secondary" onClick={onRetry}>
                 Retry
               </Button>
             )}

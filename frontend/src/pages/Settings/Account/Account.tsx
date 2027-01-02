@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { getErrorMessage } from '../../../http/errors';
 import { apiUrl } from '../../../http/transport';
+import Button from '../../../common/components/Button/Button';
 import PageContainer from '../../../common/components/PageContainer/PageContainer';
 import MessageOverlay from '../../../common/components/MessageOverlay/MessageOverlay';
 import useAccountData from './hooks/data/useAccountData';
@@ -101,23 +102,13 @@ export default function Account() {
               hidden
               onChange={handleFileChange}
             />
-            <button
-              type="button"
-              className="account-photo-button"
-              disabled={photoBusy}
-              onClick={() => fileInputRef.current?.click()}
-            >
+            <Button variant="secondary" disabled={photoBusy} onClick={() => fileInputRef.current?.click()}>
               {photoUrl ? 'Change Photo' : 'Upload Photo'}
-            </button>
+            </Button>
             {photoUrl && (
-              <button
-                type="button"
-                className="account-photo-button account-photo-remove"
-                disabled={photoBusy}
-                onClick={() => { void handleRemovePhoto(); }}
-              >
+              <Button variant="ghost-danger" disabled={photoBusy} onClick={() => { void handleRemovePhoto(); }}>
                 Remove
-              </button>
+              </Button>
             )}
           </div>
         </div>

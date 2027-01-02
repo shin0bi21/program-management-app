@@ -56,10 +56,10 @@ export default function NoteList<TNote extends Note>({
             {note.categoryLabel && <NoteCategoryLabel category={note.category} label={note.categoryLabel} />}
             {showAuthor && <span>{note.createdBy}</span>}
             <div className="actions">
-              {onEdit && <Button size="icon" variant="ghost" aria-label={`Edit ${noteLabel}`} title="Edit note" onClick={() => onEdit(note)}>
+              {onEdit && <Button icon variant="ghost" aria-label={`Edit ${noteLabel}`} title="Edit note" onClick={() => onEdit(note)}>
                 <FontAwesomeIcon icon={faPen} aria-hidden="true" />
               </Button>}
-              {onDelete && <Button size="icon" variant="ghost-danger" aria-label={`Delete ${noteLabel}`} title="Delete note" onClick={() => onDelete(note)}>
+              {onDelete && <Button icon variant="ghost-danger" aria-label={`Delete ${noteLabel}`} title="Delete note" onClick={() => onDelete(note)}>
                 <FontAwesomeIcon icon={faTrash} aria-hidden="true" />
               </Button>}
             </div>

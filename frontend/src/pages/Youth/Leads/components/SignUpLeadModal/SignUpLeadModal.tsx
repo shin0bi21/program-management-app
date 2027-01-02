@@ -80,7 +80,7 @@ function SignUpLeadForm(props: ModalContentProps<SignUpLeadModalProps, Enrollmen
         loading={form.programCyclesLoading}
       />
       {form.programCyclesError && <p className="form-error" role="alert">{form.programCyclesError}</p>}
-      <Button type="button" size="sm" variant="secondary" onClick={() => form.selectShowAllPrograms(!form.showAllPrograms)} disabled={form.programCyclesLoading}>
+      <Button type="button" variant="secondary" onClick={() => form.selectShowAllPrograms(!form.showAllPrograms)} disabled={form.programCyclesLoading}>
         {form.showAllPrograms ? 'Show eligible program' : 'View all programs'}
       </Button>
       {!form.programCyclesLoading && form.visibleProgramCycles.length === 0 && (
