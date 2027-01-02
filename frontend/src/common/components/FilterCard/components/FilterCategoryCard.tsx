@@ -67,11 +67,10 @@ export default function FilterCategoryCard({
       inMenu
     />
     <div className="filter-card-footer">
-      <Button type="button" role="menuitem" size="sm" onClick={clear} disabled={value.length === 0}>Clear</Button>
+      <Button type="button" role="menuitem" onClick={clear} disabled={value.length === 0}>Clear</Button>
       <Button
         type="button"
         role="menuitem"
-        size="sm"
         onClick={() => onApply(selected)}
         disabled={getSelectionKey(selected) === appliedKey}
       >

@@ -106,7 +106,7 @@ function AttendanceSummary({ youth }: { youth: ProgramAttendanceYouth[] }) {
 
   return <div className="attendance-summary">
     <div className="view-switch" role="group" aria-label="Attendance report view">
-      {(['Table', 'Bar chart'] as const).map(option => <Button key={option} size="sm"
+      {(['Table', 'Bar chart'] as const).map(option => <Button key={option}
         variant={view === option ? 'primary' : 'secondary'} aria-pressed={view === option}
         onClick={() => setView(option)}>{option}</Button>)}
     </div>

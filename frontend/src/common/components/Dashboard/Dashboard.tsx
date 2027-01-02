@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import { getErrorMessage } from '../../../http/errors';
 import Button from '../Button/Button';
 import LoadingSpinner from '../LoadingSpinner/LoadingSpinner';
 import MessageOverlay, { type MessageValue } from '../MessageOverlay/MessageOverlay';
+import NavArrows, { type NavArrowsProps } from '../NavArrows/NavArrows';
 import './Dashboard.css';
 
 interface DashboardDetail {
@@ -23,13 +22,6 @@ interface DashboardAction {
   onClick: () => void;
 }
 
-interface DashboardNavigation {
-  /** What the arrows move between, such as "cycle" for Previous cycle. */
-  label: string;
-  onPrevious?: () => void;
-  onNext?: () => void;
-}
-
 interface DashboardError {
   message: string;
   cause: unknown;
@@ -40,7 +32,7 @@ interface DashboardProps {
   title: string;
   details?: readonly DashboardDetail[];
   emptyMessage?: string;
-  navigation?: DashboardNavigation;
+  navigation?: NavArrowsProps;
   actions?: readonly (DashboardAction | false)[];
   loading?: boolean;
   loadingLabel?: string;
@@ -104,18 +96,9 @@ export default function Dashboard({
       <MessageOverlay messages={messages} />
       <div className="content">{content}</div>
       {(navigation || allowedActions.length > 0) && <div className="actions">
-        {navigation && <>
-          <Button size="icon" variant="secondary" aria-label={`Previous ${navigation.label}`}
-            disabled={!navigation.onPrevious} onClick={navigation.onPrevious}>
-            <FontAwesomeIcon icon={faChevronLeft} aria-hidden="true" />
-          </Button>
-          <Button size="icon" variant="secondary" aria-label={`Next ${navigation.label}`}
-            disabled={!navigation.onNext} onClick={navigation.onNext}>
-            <FontAwesomeIcon icon={faChevronRight} aria-hidden="true" />
-          </Button>
-        </>}
+        {navigation && <NavArrows {...navigation} />}
         {allowedActions.map(({ label, ariaLabel, disabled, onClick }) => <Button
-          key={label} size="sm" variant="secondary" aria-label={ariaLabel} aria-haspopup="dialog" disabled={disabled} onClick={onClick}
+          key={label} variant="secondary" aria-label={ariaLabel} aria-haspopup="dialog" disabled={disabled} onClick={onClick}
         >{label}</Button>)}
       </div>}
     </article>

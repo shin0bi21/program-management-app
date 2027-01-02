@@ -103,7 +103,7 @@ function renderHeroPhotoStage({
       <div className="hero-photo-state" role="alert">
         <span>Photos couldn’t load.</span>
         {onRetry && (
-          <Button size="sm" variant="secondary" onClick={onRetry}>
+          <Button variant="secondary" onClick={onRetry}>
             Retry
           </Button>
         )}

@@ -38,67 +38,13 @@
   color: var(--color-ink);
   font-size: 0.9rem;
   font-weight: 700;
-  line-height: 34px;
+  line-height: 2rem;
 }
 
 .timeline-calendar > .header .actions {
   display: flex;
   gap: 8px;
   margin-right: auto;
-}
-
-.timeline-calendar > .header .actions > .btn {
-  min-height: 34px;
-  padding: 6px 12px;
-  font-size: 0.82rem;
-  white-space: nowrap;
-}
-
-.timeline-calendar > .header .nav-arrows {
-  display: inline-flex;
-}
-
-.timeline-calendar > .header .nav-arrow,
-.timeline-calendar > .header .today {
-  min-height: 34px;
-  border: var(--border-line);
-  background: var(--color-white);
-  color: var(--color-ink);
-  font: inherit;
-  cursor: pointer;
-}
-
-.timeline-calendar > .header .nav-arrow {
-  width: 34px;
-  padding: 0;
-}
-
-.timeline-calendar > .header .nav-arrow:first-child {
-  border-radius: 7px 0 0 7px;
-}
-
-.timeline-calendar > .header .nav-arrow:last-child {
-  margin-left: -1px;
-  border-radius: 0 7px 7px 0;
-}
-
-.timeline-calendar > .header .today {
-  padding: 7px 13px;
-  border-radius: 7px;
-  font-size: 0.82rem;
-  font-weight: 650;
-}
-
-.timeline-calendar > .header .nav-arrow:hover,
-.timeline-calendar > .header .today:hover:not(:disabled) {
-  border-color: var(--color-accent);
-  background: var(--accent-10);
-}
-
-.timeline-calendar > .header .nav-arrow:focus-visible,
-.timeline-calendar > .header .today:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
 }
 
 .timeline-calendar > .body {
@@ -285,9 +231,4 @@
 
 .timeline-calendar-portal .item-move-preview .resize-handle {
   display: none;
-}
-
-.timeline-calendar > .header .today:disabled {
-  opacity: 0.45;
-  cursor: default;
 }

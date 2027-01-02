@@ -180,9 +180,9 @@ describe('TimelineCalendar', () => {
     vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockReturnValue(27 * PERIOD_WIDTH);
     const onPositionChange = vi.fn<NonNullable<CalendarProps['onPositionChange']>>();
     renderCalendar({ dateRange: { start: '2026-08-05', end: '2026-08-31' }, onPositionChange });
-    const previous = screen.getByRole('button', { name: 'Previous' });
+    const previous = screen.getByRole('button', { name: 'Previous week' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
     expect(onPositionChange).toHaveBeenLastCalledWith({ date: '2026-08-16', offset: 0 });
     fireEvent.click(previous);
     expect(onPositionChange).toHaveBeenLastCalledWith({ date: '2026-08-09', offset: 0 });
@@ -196,7 +196,7 @@ describe('TimelineCalendar', () => {
 
     // Ten columns past August 5 is August 15.
     screen.getByRole('grid').scrollLeft = 10 * PERIOD_WIDTH;
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
 
     expect(onPositionChange).toHaveBeenLastCalledWith({ date: '2026-08-22', offset: 0 });
   });

@@ -82,7 +82,6 @@ export default function SearchInput({
         <Button
           type="button"
           variant="ghost"
-          size="sm"
           className="apply"
           aria-label="Search"
           title="Search"
@@ -112,7 +111,6 @@ export default function SearchInput({
         <Button
           type="button"
           variant="ghost"
-          size="sm"
           className="clear"
           aria-label="Clear search"
           title="Clear search"

@@ -103,7 +103,6 @@ export default function FilterCard({ categories, values, loading = false, onAppl
         <div className="filter-card-root-footer">
           <Button
             role="menuitem"
-            size="sm"
             onClick={onClearAll}
             disabled={appliedCount === 0}
           >
